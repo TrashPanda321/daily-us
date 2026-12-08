@@ -478,6 +478,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     closed = true;
     clearTimeout(timer);
     player?.stop();
+    slideFx.forEach((off) => off?.());
     if (ac) setTimeout(() => ac.close?.(), 1500);
     root.remove();
     document.body.classList.remove("no-scroll");

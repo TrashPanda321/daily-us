@@ -739,7 +739,7 @@ function reactionSummary(item) {
   if (!rs.length) return "";
   const emojis = [...new Set(rs.filter((r) => r.emoji).map((r) => r.emoji))].slice(0, 4).join("");
   const talk = rs.filter((r) => r.comment || r.audio_path).length;
-  return `<span class="react-sum">${emojis}${talk ? ` 💬 ${talk}` : ""}</span>`;
+  return `<span class="react-sum">${esc(emojis)}${talk ? ` 💬 ${talk}` : ""}</span>`;
 }
 
 function reactionsPanel(item) {
@@ -754,7 +754,7 @@ function reactionsPanel(item) {
   const attrs = `data-id="${item.id}" data-kind="${kind}"`;
   return `<div class="reactions">
     <div class="react-row">
-      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${e}">${e}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
+      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
       ${voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
