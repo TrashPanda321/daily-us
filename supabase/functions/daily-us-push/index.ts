@@ -1,5 +1,7 @@
 // Daily Us push notifications.
-//   { type: "posted", user_id, day }  – from the photos insert trigger
+//   { type: "notify", to, title, body, tag, debounce_key?, debounce_seconds? }
+//                                     – from database triggers (wording is decided in SQL)
+//   { type: "posted", user_id, day }  – older trigger format, still understood
 //   { type: "reminders" }             – from the hourly pg_cron job
 //   { type: "test" }                  – from the app (signed-in user), sends to that user's devices
 //   { type: "vapid" }                 – from the app: returns the public key for subscribing
@@ -181,6 +183,21 @@ async function onPosted(userId: string, day: string) {
   });
 }
 
+/** Sends a message composed in SQL. With a debounce key, waits and only the
+ *  latest request for that key sends (so a batch of uploads = one notification). */
+async function notify(b: Record<string, any>) {
+  if (b.debounce_key && b.debounce_seconds) {
+    const nonce = crypto.randomUUID();
+    await sql`insert into private.debounce (key, nonce, at) values (${b.debounce_key}, ${nonce}, now())
+              on conflict (key) do update set nonce = excluded.nonce, at = now()`;
+    await new Promise((r) => setTimeout(r, Math.min(Number(b.debounce_seconds), 60) * 1000));
+    const [row] = await sql`select nonce from private.debounce where key = ${b.debounce_key}`;
+    if (row?.nonce !== nonce) return 0;
+  }
+  const subs = await sql`select endpoint, p256dh, auth from public.push_subscriptions where user_id = ${b.to}`;
+  return push(subs as unknown as PushSubscriptionKeys[], { title: b.title, body: b.body ?? "", tag: b.tag });
+}
+
 async function reminders() {
   const rows = await sql`
     select s.endpoint, s.p256dh, s.auth,
@@ -237,6 +254,15 @@ Deno.serve(async (req) => {
     const s = await settings();
     if (!s.push_secret || req.headers.get("x-daily-us-secret") !== s.push_secret) {
       return json({ error: "Forbidden" }, 403);
+    }
+    if (body.type === "notify") {
+      const job = notify(body).catch((e) => console.error("notify failed", e));
+      const runtime = (globalThis as any).EdgeRuntime;
+      if (body.debounce_key && runtime?.waitUntil) {
+        runtime.waitUntil(job); // keep working after replying
+        return json({ queued: true }, 202);
+      }
+      return json({ sent: await job });
     }
     if (body.type === "posted") return json({ sent: await onPosted(body.user_id, body.day) });
     if (body.type === "reminders") return json({ sent: await reminders() });
