@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 48; // keep in step with VERSION in sw.js
+const APP_VERSION = 49; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -558,13 +558,13 @@ function viewMemories() {
         const { mine, theirs } = entries(d);
         const locked = d === today() && !mine;
         const p = partner()?.user_id;
-        return `<button class="day-row" data-action="open-day" data-day="${d}">
+        return `<div class="day-row-wrap"><button class="day-row" data-action="open-day" data-day="${d}">
           <div class="day-title">${esc(dayTitle(d))}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0 })}
           </div>
-        </button>`;
+        </button>${saveDayButton(d, true)}</div>`;
       }).join("")}
     </section>`;
   }
@@ -2344,7 +2344,7 @@ async function saveBlob(blob, name, type = "image/jpeg") {
 
 // ---------- save a whole day to the phone's Photos ----------
 
-function saveDayButton(day) {
+function saveDayButton(day, inList = false) {
   const items = dayItems(day); // only what you can see (not a photo still locked for today)
   if (!items.length) return "";
   const fresh = items.filter((i) => !isSaved(mediaPath(i))).length;
@@ -2354,7 +2354,7 @@ function saveDayButton(day) {
     : !fresh ? `✓ All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
     : done ? `📲 Save ${fresh} new to Photos · ${done} already saved`
     : `📲 Save this day to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
-  return `<button class="btn save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${label}</button>`;
+  return `<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${label}</button>`;
 }
 
 /** iPhone: share sheet ("Save N Items" puts them in Photos). Elsewhere: download each file. */
@@ -2415,8 +2415,10 @@ function daySaved(day, how, failed = 0) {
 }
 
 function refreshDaySheet(day) {
-  const btn = document.querySelector(`.save-day-btn[data-day="${day}"]`);
-  if (btn) btn.outerHTML = saveDayButton(day);
+  // the button on the day's page and the one under it in Memories
+  document.querySelectorAll(`.save-day-btn[data-day="${day}"]`).forEach((btn) => {
+    btn.outerHTML = saveDayButton(day, btn.classList.contains("in-list"));
+  });
 }
 
 const videoType = (ext, blob) => blob?.type?.startsWith("video/") ? blob.type
