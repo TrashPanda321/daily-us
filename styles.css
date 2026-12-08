@@ -423,3 +423,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .slideshow.voice-on .ss-voice { animation: pulse 1.2s ease-in-out infinite; }
 .ss-info .ss-voice + b { display: block; }
 @keyframes pulse { 50% { opacity: .55; } }
+.edit-note { margin: -4px 2px 0; font-size: 13px; }
+.detail-actions { flex-wrap: wrap; }
+.editor-panel { grid-auto-rows: max-content; }

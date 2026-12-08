@@ -28,6 +28,7 @@ const state = {
   openDayKey: null,
   adding: false,
   voiceEnabled: false, // true once supabase/voice.sql has been run
+  editEnabled: false,  // true once supabase/edit.sql has been run
 };
 const imageUrls = new Map(); // path -> object URL
 
@@ -143,6 +144,7 @@ async function loadAll() {
     state.extras = extras || [];
     state.loadError = null;
     if (!state.voiceEnabled) state.voiceEnabled = await api.voiceSupported().catch(() => false);
+    if (!state.editEnabled) state.editEnabled = await api.editSupported().catch(() => false);
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) state.loadError = friendlyError(e);
@@ -596,7 +598,7 @@ const voiceAvailable = () => state.voiceEnabled && canRecord();
 
 function voiceButton(audio, attrs) {
   if (!voiceAvailable()) return "";
-  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? `🎙️ ${fmtTime(audio.seconds || 0)} ✓` : "🎙️ Voice note"}</button>`;
+  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? `🎙️ ${fmtTime(audio.seconds)} ✓` : "🎙️ Voice note ✓") : "🎙️ Voice note"}</button>`;
 }
 
 async function recordFor(target, rerender) {
@@ -662,6 +664,114 @@ async function decorate() {
   draft.url = URL.createObjectURL(result.blob);
   const img = document.getElementById("compose-preview");
   if (img) img.src = draft.url;
+}
+
+// ---------- editing a photo you already shared ----------
+
+let editing = null; // { item, kind, original, blob, edit, url, audio (undefined = unchanged), existingAudio, returnTo }
+
+async function openEditItem(item) {
+  closeViewer();
+  const returnTo = state.openDayKey;
+  toast("Opening…", 15000);
+  try {
+    const current = await api.loadImage(item.path);
+    const original = item.original_path ? await api.loadImage(item.original_path).catch(() => null) : null;
+    let existingAudio = null;
+    if (item.audio_path) existingAudio = { blob: await api.loadImage(item.audio_path), type: "", ext: "", seconds: 0 };
+    editing = {
+      item, kind: item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra"),
+      original: original || current, edit: original ? item.edit : null,
+      blob: null, url: URL.createObjectURL(current), audio: undefined, existingAudio, returnTo,
+    };
+    $toast.classList.remove("show");
+    renderEditItem();
+  } catch (e) {
+    toast(`Couldn't open that photo: ${friendlyError(e)}`, 5000);
+  }
+}
+
+function renderEditItem() {
+  const e = editing;
+  if (!e) return;
+  const audio = e.audio !== undefined ? e.audio : e.existingAudio;
+  const caption = document.getElementById("edit-caption")?.value ?? e.item.caption ?? "";
+  openOverlay(`
+    <div class="sheet-head">
+      <button class="link" data-action="edit-cancel">Cancel</button>
+      <b>Edit photo</b>
+      <button class="link strong" data-action="edit-save">Save</button>
+    </div>
+    <img class="preview" src="${e.url}" alt="Preview">
+    <div class="compose-tools">
+      <button class="btn decorate-btn" data-action="edit-decorate">✨ ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
+      ${voiceButton(audio, `data-action="edit-voice"`)}
+    </div>
+    ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
+    ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
+  state.openDayKey = e.returnTo;
+}
+
+async function editDecorate() {
+  const e = editing;
+  if (!e) return;
+  const result = await openEditor(e.original, { edit: e.edit, phrases: decoratePhrases() });
+  if (!result || editing !== e) return;
+  URL.revokeObjectURL(e.url);
+  e.blob = result.blob;
+  e.edit = result.edit.layers.length || result.edit.frame !== "none" ? result.edit : null;
+  e.url = URL.createObjectURL(result.blob);
+  renderEditItem();
+}
+
+async function editVoice() {
+  const e = editing;
+  if (!e) return;
+  const current = e.audio !== undefined ? e.audio : e.existingAudio;
+  const r = await openRecorder(current);
+  if (r === null || editing !== e) return;
+  e.audio = r === "remove" ? null : r;
+  renderEditItem();
+}
+
+function cancelEdit() {
+  const e = editing;
+  editing = null;
+  if (e) URL.revokeObjectURL(e.url);
+  closeOverlay();
+  if (e?.returnTo) openDay(e.returnTo);
+}
+
+async function saveEdit() {
+  const e = editing;
+  if (!e || state.posting) return;
+  const changes = {};
+  if (e.kind === "main") {
+    const caption = document.getElementById("edit-caption")?.value.trim() ?? "";
+    if (caption !== (e.item.caption || "")) changes.caption = caption;
+  }
+  if (e.blob) { changes.blob = e.blob; changes.edit = e.edit; changes.keepOriginal = state.editEnabled; }
+  if (e.audio !== undefined) changes.audio = e.audio;
+  editing = null;
+  closeOverlay();
+  if (!Object.keys(changes).length) { if (e.returnTo) openDay(e.returnTo); return; }
+  state.posting = true;
+  render();
+  toast("Saving…", 60000);
+  try {
+    const updated = await api.updateItem(e.kind, e.item, changes);
+    if (e.blob) imageUrls.set(updated.path, e.url);
+    const list = e.kind === "main" ? state.photos : state.extras;
+    const i = list.findIndex((x) => x.id === updated.id);
+    if (i >= 0) list[i] = updated;
+    toast("Saved 💗");
+  } catch (err) {
+    toast(`Couldn't save: ${friendlyError(err)}`, 6000);
+  } finally {
+    state.posting = false;
+    render();
+    if (e.returnTo) openDay(e.returnTo);
+  }
 }
 
 // ---------- slideshow ----------
@@ -747,6 +857,7 @@ function openDay(day) {
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
           <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">⬇︎ Save</button>
+          ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">✏️ Edit</button>` : ""}
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}
       ${ex.length ? (hidden
@@ -798,6 +909,7 @@ function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
+        ${mineItem ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
       </div>
     </div>`;
@@ -951,7 +1063,9 @@ async function addExtras() {
   try {
     for (const it of items) {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
-      const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio });
+      const keep = state.editEnabled && it.edit && it.blob !== it.original;
+      const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
+        original: keep ? it.original : null, edit: keep ? it.edit : null });
       imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;
@@ -979,7 +1093,9 @@ async function post() {
   try {
     const day = today();
     const previous = entries(day).mine;
-    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio });
+    const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
+    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio,
+      original: keep ? draft.original : null, edit: keep ? draft.edit : null });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
@@ -1058,7 +1174,7 @@ document.addEventListener("click", async (ev) => {
       break;
     }
     case "close-overlay":
-      if (pendingExtras) cancelExtras(); else closeOverlay();
+      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else closeOverlay();
       break;
     case "post":
       post(); break;
@@ -1072,6 +1188,20 @@ document.addEventListener("click", async (ev) => {
       if (it) recordFor(it, renderExtrasReview);
       break;
     }
+    case "edit-item": {
+      const list = el.dataset.kind === "main" ? state.photos : state.extras;
+      const found = list.find((x) => x.id === el.dataset.id);
+      if (found) openEditItem({ ...found, kind: el.dataset.kind });
+      break;
+    }
+    case "edit-decorate":
+      editDecorate(); break;
+    case "edit-voice":
+      editVoice(); break;
+    case "edit-save":
+      saveEdit(); break;
+    case "edit-cancel":
+      cancelEdit(); break;
     case "play-voice":
       toggleVoiceNote(el.dataset.path, el); break;
     case "extras-decorate":
