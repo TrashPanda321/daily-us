@@ -8,6 +8,7 @@ import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEME
 import { currentPlace, mapsLink } from "./places.js";
 import { stripVideoLocation } from "./privacy.js";
 import { effectHTML, overlayEffect } from "./effects.js";
+import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -37,6 +38,7 @@ const state = {
   voiceEnabled: false, // true once supabase/voice.sql has been run
   editEnabled: false,  // true once supabase/edit.sql has been run
   mods: false,         // true once supabase/mods.sql has been run
+  drawEnabled: false,  // true once supabase/drawings.sql has been run
   reactions: [],
   notes: [],
   countdowns: [],
@@ -158,6 +160,7 @@ async function loadAll() {
     if (!state.voiceEnabled) state.voiceEnabled = await api.voiceSupported().catch(() => false);
     if (!state.editEnabled) state.editEnabled = await api.editSupported().catch(() => false);
     if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
+    if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
     if (state.mods) {
       const [reactions, notes, countdowns, trips] = await Promise.all(
         ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
@@ -175,6 +178,7 @@ async function refresh({ quiet = true } = {}) {
     await loadAll();
     render();
     celebrateMilestones();
+    showNewDrawings();
   } catch (e) {
     if (!quiet) toast(friendlyError(e));
   }
@@ -603,6 +607,7 @@ function render() {
       <main class="screen">${body}</main>${tabBar()}`;
   }
   hydrateImages($app);
+  hydrateDrawings($app);
 }
 
 // ---------- overlays ----------
@@ -612,6 +617,7 @@ function openOverlay(html) {
   $overlay.classList.add("open");
   document.body.classList.add("no-scroll");
   hydrateImages($overlay);
+  hydrateDrawings($overlay);
 }
 
 function closeOverlay() {
@@ -834,14 +840,100 @@ function notesCard() {
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
+    if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.day === t && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
     return `<div class="note open"><div class="note-from">💌 From ${esc(partnerName())}</div><p>${esc(n.body)}</p></div>`;
   }).join("");
+  const shown = new Set(incoming.map((n) => n.id));
+  const olderDrawings = state.notes.some((n) => isDrawing(n.drawing) && !shown.has(n.id));
+  const sentText = sent.length && sent.every((n) => isDrawing(n.drawing))
+    ? `${sent.length === 1 ? "Your drawing is" : `${sent.length} drawings are`} on its way to ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · seen 💕" : ""}.`
+    : `${sent.length === 1 ? "Your note is" : `${sent.length} notes are`} waiting for ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · opened 💕" : ""}. They can open it after they post.`;
   return `<section class="card notes-card">${notes}
-    <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
-    ${sent.length ? `<p class="muted small">${sent.length === 1 ? "Your note is" : `${sent.length} notes are`} waiting for ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · opened 💕" : ""}. They can open it after they post.</p>` : ""}
+    <div class="note-actions">
+      <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
+      ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
+    </div>
+    ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
+    ${olderDrawings ? `<button class="link small" data-action="all-drawings">✏️ All your drawings</button>` : ""}
   </section>`;
+}
+
+// ---------- drawings (kept with the love notes) ----------
+function drawingNote(n) {
+  const from = n.from_user === state.userId ? "You" : partnerName();
+  if (!n.opened_at && n.to_user === state.userId) {
+    return `<button class="note sealed" data-action="open-note" data-id="${n.id}">✏️ <b>${esc(from)} drew you something</b><span>Tap to watch</span></button>`;
+  }
+  return `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
+    <span class="dthumb" data-dthumb="${n.id}"></span>
+    <span><span class="note-from">✏️ From ${esc(from)}</span><span class="muted small">Tap to watch it again</span></span>
+  </button>`;
+}
+
+function hydrateDrawings(root) {
+  root.querySelectorAll("[data-dthumb]").forEach((el) => {
+    if (el.firstChild) return;
+    const n = state.notes.find((x) => x.id === el.dataset.dthumb);
+    if (n && isDrawing(n.drawing)) el.appendChild(drawingThumb(n.drawing, Number(el.dataset.w) || 54));
+  });
+}
+
+function allDrawings() {
+  const list = state.notes.filter((n) => isDrawing(n.drawing) && (n.to_user !== state.userId || n.opened_at))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Drawings</b><span></span></div>
+    <div class="sheet-scroll"><div class="drawing-grid">${list.map((n) => `
+      <button class="drawing-tile" data-action="view-drawing" data-id="${n.id}">
+        <span class="dthumb" data-dthumb="${n.id}" data-w="96"></span>
+        <span class="small">${n.from_user === state.userId ? "From you" : `From ${esc(partnerName())}`}</span>
+        <span class="muted small">${esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</span>
+      </button>`).join("")}</div></div>`);
+}
+
+let drawingShowing = false;
+const drawingsSeen = new Set();
+/** Pops up (and plays) any new drawing from your partner when you open the app. */
+async function showNewDrawings() {
+  if (drawingShowing || !state.userId || document.visibilityState !== "visible") return;
+  if (document.querySelector(".editor") || $overlay.classList.contains("open")) return; // don't interrupt; next time
+  const n = state.notes.find((x) => x.to_user === state.userId && !x.opened_at && isDrawing(x.drawing) && !drawingsSeen.has(x.id));
+  if (!n) return;
+  drawingShowing = true;
+  drawingsSeen.add(n.id);
+  try {
+    await watchDrawing(n);
+  } finally {
+    drawingShowing = false;
+  }
+  showNewDrawings();
+}
+
+async function watchDrawing(n) {
+  if (!n.opened_at && n.to_user === state.userId) {
+    n.opened_at = new Date().toISOString();
+    api.update("notes", n.id, { opened_at: n.opened_at }).catch(() => {});
+  }
+  const from = n.from_user === state.userId ? "You" : partnerName();
+  const done = showDrawing(n.drawing, { title: `✏️ From ${from}` });
+  render();
+  await done;
+}
+
+async function drawNote() {
+  if (!partner()) return;
+  closeOverlay();
+  const d = await openDrawPad({ to: partnerName() });
+  if (!d) return;
+  try {
+    const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body: "✏️ Drawing", drawing: d });
+    state.notes.push(note);
+    render(); toast("Drawing sent ✏️");
+  } catch (e) {
+    toast(friendlyError(e), 5000);
+  }
 }
 
 function writeNote() {
@@ -850,6 +942,7 @@ function writeNote() {
     <form class="form note-form" data-note-form>
       <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
       <button class="btn primary" type="submit">💌 Send note</button>
+      ${state.drawEnabled ? `<button class="btn" type="button" data-action="draw-note">✏️ Draw something instead</button>` : ""}
     </form>`);
   setTimeout(() => $overlay.querySelector("textarea")?.focus(), 300);
 }
@@ -857,6 +950,7 @@ function writeNote() {
 async function openNote(id) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
+  if (isDrawing(n.drawing)) { drawingsSeen.add(n.id); return watchDrawing(n); }
   n.opened_at = new Date().toISOString();
   render();
   try { await api.update("notes", id, { opened_at: n.opened_at }); } catch {}
@@ -1888,6 +1982,15 @@ document.addEventListener("click", async (ev) => {
       writeNote(); break;
     case "open-note":
       openNote(el.dataset.id); break;
+    case "draw-note":
+      drawNote(); break;
+    case "view-drawing": {
+      const n = state.notes.find((x) => x.id === el.dataset.id);
+      if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
+      break;
+    }
+    case "all-drawings":
+      allDrawings(); break;
     case "manage-countdowns":
       manageCountdowns(); break;
     case "delete-countdown": {
@@ -2160,6 +2263,7 @@ async function onSignedIn() {
   }
   render();
   celebrateMilestones();
+  showNewDrawings();
   api.subscribe(() => refresh());
   checkPush().then(render);
 }

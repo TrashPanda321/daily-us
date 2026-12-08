@@ -308,6 +308,12 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Drawings in love notes need the notes.drawing column (supabase/drawings.sql). */
+  async drawingsSupported() {
+    const { error } = await this.sb.from("notes").select("drawing").limit(1);
+    return !error;
+  }
+
   /** Rows of a mods table, or [] if it hasn't been set up yet. */
   async list(table) {
     const { data, error } = await this.sb.from(table).select("*").order("created_at");
@@ -506,6 +512,7 @@ class DemoBackend {
   async voiceSupported() { return true; }
   async editSupported() { return true; }
   async modsSupported() { return true; }
+  async drawingsSupported() { return true; }
 
   async list(table) { return structuredClone(this.db[table] || []); }
   async insert(table, row) {
