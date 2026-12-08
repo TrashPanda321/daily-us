@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — tagging a place on a photo.
+import { coarsen } from "./privacy.js";
 
 /** Asks the phone for its location, then looks up a readable place name. */
 export async function currentPlace() {
@@ -8,10 +9,11 @@ export async function currentPlace() {
     navigator.geolocation.getCurrentPosition(res, (e) => rej(new Error(e.code === 1
       ? "Location is turned off for Daily Us. Allow it in your phone's settings, or type the place."
       : "Couldn't find your location. Try typing the place instead.")), { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }));
-  const lat = +pos.coords.latitude.toFixed(4), lng = +pos.coords.longitude.toFixed(4);
+  // Rounded to about 1 km before it leaves the phone: enough for the town, not the street.
+  const lat = coarsen(pos.coords.latitude), lng = coarsen(pos.coords.longitude);
   let name = `${lat}, ${lng}`;
   try {
-    // Free lookup made for apps like this; only the rounded coordinates are sent.
+    // Free lookup made for apps like this; only the rounded coordinates are sent (no account, no key).
     const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
     if (r.ok) {
       const j = await r.json();
