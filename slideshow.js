@@ -64,11 +64,19 @@ function noiseBuffer(ac, color, seconds = 4) {
   return buf;
 }
 
-export function createMusic(style) {
-  if (!SONGS[style] && !SOUNDSCAPES.has(style)) return null;
+/** One sound engine, made during a tap so phones allow sound. */
+export function audioContext() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return null;
-  const ac = new AC(); // created during the tap, so phones allow sound
+  return AC ? new AC() : null;
+}
+
+/** shared: an audioContext() to play on; it is left open when this music stops. */
+export const isMusic = (style) => !!SONGS[style] || SOUNDSCAPES.has(style);
+
+export function createMusic(style, shared = null) {
+  if (!isMusic(style)) return null;
+  const ac = shared || audioContext();
+  if (!ac) return null;
 
   const master = ac.createGain();
   master.gain.value = 0;
@@ -283,7 +291,7 @@ export function createMusic(style) {
     pause() {
       clearInterval(timer); timer = null;
       fadeTo(0, 0.6);
-      setTimeout(() => { if (!timer) ac.suspend?.(); }, 700);
+      if (!shared) setTimeout(() => { if (!timer) ac.suspend?.(); }, 700);
     },
     /** Turn down while a voice note plays. */
     duck(on) {
@@ -293,7 +301,7 @@ export function createMusic(style) {
     stop() {
       clearInterval(timer); timer = null;
       fadeTo(0, 1.2);
-      setTimeout(() => { loops.forEach((l) => { try { l.stop(); } catch {} }); ac.close?.(); }, 1400);
+      setTimeout(() => { loops.forEach((l) => { try { l.stop(); } catch {} }); master.disconnect(); if (!shared) ac.close?.(); }, 1400);
     },
   };
 }
@@ -308,7 +316,10 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
   const prefs = slidePrefs();
   delay = (delay || prefs.delay) * 1000;
   music = music || prefs.music;
-  const player = createMusic(music); // must run inside the tap
+  const hasClipMusic = items.some((it) => it.video && it.music);
+  const ac = (isMusic(music) || hasClipMusic) ? audioContext() : null; // must run inside the tap
+  const player = ac ? createMusic(music, ac) : null;
+  let clipMusic = null; // a clip's own background music, while it plays
 
   const root = document.createElement("div");
   root.className = "slideshow";
@@ -318,7 +329,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     <div class="ss-top">
       <button class="v-btn" data-ss="close" aria-label="Close">✕</button>
       <span class="ss-title">${esc(title)}</span>
-      ${player ? `<button class="v-btn" data-ss="mute" aria-label="Sound">🔊</button>` : `<span class="v-spacer"></span>`}
+      ${player || hasClipMusic ? `<button class="v-btn" data-ss="mute" aria-label="Sound">🔊</button>` : `<span class="v-spacer"></span>`}
     </div>
     <div class="ss-info"></div>
     <div class="ss-controls">
@@ -350,8 +361,14 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     if (!voice) return;
     voice.audio.pause();
     voice = null;
+    endClipMusic();
     player?.duck(false);
     root.classList.remove("voice-on");
+  }
+  function endClipMusic() {
+    if (!clipMusic) return;
+    clipMusic.stop(); clipMusic = null;
+    if (playing && !muted) player?.start();
   }
   async function playVoice(it, my, slideEl) {
     const path = it.video || it.audio;
@@ -363,7 +380,16 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     if (it.video) {
       audio = document.createElement("video");
       audio.className = "fg"; audio.playsInline = true; audio.src = url;
+      audio.muted = muted || it.sound === false;
       slideEl.querySelector("img.fg")?.replaceWith(audio);
+      if (it.music && ac) {
+        clipMusic = createMusic(it.music, ac);
+        if (clipMusic) {
+          player?.pause();
+          if (it.sound !== false) clipMusic.duck(true);
+          if (playing && !muted) clipMusic.start();
+        }
+      }
     } else audio = new Audio(url);
     voice = { audio, done: false };
     const v = voice;
@@ -377,6 +403,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     const finish = () => {
       if (voice !== v) return;
       v.done = true;
+      endClipMusic();
       player?.duck(false);
       root.classList.remove("voice-on");
       bar.style.width = "100%";
@@ -427,7 +454,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
     root.classList.toggle("paused", !on);
     if (on) {
-      if (!muted) player?.start();
+      if (!muted) (clipMusic || player)?.start();
       if (voice && !voice.done) { voice.audio.play().catch(() => {}); player?.duck(true); }
       else arm(remaining);
     } else {
@@ -437,6 +464,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
       const w = getComputedStyle(bar).width;
       bar.style.transition = "none"; bar.style.width = w;
       player?.pause();
+      clipMusic?.pause();
     }
   }
 
@@ -445,6 +473,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     closed = true;
     clearTimeout(timer);
     player?.stop();
+    if (ac) setTimeout(() => ac.close?.(), 1500);
     root.remove();
     document.body.classList.remove("no-scroll");
     document.removeEventListener("keydown", onKey);
@@ -461,7 +490,9 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     if (a === "mute") {
       muted = !muted;
       b.textContent = muted ? "🔇" : "🔊";
-      if (muted) player.pause(); else if (playing) player.start();
+      const m = clipMusic || player;
+      if (muted) m?.pause(); else if (playing) m?.start();
+      if (voice?.audio.tagName === "VIDEO") voice.audio.muted = muted || items[index]?.sound === false;
     }
   });
 
