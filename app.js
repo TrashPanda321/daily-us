@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 51; // keep in step with VERSION in sw.js
+const APP_VERSION = 52; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -2186,7 +2186,15 @@ function openRecap(kind, key) {
     </div>`);
 }
 
+let readyCollage = null; // a finished collage waiting for a tap, if the phone wouldn't share it straight away
+
 async function saveRecap(kind, key, button) {
+  const name = `daily-us-${kind}-${key}.jpg`;
+  if (readyCollage?.name === name) {
+    const how = await saveBlob(readyCollage.blob, name);
+    if (how !== "blocked") { readyCollage = null; button.textContent = "📲 Save collage to Photos"; }
+    return;
+  }
   button.disabled = true;
   const label = button.textContent;
   button.textContent = "Making your collage…";
@@ -2198,7 +2206,7 @@ async function saveRecap(kind, key, button) {
       const pr = dayPair(d);
       return { day: d, mine: pr.mine?.path || null, theirs: pr.theirs?.path || null };
     });
-    const blob = await drawCollage({
+    const { blob, missing } = await drawCollage({
       kind,
       title: kind === "week" ? "Our week" : "Our month",
       subtitle: periodLabel(kind, key),
@@ -2206,15 +2214,20 @@ async function saveRecap(kind, key, button) {
       cells,
       myName: me()?.display_name || "You",
       partnerName: partnerName(),
-      loadBlob: (path) => api.loadImage(path),
+      loadBlob: (path, attempt) => attempt ? api.reloadImage(path) : api.loadImage(path),
     });
-    await saveBlob(blob, `daily-us-${kind}-${key}.jpg`);
+    if (missing) toast(`${missing} photo${missing === 1 ? "" : "s"} couldn't load, so ${missing === 1 ? "its spot is" : "their spots are"} blank. Try again on better signal.`, 6000);
+    if (await saveBlob(blob, name) === "blocked") {
+      readyCollage = { name, blob };
+      button.disabled = false;
+      button.textContent = "📲 Tap to save collage";
+      return;
+    }
   } catch (e) {
     toast(`Couldn't make the collage: ${friendlyError(e)}`, 5000);
-  } finally {
-    button.disabled = false;
-    button.textContent = label;
   }
+  button.disabled = false;
+  button.textContent = label;
 }
 
 // ---------- extras ----------
@@ -2346,7 +2359,8 @@ async function post() {
 async function saveBlob(blob, name, type = "image/jpeg") {
   const file = new File([blob], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return "shared"; } catch { return "cancelled"; }
+    try { await navigator.share({ files: [file] }); return "shared"; }
+    catch (err) { return err?.name === "NotAllowedError" ? "blocked" : "cancelled"; }
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2459,6 +2473,7 @@ async function savePhoto(path, day, btn) {
   const ext = (path.match(/\.([a-z0-9]{2,4})$/i)?.[1] || "jpg").toLowerCase();
   const blob = await api.loadImage(path);
   const how = await saveBlob(blob, `daily-us-${day}.${ext}`, ext === "jpg" || ext === "jpeg" ? "image/jpeg" : videoType(ext, blob));
+  if (how === "blocked") { toast("It's ready. Tap Save again 💗", 3500); return; }
   if (how === "cancelled") return;
   markSaved([path]);
   if (btn?.isConnected) btn.textContent = "✓ Saved to Photos";

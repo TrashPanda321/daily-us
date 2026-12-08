@@ -331,6 +331,15 @@ class SupabaseBackend {
     });
   }
 
+  /** Download again, ignoring (and replacing) the phone's copy, in case that copy is broken. */
+  async reloadImage(path) {
+    const { data, error } = await this.sb.storage.from("photos").download(path);
+    if (error) throw error;
+    memBlobs.set(path, data);
+    try { await (await caches.open(PHOTO_CACHE)).put(new Request(`/__photo__/${path}`), new Response(data, { headers: { "Content-Type": "image/jpeg" } })); } catch {}
+    return data;
+  }
+
   /** For "Download all our photos": doesn't fill the phone's cache with every file. */
   async fetchFile(path) {
     const mine = await peekBlob(path);
@@ -711,6 +720,7 @@ class DemoBackend {
     return cachedBlob(path, async () => sceneImage("🖼️", "#eee", "#999"));
   }
   async fetchFile(path) { return this.loadImage(path); }
+  async reloadImage(path) { return this.loadImage(path); }
 
   subscribe() {}
   unsubscribe() {}
