@@ -40,6 +40,9 @@ const state = {
   mods: false,         // true once supabase/mods.sql has been run
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
+  chatEnabled: false,  // true once supabase/chat.sql has been run
+  messages: [],
+  chatDraft: "",
   reactions: [],
   notes: [],
   countdowns: [],
@@ -163,6 +166,8 @@ async function loadAll() {
     if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
     if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
     if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
+    if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
+    if (state.chatEnabled) state.messages = await api.list("messages").catch(() => state.messages);
     if (state.mods) {
       const [reactions, notes, countdowns, trips] = await Promise.all(
         ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
@@ -590,10 +595,12 @@ function installHint(always = false) {
 }
 
 function tabBar() {
-  const tabs = [["today", "📷", "Today"], ["memories", "💞", "Memories"], ["settings", "⚙️", "Settings"]];
+  const tabs = [["today", "📷", "Today"], ["memories", "💞", "Memories"],
+    ...(state.chatEnabled && partner() ? [["chat", "💬", "Chat"]] : []), ["settings", "⚙️", "Settings"]];
+  const unread = unreadChat();
   return `<nav class="tabbar">${tabs.map(([id, icon, label]) =>
-    `<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}">
-      <span class="tab-icon">${icon}</span><span>${label}</span></button>`).join("")}</nav>`;
+    `<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}${id === "chat" && unread ? `, ${unread} unread` : ""}">
+      <span class="tab-icon">${icon}${id === "chat" && unread ? `<i class="tab-badge">${unread > 9 ? "9+" : unread}</i>` : ""}</span><span>${label}</span></button>`).join("")}</nav>`;
 }
 
 function render() {
@@ -604,9 +611,13 @@ function render() {
   } else if (!isMember()) {
     $app.innerHTML = viewNotMember();
   } else {
-    const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : viewToday();
+    if (state.tab === "chat" && !(state.chatEnabled && partner())) state.tab = "today";
+    const chatFocused = document.activeElement?.id === "chat-input";
+    const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
     $app.innerHTML = `${api.mode === "demo" ? `<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
-      <main class="screen">${body}</main>${tabBar()}`;
+      <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
+    document.body.classList.toggle("chat-mode", state.tab === "chat");
+    if (state.tab === "chat") afterChatRender(chatFocused);
   }
   hydrateImages($app);
   hydrateDrawings($app);
@@ -836,6 +847,79 @@ async function removeReaction(rid) {
 // ---------- question of the day ----------
 function questionCard() {
   return `<section class="card question"><div class="eyebrow">Today's question</div><b>${esc(questionFor(today()))}</b></section>`;
+}
+
+// ---------- vanishing chat ----------
+// A message vanishes once the person it's for has read it and left the chat.
+const readThisVisit = new Set(); // messages to me that I read during this visit to the chat
+
+const unreadChat = () => state.messages.filter((m) => m.to_user === state.userId && !m.read_at).length;
+
+function visibleMessages() {
+  return state.messages
+    .filter((m) => !(m.to_user === state.userId && m.read_at && !readThisVisit.has(m.id))) // read before: already gone
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+function viewChat() {
+  const name = esc(partnerName());
+  const list = visibleMessages();
+  const lastMine = [...list].reverse().find((m) => m.from_user === state.userId);
+  const time = (m) => esc(new Date(m.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+  return `<div class="chat-view">
+    <header class="chat-head"><h1>${name} <span>💕</span></h1><p>Messages vanish once they've been read 🌙</p></header>
+    <div class="chat-list">${list.length ? list.map((m) => {
+      const mine = m.from_user === state.userId;
+      return `<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
+        <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? ` · ${m.read_at ? "Seen 💕" : "Sent"}` : ""}</span></div>`;
+    }).join("") : `<div class="chat-empty"><div class="big-emoji">💌</div><p>Say something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
+    <form class="chat-compose" data-chat-form>
+      <input id="chat-input" name="m" maxlength="1000" placeholder="Message ${name}…" autocomplete="off" enterkeyhint="send" value="${esc(state.chatDraft)}">
+      <button class="chat-send" type="submit" aria-label="Send">➤</button>
+    </form>
+  </div>`;
+}
+
+/** Opening the chat: anything read on an earlier visit is gone for good. */
+function enterChat() {
+  readThisVisit.clear();
+  vanishReadMessages();
+}
+
+/** Marks what's on screen as read, keeps the newest message in view. */
+function afterChatRender(refocus) {
+  const input = document.getElementById("chat-input");
+  if (refocus && input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  window.scrollTo(0, document.body.scrollHeight);
+  if (document.visibilityState !== "visible") return;
+  const now = new Date().toISOString();
+  for (const m of state.messages) {
+    if (m.to_user !== state.userId || m.read_at) continue;
+    m.read_at = now;
+    readThisVisit.add(m.id);
+    api.update("messages", m.id, { read_at: now }).catch(() => {});
+  }
+  // the tab badge may have just changed
+  const badge = document.querySelector(".tabbar .tab-badge");
+  if (badge && !unreadChat()) badge.remove();
+}
+
+/** Deletes the messages I've read (for both of us). */
+function vanishReadMessages() {
+  const gone = state.messages.filter((m) => m.to_user === state.userId && m.read_at);
+  if (!gone.length) return;
+  state.messages = state.messages.filter((m) => !gone.includes(m));
+  readThisVisit.clear();
+  for (const m of gone) api.remove("messages", m).catch(() => {});
+}
+
+async function sendChat(text) {
+  if (!partner() || !text) return;
+  const m = await api.insert("messages", { from_user: state.userId, to_user: partner().user_id, body: text });
+  state.messages.push(m);
+  state.chatDraft = "";
+  render();
+  document.getElementById("chat-input")?.focus();
 }
 
 // ---------- love notes ----------
@@ -1987,7 +2071,9 @@ document.addEventListener("click", async (ev) => {
   switch (action) {
     case "tab":
       stopPreview();
-      state.tab = el.dataset.tab; render(); window.scrollTo(0, 0); break;
+      if (state.tab === "chat" && el.dataset.tab !== "chat") vanishReadMessages();
+      if (el.dataset.tab === "chat" && state.tab !== "chat") enterChat();
+      state.tab = el.dataset.tab; render(); window.scrollTo(0, state.tab === "chat" ? document.body.scrollHeight : 0); break;
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
     case "open-day":
@@ -2231,6 +2317,11 @@ document.addEventListener("change", async (ev) => {
   catch (e) { toast(friendlyError(e)); }
 });
 
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
+});
+window.addEventListener("pagehide", () => { if (state.tab === "chat") vanishReadMessages(); });
+
 document.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const form = ev.target;
@@ -2239,6 +2330,11 @@ document.addEventListener("submit", async (ev) => {
   if (!button) return;
   button.disabled = true;
   try {
+    if (form.matches("[data-chat-form]")) {
+      const text = (data.m || "").trim();
+      if (text) await sendChat(text);
+      return;
+    }
     if (form.matches("[data-comment-form]")) {
       const text = (data.c || "").trim();
       if (text) { await addComment(form.dataset.id, form.dataset.kind, text); }
@@ -2324,7 +2420,11 @@ async function clearNotifications() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") {
+    if (state.tab === "chat") vanishReadMessages();
+    return;
+  }
+  if (state.tab === "chat") readThisVisit.clear();
   clearNotifications();
   if (state.userId) refresh();
 });
@@ -2343,7 +2443,7 @@ async function onSignedIn() {
   render();
   celebrateMilestones();
   showNewDrawings();
-  api.subscribe(() => refresh());
+  api.subscribe(() => refresh(), state.chatEnabled ? ["messages"] : []);
   checkPush().then(render);
 }
 
@@ -2354,7 +2454,7 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], tab: "today", loadError: null });
+    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], messages: [], chatDraft: "", tab: "today", loadError: null });
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone
     closeViewer(); closeOverlay(); render();

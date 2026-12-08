@@ -328,6 +328,12 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Vanishing chat needs supabase/chat.sql. */
+  async chatSupported() {
+    const { error } = await this.sb.from("messages").select("id").limit(1);
+    return !error;
+  }
+
   /** Reactions on love notes need supabase/note-reactions.sql. */
   async noteReactionsSupported() {
     const { data, error } = await this.sb.rpc("note_reactions_enabled");
@@ -400,10 +406,10 @@ class SupabaseBackend {
     }
   }
 
-  subscribe(onChange) {
+  subscribe(onChange, extraTables = []) {
     this.unsubscribe();
     let ch = this.sb.channel("photos-feed");
-    for (const table of ["photos", "extras", "reactions", "notes", "countdowns", "trips"]) {
+    for (const table of ["photos", "extras", "reactions", "notes", "countdowns", "trips", ...extraTables]) {
       ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange());
     }
     this.channel = ch.subscribe();
@@ -540,6 +546,7 @@ class DemoBackend {
   async modsSupported() { return true; }
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
+  async chatSupported() { return true; }
 
   async list(table) { return structuredClone(this.db[table] || []); }
   async insert(table, row) {
