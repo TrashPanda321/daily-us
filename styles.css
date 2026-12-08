@@ -415,7 +415,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .holiday { display: grid; gap: 8px; padding: 4px 0 14px; border-bottom: 1px solid #2a2a2a; }
 .holiday:last-child { border-bottom: 0; }
 .holiday-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.holiday-frames { display: flex; gap: 6px; }
+.holiday-frames { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .holiday-frames .ed-chip { padding: 6px 10px; font-size: 13px; }
 .stickers.small button { font-size: 26px; }
 
@@ -579,7 +579,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .fx .rise { left: var(--x); bottom: -14%; animation: fx-rise var(--d) ease-in var(--l) infinite; }
 .fx-snow .fall { color: #fff; text-shadow: 0 0 1cqmin rgba(160, 200, 255, .9); }
 .fx .twinkle { transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: fx-twinkle var(--d) ease-in-out var(--l) infinite; }
-.fx .chip { width: 1.7cqmin; height: 2.8cqmin; background: var(--c); border-radius: .3cqmin; }
+.fx .conf { width: 1.7cqmin; height: 2.8cqmin; background: var(--c); border-radius: .3cqmin; }
 @keyframes fx-fall {
   0% { transform: translate(0, 0) rotate(0deg); }
   50% { transform: translate(4cqmin, 60cqh) rotate(calc(var(--r) / 2)); }
@@ -634,8 +634,87 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
   55% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1); opacity: 1; }
   100% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1.2 + 4cqmin)) scale(.6); opacity: 0; }
 }
+/* rose petals: flutter as they fall */
+.fx .petal {
+  left: var(--x); top: -10%; width: var(--s); height: calc(var(--s) * 1.25);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .35), transparent 55%), var(--c, #d7193f);
+  border-radius: 150% 0 150% 0; box-shadow: inset -.3cqmin -.3cqmin .6cqmin rgba(0, 0, 0, .2);
+  animation: fx-petal var(--d) linear var(--l) infinite;
+}
+.fx .petal.white { background: #fff; box-shadow: 0 0 .5cqmin rgba(0, 0, 0, .25); border-radius: 50%; width: calc(var(--s) * .6); }
+@keyframes fx-petal {
+  0% { transform: translate(0, 0) rotate3d(1, 1, 0, 0deg); }
+  25% { transform: translate(6cqmin, 30cqh) rotate3d(1, .3, 0, 140deg); }
+  50% { transform: translate(-3cqmin, 62cqh) rotate3d(.4, 1, 0, 250deg); }
+  75% { transform: translate(5cqmin, 92cqh) rotate3d(1, .6, 0, 340deg); }
+  100% { transform: translate(0, 125cqh) rotate3d(1, 1, 0, 460deg); }
+}
+/* flowers on stems (sunflowers, daisies) sway from the base */
+.fx .plant { position: absolute; bottom: -1cqmin; height: var(--h); width: 0; transform-origin: 50% 100%; animation: fx-sway 3.2s ease-in-out var(--l) infinite alternate; }
+.fx .stem { position: absolute; left: -.6cqmin; bottom: 0; width: 1.2cqmin; height: 100%; background: linear-gradient(90deg, #2f7a2f, #4caf50); border-radius: 1cqmin; }
+.fx .stem::before, .fx .stem::after { content: ""; position: absolute; width: 5cqmin; height: 2.4cqmin; background: #4caf50; border-radius: 0 100% 0 100%; top: 45%; left: 1cqmin; transform: rotate(-20deg); }
+.fx .stem::after { left: -5cqmin; top: 62%; border-radius: 100% 0 100% 0; transform: rotate(20deg); }
+.fx .head { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: var(--s); line-height: 1; }
+@keyframes fx-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.fx .daisy { position: relative; display: block; width: var(--s); height: var(--s); }
+.fx .daisy b { position: absolute; left: 50%; top: 50%; width: 26%; height: 50%; margin-left: -13%; background: #fff; border-radius: 50%; transform-origin: 50% 0; transform: rotate(var(--a)); box-shadow: 0 0 .3cqmin rgba(0, 0, 0, .25); }
+.fx .daisy::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffe066, #f2a900); box-shadow: 0 0 .4cqmin rgba(0, 0, 0, .3); }
+/* Easter eggs and the bunny */
+.fx .egg {
+  position: absolute; bottom: 2cqmin; width: calc(var(--s) * .78); height: var(--s); margin-left: calc(var(--s) * -.39);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: inset -1cqmin -1cqmin 1.6cqmin rgba(0, 0, 0, .18), 0 .5cqmin .8cqmin rgba(0, 0, 0, .25);
+  transform-origin: 50% 100%; animation: fx-wiggle 2.4s ease-in-out var(--l) infinite;
+}
+@keyframes fx-wiggle {
+  0%, 60%, 100% { transform: rotate(0) translateY(0); }
+  68% { transform: rotate(-9deg); } 76% { transform: rotate(8deg) translateY(-1.5cqmin); } 84% { transform: rotate(-5deg); } 92% { transform: rotate(3deg); }
+}
+.fx .grass { position: absolute; left: 0; right: 0; bottom: 0; height: 5cqmin; background:
+  radial-gradient(ellipse at 50% 100%, #5fbf4a 0 60%, transparent 62%) 0 100% / 4cqmin 5cqmin repeat-x,
+  linear-gradient(transparent 60%, #4caf50 60%); }
+.fx .hopper { position: absolute; bottom: 3cqmin; left: 110%; animation: fx-across var(--d) linear var(--l) infinite; }
+.fx .hopper .hop { position: relative; display: block; font-size: 15cqmin; animation: fx-hop .7s cubic-bezier(.3, 0, .7, 1) infinite alternate; }
+.fx .hopper.small .hop { font-size: 10cqmin; animation-duration: .55s; }
+@keyframes fx-across { from { transform: translateX(0); } to { transform: translateX(-140cqw); } }
+@keyframes fx-hop { from { transform: translateY(0) rotate(4deg); } to { transform: translateY(-12cqmin) rotate(-6deg); } }
+/* dancing skeletons */
+.fx .skel { position: absolute; bottom: 0; height: var(--h); aspect-ratio: 100 / 170; transform: translateX(-50%); filter: drop-shadow(0 0 .6cqmin rgba(0, 0, 0, .8)); }
+.fx .skel svg { width: 100%; height: 100%; overflow: visible; }
+.fx .skel g { transform-box: view-box; animation-duration: .9s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; animation-delay: var(--l); }
+.fx .sk-body { transform-origin: 50px 160px; animation-name: fx-sk-body; }
+.fx .sk-head { transform-origin: 50px 38px; animation-name: fx-sk-head; }
+.fx .sk-arm-l { transform-origin: 42px 44px; animation-name: fx-sk-arm-l; }
+.fx .sk-arm-r { transform-origin: 58px 44px; animation-name: fx-sk-arm-r; }
+.fx .sk-leg-l { transform-origin: 44px 100px; animation-name: fx-sk-leg-l; }
+.fx .sk-leg-r { transform-origin: 56px 100px; animation-name: fx-sk-leg-r; }
+@keyframes fx-sk-body { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-5px); } }
+@keyframes fx-sk-head { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes fx-sk-arm-l { from { transform: rotate(10deg); } to { transform: rotate(120deg); } }
+@keyframes fx-sk-arm-r { from { transform: rotate(-120deg); } to { transform: rotate(-10deg); } }
+@keyframes fx-sk-leg-l { from { transform: rotate(0deg); } to { transform: rotate(28deg); } }
+@keyframes fx-sk-leg-r { from { transform: rotate(-28deg); } to { transform: rotate(0deg); } }
+/* fall trees */
+.fx .tree { position: absolute; bottom: -1cqmin; height: var(--h); aspect-ratio: 100 / 130; transform: translateX(-50%); }
+.fx .tree svg { width: 100%; height: 100%; overflow: visible; transform-box: view-box; transform-origin: 50px 130px; animation: fx-tree 4s ease-in-out var(--l) infinite alternate; filter: drop-shadow(0 .5cqmin .8cqmin rgba(0, 0, 0, .3)); }
+.fx .tree .crown { transform-box: view-box; transform-origin: 50px 80px; animation: fx-crown 3s ease-in-out var(--l) infinite alternate; }
+@keyframes fx-tree { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes fx-crown { from { transform: rotate(-2deg) scale(1); } to { transform: rotate(3deg) scale(1.03); } }
+/* sparkly Happy Birthday */
+.fx .bday {
+  position: absolute; left: 0; right: 0; top: 7%; display: grid; justify-items: center; line-height: .95;
+  font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", "Dancing Script", cursive; font-weight: 700; font-size: 14cqmin;
+  animation: fx-pop 2.4s ease-in-out infinite;
+}
+.fx .bday span {
+  background: linear-gradient(100deg, #ffcf3f 0%, #fff7cf 20%, #ff7ac8 40%, #ffcf3f 60%, #fff7cf 80%, #ffcf3f 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1.2cqmin rgba(255, 210, 80, .9)) drop-shadow(0 .4cqmin .4cqmin rgba(0, 0, 0, .45));
+  animation: fx-shimmer 3s linear infinite; padding: 0 2cqmin;
+}
+@keyframes fx-shimmer { to { background-position: -250% 0; } }
+@keyframes fx-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) {
-  .fx .fall, .fx .rise, .fx .bat { display: none; }
+  .fx .fall, .fx .rise, .fx .bat, .fx .petal, .fx .hopper { display: none; }
   .fx * { animation-duration: 0s !important; }
   .fx .twinkle { opacity: 1; transform: translate(-50%, -50%) scale(.8); }
 }
