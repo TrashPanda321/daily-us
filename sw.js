@@ -1,8 +1,8 @@
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v9";
+const VERSION = "daily-us-v10";
 const SHELL = [
-  "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./recaps.js", "./editor.js", "./slideshow.js", "./config.js",
+  "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./recaps.js", "./editor.js", "./frames.js", "./recorder.js", "./slideshow.js", "./config.js",
   "./supabase.js", "./manifest.webmanifest",
   "./icon-192.png", "./apple-touch-icon.png",
 ];

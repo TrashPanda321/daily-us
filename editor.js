@@ -1,3 +1,4 @@
+import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
 
@@ -12,6 +13,10 @@ export const BANNER_STYLES = [
   { id: "neon", label: "Neon" },
   { id: "bold", label: "Bold" },
   { id: "dark", label: "Shadow" },
+  { id: "candy", label: "Candy cane" },
+  { id: "gold", label: "Gold" },
+  { id: "frost", label: "Frost" },
+  { id: "spooky", label: "Spooky" },
 ];
 
 const STICKERS = [
@@ -21,30 +26,9 @@ const STICKERS = [
   "🐶", "🐱", "🦋", "🐻", "🧸", "💌", "📸", "🎵", "🏡", "✈️",
 ];
 
-const FRAMES = [
-  { id: "none", label: "None" },
-  { id: "polaroid", label: "Polaroid" },
-  { id: "white", label: "White" },
-  { id: "pink", label: "Pink" },
-  { id: "black", label: "Black" },
-];
-
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---------- geometry ----------
-
-function frameBox(frame, w, h) {
-  if (frame === "polaroid") {
-    const b = Math.round(w * 0.05);
-    return { W: w + 2 * b, H: h + b + Math.round(w * 0.2), x: b, y: b, bg: "#fbfaf7" };
-  }
-  if (frame && frame !== "none") {
-    const b = Math.round(w * 0.035);
-    const bg = { white: "#ffffff", pink: "#f9a8c0", black: "#111111" }[frame];
-    return { W: w + 2 * b, H: h + 2 * b, x: b, y: b, bg };
-  }
-  return { W: w, H: h, x: 0, y: 0, bg: null };
-}
 
 function fontFor(layer, px) {
   if (layer.kind === "emoji") return `${px}px ${EMOJI}`;
@@ -59,7 +43,7 @@ function measure(ctx, layer, W) {
   if (layer.kind === "emoji") return { w: px * 1.15, h: px * 1.15, px };
   ctx.font = fontFor(layer, px);
   const tw = Math.max(ctx.measureText(layer.text || " ").width, px * 0.5);
-  const pad = { ribbon: [1.2, 0.45], pill: [0.75, 0.4], tape: [0.7, 0.35], dark: [0.6, 0.35], neon: [0.35, 0.3], bold: [0.2, 0.15], stamp: [0.2, 0.1] }[layer.style] || [0.4, 0.3];
+  const pad = { ribbon: [1.2, 0.45], pill: [0.75, 0.4], tape: [0.7, 0.35], dark: [0.6, 0.35], neon: [0.35, 0.3], bold: [0.2, 0.15], stamp: [0.2, 0.1], candy: [0.75, 0.4], gold: [0.7, 0.4], frost: [0.75, 0.4], spooky: [0.6, 0.35] }[layer.style] || [0.4, 0.3];
   return { w: tw + 2 * pad[0] * px, h: px * (1 + 2 * pad[1]), px };
 }
 
@@ -136,6 +120,48 @@ function drawLayer(ctx, layer, W, H) {
       roundRect(ctx, x, y, w, h, px * 0.25); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.fillText(text, 0, ty);
       break;
+    case "candy": {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = px * 0.25; ctx.shadowOffsetY = px * 0.06;
+      roundRect(ctx, x, y, w, h, h / 2); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.clip();
+      ctx.fillStyle = "#d62839";
+      const sw = h * 0.32;
+      for (let sx = x - h; sx < x + w + h; sx += sw * 2) {
+        ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + sw, y + h); ctx.lineTo(sx + sw + h, y); ctx.lineTo(sx + h, y); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.lineJoin = "round"; ctx.lineWidth = px * 0.18; ctx.strokeStyle = "#1f6f3f"; ctx.strokeText(text, 0, ty);
+      ctx.fillStyle = "#fff"; ctx.fillText(text, 0, ty);
+      break;
+    }
+    case "gold": {
+      ctx.fillStyle = "rgba(20,16,8,.82)";
+      roundRect(ctx, x, y, w, h, px * 0.2); ctx.fill();
+      const g = ctx.createLinearGradient(0, -px / 2, 0, px / 2);
+      g.addColorStop(0, "#fff1b8"); g.addColorStop(0.5, "#e0b44c"); g.addColorStop(1, "#a8741c");
+      ctx.strokeStyle = "#c9a227"; ctx.lineWidth = px * 0.06;
+      roundRect(ctx, x + px * 0.12, y + px * 0.12, w - px * 0.24, h - px * 0.24, px * 0.14); ctx.stroke();
+      ctx.fillStyle = g; ctx.fillText(text, 0, ty);
+      break;
+    }
+    case "frost": {
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, "rgba(235,248,255,.95)"); g.addColorStop(1, "rgba(180,220,250,.95)");
+      ctx.shadowColor = "rgba(40,90,140,.3)"; ctx.shadowBlur = px * 0.3; ctx.shadowOffsetY = px * 0.05;
+      roundRect(ctx, x, y, w, h, h / 2); ctx.fillStyle = g; ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = px * 0.07; ctx.stroke();
+      ctx.fillStyle = "#1d5f99"; ctx.fillText(text, 0, ty);
+      break;
+    }
+    case "spooky":
+      ctx.fillStyle = "#161616";
+      roundRect(ctx, x, y, w, h, px * 0.2); ctx.fill();
+      ctx.shadowColor = "#ff7a00"; ctx.shadowBlur = px * 0.35;
+      ctx.fillStyle = "#ff8c1a"; ctx.fillText(text, 0, ty);
+      break;
     case "stamp":
       ctx.shadowColor = "rgba(255,120,20,.9)"; ctx.shadowBlur = px * 0.35;
       ctx.fillStyle = "#ff9a3c"; ctx.fillText(text, 0, ty);
@@ -148,8 +174,8 @@ function drawLayer(ctx, layer, W, H) {
 
 function drawScene(ctx, img, edit) {
   const f = frameBox(edit.frame, img.width, img.height);
-  if (f.bg) { ctx.fillStyle = f.bg; ctx.fillRect(0, 0, f.W, f.H); }
-  ctx.drawImage(img, f.x, f.y, img.width, img.height);
+  drawFrameUnder(ctx, f);
+  drawPhoto(ctx, img, f);
   for (const layer of edit.layers) drawLayer(ctx, layer, f.W, f.H);
   return f;
 }
@@ -178,6 +204,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
     let selected = -1;
     let tab = "banners";
     let style = "ribbon";
+    let tapSelected = false; // chosen by tapping it on the photo (vs. just added)
 
     const root = document.createElement("div");
     root.className = "editor";
@@ -192,7 +219,8 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       <div class="editor-tabs segmented">
         <button data-ed-tab="banners">Banners</button>
         <button data-ed-tab="stickers">Stickers</button>
-        <button data-ed-tab="frame">Frame</button>
+        <button data-ed-tab="holidays">Holidays</button>
+        <button data-ed-tab="frame">Frames</button>
       </div>
       <div class="editor-panel"></div>`;
     document.body.appendChild(root);
@@ -312,8 +340,9 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       // bring tapped layer to the front and drag it
       const [L] = edit.layers.splice(h.index, 1);
       edit.layers.push(L);
-      const changed = selected !== edit.layers.length - 1;
+      const changed = selected !== edit.layers.length - 1 || !tapSelected;
       selected = edit.layers.length - 1;
+      tapSelected = true;
       gesture = { type: "drag", ox: p.x - L.x * f.W, oy: p.y - L.y * f.H };
       if (changed) syncPanel();
       draw();
@@ -363,16 +392,17 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
     // ----- adding things -----
     function add(layer) {
       edit.layers.push({ x: 0.5, y: 0.5, r: 0, ...layer });
+      tapSelected = false;
       selected = edit.layers.length - 1;
       syncPanel();
       draw();
     }
 
-    function addBanner(text) {
+    function addBanner(text, useStyle = style) {
       const n = edit.layers.filter((l) => l.kind === "text").length;
       const polaroid = edit.frame === "polaroid";
       add({
-        kind: "text", text, style,
+        kind: "text", text, style: useStyle,
         s: style === "bold" ? 0.075 : 0.06,
         y: polaroid && n === 0 ? 1 - (f.H - f.y - img.height) / 2 / f.H : [0.82, 0.14, 0.5][n % 3],
       });
@@ -389,7 +419,10 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
     function syncPanel() {
       root.querySelectorAll("[data-ed-tab]").forEach((b) => b.classList.toggle("on", b.dataset.edTab === tab));
       const L = edit.layers[selected];
-      const editing = L && L.kind === "text" && L.style !== "stamp";
+      const editing = L && L.kind === "text" && L.style !== "stamp" && (tab === "banners" || tapSelected);
+      const keepScroll = panel.dataset.tab === (editing ? "edit" : tab) ? panel.scrollTop : 0;
+      panel.dataset.tab = editing ? "edit" : tab;
+      requestAnimationFrame(() => { panel.scrollTop = keepScroll; });
       if (tab === "banners" || editing) {
         if (editing) root.querySelectorAll("[data-ed-tab]").forEach((b) => b.classList.toggle("on", b.dataset.edTab === "banners"));
         const current = editing ? L.style : style;
@@ -404,9 +437,20 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         panel.innerHTML = `
           <button class="phrase stamp-btn" data-ed="stamp">📅 Date stamp</button>
           <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${s}</button>`).join("")}</div>`;
+      } else if (tab === "holidays") {
+        panel.innerHTML = holidaysInOrder().map((h) => `
+          <section class="holiday">
+            <div class="holiday-head"><b>${esc(h.name)}</b>
+              <span class="holiday-frames">${[h.frame, h.alt].filter(Boolean).map((id) => {
+                const fr = FRAMES.find((x) => x.id === id);
+                return `<button class="ed-chip ${id === edit.frame ? "on" : ""}" data-ed-frame="${id}">🖼 ${esc(fr.label)}</button>`;
+              }).join("")}</span></div>
+            <div class="phrases">${h.phrases.map((p) => `<button class="phrase" data-ed-phrase="${esc(p)}" data-ed-pstyle="${h.style}">${esc(p)}</button>`).join("")}</div>
+            <div class="stickers small">${h.stickers.map((st) => `<button data-ed-sticker="${st}">${st}</button>`).join("")}</div>
+          </section>`).join("");
       } else {
-        panel.innerHTML = `<div class="ed-chips">${FRAMES.map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
-          <p class="muted small">Polaroid leaves room at the bottom for a banner.</p>`;
+        panel.innerHTML = `<div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
+          <p class="muted small">Polaroid leaves room at the bottom for a banner. More in Holidays.</p>`;
       }
     }
 
@@ -439,7 +483,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         if (L?.kind === "text" && L.style !== "stamp") L.style = style;
         syncPanel(); draw(); return;
       }
-      if (el.dataset.edPhrase) { addBanner(el.dataset.edPhrase); return; }
+      if (el.dataset.edPhrase) { addBanner(el.dataset.edPhrase, el.dataset.edPstyle || style); return; }
       if (el.dataset.edSticker) {
         add({ kind: "emoji", text: el.dataset.edSticker, s: 0.2, x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.4 });
         return;
