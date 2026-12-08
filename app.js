@@ -1,4 +1,6 @@
 import { createBackend, dayKey } from "./backend.js";
+import { openEditor } from "./editor.js";
+import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
 const api = createBackend();
@@ -497,6 +499,7 @@ function viewSettings() {
       <button class="btn" type="submit">Save name</button>
     </form>
     ${notificationsCard()}
+    ${slideshowCard()}
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
       <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
@@ -564,19 +567,90 @@ function closeOverlay() {
   document.body.classList.remove("no-scroll");
 }
 
-let draft = null; // { blob, url }
+let draft = null; // { original, blob, url, edit }
 
 function openCompose(blob) {
   if (draft) URL.revokeObjectURL(draft.url);
-  draft = { blob, url: URL.createObjectURL(blob) };
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="close-overlay">Cancel</button>
       <b>Today's photo</b>
       <button class="link strong" data-action="post">Share</button>
     </div>
-    <img class="preview" src="${draft.url}" alt="Preview">
+    <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
+    <button class="btn decorate-btn" data-action="decorate">✨ Decorate: banners, stickers & frames</button>
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)"></textarea>`);
+}
+
+function decoratePhrases() {
+  const d = new Date();
+  const n = streak();
+  return [
+    d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+    "Good morning ☀️", "Good night 🌙", "Miss you 💕", "Love you ❤️", "Thinking of you",
+    "Wish you were here", "Date night 🍷", "Coffee first ☕", "Us 💑", "Hi cutie 😘",
+    ...(n > 1 ? [`${n} day streak 🔥`] : []),
+  ];
+}
+
+async function decorate() {
+  if (!draft) return;
+  const result = await openEditor(draft.original, { edit: draft.edit, phrases: decoratePhrases() });
+  if (!result || !draft) return;
+  URL.revokeObjectURL(draft.url);
+  draft.blob = result.blob;
+  draft.edit = result.edit;
+  draft.url = URL.createObjectURL(result.blob);
+  const img = document.getElementById("compose-preview");
+  if (img) img.src = draft.url;
+}
+
+// ---------- slideshow ----------
+
+const SLIDESHOW_MIN = 6; // offered when there are more than 5 photos
+
+function slideshowButton(count, attrs) {
+  return count >= SLIDESHOW_MIN ? `<button class="btn primary slideshow-btn" ${attrs}>▶ Play slideshow · ${count} photos</button>` : "";
+}
+
+function playSlideshow(items, title) {
+  startSlideshow({
+    title,
+    items: items.map((it) => ({
+      path: it.path,
+      caption: it.caption,
+      who: it.user_id === state.userId ? "You" : partnerName(),
+      when: `${dayTitle(it.day)} · ${timeOf(it)}`,
+    })),
+    loadUrl: async (path) => {
+      if (imageUrls.has(path)) return imageUrls.get(path);
+      const url = URL.createObjectURL(await api.loadImage(path));
+      imageUrls.set(path, url);
+      return url;
+    },
+  });
+}
+
+function dayItems(day) {
+  const p = partner();
+  return [...itemsOf(day, state.userId), ...(p ? itemsOf(day, p.user_id) : [])]
+    .filter((i) => !isHidden(i))
+    .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
+}
+
+function slideshowCard() {
+  const p = slidePrefs();
+  return `<div class="card notif">
+    <h2>Slideshow</h2>
+    <p class="muted small">Days and recaps with more than 5 photos get a ▶ Play button.</p>
+    <div class="switch-row"><span>Time per photo</span>
+      <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
+    </div>
+    <div class="switch-row"><span>Music</span>
+      <div class="segmented mini-seg">${MUSIC_STYLES.map((m) => `<button class="${p.music === m.id ? "on" : ""}" data-action="slide-music" data-v="${m.id}">${m.label}</button>`).join("")}</div>
+    </div>
+  </div>`;
 }
 
 function openDay(day) {
@@ -607,7 +681,7 @@ function openDay(day) {
   };
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
 // ---------- photo viewer ----------
@@ -683,7 +757,8 @@ function openRecap(kind, key) {
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
       <div class="card">${kind === "week" ? weekGrid(key) : monthCalendar(key)}</div>
-      <button class="btn primary" data-action="save-recap" data-kind="${kind}" data-key="${key}">🖼️ Save recap image</button>
+      ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
+      <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">🖼️ Save recap image</button>
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
     </div>`);
@@ -840,6 +915,16 @@ document.addEventListener("click", async (ev) => {
       closeOverlay(); break;
     case "post":
       post(); break;
+    case "decorate":
+      decorate(); break;
+    case "play-day":
+      playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
+    case "play-recap":
+      playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "slide-delay":
+      setSlidePrefs({ delay: Number(el.dataset.v) }); render(); break;
+    case "slide-music":
+      setSlidePrefs({ music: el.dataset.v }); render(); break;
     case "save-photo":
       savePhoto(el.dataset.path, el.dataset.day); break;
     case "delete-photo": {
