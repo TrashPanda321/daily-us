@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 47; // keep in step with VERSION in sw.js
+const APP_VERSION = 48; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -2057,7 +2057,7 @@ function openDay(day) {
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${esc(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
-          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved" : "⬇︎ Save"}</button>
+          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>
           ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">✏️ Edit</button>` : ""}
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}
@@ -2116,7 +2116,7 @@ function renderViewer() {
       ${placeLine(item)}
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
-        <button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved" : "⬇︎ Save"}</button>
+        <button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
@@ -2429,7 +2429,7 @@ async function savePhoto(path, day, btn) {
   const how = await saveBlob(blob, `daily-us-${day}.${ext}`, ext === "jpg" || ext === "jpeg" ? "image/jpeg" : videoType(ext, blob));
   if (how === "cancelled") return;
   markSaved([path]);
-  if (btn?.isConnected) btn.textContent = "✓ Saved";
+  if (btn?.isConnected) btn.textContent = "✓ Saved to Photos";
   refreshDaySheet(day);
 }
 
