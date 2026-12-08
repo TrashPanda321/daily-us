@@ -403,10 +403,12 @@ function viewToday() {
         ➕ Add more ${state.mods ? "photos or videos" : "photos"}
         <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}">
       </label>
-      <label class="btn ${state.adding ? "disabled" : ""}">
+      ${askPhotoOrVideo()
+        ? `<button class="btn ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">📷 Take another</button>`
+        : `<label class="btn ${state.adding ? "disabled" : ""}">
         📷 Take another
         <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}">
-      </label>
+      </label>`}
       <div class="retake-row muted">Change today's main photo:
         <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
         <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
@@ -1009,6 +1011,23 @@ async function prepareVideo(file) {
 /** Photo pickers also take videos once clips are turned on (mods.sql). */
 function extraAccept() { return state.mods ? "image/*,video/*" : "image/*"; }
 const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
+
+// Android's camera only opens in photo mode when one picker allows both, so there
+// the app asks first. iPhone's camera has its own Photo / Video switch.
+const isAndroid = /Android/i.test(navigator.userAgent);
+function askPhotoOrVideo() { return state.mods && isAndroid; }
+
+function openTakeChoice(day) {
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
+    <div class="take-choice">
+      <label class="btn primary">📷 Photo
+        <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${day}"></label>
+      <label class="btn primary">🎥 Video
+        <input class="file" type="file" accept="video/*" capture="environment" data-pick-extra data-day="${day}"></label>
+    </div>
+    <p class="muted small take-hint">Videos can be up to 30 seconds.</p>`);
+}
 
 /** Photos go to the photo review; a video goes to the clip screen (one at a time). */
 function pickedExtras(files, day) {
@@ -1925,6 +1944,8 @@ document.addEventListener("click", async (ev) => {
       playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
     case "play-recap":
       playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "take-choice":
+      openTakeChoice(el.dataset.day); break;
     case "clear-places":
       clearPlaces(); break;
     case "clip-music":
@@ -2008,6 +2029,7 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
+    if (input.closest(".take-choice")) closeOverlay();
     pickedExtras(files, input.dataset.day);
     return;
   }
