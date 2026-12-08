@@ -72,6 +72,13 @@ function drawLayer(ctx, layer, W, H) {
   const ty = px * 0.04; // optical centering
 
   if (layer.kind === "emoji") {
+    // Some phones tint emoji with the current paint, so never let a frame's or
+    // banner's colour (like the pink Sunset gradient) carry over to a sticker.
+    ctx.fillStyle = "#000";
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    if ("filter" in ctx) ctx.filter = "none";
     ctx.fillText(text, 0, ty);
     ctx.restore();
     return;
@@ -177,8 +184,8 @@ function drawLayer(ctx, layer, W, H) {
 
 function drawScene(ctx, img, edit) {
   const f = frameBox(edit.frame, img.width, img.height);
-  drawFrameUnder(ctx, f);
-  drawPhoto(ctx, filtered(img, edit.filter), f);
+  ctx.save(); drawFrameUnder(ctx, f); ctx.restore();
+  ctx.save(); drawPhoto(ctx, filtered(img, edit.filter), f); ctx.restore();
   for (const layer of edit.layers) drawLayer(ctx, layer, f.W, f.H);
   return f;
 }

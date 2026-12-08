@@ -123,6 +123,7 @@ export function drawFrameUnder(ctx, f) {
       ctx.save(); ctx.translate(x + (rnd() - 0.5) * b * 0.15, y + (rnd() - 0.5) * b * 0.15);
       ctx.rotate((rnd() - 0.5) * 0.6);
       ctx.font = `${size}px ${EMOJI}`;
+      ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.shadowColor = "transparent"; // never tint the emoji
       ctx.fillText(s.emoji[i % s.emoji.length], 0, size * 0.05);
       ctx.restore();
     };
