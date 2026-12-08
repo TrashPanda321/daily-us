@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 54; // keep in step with VERSION in sw.js
+const APP_VERSION = 55; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -3014,6 +3014,8 @@ applyTheme();
     });
   }
   clearNotifications();
+  // Guest (demo) mode skips sign-in: straight into the sample app.
+  if (api.mode === "demo" && !(await api.getUserId())) await api.signUp("guest@example.com", "", "Guest");
   if (await api.getUserId()) await ensureSignedIn();
   else render();
 })();
