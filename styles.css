@@ -928,3 +928,4 @@ body.locked { overflow: hidden; }
 .save-day-btn { width: 100%; margin-bottom: 12px; }
 .slideshow-btn + .save-day-btn { margin-top: -4px; }
 .save-day-btn.all-saved { background: var(--accent-soft); color: var(--muted); }
+.save-day-btn.in-list { margin: 8px 0 0; }
