@@ -930,3 +930,15 @@ body.locked { overflow: hidden; }
 .save-day-btn.all-saved { background: var(--accent-soft); color: var(--muted); }
 .save-day-btn.in-list { margin: 8px 0 0; }
 .mood-none { opacity: .35; }
+
+/* "What we did" notes and tappable mood days */
+button.mood-cell { border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+button.mood-cell:active { transform: scale(.94); }
+.mood-note { position: absolute; bottom: 1px; right: 2px; font-size: 10px; }
+.mood-hint { margin: 4px 0 10px; }
+.day-note-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.day-note-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; line-height: 1.45; }
+.day-note textarea { width: 100%; box-sizing: border-box; font-size: 17px; resize: vertical; margin-bottom: 10px; }
+.day-note .row-btns { justify-content: flex-end; }
+.day-note-add { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--muted, #8a7a80); font-weight: 600; cursor: pointer; }
+.sheet-head [data-action=day-back] { white-space: nowrap; }

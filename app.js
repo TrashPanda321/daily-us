@@ -43,6 +43,8 @@ const state = {
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
   chatEnabled: false,  // true once supabase/chat.sql has been run
+  dayNotesEnabled: false, // true once supabase/day-notes.sql has been run
+  dayNotes: [],        // "What we did": one shared note per day
   organize: false,     // true once supabase/organize.sql has been run
   messages: [],
   chatDraft: "",
@@ -101,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 53; // keep in step with VERSION in sw.js
+const APP_VERSION = 54; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -191,6 +193,8 @@ async function loadAll() {
     if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
     if (state.mods && !state.organize) state.organize = await api.organizeSupported().catch(() => false);
     if (state.chatEnabled) state.messages = await api.list("messages").catch(() => state.messages);
+    if (state.mods && !state.dayNotesEnabled) state.dayNotesEnabled = await api.dayNotesSupported().catch(() => false);
+    if (state.dayNotesEnabled) state.dayNotes = await api.list("day_notes").catch(() => state.dayNotes);
     if (state.mods) {
       const [reactions, notes, countdowns, trips] = await Promise.all(
         ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
@@ -207,6 +211,7 @@ async function refresh({ quiet = true } = {}) {
   try {
     await loadAll();
     render();
+    refreshDayNote();
     celebrateMilestones();
     showNewDrawings();
   } catch (e) {
@@ -516,13 +521,20 @@ function moodCalendar(key) {
   const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
   const pid = partner()?.user_id;
   const any = cells.some((d) => d && (moodOf(d, state.userId) || (pid && moodOf(d, pid))));
-  if (!any) return "";
-  return `<div class="card"><div class="ms-head"><b>Moods</b><span class="muted">you · ${esc(partnerName())}</span></div>
+  if (!any && !state.dayNotesEnabled) return "";
+  const back = `month:${key}`;
+  return `<div class="card"><div class="ms-head"><b>Moods${state.dayNotesEnabled ? " & what we did" : ""}</b><span class="muted">you · ${esc(partnerName())}</span></div>
+    ${state.dayNotesEnabled ? `<p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>` : ""}
     <div class="month-grid mood-grid">
     ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
-    ${cells.map((d) => !d ? `<div></div>` : `<div class="mood-cell ${d > t ? "future" : ""}">
-        <span class="cal-num">${Number(d.slice(8))}</span>
-        <span class="mood-pair">${moodPair(moodOf(d, state.userId), pid ? moodOf(d, pid) : "", !!pid)}</span></div>`).join("")}
+    ${cells.map((d) => {
+      if (!d) return `<div></div>`;
+      const inner = `<span class="cal-num">${Number(d.slice(8))}</span>
+        <span class="mood-pair">${moodPair(moodOf(d, state.userId), pid ? moodOf(d, pid) : "", !!pid)}</span>
+        ${dayNote(d) ? `<span class="mood-note" aria-label="has a note">📝</span>` : ""}`;
+      return d > t ? `<div class="mood-cell future">${inner}</div>`
+        : `<button class="mood-cell" data-action="open-day" data-day="${d}" data-back="${back}" aria-label="${esc(dayTitle(d))}">${inner}</button>`;
+    }).join("")}
   </div></div>`;
 }
 
@@ -2052,7 +2064,59 @@ function slideshowCard() {
   </div>`;
 }
 
-function openDay(day) {
+// ---------- "What we did": one shared note per day ----------
+const dayNote = (day) => state.dayNotesEnabled ? state.dayNotes.find((n) => n.day === day) || null : null;
+
+function dayNoteCard(day, editing = false) {
+  if (!state.dayNotesEnabled || day > today()) return "";
+  const n = dayNote(day);
+  if (editing) {
+    return `<div class="card day-note editing" id="day-note" data-day="${day}">
+      <div class="day-note-head"><b>📝 What we did</b></div>
+      <textarea id="day-note-text" rows="5" maxlength="2000" placeholder="Dinner at our spot, a walk, a movie…">${esc(n?.body || "")}</textarea>
+      <div class="row-btns">
+        <button class="btn small" data-action="day-note-cancel" data-day="${day}">Cancel</button>
+        <button class="btn small primary" data-action="day-note-save" data-day="${day}">Save</button>
+      </div></div>`;
+  }
+  if (!n) {
+    return `<div class="card day-note" id="day-note" data-day="${day}">
+      <button class="day-note-add" data-action="day-note-edit" data-day="${day}">📝 <span>Write what we did this day</span></button></div>`;
+  }
+  const by = n.updated_by === state.userId ? "You" : partnerName();
+  const when = new Date(n.updated_at || n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `<div class="card day-note" id="day-note" data-day="${day}">
+    <div class="day-note-head"><b>📝 What we did</b><button class="link small" data-action="day-note-edit" data-day="${day}">✏️ Edit</button></div>
+    <p class="day-note-body">${esc(n.body)}</p>
+    <div class="muted small-text">${esc(by)} · ${esc(when)}</div></div>`;
+}
+
+/** Show the other person's change to the open day's note, unless you're in the middle of writing one. */
+function refreshDayNote() {
+  const el = document.getElementById("day-note");
+  if (!el || el.classList.contains("editing")) return;
+  el.outerHTML = dayNoteCard(el.dataset.day);
+}
+
+async function saveDayNote(day, btn) {
+  const text = document.getElementById("day-note-text")?.value || "";
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const row = await api.saveDayNote(day, text);
+    state.dayNotes = state.dayNotes.filter((n) => n.day !== day);
+    if (row) state.dayNotes.push(row);
+    const el = document.getElementById("day-note");
+    if (el) el.outerHTML = dayNoteCard(day);
+    toast(row ? "Saved 💗" : "Note cleared");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Save";
+    toast(`Couldn't save: ${friendlyError(e)}`, 5000);
+  }
+}
+
+function openDay(day, back) {
+  if (back !== undefined) state.dayBack = back ? { day, back } : null;
+  const backTo = state.dayBack?.day === day ? state.dayBack.back : null;
   state.openDayKey = day;
   const { mine, theirs } = entries(day);
   const locked = day === today() && !mine;
@@ -2081,8 +2145,8 @@ function openDay(day) {
     </section>`;
   };
   openOverlay(`
-    <div class="sheet-head"><span></span><b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${saveDayButton(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+    <div class="sheet-head">${backTo ? `<button class="link" data-action="day-back">‹ Back</button>` : "<span></span>"}<b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
 // ---------- photo viewer ----------
@@ -2492,7 +2556,25 @@ document.addEventListener("click", async (ev) => {
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
     case "open-day":
-      openDay(el.dataset.day); break;
+      openDay(el.dataset.day, el.dataset.back || null); break;
+    case "day-back": {
+      const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
+      state.dayBack = null;
+      openRecap(kind, key);
+      break;
+    }
+    case "day-note-edit": {
+      const card = document.getElementById("day-note");
+      if (card) { card.outerHTML = dayNoteCard(el.dataset.day, true); const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
+      break;
+    }
+    case "day-note-cancel": {
+      const card = document.getElementById("day-note");
+      if (card) card.outerHTML = dayNoteCard(el.dataset.day);
+      break;
+    }
+    case "day-note-save":
+      saveDayNote(el.dataset.day, el); break;
     case "mem-view":
       state.memView = el.dataset.view; render(); break;
     case "open-recap":
@@ -2892,7 +2974,7 @@ async function onSignedIn() {
   render();
   celebrateMilestones();
   showNewDrawings();
-  api.subscribe(() => refresh(), state.chatEnabled ? ["messages"] : []);
+  api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : [])]);
   checkPush().then(render);
 }
 
