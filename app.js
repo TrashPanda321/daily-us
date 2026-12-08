@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 52; // keep in step with VERSION in sw.js
+const APP_VERSION = 53; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -582,8 +582,7 @@ function viewMemories() {
   return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
     ${state.memView === "days" ? milestonesCard() : ""}
     ${memoriesSwitcher()}
-    ${body}
-    <button class="btn wide mem-export" data-action="export-start">📦 Download all our photos</button>`;
+    ${body}`;
 }
 
 function viewSettings() {

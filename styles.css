@@ -930,4 +930,3 @@ body.locked { overflow: hidden; }
 .save-day-btn.all-saved { background: var(--accent-soft); color: var(--muted); }
 .save-day-btn.in-list { margin: 8px 0 0; }
 .mood-none { opacity: .35; }
-.mem-export { margin: 28px 0 8px; }
