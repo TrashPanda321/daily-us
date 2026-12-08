@@ -834,3 +834,4 @@ body.chat-mode .demo-banner { opacity: .85; }
 .arr-row .btn.small { flex: none; }
 .fig-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .fig-head .arrange-link { margin: 0; padding: 0; white-space: nowrap; }
+.pair:not(.small) { margin-bottom: 22px; }
