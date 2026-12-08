@@ -1,6 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — slideshow with soft, generated background music (no audio files).
 
+import { overlayEffect } from "./effects.js";
+
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export const SLIDE_PREFS_KEY = "daily-us-slideshow";
@@ -347,6 +349,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
   let index = -1, front = 0, playing = true, muted = false, timer = null, closed = false;
   let startedAt = 0, remaining = delay;
 
+  const slideFx = [null, null]; // animated holiday effect on each slide
   const urls = new Map();
   const get = (i) => {
     const it = items[(i + items.length) % items.length];
@@ -423,7 +426,9 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     if (closed || my !== index) return;
     front = 1 - front;
     const el = slides[front];
+    slideFx[front]?.();
     el.innerHTML = url ? `<img class="bg" src="${url}" alt=""><img class="fg" src="${url}" alt="">` : "";
+    slideFx[front] = items[index].effect ? overlayEffect(el.querySelector("img.fg"), items[index].effect) : null;
     el.classList.remove("on", "zoom-a", "zoom-b");
     void el.offsetWidth; // restart animations
     el.style.setProperty("--dur", `${delay / 1000 + 1.5}s`);

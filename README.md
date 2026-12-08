@@ -8,7 +8,7 @@ A private photo-a-day app for two people. It runs in the phone's browser, and yo
 - **Today:** your photo and your partner's, side by side. Theirs stays blurred until you post yours.
 - **Question of the day:** the same photo prompt for both of you each day.
 - **Extras:** more photos and short video clips (up to 30 seconds) for the day, after the first photo.
-- **Decorate:** frames, banners, stickers, holiday decorations and photo filters. Everything stays movable, and you can edit a photo after you've sent it.
+- **Decorate:** frames, banners, stickers, holiday decorations, photo filters, and animated effects like falling snow, blinking Christmas lights, flashing pumpkins and sparkling hearts. Everything stays movable, and you can edit a photo after you've sent it.
 - **Voice notes:** record a message to go with any photo.
 - **Mood and place:** tag how you feel and where you are. Places are optional and rounded to about 1 km.
 - **Streaks:** counts the consecutive days you've both posted.
@@ -86,6 +86,7 @@ Then each of you creates an account. The first two accounts are the album. Anyon
 | `config.js` | Your Supabase URL and public key |
 | `editor.js` | Decorating: frames, banners, stickers, holidays, filters, moving and resizing |
 | `frames.js` | Frame artwork, drawn in code |
+| `effects.js` | Animated holiday effects that play over photos |
 | `filters.js` | Photo filters |
 | `recorder.js` | Voice note and voice reaction recording |
 | `slideshow.js` | Slideshows and the generated background music |
