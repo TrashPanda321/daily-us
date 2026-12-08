@@ -100,7 +100,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 40; // keep in step with VERSION in sw.js
+const APP_VERSION = 41; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
