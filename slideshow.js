@@ -353,12 +353,18 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     player?.duck(false);
     root.classList.remove("voice-on");
   }
-  async function playVoice(it, my) {
-    if (!audioUrls.has(it.audio)) audioUrls.set(it.audio, loadUrl(it.audio).catch(() => null));
-    const url = await audioUrls.get(it.audio);
+  async function playVoice(it, my, slideEl) {
+    const path = it.video || it.audio;
+    if (!audioUrls.has(path)) audioUrls.set(path, loadUrl(path).catch(() => null));
+    const url = await audioUrls.get(path);
     if (closed || my !== index) return;
     if (!url) { arm(delay); return; }
-    const audio = new Audio(url);
+    let audio;
+    if (it.video) {
+      audio = document.createElement("video");
+      audio.className = "fg"; audio.playsInline = true; audio.src = url;
+      slideEl.querySelector("img.fg")?.replaceWith(audio);
+    } else audio = new Audio(url);
     voice = { audio, done: false };
     const v = voice;
     root.classList.add("voice-on");
@@ -397,9 +403,9 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     el.classList.add("on", index % 2 ? "zoom-a" : "zoom-b");
     slides[1 - front].classList.remove("on");
     const it = items[index];
-    info.innerHTML = `${it.audio ? `<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? `<p>${esc(it.caption)}</p>` : ""}
+    info.innerHTML = `${it.video ? `<span class="ss-voice">🎬 Clip</span>` : it.audio ? `<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? `<p>${esc(it.caption)}</p>` : ""}
       <span class="ss-count">${index + 1} / ${items.length}</span>`;
-    if (it.audio) playVoice(it, my);
+    if (it.audio || it.video) playVoice(it, my, el);
     else if (playing) arm(delay);
   }
 
