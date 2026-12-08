@@ -353,6 +353,15 @@ class SupabaseBackend {
     } catch (e) { await this.removeFiles([path, video_path]); throw e; }
   }
 
+  /** Removes the place from all of my photos and clips. */
+  async clearMyPlaces() {
+    const userId = await this.getUserId();
+    for (const table of ["photos", "extras"]) {
+      const { error } = await this.sb.from(table).update({ place: null }).eq("user_id", userId).not("place", "is", null);
+      if (error) throw error;
+    }
+  }
+
   subscribe(onChange) {
     this.unsubscribe();
     let ch = this.sb.channel("photos-feed");
@@ -525,6 +534,11 @@ class DemoBackend {
     const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra); this.save();
     return structuredClone(extra);
+  }
+
+  async clearMyPlaces() {
+    for (const r of [...this.db.photos, ...(this.db.extras || [])]) if (r.user_id === ME) r.place = null;
+    this.save();
   }
 
   async updateItem(kind, item, changes) {

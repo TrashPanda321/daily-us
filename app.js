@@ -3,6 +3,7 @@ import { openEditor } from "./editor.js";
 import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
 import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY } from "./daily.js";
 import { currentPlace, mapsLink } from "./places.js";
+import { stripVideoLocation } from "./privacy.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -549,6 +550,7 @@ function viewSettings() {
     ${notificationsCard()}
     ${slideshowCard()}
     ${themeCard()}
+    ${state.mods ? privacyCard() : ""}
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
       <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
@@ -1004,7 +1006,8 @@ async function prepareVideo(file) {
   const poster = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that video."))), "image/jpeg", 0.8));
   const type = file.type || "video/mp4";
   const ext = type.includes("quicktime") ? "mov" : type.includes("webm") ? "webm" : "mp4";
-  return { poster, video: { blob: file, type: type.split(";")[0], ext } };
+  const { blob } = await stripVideoLocation(file); // remove where it was filmed
+  return { poster, video: { blob, type: type.split(";")[0], ext } };
 }
 
 /** Pick background music, then send. */
@@ -1175,6 +1178,25 @@ function playClipWithMusic() {
   v._ensureMusic?.(); // inside the tap
   v.currentTime = 0;
   v.play().catch(() => {});
+}
+
+// ---------- location privacy ----------
+function privacyCard() {
+  const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
+  return `<div class="card notif"><h2>Location privacy</h2>
+    <p class="muted small">Places are only added when you tap 📍, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
+    ${n ? `<button class="btn" data-action="clear-places">Remove my locations (${n})</button>` : `<p class="muted small">None of your photos have a location.</p>`}
+  </div>`;
+}
+
+async function clearPlaces() {
+  if (!confirm("Remove the location from all of your photos and clips? This can't be undone.")) return;
+  try {
+    await api.clearMyPlaces();
+    for (const x of [...state.photos, ...state.extras]) if (x.user_id === state.userId) x.place = null;
+    toast("Locations removed 🔒");
+  } catch (e) { toast(`Couldn't remove them: ${friendlyError(e)}`, 6000); }
+  render();
 }
 
 // ---------- themes ----------
@@ -1890,6 +1912,8 @@ document.addEventListener("click", async (ev) => {
       playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
     case "play-recap":
       playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "clear-places":
+      clearPlaces(); break;
     case "clip-music":
       pickClipMusic(el.dataset.v); break;
     case "clip-save":
