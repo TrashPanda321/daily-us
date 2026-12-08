@@ -328,6 +328,19 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Favorites, reordering and "make main" need supabase/organize.sql. */
+  async organizeSupported() {
+    const [a, b] = await Promise.all([
+      this.sb.from("notes").select("starred, position").limit(1),
+      this.sb.from("extras").select("position").limit(1)]);
+    return !a.error && !b.error;
+  }
+
+  async makeMain(extra) {
+    const { error } = await this.sb.rpc("make_main", { extra_id: extra.id });
+    if (error) throw error;
+  }
+
   /** Vanishing chat needs supabase/chat.sql. */
   async chatSupported() {
     const { error } = await this.sb.from("messages").select("id").limit(1);
@@ -547,6 +560,21 @@ class DemoBackend {
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
   async chatSupported() { return true; }
+  async organizeSupported() { return true; }
+  async makeMain(extra) {
+    const e = (this.db.extras || []).find((x) => x.id === extra.id);
+    const p = e && this.db.photos.find((x) => x.user_id === e.user_id && x.day === e.day);
+    if (!e || !p || e.video_path) throw new Error("A video can't be the main photo.");
+    for (const k of ["path", "caption", "audio_path", "original_path", "edit", "place"]) {
+      const blank = k === "caption" ? "" : null;
+      [p[k], e[k]] = [e[k] ?? blank, p[k] ?? blank];
+    }
+    for (const r of this.db.reactions || []) {
+      if (r.item_id === p.id) { r.item_id = e.id; r.item_kind = "extra"; }
+      else if (r.item_id === e.id) { r.item_id = p.id; r.item_kind = "main"; }
+    }
+    this.save();
+  }
 
   async list(table) { return structuredClone(this.db[table] || []); }
   async insert(table, row) {
