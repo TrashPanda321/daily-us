@@ -154,6 +154,39 @@ class SupabaseBackend {
     return data;
   }
 
+  /** Returns null if the extras table hasn't been set up yet. */
+  async listExtras() {
+    const { data, error } = await this.sb.from("extras")
+      .select("id, user_id, day, caption, path, created_at").order("created_at");
+    if (error) {
+      if (error.code === "PGRST205" || error.code === "42P01") return null;
+      throw error;
+    }
+    return data;
+  }
+
+  async uploadExtra({ day, blob, caption = "" }) {
+    const userId = await this.getUserId();
+    const path = `${userId}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (up.error) throw up.error;
+    await cachedBlob(path, async () => blob);
+    const { data, error } = await this.sb.from("extras")
+      .insert({ user_id: userId, day, caption, path }).select().single();
+    if (error) {
+      await this.sb.storage.from("photos").remove([path]);
+      throw error;
+    }
+    return data;
+  }
+
+  async deleteExtra(extra) {
+    const { error } = await this.sb.from("extras").delete().eq("id", extra.id);
+    if (error) throw error;
+    await this.sb.storage.from("photos").remove([extra.path]);
+    forgetBlob(extra.path);
+  }
+
   async deletePhoto(photo) {
     const { error } = await this.sb.from("photos").delete().eq("id", photo.id);
     if (error) throw error;
@@ -173,6 +206,7 @@ class SupabaseBackend {
     this.unsubscribe();
     this.channel = this.sb.channel("photos-feed")
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, () => onChange())
+      .on("postgres_changes", { event: "*", schema: "public", table: "extras" }, () => onChange())
       .subscribe();
   }
 
@@ -206,6 +240,7 @@ class DemoBackend {
         { user_id: PARTNER, display_name: "Sam", notify_partner: true, remind_hour: null, tz: "UTC" },
       ],
       photos: [],
+      extras: [],
     };
     // A few past days, plus your partner's photo for today.
     const scenes = [
@@ -218,10 +253,10 @@ class DemoBackend {
       ["🌧️", "#bde0fe", "#457b9d", "Rainy day"],
     ];
     const today = new Date();
-    for (let i = 0; i <= 5; i++) {
+    for (let i = 0; i <= 12; i++) {
       const d = new Date(today); d.setDate(d.getDate() - i);
       const day = dayKey(d);
-      const who = i === 0 ? [PARTNER] : i === 4 ? [ME] : [ME, PARTNER];
+      const who = i === 0 ? [PARTNER] : i === 4 ? [ME] : i === 9 ? [] : [ME, PARTNER];
       for (const uid of who) {
         const s = scenes[(i * 2 + (uid === ME ? 0 : 1)) % scenes.length];
         const path = `${uid}/${day}-seed.jpg`;
@@ -229,6 +264,16 @@ class DemoBackend {
         await cachedBlob(path, async () => blob);
         const t = new Date(d); t.setHours(uid === ME ? 9 : 18, 12 + i, 0, 0);
         this.db.photos.push({ id: crypto.randomUUID(), user_id: uid, day, caption: s[3], path, created_at: t.toISOString() });
+        // A few extra photos on some days
+        if ((i === 1 && uid === PARTNER) || (i === 2 && uid === ME) || (i === 6)) {
+          for (let k = 0; k < (i === 1 ? 3 : 1); k++) {
+            const e = scenes[(i + k + 3) % scenes.length];
+            const epath = `${uid}/${day}-extra-seed-${k}.jpg`;
+            await cachedBlob(epath, async () => sceneImage(e[0], e[2], e[1]));
+            const et = new Date(t); et.setMinutes(et.getMinutes() + 20 * (k + 1));
+            this.db.extras.push({ id: crypto.randomUUID(), user_id: uid, day, caption: "", path: epath, created_at: et.toISOString() });
+          }
+        }
       }
     }
     this.save();
@@ -275,6 +320,25 @@ class DemoBackend {
     this.save();
     if (previous) forgetBlob(previous.path);
     return photo;
+  }
+
+  async listExtras() {
+    this.db.extras ||= [];
+    return structuredClone(this.db.extras).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+
+  async uploadExtra({ day, blob, caption = "" }) {
+    const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, created_at: new Date().toISOString() };
+    (this.db.extras ||= []).push(extra);
+    this.save();
+    return extra;
+  }
+
+  async deleteExtra(extra) {
+    this.db.extras = (this.db.extras || []).filter((e) => e.id !== extra.id);
+    this.save(); forgetBlob(extra.path);
   }
 
   async deletePhoto(photo) {

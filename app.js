@@ -1,4 +1,5 @@
 import { createBackend, dayKey } from "./backend.js";
+import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
 const api = createBackend();
 const cfg = window.DAILY_US_CONFIG || {};
@@ -18,6 +19,11 @@ const state = {
   installPrompt: null,
   loadError: null,
   push: "checking", // checking | unsupported | needs-install | denied | off | on
+  extras: [],
+  extrasEnabled: true, // false until the extras table exists
+  memView: "days",     // days | weeks | months
+  openDayKey: null,
+  adding: false,
 };
 const imageUrls = new Map(); // path -> object URL
 
@@ -64,8 +70,23 @@ function entries(day) {
   return { mine: ps.find((p) => p.user_id === state.userId), theirs: ps.find((p) => p.user_id !== state.userId) };
 }
 
+/** Your partner's photos for today stay hidden until you've posted yours. */
+function isHidden(item) {
+  return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
+}
+
+function extrasOf(day, userId) {
+  return state.extras.filter((e) => e.day === day && e.user_id === userId);
+}
+
+/** Everything one person shared on a day: main photo first, then extras. */
+function itemsOf(day, userId) {
+  const main = state.photos.find((p) => p.day === day && p.user_id === userId);
+  return [...(main ? [{ ...main, kind: "main" }] : []), ...extrasOf(day, userId).map((e) => ({ ...e, kind: "extra" }))];
+}
+
 function days() {
-  return [...new Set(state.photos.map((p) => p.day))].sort().reverse();
+  return [...new Set([...state.photos, ...state.extras].map((p) => p.day))].sort().reverse();
 }
 
 function streak() {
@@ -111,9 +132,11 @@ async function preparePhoto(file) {
 
 async function loadAll() {
   try {
-    const [members, photos] = await Promise.all([api.listMembers(), api.listPhotos()]);
+    const [members, photos, extras] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras()]);
     state.members = members;
     state.photos = photos;
+    state.extrasEnabled = extras !== null;
+    state.extras = extras || [];
     state.loadError = null;
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
@@ -256,15 +279,34 @@ function pushNudge() {
 
 // ---------- views ----------
 
-function tile(photo, { locked = false, empty = "Nothing yet", big = false } = {}) {
+function tile(photo, { locked = false, empty = "Nothing yet", big = false, more = 0 } = {}) {
   if (!photo) {
-    return `<div class="tile empty"><div class="empty-inner"><span class="empty-icon">⏳</span><span>${esc(empty)}</span></div></div>`;
+    return `<div class="tile empty"><div class="empty-inner"><span class="empty-icon">⏳</span><span>${esc(empty)}</span></div>
+      ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}</div>`;
   }
   const src = imageUrls.get(photo.path) || "";
   return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
       ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
+      ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
     </div>`;
+}
+
+function thumb(item, attrs = "") {
+  const src = imageUrls.get(item.path) || "";
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}></button>`;
+}
+
+/** Small row of extra photos under a main tile on Today. */
+function extrasStrip(day, userId, locked) {
+  const ex = extrasOf(day, userId);
+  if (!ex.length) return "";
+  if (locked) return `<div class="strip-note muted">+${ex.length} more 🔒</div>`;
+  const shown = ex.slice(0, 3);
+  return `<div class="strip">
+    ${shown.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}
+    ${ex.length > 3 ? `<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
+  </div>`;
 }
 
 function timeOf(photo) {
@@ -320,13 +362,30 @@ function viewToday() {
       <figure>
         ${tile(mine, { empty: "Your photo goes here" })}
         <figcaption><b>You</b>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}</figcaption>
+        ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
         ${tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
         <figcaption><b>${esc(partnerName())}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}</figcaption>
+        ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
+    ${mine && state.extrasEnabled ? `
+    <section class="actions">
+      <label class="btn primary ${state.adding ? "disabled" : ""}">
+        ➕ Add more photos
+        <input class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${t}">
+      </label>
+      <label class="btn ${state.adding ? "disabled" : ""}">
+        📷 Take another
+        <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${t}">
+      </label>
+      <div class="retake-row muted">Change today's main photo:
+        <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
+        <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
+      </div>
+    </section>` : `
     <section class="actions">
       <label class="btn ${mine ? "" : "primary"} ${state.posting ? "disabled" : ""}">
         📷 ${mine ? "Retake" : "Take today's photo"}
@@ -336,9 +395,60 @@ function viewToday() {
         🖼️ Choose from library
         <input class="file" type="file" accept="image/*" data-pick>
       </label>
-    </section>
+    </section>`}
     ${pushNudge()}
     ${installHint()}`;
+}
+
+function memoriesSwitcher() {
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"]];
+  return `<div class="segmented" role="tablist">${opts.map(([id, label]) =>
+    `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
+}
+
+function statsLine(st) {
+  return `${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount} photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? ` · 🔥 ${st.best}` : ""}`;
+}
+
+/** The two photos of one day for recap grids, respecting today's lock. */
+function dayPair(day) {
+  const { mine, theirs } = entries(day);
+  return { mine, theirs: theirs && !isHidden(theirs) ? theirs : null, lockedTheirs: !!theirs && isHidden(theirs) };
+}
+
+function miniTile(photo, locked = false) {
+  if (locked) return `<div class="mini locked-mini">🔒</div>`;
+  if (!photo) return `<div class="mini"></div>`;
+  const src = imageUrls.get(photo.path) || "";
+  return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}></div>`;
+}
+
+function weekGrid(key) {
+  const ds = periodDays("week", key);
+  const letters = weekdayLetters();
+  const pairs = ds.map(dayPair);
+  return `<div class="week-grid">
+    ${letters.map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${pairs.map((p) => miniTile(p.mine)).join("")}
+    ${pairs.map((p) => miniTile(p.theirs, p.lockedTheirs)).join("")}
+  </div>`;
+}
+
+function monthCalendar(key) {
+  const cells = monthGrid(key);
+  const t = today();
+  return `<div class="month-grid">
+    ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${cells.map((d) => {
+      if (!d) return `<div></div>`;
+      const p = dayPair(d);
+      const imgs = [p.mine, p.theirs].filter(Boolean);
+      return `<div class="cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}">
+        ${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
+        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
+      </div>`;
+    }).join("")}
+  </div>`;
 }
 
 function viewMemories() {
@@ -347,20 +457,37 @@ function viewMemories() {
     return `<header class="top"><h1>Memories</h1></header>
       <div class="empty-state"><div class="big-emoji">📸</div><p>Every day you post shows up here.</p></div>`;
   }
-  return `<header class="top"><div><div class="eyebrow">${ds.length} day${ds.length === 1 ? "" : "s"} together</div><h1>Memories</h1></div></header>
-    <section class="days">
+  const together = new Set(state.photos.map((p) => p.day)).size;
+  let body;
+  if (state.memView === "weeks" || state.memView === "months") {
+    const kind = state.memView === "weeks" ? "week" : "month";
+    body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
+      const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
+      return `<button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
+        <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">›</span></div>
+        <div class="muted recap-stats">${esc(statsLine(st))}</div>
+        ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
+      </button>`;
+    }).join("")}</section>`;
+  } else {
+    body = `<section class="days">
       ${ds.map((d) => {
         const { mine, theirs } = entries(d);
         const locked = d === today() && !mine;
+        const p = partner()?.user_id;
         return `<button class="day-row" data-action="open-day" data-day="${d}">
           <div class="day-title">${esc(dayTitle(d))}</div>
           <div class="pair small">
-            ${tile(mine, { empty: "You skipped" })}
-            ${tile(theirs, { locked, empty: `${partnerName()} skipped` })}
+            ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
+            ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0 })}
           </div>
         </button>`;
       }).join("")}
     </section>`;
+  }
+  return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
+    ${memoriesSwitcher()}
+    ${body}`;
 }
 
 function viewSettings() {
@@ -373,7 +500,7 @@ function viewSettings() {
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
       <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
-      <div class="row"><span>Photos</span><span class="muted">${state.photos.length}</span></div>
+      <div class="row"><span>Photos</span><span class="muted">${state.photos.length + state.extras.length}</span></div>
     </div>
     ${installHint(true)}
     <div class="card list">
@@ -431,6 +558,7 @@ function openOverlay(html) {
 }
 
 function closeOverlay() {
+  state.openDayKey = null;
   $overlay.classList.remove("open");
   $overlay.innerHTML = "";
   document.body.classList.remove("no-scroll");
@@ -452,21 +580,170 @@ function openCompose(blob) {
 }
 
 function openDay(day) {
+  state.openDayKey = day;
   const { mine, theirs } = entries(day);
   const locked = day === today() && !mine;
-  const part = (photo, name, isMine) => `
+  const part = (photo, name, userId, isMine) => {
+    const hidden = !isMine && locked;
+    const ex = userId ? extrasOf(day, userId) : [];
+    return `
     <section class="detail">
-      <div class="detail-head"><b>${esc(name)}</b>${photo && !locked ? `<span class="muted">${esc(timeOf(photo))}</span>` : ""}</div>
-      ${tile(photo, { locked: !isMine && locked, empty: "No photo this day", big: true })}
-      ${photo && !(locked && !isMine) && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
-      ${photo && !(locked && !isMine) ? `<div class="detail-actions">
+      <div class="detail-head"><b>${esc(name)}</b>${photo && !hidden ? `<span class="muted">${esc(timeOf(photo))}</span>` : ""}</div>
+      ${photo
+        ? `<button class="tile-btn" ${hidden ? "disabled" : `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
+        : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
+      ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
+      ${photo && !hidden ? `<div class="detail-actions">
           <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">⬇︎ Save</button>
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}
+      ${ex.length ? (hidden
+        ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} 🔒</p>`
+        : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}</div>
+           <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
+      ${isMine && state.extrasEnabled ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add photos to this day
+          <input class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
+  };
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${part(mine, "You", true)}${part(theirs, partnerName(), false)}</div>`);
+    <div class="sheet-scroll">${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+}
+
+// ---------- photo viewer ----------
+
+let viewer = null; // { items, index }
+const $viewer = document.createElement("div");
+$viewer.id = "viewer";
+document.body.appendChild($viewer);
+
+function openViewer(items, index) {
+  viewer = { items, index };
+  renderViewer();
+}
+
+function renderViewer() {
+  if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
+  const item = viewer.items[viewer.index];
+  const who = item.user_id === state.userId ? "You" : partnerName();
+  const mineItem = item.user_id === state.userId;
+  $viewer.className = "open";
+  $viewer.innerHTML = `
+    <div class="v-top">
+      <button class="v-btn" data-action="viewer-close" aria-label="Close">✕</button>
+      <span>${viewer.index + 1} / ${viewer.items.length}</span>
+      <span class="v-spacer"></span>
+    </div>
+    <div class="v-stage">
+      ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
+      <img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+      ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
+    </div>
+    <div class="v-bottom">
+      <div><b>${esc(who)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : ""}</div>
+      ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
+      <div class="v-actions">
+        <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
+        ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
+      </div>
+    </div>`;
+  hydrateImages($viewer);
+}
+
+function closeViewer() { viewer = null; renderViewer(); }
+
+let touchX = null;
+$viewer.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+$viewer.addEventListener("touchend", (e) => {
+  if (touchX === null || !viewer) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) < 50) return;
+  const next = viewer.index + (dx < 0 ? 1 : -1);
+  if (next >= 0 && next < viewer.items.length) { viewer.index = next; renderViewer(); }
+});
+
+// ---------- recaps ----------
+
+function openRecap(kind, key) {
+  const ds = periodDays(kind, key);
+  const st = periodStats(ds, state.photos, state.extras, state.userId);
+  const p = partner();
+  const all = ds.flatMap((d) => [...itemsOf(d, state.userId), ...(p ? itemsOf(d, p.user_id) : [])])
+    .filter((i) => !isHidden(i))
+    .sort((a, b) => a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at));
+  state.recapItems = all;
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>${esc(periodTitle(kind, key))}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">
+      <div class="stat-tiles">
+        <div class="stat"><b>${st.together}</b><span>day${st.together === 1 ? "" : "s"} together</span></div>
+        <div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>
+        <div class="stat"><b>${st.best}</b><span>best streak</span></div>
+        <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
+      </div>
+      <div class="card">${kind === "week" ? weekGrid(key) : monthCalendar(key)}</div>
+      <button class="btn primary" data-action="save-recap" data-kind="${kind}" data-key="${key}">🖼️ Save recap image</button>
+      ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
+        <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
+    </div>`);
+}
+
+async function saveRecap(kind, key, button) {
+  button.disabled = true;
+  const label = button.textContent;
+  button.textContent = "Making your recap…";
+  try {
+    const ds = periodDays(kind, key);
+    const st = periodStats(ds, state.photos, state.extras, state.userId);
+    const cells = (kind === "week" ? ds : monthGrid(key)).map((d) => {
+      if (!d) return null;
+      const pr = dayPair(d);
+      return { day: d, mine: pr.mine?.path || null, theirs: pr.theirs?.path || null };
+    });
+    const blob = await drawCollage({
+      kind,
+      title: kind === "week" ? "Our week" : "Our month",
+      subtitle: periodLabel(kind, key),
+      stats: st,
+      cells,
+      myName: me()?.display_name || "You",
+      partnerName: partnerName(),
+      loadBlob: (path) => api.loadImage(path),
+    });
+    await saveBlob(blob, `daily-us-${kind}-${key}.jpg`);
+  } catch (e) {
+    toast(`Couldn't make the recap: ${friendlyError(e)}`, 5000);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+// ---------- extras ----------
+
+async function addExtras(files, day) {
+  if (!files.length || state.adding) return;
+  state.adding = true;
+  render();
+  let done = 0;
+  try {
+    for (const file of files) {
+      toast(files.length > 1 ? `Adding ${done + 1} of ${files.length}…` : "Adding photo…", 60000);
+      const blob = await preparePhoto(file);
+      const extra = await api.uploadExtra({ day, blob });
+      imageUrls.set(extra.path, URL.createObjectURL(blob));
+      state.extras.push(extra);
+      done++;
+    }
+    toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");
+  } catch (e) {
+    toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}`, 6000);
+  } finally {
+    state.adding = false;
+    render();
+    if (state.openDayKey === day && $overlay.classList.contains("open")) openDay(day);
+  }
 }
 
 // ---------- actions ----------
@@ -496,16 +773,20 @@ async function post() {
   }
 }
 
-async function savePhoto(path, day) {
-  const url = imageUrls.get(path) || URL.createObjectURL(await api.loadImage(path));
-  const blob = await (await fetch(url)).blob();
-  const file = new File([blob], `daily-us-${day}.jpg`, { type: "image/jpeg" });
+async function saveBlob(blob, name) {
+  const file = new File([blob], name, { type: "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch {}
     return;
   }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = file.name; a.click();
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function savePhoto(path, day) {
+  await saveBlob(await api.loadImage(path), `daily-us-${day}.jpg`);
 }
 
 document.addEventListener("click", async (ev) => {
@@ -519,6 +800,42 @@ document.addEventListener("click", async (ev) => {
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
     case "open-day":
       openDay(el.dataset.day); break;
+    case "mem-view":
+      state.memView = el.dataset.view; render(); break;
+    case "open-recap":
+      openRecap(el.dataset.kind, el.dataset.key); break;
+    case "save-recap":
+      saveRecap(el.dataset.kind, el.dataset.key, el); break;
+    case "open-recap-photo":
+      openViewer(state.recapItems || [], Number(el.dataset.index)); break;
+    case "open-viewer": {
+      const items = itemsOf(el.dataset.day, el.dataset.user).filter((i) => !isHidden(i));
+      openViewer(items, Math.max(0, items.findIndex((i) => i.id === el.dataset.id)));
+      break;
+    }
+    case "viewer-close":
+      closeViewer(); break;
+    case "viewer-prev":
+      viewer.index--; renderViewer(); break;
+    case "viewer-next":
+      viewer.index++; renderViewer(); break;
+    case "delete-extra": {
+      const extra = state.extras.find((x) => x.id === el.dataset.id);
+      if (!extra || !confirm("Delete this photo?")) return;
+      try {
+        await api.deleteExtra(extra);
+        state.extras = state.extras.filter((x) => x.id !== extra.id);
+        if (viewer) {
+          viewer.items = viewer.items.filter((i) => i.id !== extra.id);
+          viewer.index = Math.min(viewer.index, viewer.items.length - 1);
+          if (!viewer.items.length) closeViewer(); else renderViewer();
+        }
+        render();
+        if (state.openDayKey) openDay(state.openDayKey);
+        toast("Deleted");
+      } catch (e) { toast(friendlyError(e)); }
+      break;
+    }
     case "close-overlay":
       closeOverlay(); break;
     case "post":
@@ -574,6 +891,12 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   const input = ev.target;
+  if (input.matches("[data-pick-extra]") && input.files?.length) {
+    const files = [...input.files];
+    input.value = "";
+    addExtras(files, input.dataset.day);
+    return;
+  }
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
   const file = input.files[0];
   input.value = "";
@@ -647,7 +970,7 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, { userId: null, members: [], photos: [], tab: "today", loadError: null });
+    Object.assign(state, { userId: null, members: [], photos: [], extras: [], tab: "today", loadError: null });
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     closeOverlay(); render();
   }
