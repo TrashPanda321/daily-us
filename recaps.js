@@ -1,0 +1,205 @@
+// Weekly / monthly recaps: grouping, stats and the shareable collage image.
+import { dayKey } from "./backend.js";
+
+export function parseDay(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function addDays(date, n) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+/** Monday of the week containing `date`. */
+function weekStart(date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+export const periodKeyFor = (kind, day) =>
+  kind === "week" ? dayKey(weekStart(parseDay(day))) : day.slice(0, 7);
+
+/** All day keys in a week ("YYYY-MM-DD" of its Monday) or month ("YYYY-MM"). */
+export function periodDays(kind, key) {
+  if (kind === "week") return Array.from({ length: 7 }, (_, i) => dayKey(addDays(parseDay(key), i)));
+  const [y, m] = key.split("-").map(Number);
+  const count = new Date(y, m, 0).getDate();
+  return Array.from({ length: count }, (_, i) => dayKey(new Date(y, m - 1, i + 1)));
+}
+
+/** Periods that have at least one photo, newest first. */
+export function periods(kind, photos, extras) {
+  const keys = new Set([...photos, ...extras].map((p) => periodKeyFor(kind, p.day)));
+  return [...keys].sort().reverse();
+}
+
+export function periodTitle(kind, key) {
+  const now = new Date();
+  if (kind === "week") {
+    const start = parseDay(key);
+    const thisWeek = dayKey(weekStart(now));
+    if (key === thisWeek) return "This week";
+    if (key === dayKey(addDays(weekStart(now), -7))) return "Last week";
+    const end = addDays(start, 6);
+    const sameMonth = start.getMonth() === end.getMonth();
+    const a = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const b = end.toLocaleDateString(undefined, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" });
+    return `${a} – ${b}`;
+  }
+  const [y, m] = key.split("-").map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  return key === dayKey(now).slice(0, 7) ? `This month · ${label}` : label;
+}
+
+export function periodLabel(kind, key) {
+  if (kind === "month") {
+    const [y, m] = key.split("-").map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  }
+  const start = parseDay(key), end = addDays(start, 6);
+  return `${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+}
+
+/** Stats for a set of days. Only counts days up to today. */
+export function periodStats(dayKeys, photos, extras, myId) {
+  const todayKey = dayKey(new Date());
+  const inRange = new Set(dayKeys);
+  const mains = photos.filter((p) => inRange.has(p.day));
+  const mine = new Set(mains.filter((p) => p.user_id === myId).map((p) => p.day));
+  const theirs = new Set(mains.filter((p) => p.user_id !== myId).map((p) => p.day));
+  let together = 0, best = 0, run = 0;
+  for (const d of dayKeys) {
+    if (d > todayKey) break;
+    if (mine.has(d) && theirs.has(d)) { together++; run++; best = Math.max(best, run); } else run = 0;
+  }
+  const elapsed = dayKeys.filter((d) => d <= todayKey).length;
+  const photoCount = mains.length + extras.filter((e) => inRange.has(e.day)).length;
+  return { together, elapsed, total: dayKeys.length, best, mineDays: mine.size, theirDays: theirs.size, photoCount };
+}
+
+/** Calendar layout for a month: leading blanks so the 1st lands on its weekday (Mon first). */
+export function monthGrid(key) {
+  const days = periodDays("month", key);
+  const lead = (parseDay(days[0]).getDay() + 6) % 7;
+  return [...Array(lead).fill(null), ...days];
+}
+
+export const weekdayLetters = () =>
+  Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: "narrow" }));
+
+// ---------------------------------------------------------------------------
+// Collage image
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function drawCover(ctx, bmp, x, y, w, h) {
+  const scale = Math.max(w / bmp.width, h / bmp.height);
+  const sw = w / scale, sh = h / scale;
+  ctx.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, x, y, w, h);
+}
+
+/**
+ * Draws a 1080×1350 recap card.
+ *  cells: [{ day, mine: path|null, theirs: path|null }] (null entries = blank calendar slots)
+ *  loadBlob(path) -> Promise<Blob>
+ */
+export async function drawCollage({ kind, title, subtitle, stats, cells, myName, partnerName, loadBlob }) {
+  const W = 1080, H = 1350, PAD = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const font = (w, s) => `${w} ${s}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#fff7f8"); bg.addColorStop(1, "#fde3ea");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#2b1f24";
+  ctx.font = font(800, 76); ctx.fillText(title, PAD, PAD + 70);
+  ctx.fillStyle = "#8a7a80";
+  ctx.font = font(600, 34); ctx.fillText(subtitle, PAD, PAD + 122);
+
+  // Stat chips
+  const chips = [
+    [`${stats.together}`, `day${stats.together === 1 ? "" : "s"} together`],
+    [`${stats.photoCount}`, `photo${stats.photoCount === 1 ? "" : "s"}`],
+    [`${stats.best}`, "best streak"],
+  ];
+  const chipW = (W - PAD * 2 - 24 * 2) / 3, chipY = PAD + 160, chipH = 132;
+  chips.forEach(([n, label], i) => {
+    const x = PAD + i * (chipW + 24);
+    ctx.fillStyle = "#ffffff"; roundRect(ctx, x, chipY, chipW, chipH, 28); ctx.fill();
+    ctx.fillStyle = "#f4577e"; ctx.font = font(800, 56); ctx.fillText(n, x + 28, chipY + 66);
+    ctx.fillStyle = "#8a7a80"; ctx.font = font(600, 26); ctx.fillText(label, x + 28, chipY + 106);
+  });
+
+  const gridTop = chipY + chipH + 48;
+  const gap = 10;
+  const colW = (W - PAD * 2 - gap * 6) / 7;
+  const letters = weekdayLetters();
+  ctx.font = font(700, 26); ctx.fillStyle = "#8a7a80"; ctx.textAlign = "center";
+  letters.forEach((l, i) => ctx.fillText(l, PAD + i * (colW + gap) + colW / 2, gridTop));
+  ctx.textAlign = "left";
+
+  // Lay out cells and remember where each photo goes, then draw photos one by one
+  // (decoding them one at a time keeps memory low on phones).
+  const jobs = [];
+  if (kind === "week") {
+    const rowTop = gridTop + 28;
+    const rowH = Math.min(colW * 1.9, (H - rowTop - 130 - 2 * 40 - 64) / 2);
+    [["mine", myName], ["theirs", partnerName]].forEach(([who, name], r) => {
+      const y = rowTop + r * (rowH + 64) + 40;
+      ctx.fillStyle = "#2b1f24"; ctx.font = font(700, 30); ctx.fillText(name, PAD, y - 14);
+      cells.forEach((c, i) => {
+        const x = PAD + i * (colW + gap);
+        ctx.fillStyle = "#f5eaed"; roundRect(ctx, x, y, colW, rowH, 16); ctx.fill();
+        if (c?.[who]) jobs.push({ path: c[who], x, y, w: colW, h: rowH, r: 16 });
+      });
+    });
+  } else {
+    const rows = Math.ceil(cells.length / 7);
+    const avail = H - (gridTop + 28) - 110;
+    const cellH = Math.min(colW * 1.25, (avail - gap * (rows - 1)) / rows);
+    cells.forEach((c, i) => {
+      const x = PAD + (i % 7) * (colW + gap), y = gridTop + 28 + Math.floor(i / 7) * (cellH + gap);
+      if (!c) return;
+      ctx.fillStyle = "#f5eaed"; roundRect(ctx, x, y, colW, cellH, 14); ctx.fill();
+      const half = colW / 2;
+      if (c.mine) jobs.push({ path: c.mine, x, y, w: c.theirs ? half : colW, h: cellH, r: 14, label: c.day });
+      if (c.theirs) jobs.push({ path: c.theirs, x: c.mine ? x + half : x, y, w: c.mine ? half : colW, h: cellH, r: 14 });
+      jobs.push({ dayNumber: Number(c.day.slice(8)), x, y });
+    });
+  }
+
+  for (const job of jobs) {
+    if (job.path) {
+      try {
+        const bmp = await createImageBitmap(await loadBlob(job.path));
+        ctx.save(); roundRect(ctx, job.x, job.y, job.w, job.h, job.r); ctx.clip();
+        drawCover(ctx, bmp, job.x, job.y, job.w, job.h);
+        ctx.restore();
+        bmp.close?.();
+      } catch { /* leave the empty cell */ }
+    }
+  }
+  // Day numbers last so they sit on top of photos
+  for (const job of jobs) {
+    if (job.dayNumber) {
+      ctx.font = font(800, 24); ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6;
+      ctx.fillText(String(job.dayNumber), job.x + 8, job.y + 28);
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  ctx.fillStyle = "#f4577e"; ctx.font = font(800, 32); ctx.textAlign = "center";
+  ctx.fillText("Daily Us 💗", W / 2, H - 48);
+  return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.9));
+}
