@@ -400,17 +400,13 @@ function viewToday() {
     ${mine && state.extrasEnabled ? `
     <section class="actions">
       <label class="btn primary ${state.adding ? "disabled" : ""}">
-        ➕ Add more photos
-        <input class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${t}">
+        ➕ Add more ${state.mods ? "photos or videos" : "photos"}
+        <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}">
       </label>
       <label class="btn ${state.adding ? "disabled" : ""}">
         📷 Take another
-        <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${t}">
+        <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}">
       </label>
-      ${state.mods ? `<label class="btn ${state.adding ? "disabled" : ""}">
-        🎬 Add a video clip
-        <input class="file" type="file" accept="video/*" data-pick-video data-day="${t}">
-      </label>` : ""}
       <div class="retake-row muted">Change today's main photo:
         <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
         <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
@@ -990,7 +986,7 @@ function placeLine(item) {
 
 // ---------- video clips (extras only) ----------
 async function prepareVideo(file) {
-  if (file.size > 50 * 1024 * 1024) throw new Error("That video is over 50 MB. Try a shorter clip (up to 30 seconds).");
+  if (file.size > 50 * 1024 * 1024) throw new Error("That video is over 50 MB. Try a shorter clip. Recorded videos are large, so about 20 seconds is safest.");
   const url = URL.createObjectURL(file);
   const v = document.createElement("video");
   v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
@@ -1008,6 +1004,23 @@ async function prepareVideo(file) {
   const ext = type.includes("quicktime") ? "mov" : type.includes("webm") ? "webm" : "mp4";
   const { blob } = await stripVideoLocation(file); // remove where it was filmed
   return { poster, video: { blob, type: type.split(";")[0], ext } };
+}
+
+/** Photo pickers also take videos once clips are turned on (mods.sql). */
+function extraAccept() { return state.mods ? "image/*,video/*" : "image/*"; }
+const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
+
+/** Photos go to the photo review; a video goes to the clip screen (one at a time). */
+function pickedExtras(files, day) {
+  const videos = state.mods ? files.filter(isVideoFile) : [];
+  const photos = files.filter((f) => !videos.includes(f));
+  if (photos.length) {
+    reviewExtras(photos, day);
+    if (videos.length) setTimeout(() => toast("Videos go one at a time. Add your video on its own.", 5000), 1500);
+  } else if (videos.length) {
+    if (videos.length > 1) toast("Videos go one at a time, starting with the first.", 4000);
+    reviewClip(videos[0], day);
+  }
 }
 
 /** Pick background music, then send. */
@@ -1497,8 +1510,8 @@ function openDay(day) {
         ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} 🔒</p>`
         : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
-      ${isMine && state.extrasEnabled ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add photos to this day
-          <input class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${day}"></label>` : ""}
+      ${isMine && state.extrasEnabled ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add ${state.mods ? "photos or videos" : "photos"} to this day
+          <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };
   openOverlay(`
@@ -1988,12 +2001,6 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   const input = ev.target;
-  if (input.matches("[data-pick-video]") && input.files?.[0]) {
-    const file = input.files[0];
-    input.value = "";
-    reviewClip(file, input.dataset.day);
-    return;
-  }
   if (input.matches("[data-clip-sound]")) {
     setClipSound(input.checked);
     return;
@@ -2001,7 +2008,7 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
-    reviewExtras(files, input.dataset.day);
+    pickedExtras(files, input.dataset.day);
     return;
   }
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
