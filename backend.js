@@ -217,7 +217,7 @@ class SupabaseBackend {
     paths.forEach(forgetBlob);
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious }) {
     const userId = await this.getUserId();
     const path = `${userId}/${day}-${Date.now()}.jpg`;
     const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
@@ -242,8 +242,28 @@ class SupabaseBackend {
       await this.removeFiles([path, audio_path, row.original_path]);
       throw error;
     }
-    if (previous && previous.path !== path) await this.removeFiles([previous.path, previous.audio_path, previous.original_path]);
+    if (previous && previous.path !== path) {
+      // A changed main photo moves down into the extras instead of being thrown away.
+      if (keepPrevious && await this.movePreviousToExtras(previous)) return data;
+      await this.removeFiles([previous.path, previous.audio_path, previous.original_path]);
+    }
     return data;
+  }
+
+  /** Saves the old main photo of a day as an extra photo. True if it worked. */
+  async movePreviousToExtras(previous) {
+    const row = { user_id: previous.user_id, day: previous.day, caption: previous.caption || "", path: previous.path, created_at: previous.created_at };
+    if (previous.audio_path) row.audio_path = previous.audio_path;
+    if (previous.original_path && previous.edit) { row.original_path = previous.original_path; row.edit = previous.edit; }
+    if (previous.place) row.place = previous.place;
+    let { error } = await this.sb.from("extras").insert(row);
+    if (error && ["PGRST204", "42703"].includes(error.code)) {
+      // an older database without some of the newer columns: keep the photo itself at least
+      const basic = { user_id: row.user_id, day: row.day, caption: row.caption, path: row.path, created_at: row.created_at };
+      ({ error } = await this.sb.from("extras").insert(basic));
+      if (!error) await this.removeFiles([previous.audio_path, previous.original_path]);
+    }
+    return !error;
   }
 
   /** Returns null if the extras table hasn't been set up yet. */
@@ -580,7 +600,7 @@ class DemoBackend {
     return path;
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null, keepPrevious }) {
     const path = `${ME}/${day}-${Date.now()}.jpg`;
     let original_path = null;
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}.jpg`; await cachedBlob(original_path, async () => original); }
@@ -589,8 +609,13 @@ class DemoBackend {
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
     const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, mood, place, created_at: new Date().toISOString() };
     this.db.photos.push(photo);
+    if (previous && keepPrevious) {
+      // the old main photo moves down into the extras
+      (this.db.extras ||= []).push({ id: crypto.randomUUID(), user_id: ME, day, caption: previous.caption || "", path: previous.path,
+        audio_path: previous.audio_path || null, original_path: previous.original_path || null, edit: previous.edit || null,
+        place: previous.place || null, created_at: previous.created_at || new Date().toISOString() });
+    } else if (previous) forgetBlob(previous.path);
     this.save();
-    if (previous) forgetBlob(previous.path);
     return photo;
   }
 
