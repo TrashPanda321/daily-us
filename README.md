@@ -39,7 +39,15 @@ Then each of you creates an account. The first two accounts are the album. Anyon
 - **Storage:** photos are resized to about 300 KB each, so the free tier's 1 GB holds roughly 4 years of two photos a day.
 - **Pausing:** Supabase pauses free projects after a week with no activity. Using the app daily keeps it awake. If it does pause, press **Restore** in the dashboard.
 - **Updates:** after you change app files, bump `VERSION` in `sw.js` so the phones pick up the change.
-- **Not built yet:** push notifications ("Sam posted!" or a daily reminder). Adding them needs a small Supabase Edge Function plus a scheduled job.
+- **Extra SQL files:** after `setup.sql`, run these in order: `push.sql`, `extras.sql`, `notify-all.sql`, `voice.sql`, `edit.sql`, `mods.sql`, `location.sql`. Each one is safe to run more than once. Features stay hidden until their file has been run.
+
+## Video clips and location
+- **Video clips:** extras only (the first photo of the day is always a photo). Each clip can be up to 30 seconds and 50 MB. The app saves a still frame as its thumbnail.
+- **Background music on clips:** pick a sound when you send a clip, or later with **🎵 Music**. The choice is saved with the clip (`extras.edit = { music, sound }`), and the music is generated live while the clip plays, in the viewer and in slideshows. It isn't mixed into the video file, so a clip saved to the camera roll has no added music.
+- **Hidden GPS in videos:** phones record where a clip was filmed inside the file. Before upload, `privacy.js` blanks that location (QuickTime `©xyz` / ISO 6709 text and the 3GPP `loci` box) without touching the video itself. Clips sent before this was added still have their location inside.
+- **Hidden GPS in photos:** removed automatically, because every photo is redrawn before it's sent.
+- **Places (📍):** added only when you tap 📍. Coordinates are rounded to 2 decimals (about 1 km) on the phone before anything is sent or saved, and `location.sql` makes the database enforce that rounding as well. To turn coordinates into a town name, the app sends those rounded coordinates to BigDataCloud's free lookup, with no account and no key. Typed places send nothing.
+- **Who can see places:** only the two members, through the same privacy rules as the photos. **Settings → Location privacy → Remove my locations** clears the place from all of your photos and clips.
 
 ## Files
 | File | What it does |
