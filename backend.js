@@ -17,6 +17,12 @@ export function createBackend() {
 // Photo files never change (a retake gets a new path), so cache them forever by path.
 const memBlobs = new Map(); // fallback when the Cache API isn't available
 
+/** Forget every photo, video and voice note kept on this phone (used when signing out). */
+export async function clearLocalMedia() {
+  memBlobs.clear();
+  try { await caches.delete(PHOTO_CACHE); } catch {}
+}
+
 async function cachedBlob(path, fetchBlob) {
   if (memBlobs.has(path)) return memBlobs.get(path);
   const key = new Request(`/__photo__/${path}`);
