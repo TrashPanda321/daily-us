@@ -9,6 +9,7 @@ import { currentPlace, mapsLink } from "./places.js";
 import { stripVideoLocation } from "./privacy.js";
 import { effectHTML, overlayEffect } from "./effects.js";
 import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
+import { startLock, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock } from "./lock.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -99,7 +100,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 38; // keep in step with VERSION in sw.js
+const APP_VERSION = 39; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -569,6 +570,7 @@ function viewSettings() {
     ${notificationsCard()}
     ${slideshowCard()}
     ${themeCard()}
+    ${lockCard()}
     ${state.mods ? privacyCard() : ""}
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
@@ -1604,6 +1606,28 @@ function playClipWithMusic() {
 }
 
 // ---------- location privacy ----------
+function lockCard() {
+  if (!lockSupported()) return "";
+  const on = lockEnabled();
+  return `<div class="card notif"><h2>🔒 App lock</h2>
+    <p class="muted small">${on
+      ? "On. Daily Us asks for your passcode when you open it, or come back after a minute away."
+      : "Ask for a 4-digit passcode when Daily Us opens. It's saved on this phone only, so you each set your own."}</p>
+    ${on
+      ? `<div class="row-btns"><button class="btn" data-action="lock-change">Change passcode</button><button class="btn danger" data-action="lock-off">Turn off</button></div>`
+      : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
+  </div>`;
+}
+
+async function signOutNow() {
+  clearLock(); // a passcode belongs to whoever set it
+  try {
+    const sub = await (await swRegistration()).pushManager.getSubscription();
+    if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
+  } catch {}
+  await api.signOut();
+}
+
 function privacyCard() {
   const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
   return `<div class="card notif"><h2>Location privacy</h2>
@@ -2420,11 +2444,13 @@ document.addEventListener("click", async (ev) => {
     case "refresh":
       await refresh({ quiet: false }); toast("Up to date"); break;
     case "signout":
-      try {
-        const sub = await (await swRegistration()).pushManager.getSubscription();
-        if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
-      } catch {}
-      await api.signOut(); break;
+      await signOutNow(); break;
+    case "lock-on":
+      if (await setupLock()) { render(); toast("App lock is on 🔒"); } break;
+    case "lock-change":
+      if (await changeLock()) { render(); toast("Passcode changed 🔒"); } break;
+    case "lock-off":
+      if (await disableLock()) { render(); toast("App lock is off"); } break;
     case "reset-demo":
       await api.resetDemo(); location.reload(); break;
     case "install":
@@ -2614,6 +2640,7 @@ api.onAuthChange(async (event) => {
 applyTheme();
 
 (async function start() {
+  startLock({ onForgot: () => signOutNow() });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then((reg) => {

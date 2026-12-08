@@ -835,3 +835,62 @@ body.chat-mode .demo-banner { opacity: .85; }
 .fig-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .fig-head .arrange-link { margin: 0; padding: 0; white-space: nowrap; }
 .pair:not(.small) { margin-bottom: 22px; }
+
+/* ---------- app lock ---------- */
+body.locked { overflow: hidden; }
+#lock {
+  position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; overflow: hidden;
+  color: #f8e9ef; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 92, 141, .25), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(150, 60, 200, .28), transparent 60%),
+    linear-gradient(170deg, #2a0f1f 0%, #1c0b1a 45%, #120814 100%);
+  transition: opacity .45s ease;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+#lock.lk-gone { opacity: 0; pointer-events: none; }
+.lk-wrap { width: min(100%, 380px); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; }
+.lk-stage { width: min(82vw, 330px); transition: width .45s ease, margin .45s ease; margin-top: 8vh; }
+.lk-art { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 28px rgba(0, 0, 0, .45)); }
+.lk-hint { margin: 18px 0 0; font-size: 17px; opacity: .85; transition: opacity .3s; }
+.lk-entry { display: none; flex-direction: column; align-items: center; width: 100%; }
+#lock.lk-asking .lk-stage, #lock.lk-opening .lk-stage { width: min(46vw, 190px); margin-top: 3vh; }
+#lock.lk-asking .lk-hint, #lock.lk-opening .lk-hint { display: none; }
+#lock.lk-asking .lk-entry, #lock.lk-opening .lk-entry { display: flex; animation: lk-rise .35s ease both; }
+@keyframes lk-rise { from { opacity: 0; transform: translateY(16px); } }
+.lk-title { margin: 14px 0 12px; font-size: 18px; font-weight: 600; }
+.lk-dots { display: flex; gap: 16px; height: 16px; }
+.lk-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 214, 228, .85); transition: background .12s; }
+.lk-dot.on { background: #ff8fb1; border-color: #ff8fb1; box-shadow: 0 0 10px rgba(255, 120, 165, .8); }
+.lk-dots.shake { animation: lk-shake .4s; }
+@keyframes lk-shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.lk-msg { min-height: 20px; margin: 10px 0 6px; font-size: 14px; color: #ffb3c9; text-align: center; }
+.lk-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 24px; justify-content: center; }
+.lk-key {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .08); color: #fff; font: 500 28px/1 inherit; font-family: inherit;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer;
+}
+.lk-key:active { background: rgba(255, 120, 165, .45); }
+.lk-key[data-lk-key="del"] { background: none; border-color: transparent; font-size: 24px; }
+.lk-foot { min-height: 44px; margin-top: 10px; }
+.lk-link-btn { background: none; border: 0; color: #ffb3c9; font: inherit; font-size: 15px; padding: 10px; cursor: pointer; }
+/* the picture */
+.lk-link { fill: none; stroke: url(#lk-steel); stroke-width: 3.4; }
+.lk-link.side { stroke-width: 3; }
+.lk-padlock { cursor: pointer; outline: none; }
+#lock.lk-closed .lk-padlock { animation: lk-wiggle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes lk-wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-7deg); } 84% { transform: rotate(6deg); } 92% { transform: rotate(-3deg); } }
+.lk-heart { transform-box: fill-box; transform-origin: 50% 55%; }
+.lk-shackle, .lk-chain { transition: transform .45s ease, opacity .45s ease; }
+#lock.lk-opening .lk-shackle { transform: translateY(-13px); }
+#lock.lk-opening .lk-chain { opacity: 0; transform: translateY(26px); transition-delay: .15s; }
+#lock.lk-opening .lk-heart { animation: lk-beat .6s ease; }
+@keyframes lk-beat { 30% { transform: scale(1.12); } 60% { transform: scale(.97); } }
+@media (max-height: 640px) {
+  .lk-keys { grid-template-columns: repeat(3, 62px); gap: 10px 22px; }
+  .lk-key { width: 62px; height: 62px; font-size: 24px; }
+  #lock.lk-asking .lk-stage { width: 130px; margin-top: 1vh; }
+}
+@media (prefers-reduced-motion: reduce) { #lock * { animation: none !important; transition: none !important; } }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
