@@ -1150,7 +1150,20 @@ api.onAuthChange(async (event) => {
 
 (async function start() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        // Check for a new version whenever the app comes back on screen.
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+      })
+      .catch(() => {});
+    // When a new version takes over, reload once so it shows straight away.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded || document.querySelector(".editor, .slideshow") || draft || pendingExtras) return;
+      reloaded = true;
+      location.reload();
+    });
   }
   clearNotifications();
   if (await api.getUserId()) await ensureSignedIn();

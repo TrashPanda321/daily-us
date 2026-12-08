@@ -1,6 +1,6 @@
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v8";
+const VERSION = "daily-us-v9";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./recaps.js", "./editor.js", "./slideshow.js", "./config.js",
   "./supabase.js", "./manifest.webmanifest",
@@ -24,7 +24,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   // Network first for the app shell (so updates arrive), cache as fallback offline.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" }) // always check for a newer version
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(event.request, copy));
