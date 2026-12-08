@@ -855,9 +855,7 @@ function notesCard() {
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const moreInHistory = noteHistory().some((n) => !shown.has(n.id));
-  const sentText = sent.length && sent.every((n) => isDrawing(n.drawing))
-    ? `${sent.length === 1 ? "Your drawing is" : `${sent.length} drawings are`} on its way to ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · seen 💕" : ""}.`
-    : `${sent.length === 1 ? "Your note is" : `${sent.length} notes are`} waiting for ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · opened 💕" : ""}. They can open it after they post.`;
+  const sentText = sentStatus(sent);
   return `<section class="card notes-card">${notes}
     <div class="note-actions">
       <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
@@ -866,6 +864,28 @@ function notesCard() {
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
     ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 All your love notes</button>` : ""}
   </section>`;
+}
+
+/** "1 note waiting for Sam · Sam opened your drawing 💕" — only unopened ones count as waiting. */
+function sentStatus(sent) {
+  const name = esc(partnerName());
+  const waiting = sent.filter((n) => !n.opened_at), opened = sent.filter((n) => n.opened_at);
+  const words = (list) => {
+    const d = list.filter((n) => isDrawing(n.drawing)).length, w = list.length - d;
+    return [w && (w === 1 ? "1 note" : `${w} notes`), d && (d === 1 ? "1 drawing" : `${d} drawings`)].filter(Boolean).join(" and ");
+  };
+  const parts = [];
+  if (waiting.length) {
+    // written notes stay locked until they've posted today's photo; drawings don't
+    const lockedNote = waiting.some((n) => !isDrawing(n.drawing)) && !entries(today()).theirs;
+    parts.push(`${words(waiting)} waiting for ${name}${lockedNote ? " (they can open notes after they post)" : ""}.`);
+  }
+  if (opened.length) {
+    parts.push(opened.length === 1
+      ? `${name} opened your ${isDrawing(opened[0].drawing) ? "drawing" : "note"} 💕`
+      : `${name} opened ${words(opened)} 💕`);
+  }
+  return parts.join(" ");
 }
 
 // ---------- drawings (kept with the love notes) ----------
