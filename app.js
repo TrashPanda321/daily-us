@@ -1099,12 +1099,26 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 
 navigator.serviceWorker?.addEventListener("message", (e) => {
-  if (e.data?.type === "refresh" && state.userId) refresh();
+  if (e.data?.type === "refresh") { clearNotifications(); if (state.userId) refresh(); }
 });
 
+// Once the app is on screen, the notifications have done their job: clear them
+// from the notification list and remove the number/dot on the app icon.
+async function clearNotifications() {
+  if (document.visibilityState !== "visible") return;
+  try { await navigator.clearAppBadge?.(); } catch {}
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    (await reg?.getNotifications?.())?.forEach((n) => n.close());
+  } catch {}
+}
+
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.userId) refresh();
+  if (document.visibilityState !== "visible") return;
+  clearNotifications();
+  if (state.userId) refresh();
 });
+window.addEventListener("focus", clearNotifications);
 
 // ---------- startup ----------
 
@@ -1138,6 +1152,7 @@ api.onAuthChange(async (event) => {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+  clearNotifications();
   if (await api.getUserId()) await ensureSignedIn();
   else render();
 })();

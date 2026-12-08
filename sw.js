@@ -1,6 +1,6 @@
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v7";
+const VERSION = "daily-us-v8";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./recaps.js", "./editor.js", "./slideshow.js", "./config.js",
   "./supabase.js", "./manifest.webmanifest",
@@ -48,6 +48,11 @@ self.addEventListener("push", (event) => {
       renotify: !!data.tag,
       data: { url: data.url || "./" },
     });
+    // Number on the app icon = notifications waiting
+    try {
+      const shown = await self.registration.getNotifications();
+      await self.navigator.setAppBadge?.(shown.length || 1);
+    } catch {}
     // Let an open copy of the app refresh straight away.
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     windows.forEach((w) => w.postMessage({ type: "refresh" }));
@@ -58,6 +63,9 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url || "./", self.registration.scope).href;
   event.waitUntil((async () => {
+    // Opening the app clears every Daily Us notification and the icon badge
+    (await self.registration.getNotifications()).forEach((n) => n.close());
+    try { await self.navigator.clearAppBadge?.(); } catch {}
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const w of windows) {
       if (w.url.startsWith(self.registration.scope)) {
