@@ -1,4 +1,7 @@
-import { createBackend, dayKey } from "./backend.js";
+import { createBackend, dayKey, clearLocalMedia } from "./backend.js";
+
+// Don't run inside another website's frame (stops tricks that hide the app under fake buttons).
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Daily Us can't run inside another page."); }
 import { openEditor } from "./editor.js";
 import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
 import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY } from "./daily.js";
@@ -2168,9 +2171,10 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, { userId: null, members: [], photos: [], extras: [], tab: "today", loadError: null });
+    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], tab: "today", loadError: null });
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
-    closeOverlay(); render();
+    if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone
+    closeViewer(); closeOverlay(); render();
   }
 });
 
