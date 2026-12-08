@@ -301,10 +301,21 @@ function recentlySeen() {
   return t && Date.now() - t < GRACE_MS;
 }
 let hiddenAt = 0;
+let lockNow = () => {};
+let due = false; // the lock should be on, but something asked it to wait
 
-/** Call once at start-up. Locks now if needed, and again when the app comes back after a minute away. */
-export function startLock({ onForgot } = {}) {
-  const lockNow = () => { if (lockEnabled() && !root) showScreen("unlock", { onForgot }); };
+/**
+ * Call once at start-up. Locks now if needed, and again when the app comes back after a minute away.
+ * hold(): return true while something mustn't be interrupted (like a download); the lock then waits
+ * until lockIfDue() is called.
+ */
+export function startLock({ onForgot, hold = () => false } = {}) {
+  lockNow = () => {
+    if (!lockEnabled() || root) return;
+    if (hold()) { due = true; return; }
+    due = false;
+    showScreen("unlock", { onForgot });
+  };
   if (!recentlySeen()) lockNow();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
@@ -315,6 +326,11 @@ export function startLock({ onForgot } = {}) {
     }
   });
   addEventListener("pagehide", () => { if (!root) markSeen(); });
+}
+
+/** Put the lock on now if it was held back while something finished. */
+export function lockIfDue() {
+  if (due) lockNow();
 }
 
 /** Settings: choose a passcode. */
