@@ -747,3 +747,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .dp-custom { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 .dp-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
 .dp-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); flex: none; }
+.dp-ink-custom { position: relative; display: block; background: conic-gradient(#ff4d4d, #ffd84d, #4dff88, #4dc3ff, #a64dff, #ff4dc4, #ff4d4d); }
+.dp-ink-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.dp-ink-custom:not(.picked)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
