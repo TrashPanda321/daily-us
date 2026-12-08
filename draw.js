@@ -15,8 +15,10 @@ const PENS = [6, 12, 24]; // in 1000ths of the page width
 const MAX_POINTS = 12000; // keeps a drawing small enough to send quickly
 const ASPECT = 4 / 3; // height / width
 
-const paperColor = (id) => (DRAW_PAPERS.find((p) => p.id === id) || DRAW_PAPERS[0]).color;
-const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#1d1d1f");
+const HEX = /^#[0-9a-f]{6}$/i;
+// bg is one of the papers above, or any colour picked with the colour picker ("#rrggbb")
+const paperColor = (id) => (HEX.test(id) ? id : (DRAW_PAPERS.find((p) => p.id === id) || DRAW_PAPERS[0]).color);
+const safeColor = (c) => (HEX.test(c) ? c : "#1d1d1f");
 const safePen = (w) => (PENS.includes(w) ? w : PENS[1]);
 
 /** True if this looks like a drawing we can play (partner data is checked, never trusted). */
@@ -183,7 +185,9 @@ export function openDrawPad({ to = "" } = {}) {
           <button class="btn small" data-dp="undo">↶ Undo</button>
           <button class="btn small" data-dp="clear">Clear</button>
         </div>
-        <div class="dp-row">${DRAW_PAPERS.map((p) => `<button class="ed-chip" data-dp-bg="${p.id}">${p.label}</button>`).join("")}</div>
+        <div class="dp-row">${DRAW_PAPERS.map((p) => `<button class="ed-chip" data-dp-bg="${p.id}">${p.label}</button>`).join("")}
+          <label class="ed-chip dp-custom" aria-label="Pick any background colour"><i class="dp-swatch"></i>Custom<input type="color" data-dp-picker value="#cde7ff"></label>
+        </div>
       </div>`;
     root.querySelector(".dp-to").textContent = to;
     document.body.appendChild(root);
@@ -202,9 +206,16 @@ export function openDrawPad({ to = "" } = {}) {
       root.querySelectorAll("[data-dp-color]").forEach((b) => b.classList.toggle("on", b.dataset.dpColor === color));
       root.querySelectorAll("[data-dp-pen]").forEach((b) => b.classList.toggle("on", +b.dataset.dpPen === pen));
       root.querySelectorAll("[data-dp-bg]").forEach((b) => b.classList.toggle("on", b.dataset.dpBg === d.bg));
+      const custom = HEX.test(d.bg);
+      root.querySelector(".dp-custom").classList.toggle("on", custom);
+      root.querySelector(".dp-swatch").style.background = custom ? d.bg : picker.value;
       root.querySelector("[data-dp=send]").disabled = !d.s.length;
       root.querySelector("[data-dp=undo]").disabled = !d.s.length;
     }
+    const picker = root.querySelector("[data-dp-picker]");
+    const pickBg = () => { if (HEX.test(picker.value)) { d.bg = picker.value.toLowerCase(); paintDrawing(canvas, d); syncTools(); } };
+    picker.addEventListener("input", pickBg);
+    picker.addEventListener("change", pickBg);
     layout(); syncTools();
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
