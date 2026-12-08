@@ -178,7 +178,9 @@ export function openDrawPad({ to = "" } = {}) {
       </div>
       <div class="editor-stage"><canvas></canvas></div>
       <div class="draw-tools">
-        <div class="dp-row">${DRAW_COLORS.map((c) => `<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).join("")}</div>
+        <div class="dp-row">${DRAW_COLORS.map((c) => `<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).join("")}
+          <label class="dp-color dp-ink-custom" aria-label="Pick any pen colour"><input type="color" data-dp-ink value="#ff69b4"></label>
+        </div>
         <div class="dp-row">
           ${PENS.map((w, i) => `<button class="dp-pen" data-dp-pen="${w}" aria-label="${["Thin", "Medium", "Thick"][i]} pen"><i style="width:${6 + i * 6}px;height:${6 + i * 6}px"></i></button>`).join("")}
           <span class="dp-gap"></span>
@@ -204,6 +206,11 @@ export function openDrawPad({ to = "" } = {}) {
     }
     function syncTools() {
       root.querySelectorAll("[data-dp-color]").forEach((b) => b.classList.toggle("on", b.dataset.dpColor === color));
+      const inkCustom = !DRAW_COLORS.includes(color);
+      const inkBtn = root.querySelector(".dp-ink-custom");
+      inkBtn.classList.toggle("on", inkCustom);
+      inkBtn.classList.toggle("picked", inkCustom);
+      inkBtn.style.background = inkCustom ? color : "";
       root.querySelectorAll("[data-dp-pen]").forEach((b) => b.classList.toggle("on", +b.dataset.dpPen === pen));
       root.querySelectorAll("[data-dp-bg]").forEach((b) => b.classList.toggle("on", b.dataset.dpBg === d.bg));
       const custom = HEX.test(d.bg);
@@ -216,6 +223,12 @@ export function openDrawPad({ to = "" } = {}) {
     const pickBg = () => { if (HEX.test(picker.value)) { d.bg = picker.value.toLowerCase(); paintDrawing(canvas, d); syncTools(); } };
     picker.addEventListener("input", pickBg);
     picker.addEventListener("change", pickBg);
+    const ink = root.querySelector("[data-dp-ink]");
+    const pickInk = () => { if (HEX.test(ink.value)) { color = ink.value.toLowerCase(); syncTools(); } };
+    ink.addEventListener("input", pickInk);
+    ink.addEventListener("change", pickInk);
+    // tapping it again after choosing re-selects that colour (the picker opens too)
+    ink.addEventListener("click", () => { if (HEX.test(ink.value) && root.querySelector(".dp-ink-custom.picked")) pickInk(); });
     layout(); syncTools();
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
