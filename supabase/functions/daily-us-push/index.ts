@@ -2,9 +2,110 @@
 //   { type: "posted", user_id, day }  – from the photos insert trigger
 //   { type: "reminders" }             – from the hourly pg_cron job
 //   { type: "test" }                  – from the app (signed-in user), sends to that user's devices
+//   { type: "vapid" }                 – from the app: returns the public key for subscribing
+// The VAPID key pair is generated here on first use and kept in private.settings,
+// so the private key never leaves the database.
 // Trigger and cron calls carry the shared secret from private.settings.
 import postgres from "npm:postgres@3.4.5";
-import { sendWebPush, type PushSubscriptionKeys } from "./webpush.ts";
+
+// ---------- Web Push (RFC 8291 encryption + VAPID), WebCrypto only ----------
+
+type PushSubscriptionKeys = { endpoint: string; p256dh: string; auth: string };
+type Vapid = { publicKey: string; privateKey: string; subject: string };
+
+const enc = new TextEncoder();
+
+function b64urlToBytes(s: string): Uint8Array {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
+function bytesToB64url(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function concat(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of parts) { out.set(p, i); i += p.length; }
+  return out;
+}
+
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, length * 8);
+  return new Uint8Array(bits);
+}
+
+/** Encrypts a payload for one subscription (single aes128gcm record). */
+async function encryptPayload(p256dh: string, auth: string, plaintext: Uint8Array): Promise<Uint8Array> {
+  const uaPublic = b64urlToBytes(p256dh);
+  const authSecret = b64urlToBytes(auth);
+
+  const asKeys = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPublic = new Uint8Array(await crypto.subtle.exportKey("raw", asKeys.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdhSecret = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, asKeys.privateKey, 256),
+  );
+
+  const ikm = await hkdf(authSecret, ecdhSecret, concat(enc.encode("WebPush: info\0"), uaPublic, asPublic), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const record = concat(plaintext, new Uint8Array([2])); // 0x02 = last record, no padding
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, record));
+
+  const header = new Uint8Array(21);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, 4096); // record size
+  header[20] = asPublic.length; // key id length (65)
+  return concat(header, asPublic, ciphertext);
+}
+
+/** Builds the VAPID Authorization header for a push service. */
+async function vapidAuthorization(endpoint: string, vapid: Vapid): Promise<string> {
+  const pub = b64urlToBytes(vapid.publicKey);
+  const jwk: JsonWebKey = {
+    kty: "EC", crv: "P-256",
+    x: bytesToB64url(pub.slice(1, 33)),
+    y: bytesToB64url(pub.slice(33, 65)),
+    d: vapid.privateKey,
+  };
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const header = bytesToB64url(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = bytesToB64url(enc.encode(JSON.stringify({
+    aud: new URL(endpoint).origin,
+    exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: vapid.subject,
+  })));
+  const signature = new Uint8Array(
+    await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(`${header}.${claims}`)),
+  );
+  return `vapid t=${header}.${claims}.${bytesToB64url(signature)}, k=${vapid.publicKey}`;
+}
+
+async function sendWebPush(sub: PushSubscriptionKeys, payload: string, vapid: Vapid, ttlSeconds = 86400) {
+  const body = await encryptPayload(sub.p256dh, sub.auth, enc.encode(payload));
+  return fetch(sub.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: await vapidAuthorization(sub.endpoint, vapid),
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: String(ttlSeconds),
+      Urgency: "high",
+    },
+    body,
+  });
+}
+
+// ---------- Handler ----------
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 
@@ -25,10 +126,23 @@ async function settings() {
   return settingsCache;
 }
 
+async function vapidKeys() {
+  const s = await settings();
+  if (s.vapid_public && s.vapid_private) return s;
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  const publicKey = bytesToB64url(concat(new Uint8Array([4]), b64urlToBytes(jwk.x!), b64urlToBytes(jwk.y!)));
+  await sql`insert into private.settings (key, value)
+            values ('vapid_public', ${publicKey}), ('vapid_private', ${jwk.d!})
+            on conflict (key) do nothing`;
+  settingsCache = null;
+  return settings();
+}
+
 type Payload = { title: string; body: string; tag?: string; url?: string };
 
 async function push(subs: PushSubscriptionKeys[], payload: Payload): Promise<number> {
-  const s = await settings();
+  const s = await vapidKeys();
   const vapid = { publicKey: s.vapid_public, privateKey: s.vapid_private, subject: s.site_url };
   let sent = 0;
   await Promise.all(subs.map(async (sub) => {
@@ -103,6 +217,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const body = await req.json().catch(() => ({}));
+
+    if (body.type === "vapid") {
+      return json({ publicKey: (await vapidKeys()).vapid_public });
+    }
 
     if (body.type === "test") {
       const userId = await signedInUser(req);

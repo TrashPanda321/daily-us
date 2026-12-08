@@ -1,6 +1,6 @@
 -- Daily Us: push notifications. Run after setup.sql.
--- The settings rows (keys, secret, URLs) are filled in separately when the
--- push function is deployed; until then nothing is sent.
+-- The push function generates its own key pair on first use; nothing secret
+-- needs to be pasted anywhere.
 
 create extension if not exists pg_net with schema extensions;
 create extension if not exists pg_cron;
@@ -75,3 +75,10 @@ exception when others then null;
 end $$;
 select cron.schedule('daily-us-reminders', '0 * * * *',
   $$ select private.call_push('{"type":"reminders"}'::jsonb) $$);
+
+-- Shared secret between the database and the push function, plus addresses.
+insert into private.settings (key, value) values
+  ('push_secret',  replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')),
+  ('site_url',     'https://trashpanda321.github.io/daily-us/'),
+  ('function_url', 'https://mmpvzpnvqdztxpmqedpy.supabase.co/functions/v1/daily-us-push')
+on conflict (key) do nothing;

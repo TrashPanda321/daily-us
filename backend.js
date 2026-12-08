@@ -112,6 +112,12 @@ class SupabaseBackend {
     await this.sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
   }
 
+  async getVapidKey() {
+    const { data, error } = await this.sb.functions.invoke("daily-us-push", { body: { type: "vapid" } });
+    if (error) throw error;
+    return data.publicKey;
+  }
+
   async sendTestPush() {
     const { data, error } = await this.sb.functions.invoke("daily-us-push", { body: { type: "test" } });
     if (error) throw error;
