@@ -727,9 +727,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .note.drawing-note > span:last-child { display: grid; gap: 2px; }
 .dthumb { display: inline-block; line-height: 0; flex: none; }
 .dthumb canvas { border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
-.drawing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; padding: 4px 0 16px; }
-.drawing-tile { display: grid; justify-items: center; gap: 4px; background: none; border: 0; padding: 6px; border-radius: 12px; cursor: pointer; color: inherit; font: inherit; }
-.drawing-tile:active { background: rgba(0,0,0,.05); }
+.notes-history { display: grid; gap: 10px; padding: 4px 0 16px; }
+.notes-filter { margin-bottom: 12px; }
+.notes-history .note-from .muted { font-weight: 500; }
 .draw-pad .editor-stage canvas, .draw-view .editor-stage canvas { border-radius: 8px; }
 .draw-tools { display: grid; gap: 10px; padding: 4px 12px 8px; }
 .dp-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }

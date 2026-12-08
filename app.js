@@ -846,7 +846,7 @@ function notesCard() {
     return `<div class="note open"><div class="note-from">💌 From ${esc(partnerName())}</div><p>${esc(n.body)}</p></div>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
-  const olderDrawings = state.notes.some((n) => isDrawing(n.drawing) && !shown.has(n.id));
+  const moreInHistory = noteHistory().some((n) => !shown.has(n.id));
   const sentText = sent.length && sent.every((n) => isDrawing(n.drawing))
     ? `${sent.length === 1 ? "Your drawing is" : `${sent.length} drawings are`} on its way to ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · seen 💕" : ""}.`
     : `${sent.length === 1 ? "Your note is" : `${sent.length} notes are`} waiting for ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · opened 💕" : ""}. They can open it after they post.`;
@@ -856,7 +856,7 @@ function notesCard() {
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
     </div>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
-    ${olderDrawings ? `<button class="link small" data-action="all-drawings">✏️ All your drawings</button>` : ""}
+    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 All your love notes</button>` : ""}
   </section>`;
 }
 
@@ -880,17 +880,32 @@ function hydrateDrawings(root) {
   });
 }
 
-function allDrawings() {
-  const list = state.notes.filter((n) => isDrawing(n.drawing) && (n.to_user !== state.userId || n.opened_at))
+/** Every note and drawing you can look back at: ones you sent, and ones sent to you that you've opened. */
+function noteHistory() {
+  return state.notes.filter((n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function allNotes(show = "all") {
+  const all = noteHistory();
+  const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
+  const list = all.filter((n) => show === "all" || (show === "drawings") === isDrawing(n.drawing));
+  const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }));
+  const who = (n) => (n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`);
+  const status = (n) => (n.from_user === state.userId ? (n.opened_at ? " · opened 💕" : " · not opened yet") : "");
+  const item = (n) => isDrawing(n.drawing)
+    ? `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
+        <span class="dthumb" data-dthumb="${n.id}"></span>
+        <span><span class="note-from">✏️ ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span></span>
+      </button>`
+    : `<div class="note open"><div class="note-from">💌 ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></div><p>${esc(n.body)}</p></div>`;
   openOverlay(`
-    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Drawings</b><span></span></div>
-    <div class="sheet-scroll"><div class="drawing-grid">${list.map((n) => `
-      <button class="drawing-tile" data-action="view-drawing" data-id="${n.id}">
-        <span class="dthumb" data-dthumb="${n.id}" data-w="96"></span>
-        <span class="small">${n.from_user === state.userId ? "From you" : `From ${esc(partnerName())}`}</span>
-        <span class="muted small">${esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</span>
-      </button>`).join("")}</div></div>`);
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b><span></span></div>
+    <div class="sheet-scroll">
+      ${hasDrawings && hasNotes ? `<div class="segmented mini-seg notes-filter">${[["all", "All"], ["notes", "💌 Notes"], ["drawings", "✏️ Drawings"]].map(([v, l]) =>
+        `<button class="${show === v ? "on" : ""}" data-action="all-notes" data-show="${v}">${l}</button>`).join("")}</div>` : ""}
+      <div class="notes-history">${list.map(item).join("") || `<p class="muted small">Nothing here yet.</p>`}</div>
+    </div>`);
 }
 
 let drawingShowing = false;
@@ -1989,8 +2004,8 @@ document.addEventListener("click", async (ev) => {
       if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
       break;
     }
-    case "all-drawings":
-      allDrawings(); break;
+    case "all-notes":
+      allNotes(el.dataset.show || "all"); break;
     case "manage-countdowns":
       manageCountdowns(); break;
     case "delete-countdown": {
