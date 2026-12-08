@@ -99,7 +99,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 37; // keep in step with VERSION in sw.js
+const APP_VERSION = 38; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -932,8 +932,12 @@ function notesCard() {
   if (!state.mods || !partner()) return "";
   const t = today();
   const posted = !!entries(t).mine;
-  const incoming = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at))
-    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  // Only two on Today, so the page stays short: unopened ones first, then the newest.
+  const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
+  const incoming = waiting
+    .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at))
+    .slice(0, 2);
+  const extra = waiting.filter((n) => n.opened_at && !incoming.includes(n)).length; // the rest are in "All your love notes"
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
@@ -944,7 +948,7 @@ function notesCard() {
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const history = noteHistory();
-  const moreInHistory = state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id));
+  const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
   const sentText = sentStatus(sent);
   return `<section class="card notes-card">${notes}
     <div class="note-actions">
@@ -952,7 +956,7 @@ function notesCard() {
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
     </div>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
-    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 All your love notes${state.organize ? " · ⭐ favorites" : ""}</button>` : ""}
+    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 ${extra > 0 ? `${extra} more · ` : ""}All your love notes${state.organize ? " · ⭐ favorites" : ""}</button>` : ""}
   </section>`;
 }
 
