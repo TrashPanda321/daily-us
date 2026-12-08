@@ -1886,13 +1886,16 @@ async function post() {
     const day = today();
     const previous = entries(day).mine;
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
-    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio,
+    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
       ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
       original: keep ? draft.original : null, edit: keep ? draft.edit : null });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
-    toast("Shared 💗");
+    if (previous && state.extrasEnabled) {
+      state.extras = (await api.listExtras().catch(() => null)) || state.extras;
+      toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
+    } else toast("Shared 💗");
   } catch (e) {
     toast(`Couldn't share: ${friendlyError(e)}`, 5000);
   } finally {
