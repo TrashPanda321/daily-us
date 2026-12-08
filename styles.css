@@ -927,3 +927,4 @@ body.locked { overflow: hidden; }
 .exp-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .2s; }
 .save-day-btn { width: 100%; margin-bottom: 12px; }
 .slideshow-btn + .save-day-btn { margin-top: -4px; }
+.save-day-btn.all-saved { background: var(--accent-soft); color: var(--muted); }

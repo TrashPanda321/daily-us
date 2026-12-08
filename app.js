@@ -101,9 +101,19 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 45; // keep in step with VERSION in sw.js
+const APP_VERSION = 46; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
+// What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
+const SAVED_KEY = "daily-us-saved-to-photos";
+const savedToPhotos = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch { return []; } })());
+const mediaPath = (it) => it.video_path || it.path;
+const isSaved = (path) => savedToPhotos.has(path);
+function markSaved(paths) {
+  for (const p of paths) { savedToPhotos.delete(p); savedToPhotos.add(p); }
+  const keep = [...savedToPhotos].slice(-5000);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(keep)); } catch {}
+}
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -2047,7 +2057,7 @@ function openDay(day) {
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${esc(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
-          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">⬇︎ Save</button>
+          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved" : "⬇︎ Save"}</button>
           ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">✏️ Edit</button>` : ""}
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}
@@ -2106,7 +2116,7 @@ function renderViewer() {
       ${placeLine(item)}
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
-        <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
+        <button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved" : "⬇︎ Save"}</button>
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
@@ -2320,27 +2330,31 @@ async function post() {
   }
 }
 
-async function saveBlob(blob, name) {
-  const file = new File([blob], name, { type: "image/jpeg" });
+async function saveBlob(blob, name, type = "image/jpeg") {
+  const file = new File([blob], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); } catch {}
-    return;
+    try { await navigator.share({ files: [file] }); return "shared"; } catch { return "cancelled"; }
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return "downloaded";
 }
 
 // ---------- save a whole day to the phone's Photos ----------
 
 function saveDayButton(day) {
-  const n = dayItems(day).length; // only what you can see (not a photo still locked for today)
-  if (!n) return "";
+  const items = dayItems(day); // only what you can see (not a photo still locked for today)
+  if (!items.length) return "";
+  const fresh = items.filter((i) => !isSaved(mediaPath(i))).length;
+  const done = items.length - fresh;
   const waiting = daySave?.day === day;
-  return `<button class="btn save-day-btn" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${waiting
-    ? `📲 Tap to save ${daySave.files.length} to Photos`
-    : `📲 Save this day to Photos${n > 1 ? ` · ${n}` : ""}`}</button>`;
+  const label = waiting ? `📲 Tap to save ${daySave.files.length} to Photos`
+    : !fresh ? `✓ All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
+    : done ? `📲 Save ${fresh} new to Photos · ${done} already saved`
+    : `📲 Save this day to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
+  return `<button class="btn save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${label}</button>`;
 }
 
 /** iPhone: share sheet ("Save N Items" puts them in Photos). Elsewhere: download each file. */
@@ -2360,34 +2374,43 @@ async function giveFiles(files) {
 }
 
 async function saveDay(day, btn) {
-  const items = dayItems(day);
-  if (!items.length) return;
+  const all = dayItems(day);
+  let items = all.filter((i) => !isSaved(mediaPath(i))); // skip what this phone already saved
+  if (!items.length) {
+    if (!all.length || !confirm("You've already saved all of these to Photos from this phone. Save them all again?")) return;
+    items = all;
+  }
   btn.disabled = true;
   btn.textContent = `Getting ${items.length === 1 ? "it" : `${items.length} ready`}…`;
-  const files = [];
+  const files = [], paths = [];
   let failed = 0;
   for (const [i, it] of items.entries()) {
-    const path = it.video_path || it.path;
+    const path = mediaPath(it);
     try {
       const blob = await api.fetchFile(path);
       const ext = it.video_path ? (path.match(/\.([a-z0-9]{2,4})$/i)?.[1] || "mp4").toLowerCase() : "jpg";
       const type = !it.video_path ? "image/jpeg" : blob.type?.startsWith("video/") ? blob.type
         : ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
-      files.push(new File([blob], `daily-us-${day}-${i + 1}.${ext}`, { type }));
+      files.push(new File([blob], `daily-us-${day}-${all.indexOf(it) + 1}.${ext}`, { type }));
+      paths.push(path);
     } catch { failed += 1; }
   }
   btn.disabled = false;
   if (!files.length) { toast("Couldn't get those photos. Check your connection and try again."); refreshDaySheet(day); return; }
-  daySave = { day, files };
+  daySave = { day, files, paths, skipped: all.length - items.length };
   const how = await giveFiles(files);
   if (how === "needs-tap") { refreshDaySheet(day); return; } // took too long for the phone: one more tap
-  daySaved(day, how, files.length, failed);
+  daySaved(day, how, failed);
 }
 
-function daySaved(day, how, n, failed = 0) {
+function daySaved(day, how, failed = 0) {
+  const { files, paths, skipped } = daySave || { files: [], paths: [], skipped: 0 };
+  const n = files.length;
+  if (how !== "cancelled") markSaved(paths);
   daySave = null;
   refreshDaySheet(day);
-  if (how === "downloaded") toast(`Saved ${n} 💗 They're in your Downloads and Gallery.`, 4000);
+  if (how === "downloaded") toast(`Saved ${n} 💗 They're in your Downloads and Gallery.${skipped ? ` (${skipped} you'd already saved were skipped.)` : ""}`, 4000);
+  else if (how === "shared" && skipped) toast(`Saved ${n} new 💗 Skipped ${skipped} you'd already saved.`, 4000);
   if (failed) toast(`${failed} couldn't be downloaded. Try again later.`, 4000);
 }
 
@@ -2396,8 +2419,18 @@ function refreshDaySheet(day) {
   if (btn) btn.outerHTML = saveDayButton(day);
 }
 
-async function savePhoto(path, day) {
-  await saveBlob(await api.loadImage(path), `daily-us-${day}.jpg`);
+const videoType = (ext, blob) => blob?.type?.startsWith("video/") ? blob.type
+  : ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
+
+async function savePhoto(path, day, btn) {
+  if (isSaved(path) && !confirm("You already saved this to Photos from this phone. Save it again?")) return;
+  const ext = (path.match(/\.([a-z0-9]{2,4})$/i)?.[1] || "jpg").toLowerCase();
+  const blob = await api.loadImage(path);
+  const how = await saveBlob(blob, `daily-us-${day}.${ext}`, ext === "jpg" || ext === "jpeg" ? "image/jpeg" : videoType(ext, blob));
+  if (how === "cancelled") return;
+  markSaved([path]);
+  if (btn?.isConnected) btn.textContent = "✓ Saved";
+  refreshDaySheet(day);
 }
 
 document.addEventListener("click", async (ev) => {
@@ -2592,13 +2625,12 @@ document.addEventListener("click", async (ev) => {
       saveDay(el.dataset.day, el); break;
     case "save-day-now": {
       if (daySave?.day !== el.dataset.day) { saveDay(el.dataset.day, el); break; }
-      const { files } = daySave;
-      const how = await giveFiles(files);
-      if (how !== "needs-tap") daySaved(el.dataset.day, how, files.length);
+      const how = await giveFiles(daySave.files);
+      if (how !== "needs-tap") daySaved(el.dataset.day, how);
       break;
     }
     case "save-photo":
-      savePhoto(el.dataset.path, el.dataset.day); break;
+      savePhoto(el.dataset.path, el.dataset.day, el); break;
     case "delete-photo": {
       const photo = state.photos.find((p) => p.id === el.dataset.id);
       if (!photo || !confirm("Delete this photo?")) return;
