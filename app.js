@@ -746,7 +746,7 @@ function refreshOpenViews() {
 }
 
 // ---------- reactions, comments, voice reactions ----------
-const QUICK = ["❤️", "😍", "😂", "🥹", "🔥", "👏"];
+const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === id);
 
 function reactionSummary(item) {
@@ -770,8 +770,8 @@ function reactionsPanel(item, { voice = true } = {}) {
   const attrs = `data-id="${item.id}" data-kind="${kind}"`;
   return `<div class="reactions">
     <div class="react-row">
-      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
       ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
+      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
