@@ -1,6 +1,6 @@
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v3";
+const VERSION = "daily-us-v4";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./config.js",
   "./supabase.js", "./manifest.webmanifest",
@@ -32,4 +32,40 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")))
   );
+});
+
+// ---- Push notifications ----
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+  event.waitUntil((async () => {
+    await self.registration.showNotification(data.title || "Daily Us", {
+      body: data.body || "",
+      icon: "icon-192.png",
+      badge: "badge-96.png",
+      tag: data.tag,
+      renotify: !!data.tag,
+      data: { url: data.url || "./" },
+    });
+    // Let an open copy of the app refresh straight away.
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    windows.forEach((w) => w.postMessage({ type: "refresh" }));
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "./", self.registration.scope).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of windows) {
+      if (w.url.startsWith(self.registration.scope)) {
+        await w.focus();
+        w.postMessage({ type: "refresh" });
+        return;
+      }
+    }
+    await self.clients.openWindow(url);
+  })());
 });

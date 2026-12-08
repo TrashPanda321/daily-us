@@ -82,7 +82,8 @@ class SupabaseBackend {
   }
 
   async listMembers() {
-    const { data, error } = await this.sb.from("members").select("user_id, display_name").order("joined_at");
+    const { data, error } = await this.sb.from("members")
+      .select("user_id, display_name, notify_partner, remind_hour, tz").order("joined_at");
     if (error) throw error;
     return data;
   }
@@ -91,6 +92,30 @@ class SupabaseBackend {
     const userId = await this.getUserId();
     const { error } = await this.sb.from("members").update({ display_name: name }).eq("user_id", userId);
     if (error) throw error;
+  }
+
+  async updatePrefs(prefs) {
+    const userId = await this.getUserId();
+    const { error } = await this.sb.from("members").update(prefs).eq("user_id", userId);
+    if (error) throw error;
+  }
+
+  async savePushSubscription(subscription) {
+    const { endpoint, keys } = subscription.toJSON();
+    const { error } = await this.sb.from("push_subscriptions").upsert(
+      { endpoint, p256dh: keys.p256dh, auth: keys.auth, user_id: await this.getUserId() },
+      { onConflict: "endpoint" });
+    if (error) throw error;
+  }
+
+  async removePushSubscription(endpoint) {
+    await this.sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  }
+
+  async sendTestPush() {
+    const { data, error } = await this.sb.functions.invoke("daily-us-push", { body: { type: "test" } });
+    if (error) throw error;
+    return data;
   }
 
   async listPhotos() {
@@ -170,7 +195,10 @@ class DemoBackend {
     this.db = {
       signedIn: false,
       email: "",
-      members: [{ user_id: ME, display_name: "You" }, { user_id: PARTNER, display_name: "Sam" }],
+      members: [
+        { user_id: ME, display_name: "You", notify_partner: true, remind_hour: null, tz: "UTC" },
+        { user_id: PARTNER, display_name: "Sam", notify_partner: true, remind_hour: null, tz: "UTC" },
+      ],
       photos: [],
     };
     // A few past days, plus your partner's photo for today.
@@ -220,6 +248,14 @@ class DemoBackend {
 
   async listMembers() { return structuredClone(this.db.members); }
   async updateName(name) { this.db.members[0].display_name = name; this.save(); }
+  async updatePrefs(prefs) { Object.assign(this.db.members[0], prefs); this.save(); }
+  async savePushSubscription() {}
+  async removePushSubscription() {}
+  async sendTestPush() {
+    const reg = await navigator.serviceWorker?.ready;
+    await reg?.showNotification("Notifications are on 🔔", { body: "Demo mode: this one came from your own phone.", icon: "icon-192.png" });
+    return { sent: reg ? 1 : 0, devices: 1 };
+  }
   async listPhotos() {
     return structuredClone(this.db.photos).sort((a, b) => b.day.localeCompare(a.day));
   }

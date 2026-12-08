@@ -5,4 +5,6 @@
 window.DAILY_US_CONFIG = {
   supabaseUrl: "https://mmpvzpnvqdztxpmqedpy.supabase.co",
   supabaseAnonKey: "sb_publishable_Bi7YX84bGTSnbi3UZulaSA_UO2PA-xw",
+  // Public half of the push notification key pair (the private half lives only in Supabase).
+  vapidPublicKey: "BFwlZyqNIlcoYKhmkUsIcc4fBN663bdwo2PimcBBFgT53Qi-xbYkoLF9q7c2LYnlCpN0Y0u1702Mxfy8r33UyqM",
 };

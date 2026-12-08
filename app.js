@@ -1,6 +1,8 @@
 import { createBackend, dayKey } from "./backend.js";
 
 const api = createBackend();
+const cfg = window.DAILY_US_CONFIG || {};
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const $app = document.getElementById("app");
 const $overlay = document.getElementById("overlay");
 const $toast = document.getElementById("toast");
@@ -15,6 +17,7 @@ const state = {
   posting: false,
   installPrompt: null,
   loadError: null,
+  push: "checking", // checking | unsupported | needs-install | denied | off | on
 };
 const imageUrls = new Map(); // path -> object URL
 
@@ -128,6 +131,129 @@ async function refresh({ quiet = true } = {}) {
   }
 }
 
+// ---------- push notifications ----------
+
+function b64urlToBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+
+async function swRegistration() {
+  return withTimeout(navigator.serviceWorker.ready, 5000);
+}
+
+async function checkPush() {
+  try {
+    if (isIOS && !isStandalone()) state.push = "needs-install";
+    else if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) state.push = "unsupported";
+    else if (Notification.permission === "denied") state.push = "denied";
+    else if (Notification.permission !== "granted") state.push = "off";
+    else {
+      const sub = await (await swRegistration()).pushManager.getSubscription();
+      state.push = sub || api.mode === "demo" ? "on" : "off";
+      if (sub) api.savePushSubscription(sub).catch(() => {}); // keep the server's copy fresh
+    }
+  } catch {
+    state.push = "unsupported";
+  }
+}
+
+async function enablePush() {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    state.push = permission === "denied" ? "denied" : "off";
+    return render();
+  }
+  try {
+    if (api.mode !== "demo") {
+      const reg = await swRegistration();
+      const sub = (await reg.pushManager.getSubscription()) ||
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(cfg.vapidPublicKey) }));
+      await api.savePushSubscription(sub);
+    }
+    await savePrefs({});
+    state.push = "on";
+    localStorage.removeItem("daily-us-push-nudge-dismissed");
+    toast("Notifications on 🔔");
+  } catch (e) {
+    toast(`Couldn't turn on notifications: ${friendlyError(e)}`, 6000);
+  }
+  render();
+}
+
+async function disablePush() {
+  try {
+    const sub = await (await swRegistration()).pushManager.getSubscription();
+    if (sub) {
+      await api.removePushSubscription(sub.endpoint);
+      await sub.unsubscribe();
+    }
+  } catch {}
+  state.push = "off";
+  render();
+  toast("Notifications off on this phone");
+}
+
+async function savePrefs(prefs) {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const all = { ...prefs, tz };
+  await api.updatePrefs(all);
+  Object.assign(me() || {}, all);
+}
+
+function hourOptions(selected) {
+  let html = `<option value="" ${selected == null ? "selected" : ""}>Off</option>`;
+  for (let h = 6; h <= 23; h++) {
+    const label = new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" });
+    html += `<option value="${h}" ${selected === h ? "selected" : ""}>${esc(label)}</option>`;
+  }
+  return html;
+}
+
+function notificationsCard() {
+  const m = me() || {};
+  let inner;
+  switch (state.push) {
+    case "needs-install":
+      inner = `<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
+      break;
+    case "unsupported":
+      inner = `<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;
+      break;
+    case "denied":
+      inner = `<p class="muted">Notifications are blocked for Daily Us. ${isIOS
+        ? "Open the iPhone <b>Settings</b> app → <b>Notifications</b> → <b>Daily Us</b> and allow them."
+        : "Long-press the Daily Us icon → <b>App info</b> → <b>Notifications</b> and allow them."}</p>`;
+      break;
+    case "on":
+      inner = `
+        <label class="switch-row"><span>When ${esc(partnerName())} posts</span>
+          <input type="checkbox" class="switch" data-pref="notify_partner" ${m.notify_partner !== false ? "checked" : ""}></label>
+        <label class="switch-row"><span>Daily reminder</span>
+          <select data-pref="remind_hour">${hourOptions(m.remind_hour ?? null)}</select></label>
+        <p class="muted small-text">The reminder is skipped on days you've already posted.</p>
+        <div class="row-buttons">
+          <button class="btn small" data-action="push-test">Send a test</button>
+          <button class="btn small" data-action="push-off">Turn off on this phone</button>
+        </div>`;
+      break;
+    default:
+      inner = `<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
+        <button class="btn primary" data-action="push-on">🔔 Turn on notifications</button>`;
+  }
+  return `<div class="card notif"><h2>Notifications</h2>${inner}</div>`;
+}
+
+function pushNudge() {
+  if (state.push !== "off" || localStorage.getItem("daily-us-push-nudge-dismissed")) return "";
+  return `<div class="card hint"><span>🔔 Want to know when ${esc(partnerName())} posts?</span>
+    <button class="btn small primary" data-action="push-on">Turn on</button>
+    <button class="link" data-action="push-nudge-dismiss">Not now</button></div>`;
+}
+
 // ---------- views ----------
 
 function tile(photo, { locked = false, empty = "Nothing yet", big = false } = {}) {
@@ -211,6 +337,7 @@ function viewToday() {
         <input class="file" type="file" accept="image/*" data-pick>
       </label>
     </section>
+    ${pushNudge()}
     ${installHint()}`;
 }
 
@@ -242,6 +369,7 @@ function viewSettings() {
       <label>Your name<input name="name" maxlength="40" value="${esc(me()?.display_name || "")}"></label>
       <button class="btn" type="submit">Save name</button>
     </form>
+    ${notificationsCard()}
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
       <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
@@ -407,11 +535,27 @@ document.addEventListener("click", async (ev) => {
       } catch (e) { toast(friendlyError(e)); }
       break;
     }
+    case "push-on":
+      enablePush(); break;
+    case "push-off":
+      disablePush(); break;
+    case "push-nudge-dismiss":
+      localStorage.setItem("daily-us-push-nudge-dismissed", "1"); render(); break;
+    case "push-test":
+      try {
+        const r = await api.sendTestPush();
+        toast(r?.sent ? "Test sent. It should arrive in a moment." : "No phone is registered yet. Try turning notifications off and on.", 5000);
+      } catch (e) { toast(`Test failed: ${friendlyError(e)}`, 5000); }
+      break;
     case "retry":
       await refresh({ quiet: false }); break;
     case "refresh":
       await refresh({ quiet: false }); toast("Up to date"); break;
     case "signout":
+      try {
+        const sub = await (await swRegistration()).pushManager.getSubscription();
+        if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
+      } catch {}
       await api.signOut(); break;
     case "reset-demo":
       await api.resetDemo(); location.reload(); break;
@@ -421,6 +565,14 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
+  const pref = ev.target.closest("[data-pref]");
+  if (pref) {
+    const key = pref.dataset.pref;
+    const value = key === "notify_partner" ? pref.checked : pref.value === "" ? null : Number(pref.value);
+    try { await savePrefs({ [key]: value }); toast("Saved"); }
+    catch (e) { toast(friendlyError(e)); await refresh(); }
+    return;
+  }
   const input = ev.target;
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
   const file = input.files[0];
@@ -465,6 +617,10 @@ window.addEventListener("beforeinstallprompt", (e) => {
   if (state.userId) render();
 });
 
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if (e.data?.type === "refresh" && state.userId) refresh();
+});
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && state.userId) refresh();
 });
@@ -481,6 +637,7 @@ async function onSignedIn() {
   }
   render();
   api.subscribe(() => refresh());
+  checkPush().then(render);
 }
 
 let signingIn = null; // avoid running the sign-in load twice at startup
