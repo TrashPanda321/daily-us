@@ -100,7 +100,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 41; // keep in step with VERSION in sw.js
+const APP_VERSION = 42; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -143,17 +143,17 @@ function hydrateImages(root = document) {
   });
 }
 
-// Resize to max 1600px and re-encode as JPEG (~200–400 KB).
+// Resize to max 2560px and re-encode as JPEG (~0.6–1.2 MB): sharp enough to zoom in on.
 async function preparePhoto(file) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
-  const max = 1600;
+  const max = 2560;
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that photo."))), "image/jpeg", 0.82));
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that photo."))), "image/jpeg", 0.88));
 }
 
 // ---------- data ----------
