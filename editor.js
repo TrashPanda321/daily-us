@@ -198,7 +198,7 @@ export async function renderEdit(source, edit) {
   canvas.width = f.W; canvas.height = f.H;
   drawScene(canvas.getContext("2d"), img, edit);
   img.close?.();
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't save that photo."))), "image/jpeg", 0.86));
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't save that photo."))), "image/jpeg", 0.88));
 }
 
 // ---------- editor UI ----------
