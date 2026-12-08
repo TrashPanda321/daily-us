@@ -41,6 +41,7 @@ const state = {
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
   chatEnabled: false,  // true once supabase/chat.sql has been run
+  organize: false,     // true once supabase/organize.sql has been run
   messages: [],
   chatDraft: "",
   reactions: [],
@@ -98,8 +99,10 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
+const POS_LAST = 1e15;
 function extrasOf(day, userId) {
-  return state.extras.filter((e) => e.day === day && e.user_id === userId);
+  return state.extras.filter((e) => e.day === day && e.user_id === userId)
+    .sort((a, b) => (a.position ?? POS_LAST) - (b.position ?? POS_LAST) || (a.created_at || "").localeCompare(b.created_at || ""));
 }
 
 /** Everything one person shared on a day: main photo first, then extras. */
@@ -167,6 +170,7 @@ async function loadAll() {
     if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
     if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
     if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
+    if (state.mods && !state.organize) state.organize = await api.organizeSupported().catch(() => false);
     if (state.chatEnabled) state.messages = await api.list("messages").catch(() => state.messages);
     if (state.mods) {
       const [reactions, notes, countdowns, trips] = await Promise.all(
@@ -1001,12 +1005,16 @@ function hydrateDrawings(root) {
 }
 
 /** Every note and drawing you can look back at: ones you sent, and ones sent to you that you've opened. */
+// Sort key: your own order if you've moved it, otherwise newest first.
+const noteKey = (n) => n.position ?? -Date.parse(n.created_at) / 1000;
 function noteHistory() {
   return state.notes.filter((n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    .sort((a, b) => (b.starred === true) - (a.starred === true) || noteKey(a) - noteKey(b));
 }
 
-function allNotes(show = "all") {
+let notesView = { show: "all", reorder: false };
+function allNotes(show = notesView.show, reorder = false) {
+  notesView = { show, reorder: reorder && state.organize };
   const all = noteHistory();
   const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
   const list = all.filter((n) => show === "all" || (show === "drawings") === isDrawing(n.drawing));
@@ -1020,13 +1028,133 @@ function allNotes(show = "all") {
       </button>`
     : `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
         <span class="note-from">💌 ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+  const row = (n) => state.organize ? `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
+      ${item(n)}
+      <div class="hist-side">
+        ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">⠿</span>`
+          : `<button class="note-star ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" aria-label="${n.starred ? "Unstar" : "Star"}">${n.starred ? "⭐" : "☆"}</button>`}
+      </div></div>` : item(n);
+  const editBtn = state.organize && list.length > 1
+    ? `<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : "↕ Reorder"}</button>` : "<span></span>";
   openOverlay(`
-    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b><span></span></div>
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b>${editBtn}</div>
     <div class="sheet-scroll">
       ${hasDrawings && hasNotes ? `<div class="segmented mini-seg notes-filter">${[["all", "All"], ["notes", "💌 Notes"], ["drawings", "✏️ Drawings"]].map(([v, l]) =>
         `<button class="${show === v ? "on" : ""}" data-action="all-notes" data-show="${v}">${l}</button>`).join("")}</div>` : ""}
-      <div class="notes-history">${list.map(item).join("") || `<p class="muted small">Nothing here yet.</p>`}</div>
+      ${notesView.reorder ? `<p class="muted small reorder-hint">Drag ⠿ to move. Starred ones stay at the top.</p>` : ""}
+      <div class="notes-history ${notesView.reorder ? "reordering" : ""}">${list.map(row).join("") || `<p class="muted small">Nothing here yet.</p>`}</div>
     </div>`);
+  if (notesView.reorder) {
+    makeSortable($overlay.querySelector(".notes-history"), ".hist-row", ".drag-handle", (ids, movedId) => moveNote(ids, movedId));
+  }
+}
+
+async function starNote(id) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  n.starred = !n.starred;
+  allNotes(notesView.show, notesView.reorder);
+  try { await api.update("notes", id, { starred: n.starred }); }
+  catch (e) { n.starred = !n.starred; allNotes(notesView.show, notesView.reorder); toast(friendlyError(e)); }
+}
+
+/** A note was dragged to a new place: give it a key between its new neighbours (in its own group). */
+async function moveNote(ids, movedId) {
+  const n = state.notes.find((x) => x.id === movedId);
+  if (!n) return;
+  const same = ids.map((id) => state.notes.find((x) => x.id === id)).filter((x) => x && !!x.starred === !!n.starred);
+  const i = same.findIndex((x) => x.id === movedId);
+  const prev = same[i - 1], next = same[i + 1];
+  const position = prev && next ? (noteKey(prev) + noteKey(next)) / 2 : prev ? noteKey(prev) + 1 : next ? noteKey(next) - 1 : 0;
+  const before = n.position;
+  n.position = position;
+  allNotes(notesView.show, true);
+  try { await api.update("notes", movedId, { position }); }
+  catch (e) { n.position = before; allNotes(notesView.show, true); toast(friendlyError(e)); }
+}
+
+// ---------- arrange a day's photos ----------
+function arrangeDay(day) {
+  const main = state.photos.find((p) => p.day === day && p.user_id === state.userId);
+  const ex = extrasOf(day, state.userId);
+  const pic = (item) => {
+    const src = imageUrls.get(item.path) || "";
+    return `<span class="arr-thumb"><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.video_path ? `<span class="play-badge">▶</span>` : ""}</span>`;
+  };
+  const label = (item) => esc(item.caption || (item.video_path ? "Video" : "Photo"));
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="open-day-again" data-day="${day}">‹ Back</button><b>Arrange</b><span></span></div>
+    <div class="sheet-scroll">
+      <p class="muted small">Drag ⠿ to change the order. “Make main” swaps a photo with your main one. Reactions stay with their photo.</p>
+      ${main ? `<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>⭐ Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
+      <div class="arr-list">${ex.map((e) => `<div class="arr-row" data-id="${e.id}">${pic(e)}
+        <span class="arr-label">${label(e)}</span>
+        ${main && !e.video_path ? `<button class="btn small" data-action="make-main" data-id="${e.id}" data-day="${day}">Make main</button>` : ""}
+        <span class="drag-handle" aria-label="Drag to move">⠿</span></div>`).join("")}</div>
+    </div>`);
+  makeSortable($overlay.querySelector(".arr-list"), ".arr-row", ".drag-handle", (ids) => saveExtrasOrder(day, ids));
+}
+
+async function saveExtrasOrder(day, ids) {
+  const changed = [];
+  ids.forEach((id, i) => {
+    const e = state.extras.find((x) => x.id === id);
+    if (e && e.position !== i) { changed.push({ e, before: e.position }); e.position = i; }
+  });
+  render();
+  try { await Promise.all(changed.map(({ e }) => api.update("extras", e.id, { position: e.position }))); }
+  catch (err) { changed.forEach(({ e, before }) => (e.position = before)); toast(friendlyError(err)); arrangeDay(day); }
+}
+
+async function makeMain(id, day) {
+  const e = state.extras.find((x) => x.id === id);
+  if (!e) return;
+  try {
+    await api.makeMain(e);
+    await loadAll();
+    render();
+    arrangeDay(day);
+    toast("Main photo changed ⭐");
+  } catch (err) { toast(friendlyError(err), 5000); }
+}
+
+/**
+ * Drag-to-reorder for a list (works with fingers and a mouse). Only the handle starts a drag.
+ * onDrop(ids, movedId) gets the new order of row ids.
+ */
+function makeSortable(list, rowSel, handleSel, onDrop) {
+  if (!list) return;
+  let drag = null;
+  list.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest(handleSel);
+    if (!handle) return;
+    const row = handle.closest(rowSel);
+    if (!row) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    drag = { row, handle, id: e.pointerId, startY: e.clientY, start: [...list.querySelectorAll(rowSel)].map((r) => r.dataset.id).join() };
+    row.classList.add("dragging");
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const rows = [...list.querySelectorAll(rowSel)].filter((r) => r !== drag.row);
+    const after = rows.find((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    if (after) { if (after.previousElementSibling !== drag.row) list.insertBefore(drag.row, after); }
+    else if (list.lastElementChild !== drag.row) list.appendChild(drag.row);
+    // keep the dragged row under the finger near the screen edges
+    const sc = list.closest(".sheet-scroll");
+    if (sc) { const b = sc.getBoundingClientRect(); if (e.clientY < b.top + 40) sc.scrollTop -= 8; else if (e.clientY > b.bottom - 40) sc.scrollTop += 8; }
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.row.classList.remove("dragging");
+    const ids = [...list.querySelectorAll(rowSel)].map((r) => r.dataset.id);
+    const moved = drag.row.dataset.id, changed = ids.join() !== drag.start;
+    drag = null;
+    if (changed) onDrop(ids, moved);
+  };
+  list.addEventListener("pointerup", end);
+  list.addEventListener("pointercancel", end);
 }
 
 let drawingShowing = false;
@@ -1725,9 +1853,10 @@ function playSlideshow(items, title) {
 
 function dayItems(day) {
   const p = partner();
-  return [...itemsOf(day, state.userId), ...(p ? itemsOf(day, p.user_id) : [])]
-    .filter((i) => !isHidden(i))
-    .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
+  const all = [...itemsOf(day, state.userId), ...(p ? itemsOf(day, p.user_id) : [])].filter((i) => !isHidden(i));
+  // once someone has arranged their photos, keep each person's order; otherwise go by time
+  if (all.some((i) => i.position != null)) return all;
+  return all.sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
 }
 
 let preview = null; // { player, timer }
@@ -1785,7 +1914,7 @@ function openDay(day) {
         </div>` : ""}
       ${ex.length ? (hidden
         ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} 🔒</p>`
-        : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}</div>
+        : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine && state.organize ? ` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
       ${isMine && state.extrasEnabled ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add ${state.mods ? "photos or videos" : "photos"} to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
@@ -2156,10 +2285,21 @@ document.addEventListener("click", async (ev) => {
       if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
       break;
     }
+    case "star-note":
+      starNote(el.dataset.id); break;
+    case "notes-reorder":
+      allNotes(notesView.show, !notesView.reorder); break;
+    case "arrange-day":
+      arrangeDay(el.dataset.day); break;
+    case "open-day-again":
+      openDay(el.dataset.day); break;
+    case "make-main":
+      if (confirm("Make this your main photo for the day? Your current main photo moves into the extras.")) makeMain(el.dataset.id, el.dataset.day);
+      break;
     case "note-sheet":
       noteSheet(el.dataset.id); break;
     case "all-notes":
-      allNotes(el.dataset.show || "all"); break;
+      allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show); break;
     case "manage-countdowns":
       manageCountdowns(); break;
     case "delete-countdown": {
