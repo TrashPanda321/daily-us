@@ -99,7 +99,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 35; // keep in step with VERSION in sw.js
+const APP_VERSION = 36; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -350,7 +350,7 @@ function extrasStrip(day, userId, locked) {
   return `<div class="strip">
     ${shown.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}
     ${ex.length > 3 ? `<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
-  </div>${userId === state.userId && state.organize ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}`;
+  </div>`;
 }
 
 function timeOf(photo) {
@@ -407,7 +407,7 @@ function viewToday() {
     <section class="pair">
       <figure>
         ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : tile(mine, { empty: "Your photo goes here" })}
-        <figcaption><b>You ${esc(mine?.mood || "")}</b>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        <figcaption><div class="fig-head"><b>You ${esc(mine?.mood || "")}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
