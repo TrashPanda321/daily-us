@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Data layer. Two implementations with the same interface:
 //  - SupabaseBackend: the real thing, shared between your two phones.
 //  - DemoBackend: everything in this browser, with a pretend partner, for trying the app out.

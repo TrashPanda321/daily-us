@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — slideshow with soft, generated background music (no audio files).
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

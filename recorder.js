@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — record a short voice note to go with a photo.
 
 export const MAX_SECONDS = 60;
