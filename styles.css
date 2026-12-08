@@ -569,3 +569,75 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .take-choice .btn { min-height: 88px; font-size: 18px; }
 .take-hint { text-align: center; margin: 12px 0 4px; }
 .sheet:has(.take-choice) { top: auto; }
+
+/* ---------- animated holiday effects over photos (effects.js) ---------- */
+.fx-holder { position: absolute; pointer-events: none; z-index: 2; }
+.fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; border-radius: inherit; }
+.tile .fx { z-index: 1; }
+.fx i { position: absolute; font-style: normal; line-height: 1; font-size: var(--s); }
+.fx .fall { left: var(--x); top: -14%; animation: fx-fall var(--d) linear var(--l) infinite; }
+.fx .rise { left: var(--x); bottom: -14%; animation: fx-rise var(--d) ease-in var(--l) infinite; }
+.fx-snow .fall { color: #fff; text-shadow: 0 0 1cqmin rgba(160, 200, 255, .9); }
+.fx .twinkle { transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: fx-twinkle var(--d) ease-in-out var(--l) infinite; }
+.fx .chip { width: 1.7cqmin; height: 2.8cqmin; background: var(--c); border-radius: .3cqmin; }
+@keyframes fx-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(4cqmin, 60cqh) rotate(calc(var(--r) / 2)); }
+  100% { transform: translate(-2cqmin, 125cqh) rotate(var(--r)); }
+}
+@keyframes fx-rise {
+  0% { transform: translate(0, 0) scale(.7); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translate(4cqmin, -60cqh) scale(1); }
+  85% { opacity: .9; }
+  100% { transform: translate(-3cqmin, -118cqh) scale(1.1); opacity: 0; }
+}
+@keyframes fx-twinkle {
+  0%, 100% { transform: translate(-50%, -50%) scale(.2) rotate(0deg); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1) rotate(25deg); opacity: 1; }
+}
+/* Christmas lights */
+.fx .string { position: absolute; left: 0; right: 0; height: 9cqmin; }
+.fx .string.top { top: 0; }
+.fx .string.bottom { bottom: 0; transform: scaleY(-1); }
+.fx .string svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx .string polyline { fill: none; stroke: #1d3b24; stroke-width: .5cqmin; vector-effect: non-scaling-stroke; }
+.fx .string b {
+  position: absolute; top: calc(1.2cqmin + var(--y)); width: 2.6cqmin; height: 3.8cqmin; margin-left: -1.3cqmin;
+  border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%; background: var(--c);
+  box-shadow: 0 0 2.6cqmin .6cqmin var(--c); animation: fx-blink 1.2s ease-in-out var(--l) infinite;
+}
+.fx .string b::before { content: ""; position: absolute; left: 25%; right: 25%; top: -.8cqmin; height: 1cqmin; background: #2c3a2e; border-radius: .2cqmin; }
+@keyframes fx-blink { 0%, 100% { opacity: 1; } 50% { opacity: .22; box-shadow: none; } }
+/* Halloween */
+.fx .pumpkin { bottom: 2%; animation: fx-flash 1.5s ease-in-out var(--l) infinite; }
+@keyframes fx-flash {
+  0%, 100% { filter: brightness(.75) drop-shadow(0 0 0 rgba(255, 140, 0, 0)); transform: scale(1); }
+  50% { filter: brightness(1.35) drop-shadow(0 0 3cqmin rgba(255, 150, 20, .95)); transform: scale(1.06); }
+}
+.fx .bat { left: -16%; animation: fx-fly var(--d) linear var(--l) infinite; }
+@keyframes fx-fly {
+  0% { transform: translate(0, 0); } 25% { transform: translate(35cqw, -5cqmin); }
+  50% { transform: translate(70cqw, 3cqmin); } 75% { transform: translate(100cqw, -4cqmin); }
+  100% { transform: translate(140cqw, 0); }
+}
+/* fireworks */
+.fx .burst { position: absolute; width: 0; height: 0; }
+.fx .burst b {
+  position: absolute; left: -.5cqmin; top: -2cqmin; width: 1cqmin; height: 4cqmin; border-radius: 1cqmin;
+  background: linear-gradient(#fff, var(--c) 35%, transparent); box-shadow: 0 0 2cqmin var(--c); opacity: 0;
+  animation: fx-burst var(--d) ease-out var(--l) infinite;
+}
+@keyframes fx-burst {
+  0% { transform: rotate(var(--a)) translateY(0) scale(.3); opacity: 0; }
+  8% { opacity: 1; }
+  55% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1.2 + 4cqmin)) scale(.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx .fall, .fx .rise, .fx .bat { display: none; }
+  .fx * { animation-duration: 0s !important; }
+  .fx .twinkle { opacity: 1; transform: translate(-50%, -50%) scale(.8); }
+}
+.v-stage, .editor-stage { position: relative; }
+.ed-sub { font-size: 13px; font-weight: 700; color: #bbb; margin: 2px 0 -2px; }

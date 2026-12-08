@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
+import { EFFECTS, HOLIDAY_EFFECTS, effectLabel, overlayEffect } from "./effects.js";
 import { FILTERS, filtered } from "./filters.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
@@ -468,13 +469,16 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
               <span class="holiday-frames">${[h.frame, h.alt].filter(Boolean).map((id) => {
                 const fr = FRAMES.find((x) => x.id === id);
                 return `<button class="ed-chip ${id === edit.frame ? "on" : ""}" data-ed-frame="${id}">🖼 ${esc(fr.label)}</button>`;
-              }).join("")}</span></div>
+              }).join("")}${(HOLIDAY_EFFECTS[h.id] || []).map((id) => `<button class="ed-chip ${id === edit.effect ? "on" : ""}" data-ed-effect="${id}">${effectLabel(id)}</button>`).join("")}</span></div>
             <div class="phrases">${h.phrases.map((p) => `<button class="phrase" data-ed-phrase="${esc(p)}" data-ed-pstyle="${h.style}">${esc(p)}</button>`).join("")}</div>
             <div class="stickers small">${h.stickers.map((st) => `<button data-ed-sticker="${st}">${st}</button>`).join("")}</div>
           </section>`).join("");
       } else {
-        panel.innerHTML = `<div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
-          <p class="muted small">Tap a frame again to take it off. Polaroid leaves room for a banner. More in Holidays.</p>`;
+        panel.innerHTML = `<div class="ed-sub">✨ Animated</div>
+          <div class="frame-grid">${EFFECTS.map((fx) => `<button class="ed-chip ${fx.id === edit.effect ? "on" : ""}" data-ed-effect="${fx.id}">${fx.label}</button>`).join("")}</div>
+          <div class="ed-sub">Frames</div>
+          <div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
+          <p class="muted small">Tap one again to take it off. Animations play in the app and work with any frame. More in Holidays.</p>`;
       }
     }
 
@@ -516,6 +520,11 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         edit.filter = el.dataset.edFilter;
         syncPanel(); draw(); return;
       }
+      if (el.dataset.edEffect) {
+        edit.effect = el.dataset.edEffect === edit.effect ? null : el.dataset.edEffect;
+        if (!edit.effect) delete edit.effect;
+        showEffect(); syncPanel(); return;
+      }
       if (el.dataset.edFrame) {
         const old = f;
         // tapping the frame that's already on takes it off
@@ -536,7 +545,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         el.disabled = true;
         selected = -1;
         try {
-          const blob = edit.layers.length || edit.frame !== "none" || (edit.filter && edit.filter !== "none") ? await renderEdit(source, edit) : source;
+          const blob = edit.layers.length || edit.frame !== "none" || (edit.filter && edit.filter !== "none") || edit.effect ? await renderEdit(source, edit) : source;
           close({ blob, edit });
         } catch (err) { el.disabled = false; alert(err.message); }
       }
@@ -546,6 +555,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
     window.addEventListener("resize", onResize);
 
     function close(result) {
+      removeEffect();
       window.removeEventListener("resize", onResize);
       root.remove();
       document.body.classList.remove("no-scroll");
@@ -553,7 +563,11 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       resolve(result);
     }
 
+    // live preview of the animation over the photo
+    let removeEffect = () => {};
+    function showEffect() { removeEffect(); removeEffect = edit.effect ? overlayEffect(canvas, edit.effect) : () => {}; }
+
     syncPanel();
-    requestAnimationFrame(layout);
+    requestAnimationFrame(() => { layout(); showEffect(); });
   });
 }

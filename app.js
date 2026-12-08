@@ -4,6 +4,7 @@ import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
 import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY } from "./daily.js";
 import { currentPlace, mapsLink } from "./places.js";
 import { stripVideoLocation } from "./privacy.js";
+import { effectHTML, overlayEffect } from "./effects.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -309,6 +310,7 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
   const src = imageUrls.get(photo.path) || "";
   return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
+      ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
       ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">🎙️</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
@@ -1451,6 +1453,7 @@ function playSlideshow(items, title) {
       audio: it.audio_path || null,
       video: it.video_path || null,
       music: clipMusicOf(it)?.music || null,
+      effect: !it.video_path ? it.edit?.effect || null : null,
       sound: it.video_path ? it.edit?.sound !== false : true,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
@@ -1550,7 +1553,9 @@ function openViewer(items, index) {
   renderViewer();
 }
 
+let removeViewerEffect = () => {};
 function renderViewer() {
+  removeViewerEffect(); removeViewerEffect = () => {};
   stopVoiceNote();
   stopViewerMusic();
   if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
@@ -1587,6 +1592,7 @@ function renderViewer() {
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
+  if (item.edit?.effect && !item.video_path) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
 }
 
 function closeViewer() { viewer = null; renderViewer(); }
