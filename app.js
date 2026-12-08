@@ -171,7 +171,7 @@ async function enablePush() {
     if (api.mode !== "demo") {
       const reg = await swRegistration();
       const sub = (await reg.pushManager.getSubscription()) ||
-        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(cfg.vapidPublicKey) }));
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(await api.getVapidKey()) }));
       await api.savePushSubscription(sub);
     }
     await savePrefs({});
