@@ -328,6 +328,12 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Reactions on love notes need supabase/note-reactions.sql. */
+  async noteReactionsSupported() {
+    const { data, error } = await this.sb.rpc("note_reactions_enabled");
+    return !error && data === true;
+  }
+
   /** Drawings in love notes need the notes.drawing column (supabase/drawings.sql). */
   async drawingsSupported() {
     const { error } = await this.sb.from("notes").select("drawing").limit(1);
@@ -533,6 +539,7 @@ class DemoBackend {
   async editSupported() { return true; }
   async modsSupported() { return true; }
   async drawingsSupported() { return true; }
+  async noteReactionsSupported() { return true; }
 
   async list(table) { return structuredClone(this.db[table] || []); }
   async insert(table, row) {
