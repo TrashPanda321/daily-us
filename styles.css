@@ -550,3 +550,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .filter-btn img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 .filter-btn span { padding: 4px 0; }
 .filter-btn.on { border-color: var(--accent); color: #fff; }
+
+/* ---------- background music on clips ---------- */
+.clip-preview { display: block; width: 100%; max-height: 46vh; border-radius: 16px; background: #000; object-fit: contain; }
+.clip-h { margin: 16px 2px 8px; font-size: 15px; }
+.clip-music { display: flex; flex-wrap: wrap; gap: 8px; }
+.clip-music .chip { border: 1.5px solid var(--line, #eee); background: var(--card, #fff); color: inherit; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.clip-music .chip.on { border-color: var(--accent, #f4577e); background: var(--accent, #f4577e); color: #fff; }
+.clip-sound { margin-top: 14px; }
+.clip-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  border: 0; border-radius: 999px; padding: 14px 20px; font: inherit; font-weight: 700; font-size: 15px;
+  background: rgba(255, 255, 255, .92); color: #222; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); cursor: pointer;
+}

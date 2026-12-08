@@ -169,6 +169,7 @@ class SupabaseBackend {
       if (changes.caption !== undefined) patch.caption = changes.caption;
       if (changes.mood !== undefined) patch.mood = changes.mood;
       if (changes.place !== undefined) patch.place = changes.place;
+      if (changes.edit !== undefined && !changes.blob) patch.edit = changes.edit; // e.g. a clip's music
       if (changes.blob) {
         patch.path = await this.uploadJpeg(userId, item.day, changes.blob, kind === "main" ? "photo" : "extra");
         added.push(patch.path);
@@ -337,7 +338,7 @@ class SupabaseBackend {
     } catch (e) { await this.removeFiles([audio_path]); throw e; }
   }
 
-  async uploadVideoExtra({ day, poster, video, place = null }) {
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null }) {
     const userId = await this.getUserId();
     const path = await this.uploadJpeg(userId, day, poster, "clip");
     let video_path = null;
@@ -347,6 +348,7 @@ class SupabaseBackend {
       if (up.error) throw up.error;
       const row = { user_id: userId, day, caption: "", path, video_path };
       if (place) row.place = place;
+      if (edit) row.edit = edit;
       return await this.insert("extras", row);
     } catch (e) { await this.removeFiles([path, video_path]); throw e; }
   }
@@ -515,12 +517,12 @@ class DemoBackend {
     const audio_path = await this.demoAudio(item.day, audio);
     return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path });
   }
-  async uploadVideoExtra({ day, poster, video, place = null }) {
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null }) {
     const path = `${ME}/${day}-clip-${Date.now()}.jpg`;
     const video_path = `${ME}/${day}-video-${Date.now()}.${video.ext}`;
     await cachedBlob(path, async () => poster);
     await cachedBlob(video_path, async () => video.blob);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, created_at: new Date().toISOString() };
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra); this.save();
     return structuredClone(extra);
   }
@@ -532,6 +534,7 @@ class DemoBackend {
     if (changes.caption !== undefined) row.caption = changes.caption;
     if (changes.mood !== undefined) row.mood = changes.mood;
     if (changes.place !== undefined) row.place = changes.place;
+    if (changes.edit !== undefined && !changes.blob) row.edit = changes.edit;
     if (changes.blob) {
       const path = `${ME}/${item.day}-edit-${Date.now()}.jpg`;
       await cachedBlob(path, async () => changes.blob);

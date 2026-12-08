@@ -610,6 +610,8 @@ function openOverlay(html) {
 }
 
 function closeOverlay() {
+  stopClipPreview();
+  clipSheet = null;
   state.openDayKey = null;
   $overlay.classList.remove("open");
   $overlay.innerHTML = "";
@@ -1005,14 +1007,32 @@ async function prepareVideo(file) {
   return { poster, video: { blob: file, type: type.split(";")[0], ext } };
 }
 
-async function addVideo(file, day) {
+/** Pick background music, then send. */
+async function reviewClip(file, day) {
+  if (state.adding) return;
+  if (!state.editEnabled) { addVideo(file, day); return; } // no place to save music yet
+  const returnTo = state.openDayKey;
+  toast("Getting your clip ready…", 120000);
+  let prepared;
+  try { prepared = await prepareVideo(file); }
+  catch (e) { toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000); return; }
+  $toast.classList.remove("show");
+  const url = URL.createObjectURL(file);
+  openClipSheet({
+    url, title: "New clip", saveLabel: "Send", returnTo,
+    onSave: (c) => { URL.revokeObjectURL(url); addVideo(prepared, day, clipEdit(c)); },
+    onCancel: () => URL.revokeObjectURL(url),
+  });
+}
+
+async function addVideo(file, day, edit = null) {
   if (state.adding) return;
   state.adding = true; render();
   toast("Getting your clip ready…", 120000);
   try {
-    const { poster, video } = await prepareVideo(file);
+    const { poster, video } = file instanceof Blob ? await prepareVideo(file) : file;
     toast("Uploading your clip… keep the app open", 300000);
-    const extra = await api.uploadVideoExtra({ day, poster, video });
+    const extra = await api.uploadVideoExtra({ day, poster, video, edit });
     imageUrls.set(extra.path, URL.createObjectURL(poster));
     state.extras.push(extra);
     toast("Clip added 🎬");
@@ -1030,8 +1050,131 @@ async function mediaUrl(path) {
 
 function hydrateVideos(root) {
   root.querySelectorAll("video[data-video-path]").forEach(async (v) => {
-    try { v.src = await mediaUrl(v.dataset.videoPath); v.play?.().catch(() => {}); } catch { toast("Couldn't load that clip."); }
+    try {
+      v.src = await mediaUrl(v.dataset.videoPath);
+      if (v.dataset.music) wireClipMusic(v); // waits for a tap so the music can play too
+      else v.play?.().catch(() => {});
+    } catch { toast("Couldn't load that clip."); }
   });
+}
+
+// ---------- background music on clips ----------
+// Saved as extras.edit = { music, sound }: a music style from the slideshow list,
+// and whether the clip's own sound plays too. The music is generated live while it plays.
+let clipSheet = null;   // { url, music, sound, title, saveLabel, onSave, onCancel, returnTo }
+let clipPreview = null; // music playing in the sheet
+let viewerMusic = null; // music playing in the viewer
+
+const clipMusicOf = (item) => (item?.video_path && item.edit?.music ? { music: item.edit.music, sound: item.edit.sound !== false } : null);
+const clipEdit = (c) => (c.music || !c.sound ? { music: c.music || null, sound: c.sound } : null);
+const musicLabel = (id) => MUSIC_STYLES.find((m) => m.id === id)?.label || "🎵 Music";
+
+function stopClipPreview() { clipPreview?.stop(); clipPreview = null; }
+function stopViewerMusic() { viewerMusic?.stop(); viewerMusic = null; }
+
+function openClipSheet(opts) {
+  clipSheet = { music: null, sound: true, ...opts };
+  const c = clipSheet;
+  openOverlay(`
+    <div class="sheet-head">
+      <button class="link" data-action="clip-cancel">Cancel</button>
+      <b>${esc(c.title)}</b>
+      <button class="link strong" data-action="clip-save">${esc(c.saveLabel)}</button>
+    </div>
+    <div class="sheet-scroll">
+      <video class="clip-preview" playsinline controls loop src="${c.url}" ${c.sound ? "" : "muted"}></video>
+      <h3 class="clip-h">🎵 Background music</h3>
+      <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(c.music || "off") === m.id ? "on" : ""}" data-action="clip-music" data-v="${m.id}">${m.id === "off" ? "🔇 None" : m.label}</button>`).join("")}</div>
+      <label class="switch-row clip-sound"><span>🔊 Keep the clip's own sound</span><input type="checkbox" class="switch" data-clip-sound ${c.sound ? "checked" : ""}></label>
+      <p class="muted small">Tap a song to hear it with your clip. It plays for both of you, in the viewer and in slideshows.</p>
+    </div>
+    <button class="btn primary" data-action="clip-save">${esc(c.saveLabel)}</button>`);
+  state.openDayKey = c.returnTo || null;
+  const v = $overlay.querySelector(".clip-preview");
+  v.muted = !c.sound;
+  v.onplay = () => clipPreview?.start();
+  v.onpause = () => clipPreview?.pause();
+}
+
+/** Called from a tap, so phones let the music start. */
+function pickClipMusic(id) {
+  const c = clipSheet;
+  if (!c) return;
+  c.music = id === "off" ? null : id;
+  $overlay.querySelectorAll("[data-action=clip-music]").forEach((b) => b.classList.toggle("on", b.dataset.v === id));
+  stopClipPreview();
+  const v = $overlay.querySelector(".clip-preview");
+  if (c.music) {
+    clipPreview = createMusic(c.music);
+    if (c.sound) clipPreview?.duck(true);
+  }
+  if (v) { v.currentTime = 0; v.play().catch(() => {}); if (!v.paused || c.music) clipPreview?.start(); }
+}
+
+function setClipSound(on) {
+  const c = clipSheet;
+  if (!c) return;
+  c.sound = on;
+  const v = $overlay.querySelector(".clip-preview");
+  if (v) v.muted = !on;
+  clipPreview?.duck(on);
+}
+
+function finishClipSheet(save) {
+  const c = clipSheet;
+  if (!c) return;
+  clipSheet = null;
+  closeOverlay();
+  if (save) c.onSave(c); else { c.onCancel?.(); if (c.returnTo) openDay(c.returnTo); }
+}
+
+async function changeClipMusic(id) {
+  const item = state.extras.find((x) => x.id === id);
+  if (!item) return;
+  const cur = clipMusicOf(item) || { music: null, sound: item.edit?.sound !== false };
+  closeViewer();
+  const returnTo = state.openDayKey;
+  try {
+    const url = await mediaUrl(item.video_path);
+    openClipSheet({
+      url, title: "Clip music", saveLabel: "Save", returnTo, music: cur.music, sound: cur.sound,
+      onSave: async (c) => {
+        const edit = clipEdit(c);
+        if (JSON.stringify(edit) === JSON.stringify(item.edit || null)) { if (returnTo) openDay(returnTo); return; }
+        toast("Saving…", 30000);
+        try {
+          const updated = await api.updateItem("extra", item, { edit });
+          const i = state.extras.findIndex((x) => x.id === updated.id);
+          if (i >= 0) state.extras[i] = updated;
+          toast("Saved 💗");
+        } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 6000); }
+        render();
+        if (returnTo) openDay(returnTo);
+      },
+    });
+  } catch { toast("Couldn't load that clip."); }
+}
+
+/** Viewer: clip and music play, pause and stop together. */
+function wireClipMusic(v) {
+  const sound = v.dataset.sound !== "off";
+  v.muted = !sound;
+  const ensure = () => {
+    if (!viewerMusic) { viewerMusic = createMusic(v.dataset.music); if (sound) viewerMusic?.duck(true); }
+    return viewerMusic;
+  };
+  v.onplay = () => { ensure()?.start(); v.parentElement.querySelector(".clip-play")?.remove(); };
+  v.onpause = () => viewerMusic?.pause();
+  v.onended = () => viewerMusic?.pause();
+  v._ensureMusic = ensure;
+}
+
+function playClipWithMusic() {
+  const v = $viewer.querySelector("video[data-music]");
+  if (!v) return;
+  v._ensureMusic?.(); // inside the tap
+  v.currentTime = 0;
+  v.play().catch(() => {});
 }
 
 // ---------- themes ----------
@@ -1253,6 +1396,8 @@ function playSlideshow(items, title) {
       path: it.path,
       audio: it.audio_path || null,
       video: it.video_path || null,
+      music: clipMusicOf(it)?.music || null,
+      sound: it.video_path ? it.edit?.sound !== false : true,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
       when: `${dayTitle(it.day)} · ${timeOf(it)}${it.place?.name ? ` · 📍 ${it.place.name}` : ""}`,
@@ -1353,6 +1498,7 @@ function openViewer(items, index) {
 
 function renderViewer() {
   stopVoiceNote();
+  stopViewerMusic();
   if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
   const item = viewer.items[viewer.index];
   const who = item.user_id === state.userId ? "You" : partnerName();
@@ -1367,7 +1513,8 @@ function renderViewer() {
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${item.video_path
-        ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}"></video>`
+        ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
+           ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
         : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
@@ -1379,6 +1526,7 @@ function renderViewer() {
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
+        ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
       </div>
       ${reactionsPanel(item)}
@@ -1647,7 +1795,7 @@ document.addEventListener("click", async (ev) => {
       break;
     }
     case "close-overlay":
-      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else closeOverlay();
+      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false); else closeOverlay();
       break;
     case "post":
       post(); break;
@@ -1742,6 +1890,16 @@ document.addEventListener("click", async (ev) => {
       playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
     case "play-recap":
       playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "clip-music":
+      pickClipMusic(el.dataset.v); break;
+    case "clip-save":
+      finishClipSheet(true); break;
+    case "clip-cancel":
+      finishClipSheet(false); break;
+    case "clip-play":
+      playClipWithMusic(); break;
+    case "clip-change-music":
+      changeClipMusic(el.dataset.id); break;
     case "preview-sound":
       togglePreview(); break;
     case "slide-delay":
@@ -1809,7 +1967,11 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-video]") && input.files?.[0]) {
     const file = input.files[0];
     input.value = "";
-    addVideo(file, input.dataset.day);
+    reviewClip(file, input.dataset.day);
+    return;
+  }
+  if (input.matches("[data-clip-sound]")) {
+    setClipSound(input.checked);
     return;
   }
   if (input.matches("[data-pick-extra]") && input.files?.length) {
