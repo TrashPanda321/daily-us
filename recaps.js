@@ -100,10 +100,33 @@ function roundRect(ctx, x, y, w, h, r) {
   else ctx.rect(x, y, w, h);
 }
 
+/** Turn a photo into something drawable. createImageBitmap can fail on some phones and
+ * some files, so fall back to a plain <img>. */
+async function decode(blob) {
+  try { return await createImageBitmap(blob); } catch { /* try the other way */ }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function loadPicture(loadBlob, path) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await decode(await loadBlob(path, attempt)); }
+    catch { await new Promise((r) => setTimeout(r, 400 * (attempt + 1))); }
+  }
+  return null;
+}
+
 function drawCover(ctx, bmp, x, y, w, h) {
-  const scale = Math.max(w / bmp.width, h / bmp.height);
+  const bw = bmp.naturalWidth || bmp.width, bh = bmp.naturalHeight || bmp.height;
+  const scale = Math.max(w / bw, h / bh);
   const sw = w / scale, sh = h / scale;
-  ctx.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, x, y, w, h);
+  ctx.drawImage(bmp, (bw - sw) / 2, (bh - sh) / 2, sw, sh, x, y, w, h);
 }
 
 /**
@@ -179,15 +202,15 @@ export async function drawCollage({ kind, title, subtitle, stats, cells, myName,
     });
   }
 
+  let missing = 0;
   for (const job of jobs) {
     if (job.path) {
-      try {
-        const bmp = await createImageBitmap(await loadBlob(job.path));
-        ctx.save(); roundRect(ctx, job.x, job.y, job.w, job.h, job.r); ctx.clip();
-        drawCover(ctx, bmp, job.x, job.y, job.w, job.h);
-        ctx.restore();
-        bmp.close?.();
-      } catch { /* leave the empty cell */ }
+      const bmp = await loadPicture(loadBlob, job.path);
+      if (!bmp) { missing += 1; continue; }
+      ctx.save(); roundRect(ctx, job.x, job.y, job.w, job.h, job.r); ctx.clip();
+      drawCover(ctx, bmp, job.x, job.y, job.w, job.h);
+      ctx.restore();
+      bmp.close?.();
     }
   }
   // Day numbers last so they sit on top of photos
@@ -202,5 +225,6 @@ export async function drawCollage({ kind, title, subtitle, stats, cells, myName,
 
   ctx.fillStyle = "#f4577e"; ctx.font = font(800, 32); ctx.textAlign = "center";
   ctx.fillText("Daily Us 💗", W / 2, H - 48);
-  return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.9));
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.9));
+  return { blob, missing };
 }
