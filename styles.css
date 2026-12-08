@@ -479,7 +479,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 /* ---------- reactions ---------- */
 .react-sum { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .reactions { margin-top: 14px; display: grid; gap: 10px; }
-.react-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.react-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-right: 24px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.react-row::-webkit-scrollbar { display: none; }
+.react-row .react-btn { flex: none; }
 .react-btn { border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: 6px 10px; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .react-btn small { font-size: 12px; font-weight: 700; }
 .react-btn.on { background: var(--accent); }
