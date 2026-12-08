@@ -911,3 +911,13 @@ body.locked { overflow: hidden; }
 .btn.wide { width: 100%; }
 .link.danger { color: var(--danger); }
 .lock-off { display: block; margin: 8px auto 0; font-size: 15px; }
+/* little chained hearts drifting down behind the lock */
+.lk-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; transition: opacity .6s; }
+.lk-wrap { position: relative; z-index: 1; }
+.lk-fall { position: absolute; top: 0; display: block; animation: lk-drop linear infinite; will-change: transform; }
+.lk-fall svg { display: block; width: 100%; height: auto; animation: lk-sway ease-in-out infinite alternate; will-change: transform; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+@keyframes lk-drop { from { transform: translateY(-12vh); } to { transform: translateY(112vh); } }
+@keyframes lk-sway { from { transform: translateX(-14px) rotate(calc(var(--tilt) * -1)); } to { transform: translateX(14px) rotate(var(--tilt)); } }
+#lock.lk-asking .lk-rain { opacity: .45; }
+#lock.lk-falling .lk-rain { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lk-rain { display: none; } }

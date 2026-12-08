@@ -91,6 +91,38 @@ const ART = `
   </g>
 </svg>`;
 
+// ---------- little chained hearts falling in the background ----------
+const MINI = `
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lk-mini" viewBox="0 0 60 58">
+    <path d="M30 53 C 10 40 3 27 10 17 C 16 8 26 9 30 19 C 34 9 44 8 50 17 C 57 27 50 40 30 53 Z" fill="url(#lk-heart)"/>
+    <path d="M15 19 C 17 14 22 13 25 16" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+    <g fill="none" stroke="url(#lk-steel)" stroke-width="1.5">${miniChain(4, 22, 56, 40)}${miniChain(4, 40, 56, 22)}</g>
+    <path d="M26.5 33 v-3.5 a3.5 3.5 0 0 1 7 0 v3.5" fill="none" stroke="url(#lk-steel)" stroke-width="1.8"/>
+    <rect x="24.5" y="32" width="11" height="9" rx="2" fill="url(#lk-gold)"/>
+    <circle cx="30" cy="36" r="1.2" fill="#5b3a0c"/>
+  </symbol>
+</svg>`;
+function miniChain(x1, y1, x2, y2) {
+  const n = 9, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  let out = "";
+  for (let i = 0; i <= n; i++) {
+    const x = (x1 + (x2 - x1) * i / n).toFixed(1), y = (y1 + (y2 - y1) * i / n).toFixed(1);
+    out += `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 3.2 : 3.6}" ry="${i % 2 ? 0.9 : 2}" transform="rotate(${ang.toFixed(1)} ${x} ${y})"/>`;
+  }
+  return out;
+}
+function rain(count = 16) {
+  const r = (a, b) => a + Math.random() * (b - a);
+  return Array.from({ length: count }, () => {
+    const size = r(20, 46), dur = r(9, 17);
+    const near = size > 36; // bigger ones look closer: brighter and a little faster
+    return `<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;` +
+      `animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .5)).toFixed(2)}">` +
+      `<svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#lk-mini"/></svg></span>`;
+  }).join("");
+}
+
 // ---------- the screen ----------
 let root = null;
 let busy = false;
@@ -123,6 +155,8 @@ function showScreen(mode, { onForgot } = {}) {
       : mode === "check" ? "Enter your passcode" : "Enter your passcode";
 
     root.innerHTML = `
+      ${MINI}
+      <div class="lk-rain" aria-hidden="true">${rain()}</div>
       <div class="lk-wrap">
         <div class="lk-stage">${ART}</div>
         <p class="lk-hint">${mode === "unlock" ? "Tap the lock 💗" : ""}</p>
