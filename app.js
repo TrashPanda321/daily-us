@@ -401,12 +401,12 @@ function viewToday() {
     ${questionCard()}
     <section class="pair">
       <figure>
-        ${tile(mine, { empty: "Your photo goes here" })}
+        ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : tile(mine, { empty: "Your photo goes here" })}
         <figcaption><b>You ${esc(mine?.mood || "")}</b>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
-        ${tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
+        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
         <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
@@ -757,7 +757,7 @@ function refreshOpenViews() {
 }
 
 // ---------- reactions, comments, voice reactions ----------
-const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
+const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === id);
 
 function reactionSummary(item) {
@@ -1852,13 +1852,17 @@ function renderViewer() {
 
 function closeViewer() { viewer = null; renderViewer(); }
 
-let touchX = null;
-$viewer.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+let touchX = null, touchY = null;
+$viewer.addEventListener("touchstart", (e) => {
+  // swipes on the reactions, comments or typing box scroll those, not the photos
+  if (e.target.closest(".reactions, .react-row, .comments, .comment-form, input, textarea, select")) { touchX = null; return; }
+  touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+}, { passive: true });
 $viewer.addEventListener("touchend", (e) => {
   if (touchX === null || !viewer) return;
-  const dx = e.changedTouches[0].clientX - touchX;
+  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
   touchX = null;
-  if (Math.abs(dx) < 50) return;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // clearly sideways only
   const next = viewer.index + (dx < 0 ? 1 : -1);
   if (next >= 0 && next < viewer.items.length) { viewer.index = next; renderViewer(); }
 });
