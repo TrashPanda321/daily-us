@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 49; // keep in step with VERSION in sw.js
+const APP_VERSION = 50; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -499,6 +499,13 @@ function weekGrid(key) {
   </div>`;
 }
 
+// Both moods side by side; a faint dot only stands in for a missing one when the other is there.
+function moodPair(a, b, two) {
+  if (!a && !b) return "";
+  const one = (m) => m ? esc(m) : `<span class="mood-none">·</span>`;
+  return two ? one(a) + one(b) : one(a);
+}
+
 function moodCalendar(key) {
   const cells = monthGrid(key);
   const t = today();
@@ -511,7 +518,7 @@ function moodCalendar(key) {
     ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
     ${cells.map((d) => !d ? `<div></div>` : `<div class="mood-cell ${d > t ? "future" : ""}">
         <span class="cal-num">${Number(d.slice(8))}</span>
-        <span class="mood-pair">${esc(moodOf(d, state.userId)) || "·"}${pid ? esc(moodOf(d, pid)) || "·" : ""}</span></div>`).join("")}
+        <span class="mood-pair">${moodPair(moodOf(d, state.userId), pid ? moodOf(d, pid) : "", !!pid)}</span></div>`).join("")}
   </div></div>`;
 }
 
@@ -2028,7 +2035,7 @@ function slideshowCard() {
   const p = slidePrefs();
   return `<div class="card notif">
     <h2>Slideshow</h2>
-    <p class="muted small">Days and recaps with more than 5 photos get a ▶ Play button.</p>
+    <p class="muted small">Days, weeks and months with more than 5 photos get a ▶ Play button.</p>
     <div class="switch-row"><span>Time per photo</span>
       <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
     </div>
@@ -2167,7 +2174,7 @@ function openRecap(kind, key) {
       <div class="card">${kind === "week" ? weekGrid(key) : monthCalendar(key)}</div>
       ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
-      <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save recap to Photos</button>
+      <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save collage to Photos</button>
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
     </div>`);
@@ -2176,7 +2183,7 @@ function openRecap(kind, key) {
 async function saveRecap(kind, key, button) {
   button.disabled = true;
   const label = button.textContent;
-  button.textContent = "Making your recap…";
+  button.textContent = "Making your collage…";
   try {
     const ds = periodDays(kind, key);
     const st = periodStats(ds, state.photos, state.extras, state.userId);
@@ -2197,7 +2204,7 @@ async function saveRecap(kind, key, button) {
     });
     await saveBlob(blob, `daily-us-${kind}-${key}.jpg`);
   } catch (e) {
-    toast(`Couldn't make the recap: ${friendlyError(e)}`, 5000);
+    toast(`Couldn't make the collage: ${friendlyError(e)}`, 5000);
   } finally {
     button.disabled = false;
     button.textContent = label;
