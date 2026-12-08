@@ -126,38 +126,61 @@ class SupabaseBackend {
 
   async listPhotos() {
     const { data, error } = await this.sb.from("photos")
-      .select("id, user_id, day, caption, path, created_at")
+      .select("*")
       .order("day", { ascending: false });
     if (error) throw error;
     return data;
   }
 
-  async uploadPhoto({ day, caption, blob, previous }) {
+  /** Voice notes need the audio_path column (supabase/voice.sql). */
+  async voiceSupported() {
+    const { error } = await this.sb.from("photos").select("audio_path").limit(1);
+    return !error;
+  }
+
+  async uploadAudio(userId, day, audio) {
+    if (!audio) return null;
+    const path = `${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`;
+    const up = await this.sb.storage.from("photos").upload(path, audio.blob, { contentType: audio.type, upsert: false });
+    if (up.error) throw up.error;
+    await cachedBlob(path, async () => audio.blob);
+    return path;
+  }
+
+  async removeFiles(paths) {
+    paths = paths.filter(Boolean);
+    if (!paths.length) return;
+    await this.sb.storage.from("photos").remove(paths);
+    paths.forEach(forgetBlob);
+  }
+
+  async uploadPhoto({ day, caption, blob, previous, audio }) {
     const userId = await this.getUserId();
     const path = `${userId}/${day}-${Date.now()}.jpg`;
     const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
     if (up.error) throw up.error;
     await cachedBlob(path, async () => blob);
+    let audio_path = null;
+    try { audio_path = await this.uploadAudio(userId, day, audio); }
+    catch (e) { await this.removeFiles([path]); throw e; }
 
+    const row = { user_id: userId, day, caption, path, created_at: new Date().toISOString() };
+    if (audio_path || previous?.audio_path) row.audio_path = audio_path;
     const { data, error } = await this.sb.from("photos")
-      .upsert({ user_id: userId, day, caption, path, created_at: new Date().toISOString() },
-              { onConflict: "user_id,day" })
+      .upsert(row, { onConflict: "user_id,day" })
       .select().single();
     if (error) {
-      await this.sb.storage.from("photos").remove([path]);
+      await this.removeFiles([path, audio_path]);
       throw error;
     }
-    if (previous && previous.path !== path) {
-      await this.sb.storage.from("photos").remove([previous.path]);
-      forgetBlob(previous.path);
-    }
+    if (previous && previous.path !== path) await this.removeFiles([previous.path, previous.audio_path]);
     return data;
   }
 
   /** Returns null if the extras table hasn't been set up yet. */
   async listExtras() {
     const { data, error } = await this.sb.from("extras")
-      .select("id, user_id, day, caption, path, created_at").order("created_at");
+      .select("*").order("created_at");
     if (error) {
       if (error.code === "PGRST205" || error.code === "42P01") return null;
       throw error;
@@ -165,16 +188,20 @@ class SupabaseBackend {
     return data;
   }
 
-  async uploadExtra({ day, blob, caption = "" }) {
+  async uploadExtra({ day, blob, caption = "", audio }) {
     const userId = await this.getUserId();
     const path = `${userId}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
     if (up.error) throw up.error;
     await cachedBlob(path, async () => blob);
-    const { data, error } = await this.sb.from("extras")
-      .insert({ user_id: userId, day, caption, path }).select().single();
+    let audio_path = null;
+    try { audio_path = await this.uploadAudio(userId, day, audio); }
+    catch (e) { await this.removeFiles([path]); throw e; }
+    const row = { user_id: userId, day, caption, path };
+    if (audio_path) row.audio_path = audio_path;
+    const { data, error } = await this.sb.from("extras").insert(row).select().single();
     if (error) {
-      await this.sb.storage.from("photos").remove([path]);
+      await this.removeFiles([path, audio_path]);
       throw error;
     }
     return data;
@@ -183,15 +210,13 @@ class SupabaseBackend {
   async deleteExtra(extra) {
     const { error } = await this.sb.from("extras").delete().eq("id", extra.id);
     if (error) throw error;
-    await this.sb.storage.from("photos").remove([extra.path]);
-    forgetBlob(extra.path);
+    await this.removeFiles([extra.path, extra.audio_path]);
   }
 
   async deletePhoto(photo) {
     const { error } = await this.sb.from("photos").delete().eq("id", photo.id);
     if (error) throw error;
-    await this.sb.storage.from("photos").remove([photo.path]);
-    forgetBlob(photo.path);
+    await this.removeFiles([photo.path, photo.audio_path]);
   }
 
   async loadImage(path) {
@@ -311,11 +336,21 @@ class DemoBackend {
     return structuredClone(this.db.photos).sort((a, b) => b.day.localeCompare(a.day));
   }
 
-  async uploadPhoto({ day, caption, blob, previous }) {
+  async voiceSupported() { return true; }
+
+  async demoAudio(day, audio) {
+    if (!audio) return null;
+    const path = `${ME}/${day}-voice-${Date.now()}.${audio.ext}`;
+    await cachedBlob(path, async () => audio.blob);
+    return path;
+  }
+
+  async uploadPhoto({ day, caption, blob, previous, audio }) {
     const path = `${ME}/${day}-${Date.now()}.jpg`;
     await cachedBlob(path, async () => blob);
+    const audio_path = await this.demoAudio(day, audio);
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
-    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, created_at: new Date().toISOString() };
+    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, created_at: new Date().toISOString() };
     this.db.photos.push(photo);
     this.save();
     if (previous) forgetBlob(previous.path);
@@ -327,10 +362,11 @@ class DemoBackend {
     return structuredClone(this.db.extras).sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  async uploadExtra({ day, blob, caption = "" }) {
+  async uploadExtra({ day, blob, caption = "", audio }) {
     const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, created_at: new Date().toISOString() };
+    const audio_path = await this.demoAudio(day, audio);
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra);
     this.save();
     return extra;

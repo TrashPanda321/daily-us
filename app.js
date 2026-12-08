@@ -1,6 +1,7 @@
 import { createBackend, dayKey } from "./backend.js";
 import { openEditor } from "./editor.js";
-import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES } from "./slideshow.js";
+import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
+import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
 const api = createBackend();
@@ -26,6 +27,7 @@ const state = {
   memView: "days",     // days | weeks | months
   openDayKey: null,
   adding: false,
+  voiceEnabled: false, // true once supabase/voice.sql has been run
 };
 const imageUrls = new Map(); // path -> object URL
 
@@ -140,6 +142,7 @@ async function loadAll() {
     state.extrasEnabled = extras !== null;
     state.extras = extras || [];
     state.loadError = null;
+    if (!state.voiceEnabled) state.voiceEnabled = await api.voiceSupported().catch(() => false);
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) state.loadError = friendlyError(e);
@@ -290,13 +293,14 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
   return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
       ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
+      ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">🎙️</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
     </div>`;
 }
 
 function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}></button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -579,8 +583,62 @@ function openCompose(blob) {
       <button class="link strong" data-action="post">Share</button>
     </div>
     <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
-    <button class="btn decorate-btn" data-action="decorate">✨ Decorate: banners, stickers & frames</button>
+    <div class="compose-tools">
+      <button class="btn decorate-btn" data-action="decorate">✨ Decorate</button>
+      ${voiceButton(draft.audio, `data-action="record-voice"`)}
+    </div>
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)"></textarea>`);
+}
+
+// ---------- voice notes ----------
+
+const voiceAvailable = () => state.voiceEnabled && canRecord();
+
+function voiceButton(audio, attrs) {
+  if (!voiceAvailable()) return "";
+  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? `🎙️ ${fmtTime(audio.seconds || 0)} ✓` : "🎙️ Voice note"}</button>`;
+}
+
+async function recordFor(target, rerender) {
+  const r = await openRecorder(target.audio || null);
+  if (r === null) return;
+  target.audio = r === "remove" ? null : r;
+  rerender();
+}
+
+function refreshComposeVoice() {
+  const b = document.querySelector('[data-action="record-voice"]');
+  if (b) b.outerHTML = voiceButton(draft?.audio, `data-action="record-voice"`);
+}
+
+let playingNote = null; // { audio, button }
+async function toggleVoiceNote(path, button) {
+  if (playingNote) {
+    const same = playingNote.path === path;
+    playingNote.audio.pause();
+    playingNote.button.textContent = "▶ 🎙️ Voice note";
+    playingNote = null;
+    if (same) return;
+  }
+  button.textContent = "Loading…";
+  try {
+    if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
+    const audio = new Audio(imageUrls.get(path));
+    playingNote = { audio, button, path };
+    audio.onended = () => { if (playingNote?.audio === audio) { button.textContent = "▶ 🎙️ Voice note"; playingNote = null; } };
+    await audio.play();
+    button.textContent = "⏸ 🎙️ Playing…";
+  } catch (e) {
+    button.textContent = "▶ 🎙️ Voice note";
+    playingNote = null;
+    toast(`Couldn't play the voice note: ${friendlyError(e)}`);
+  }
+}
+
+function stopVoiceNote() {
+  if (!playingNote) return;
+  playingNote.audio.pause();
+  playingNote = null;
 }
 
 function decoratePhrases() {
@@ -619,6 +677,7 @@ function playSlideshow(items, title) {
     title,
     items: items.map((it) => ({
       path: it.path,
+      audio: it.audio_path || null,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
       when: `${dayTitle(it.day)} · ${timeOf(it)}`,
@@ -639,6 +698,22 @@ function dayItems(day) {
     .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
 }
 
+let preview = null; // { player, timer }
+function stopPreview() {
+  if (!preview) return;
+  clearTimeout(preview.timer);
+  preview.player.stop();
+  preview = null;
+}
+function togglePreview() {
+  if (preview) { stopPreview(); render(); return; }
+  const player = createMusic(slidePrefs().music);
+  if (!player) return;
+  player.start();
+  preview = { player, timer: setTimeout(() => { stopPreview(); render(); }, 15000) };
+  render();
+}
+
 function slideshowCard() {
   const p = slidePrefs();
   return `<div class="card notif">
@@ -647,8 +722,11 @@ function slideshowCard() {
     <div class="switch-row"><span>Time per photo</span>
       <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
     </div>
-    <div class="switch-row"><span>Music</span>
-      <div class="segmented mini-seg">${MUSIC_STYLES.map((m) => `<button class="${p.music === m.id ? "on" : ""}" data-action="slide-music" data-v="${m.id}">${m.label}</button>`).join("")}</div>
+    <div class="switch-row"><span>Sound</span>
+      <span class="sound-pick">
+        <select data-slide-music>${MUSIC_STYLES.map((m) => `<option value="${m.id}" ${p.music === m.id ? "selected" : ""}>${m.label}</option>`).join("")}</select>
+        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? "■ Stop" : "▶ Preview"}</button>` : ""}
+      </span>
     </div>
   </div>`;
 }
@@ -697,6 +775,7 @@ function openViewer(items, index) {
 }
 
 function renderViewer() {
+  stopVoiceNote();
   if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
   const item = viewer.items[viewer.index];
   const who = item.user_id === state.userId ? "You" : partnerName();
@@ -717,6 +796,7 @@ function renderViewer() {
       <div><b>${esc(who)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : ""}</div>
       ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
       <div class="v-actions">
+        ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
       </div>
@@ -827,12 +907,13 @@ function renderExtrasReview() {
       <b>${n} photo${n === 1 ? "" : "s"}</b>
       <button class="link strong" data-action="extras-add">Add</button>
     </div>
-    <p class="muted review-hint">Tap a photo to decorate it with banners, stickers and frames.</p>
+    <p class="muted review-hint">Tap a photo to decorate it${voiceAvailable() ? ", or 🎙️ to add a voice note" : ""}.</p>
     <div class="sheet-scroll"><div class="review-grid ${n === 1 ? "single" : ""}">
       ${p.items.map((it, i) => `
         <div class="review-item">
           <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
           <span class="review-badge">${it.edit ? "✓ Decorated" : "✨ Decorate"}</span>
+          ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" data-action="extras-voice" data-i="${i}">${it.audio ? `🎙️ ${fmtTime(it.audio.seconds || 0)}` : "🎙️"}</button>` : ""}
           ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
         </div>`).join("")}
     </div></div>
@@ -870,7 +951,7 @@ async function addExtras() {
   try {
     for (const it of items) {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
-      const extra = await api.uploadExtra({ day, blob: it.blob });
+      const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio });
       imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;
@@ -898,7 +979,7 @@ async function post() {
   try {
     const day = today();
     const previous = entries(day).mine;
-    const photo = await api.uploadPhoto({ day, caption, blob, previous });
+    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
@@ -934,6 +1015,7 @@ document.addEventListener("click", async (ev) => {
   const action = el.dataset.action;
   switch (action) {
     case "tab":
+      stopPreview();
       state.tab = el.dataset.tab; render(); window.scrollTo(0, 0); break;
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
@@ -982,6 +1064,16 @@ document.addEventListener("click", async (ev) => {
       post(); break;
     case "decorate":
       decorate(); break;
+    case "record-voice":
+      if (draft) recordFor(draft, refreshComposeVoice);
+      break;
+    case "extras-voice": {
+      const it = pendingExtras?.items[Number(el.dataset.i)];
+      if (it) recordFor(it, renderExtrasReview);
+      break;
+    }
+    case "play-voice":
+      toggleVoiceNote(el.dataset.path, el); break;
     case "extras-decorate":
       decorateExtra(Number(el.dataset.i)); break;
     case "extras-remove":
@@ -994,6 +1086,8 @@ document.addEventListener("click", async (ev) => {
       playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
     case "play-recap":
       playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "preview-sound":
+      togglePreview(); break;
     case "slide-delay":
       setSlidePrefs({ delay: Number(el.dataset.v) }); render(); break;
     case "slide-music":
@@ -1040,6 +1134,13 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
+  if (ev.target.matches("[data-slide-music]")) {
+    stopPreview();
+    setSlidePrefs({ music: ev.target.value });
+    render();
+    if (ev.target.value !== "off") togglePreview(); // let them hear it right away
+    return;
+  }
   const pref = ev.target.closest("[data-pref]");
   if (pref) {
     const key = pref.dataset.pref;
