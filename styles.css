@@ -750,3 +750,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .dp-ink-custom { position: relative; display: block; background: conic-gradient(#ff4d4d, #ffd84d, #4dff88, #4dc3ff, #a64dff, #ff4dc4, #ff4d4d); }
 .dp-ink-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
 .dp-ink-custom:not(.picked)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.note .note-text { margin: 0; font-size: 17px; line-height: 1.4; white-space: pre-wrap; display: block; }
+.note.tappable { cursor: pointer; width: 100%; font: inherit; }
+.note-react-line, .note-react-hint { display: block; margin-top: 2px; }
+.draw-reactions { padding: 0 12px 6px; max-height: 34vh; overflow-y: auto; }
+.draw-reactions .react-btn { background: #262626; border-color: #444; color: #fff; }
+.draw-reactions .react-btn.on { background: var(--accent); border-color: var(--accent); }
+.draw-reactions .comment { color: #ddd; }
+.draw-reactions .comment-form input { background: #222; border-color: #444; color: #fff; }
+.draw-reactions .btn { background: #262626; color: #ddd; border-color: #444; }
+.sheet [data-note-react] .comment-form input { background: var(--card, #fff); border-color: rgba(0,0,0,.12); color: var(--text); }
+.sheet [data-note-react] .comment-form .btn { background: var(--accent); color: #fff; }
+.sheet [data-note-react] .comment { color: var(--text); }
+.sheet [data-note-react] { margin-top: 14px; }

@@ -39,6 +39,7 @@ const state = {
   editEnabled: false,  // true once supabase/edit.sql has been run
   mods: false,         // true once supabase/mods.sql has been run
   drawEnabled: false,  // true once supabase/drawings.sql has been run
+  noteReactions: false, // true once supabase/note-reactions.sql has been run
   reactions: [],
   notes: [],
   countdowns: [],
@@ -161,6 +162,7 @@ async function loadAll() {
     if (!state.editEnabled) state.editEnabled = await api.editSupported().catch(() => false);
     if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
     if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
+    if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
     if (state.mods) {
       const [reactions, notes, countdowns, trips] = await Promise.all(
         ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
@@ -729,13 +731,18 @@ const nameOf = (uid) => (uid === state.userId ? "You" : partnerName());
 const kindOf = (item) => item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra");
 const fmtDay = (day) => parseDay(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function findItem(id, kind) {
-  const list = kind === "main" ? state.photos : state.extras;
+  const list = kind === "main" ? state.photos : kind === "note" ? state.notes : state.extras;
   const it = list.find((x) => x.id === id);
   return it ? { ...it, kind } : null;
 }
 function refreshOpenViews() {
   render();
   if (viewer) renderViewer();
+  // reactions shown on an open love note or drawing
+  document.querySelectorAll("[data-note-react]").forEach((host) => {
+    const n = state.notes.find((x) => x.id === host.dataset.noteReact);
+    if (n) host.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: host.dataset.voice !== "no" });
+  });
 }
 
 // ---------- reactions, comments, voice reactions ----------
@@ -751,7 +758,7 @@ function reactionSummary(item) {
   return `<span class="react-sum">${esc(emojis)}${talk ? ` 💬 ${talk}` : ""}</span>`;
 }
 
-function reactionsPanel(item) {
+function reactionsPanel(item, { voice = true } = {}) {
   if (!state.mods) return "";
   const kind = kindOf(item);
   const rs = reactionsFor(item.id);
@@ -764,7 +771,7 @@ function reactionsPanel(item) {
   return `<div class="reactions">
     <div class="react-row">
       ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
-      ${voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
+      ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
@@ -843,7 +850,8 @@ function notesCard() {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.day === t && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
-    return `<div class="note open"><div class="note-from">💌 From ${esc(partnerName())}</div><p>${esc(n.body)}</p></div>`;
+    return `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+      <span class="note-from">💌 From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const moreInHistory = noteHistory().some((n) => !shown.has(n.id));
@@ -868,8 +876,16 @@ function drawingNote(n) {
   }
   return `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
     <span class="dthumb" data-dthumb="${n.id}"></span>
-    <span><span class="note-from">✏️ From ${esc(from)}</span><span class="muted small">Tap to watch it again</span></span>
+    <span><span class="note-from">✏️ From ${esc(from)}</span><span class="muted small">Tap to watch it again</span>${noteReactLine(n)}</span>
   </button>`;
+}
+
+/** Reactions on a note, in a line: "❤️😂 · 💬 2", or a hint to react. */
+function noteReactLine(n) {
+  if (!state.noteReactions) return "";
+  const rs = reactionsFor(n.id);
+  if (!rs.length) return n.to_user === state.userId ? `<span class="muted small note-react-hint">Tap to react 💕</span>` : "";
+  return `<span class="note-react-line">${reactionSummary(n)}</span>`;
 }
 
 function hydrateDrawings(root) {
@@ -896,9 +912,10 @@ function allNotes(show = "all") {
   const item = (n) => isDrawing(n.drawing)
     ? `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
         <span class="dthumb" data-dthumb="${n.id}"></span>
-        <span><span class="note-from">✏️ ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span></span>
+        <span><span class="note-from">✏️ ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>
       </button>`
-    : `<div class="note open"><div class="note-from">💌 ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></div><p>${esc(n.body)}</p></div>`;
+    : `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+        <span class="note-from">💌 ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
   openOverlay(`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b><span></span></div>
     <div class="sheet-scroll">
@@ -932,7 +949,15 @@ async function watchDrawing(n) {
     api.update("notes", n.id, { opened_at: n.opened_at }).catch(() => {});
   }
   const from = n.from_user === state.userId ? "You" : partnerName();
-  const done = showDrawing(n.drawing, { title: `✏️ From ${from}` });
+  let below = null;
+  if (state.noteReactions) {
+    below = document.createElement("div");
+    below.className = "draw-reactions";
+    below.dataset.noteReact = n.id;
+    below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
+    below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
+  }
+  const done = showDrawing(n.drawing, { title: `✏️ From ${from}`, below });
   render();
   await done;
 }
@@ -969,6 +994,20 @@ async function openNote(id) {
   n.opened_at = new Date().toISOString();
   render();
   try { await api.update("notes", id, { opened_at: n.opened_at }); } catch {}
+}
+
+/** A written love note on its own, with reactions under it. */
+function noteSheet(id) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  if (isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); return; }
+  const who = n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`;
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love note</b><span></span></div>
+    <div class="sheet-scroll">
+      <div class="note open"><div class="note-from">💌 ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div><p>${esc(n.body)}</p></div>
+      <div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>
+    </div>`);
 }
 
 // ---------- on this day ----------
@@ -2007,6 +2046,8 @@ document.addEventListener("click", async (ev) => {
       if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
       break;
     }
+    case "note-sheet":
+      noteSheet(el.dataset.id); break;
     case "all-notes":
       allNotes(el.dataset.show || "all"); break;
     case "manage-countdowns":

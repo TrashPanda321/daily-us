@@ -128,7 +128,7 @@ export function playDrawing(canvas, d) {
  * Full-screen viewer that plays a drawing. `title` is plain text.
  * Resolves when closed.
  */
-export function showDrawing(d, { title = "", replay = true } = {}) {
+export function showDrawing(d, { title = "", replay = true, below = null } = {}) {
   return new Promise((resolve) => {
     const root = document.createElement("div");
     root.className = "editor draw-view";
@@ -137,14 +137,27 @@ export function showDrawing(d, { title = "", replay = true } = {}) {
       <div class="editor-stage"><canvas></canvas></div>
       <div class="draw-view-actions"><button class="btn" data-dv="replay">↺ Watch again</button></div>`;
     root.querySelector(".editor-head b").textContent = title;
+    if (below) root.appendChild(below); // e.g. reactions, added by the app
     document.body.appendChild(root);
     document.body.classList.add("no-scroll");
     const stage = root.querySelector(".editor-stage"), canvas = root.querySelector("canvas");
     const cs = getComputedStyle(stage);
     fitCanvas(canvas, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
       stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
-    let player = null;
-    const play = () => { player?.stop(); player = playDrawing(canvas, d); };
+    let player = null, playing = false;
+    const play = () => {
+      player?.stop(); playing = true;
+      player = playDrawing(canvas, d);
+      const me = player; me.done.then(() => { if (player === me) playing = false; });
+    };
+    // keep the drawing fitted when the space changes (e.g. reactions or comments added below)
+    const ro = new ResizeObserver(() => {
+      const st = getComputedStyle(stage);
+      fitCanvas(canvas, stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight),
+        stage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom));
+      if (!playing) paintDrawing(canvas, d); // while playing, the next frame repaints at the new size
+    });
+    ro.observe(stage);
     if (replay) play(); else paintDrawing(canvas, d);
     canvas.addEventListener("click", () => player?.skip());
     root.addEventListener("click", (e) => {
@@ -153,6 +166,7 @@ export function showDrawing(d, { title = "", replay = true } = {}) {
       if (b.dataset.dv === "replay") play();
       if (b.dataset.dv === "close") {
         player?.stop();
+        ro.disconnect();
         root.remove();
         if (!document.querySelector(".editor")) document.body.classList.remove("no-scroll");
         resolve();
