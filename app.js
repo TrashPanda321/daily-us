@@ -101,8 +101,9 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 44; // keep in step with VERSION in sw.js
+const APP_VERSION = 45; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
+let daySave = null; // a day's photos fetched and waiting for a tap to save them
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -651,6 +652,7 @@ function closeOverlay() {
   $overlay.innerHTML = "";
   document.body.classList.remove("no-scroll");
   exportJob = null; // closing the download screen stops the download
+  daySave = null;
   lockIfDue();
 }
 
@@ -2059,7 +2061,7 @@ function openDay(day) {
   };
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${saveDayButton(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
 // ---------- photo viewer ----------
@@ -2330,6 +2332,70 @@ async function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+// ---------- save a whole day to the phone's Photos ----------
+
+function saveDayButton(day) {
+  const n = dayItems(day).length; // only what you can see (not a photo still locked for today)
+  if (!n) return "";
+  const waiting = daySave?.day === day;
+  return `<button class="btn save-day-btn" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${waiting
+    ? `📲 Tap to save ${daySave.files.length} to Photos`
+    : `📲 Save this day to Photos${n > 1 ? ` · ${n}` : ""}`}</button>`;
+}
+
+/** iPhone: share sheet ("Save N Items" puts them in Photos). Elsewhere: download each file. */
+async function giveFiles(files) {
+  if (isIOS && navigator.canShare?.({ files })) {
+    try { await navigator.share({ files }); return "shared"; }
+    catch (err) { return err?.name === "NotAllowedError" ? "needs-tap" : "cancelled"; }
+  }
+  for (const f of files) {
+    const url = URL.createObjectURL(f);
+    const a = Object.assign(document.createElement("a"), { href: url, download: f.name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    await new Promise((r) => setTimeout(r, 350)); // one at a time, so the browser keeps them all
+  }
+  return "downloaded";
+}
+
+async function saveDay(day, btn) {
+  const items = dayItems(day);
+  if (!items.length) return;
+  btn.disabled = true;
+  btn.textContent = `Getting ${items.length === 1 ? "it" : `${items.length} ready`}…`;
+  const files = [];
+  let failed = 0;
+  for (const [i, it] of items.entries()) {
+    const path = it.video_path || it.path;
+    try {
+      const blob = await api.fetchFile(path);
+      const ext = it.video_path ? (path.match(/\.([a-z0-9]{2,4})$/i)?.[1] || "mp4").toLowerCase() : "jpg";
+      const type = !it.video_path ? "image/jpeg" : blob.type?.startsWith("video/") ? blob.type
+        : ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
+      files.push(new File([blob], `daily-us-${day}-${i + 1}.${ext}`, { type }));
+    } catch { failed += 1; }
+  }
+  btn.disabled = false;
+  if (!files.length) { toast("Couldn't get those photos. Check your connection and try again."); refreshDaySheet(day); return; }
+  daySave = { day, files };
+  const how = await giveFiles(files);
+  if (how === "needs-tap") { refreshDaySheet(day); return; } // took too long for the phone: one more tap
+  daySaved(day, how, files.length, failed);
+}
+
+function daySaved(day, how, n, failed = 0) {
+  daySave = null;
+  refreshDaySheet(day);
+  if (how === "downloaded") toast(`Saved ${n} 💗 They're in your Downloads and Gallery.`, 4000);
+  if (failed) toast(`${failed} couldn't be downloaded. Try again later.`, 4000);
+}
+
+function refreshDaySheet(day) {
+  const btn = document.querySelector(`.save-day-btn[data-day="${day}"]`);
+  if (btn) btn.outerHTML = saveDayButton(day);
+}
+
 async function savePhoto(path, day) {
   await saveBlob(await api.loadImage(path), `daily-us-${day}.jpg`);
 }
@@ -2522,6 +2588,15 @@ document.addEventListener("click", async (ev) => {
       setSlidePrefs({ delay: Number(el.dataset.v) }); render(); break;
     case "slide-music":
       setSlidePrefs({ music: el.dataset.v }); render(); break;
+    case "save-day":
+      saveDay(el.dataset.day, el); break;
+    case "save-day-now": {
+      if (daySave?.day !== el.dataset.day) { saveDay(el.dataset.day, el); break; }
+      const { files } = daySave;
+      const how = await giveFiles(files);
+      if (how !== "needs-tap") daySaved(el.dataset.day, how, files.length);
+      break;
+    }
     case "save-photo":
       savePhoto(el.dataset.path, el.dataset.day); break;
     case "delete-photo": {
