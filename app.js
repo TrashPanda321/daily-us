@@ -797,17 +797,81 @@ async function saveRecap(kind, key, button) {
 
 // ---------- extras ----------
 
-async function addExtras(files, day) {
+// Picked extras wait in a review sheet, where each one can be decorated before adding.
+let pendingExtras = null; // { day, returnTo, items: [{ original, blob, url, edit }] }
+
+async function reviewExtras(files, day) {
   if (!files.length || state.adding) return;
+  const returnTo = $overlay.classList.contains("open") ? state.openDayKey : null;
+  toast(files.length > 1 ? "Getting your photos ready…" : "Getting your photo ready…", 60000);
+  const items = [];
+  for (const file of files) {
+    try {
+      const blob = await preparePhoto(file);
+      items.push({ original: blob, blob, url: URL.createObjectURL(blob), edit: null });
+    } catch {}
+  }
+  $toast.classList.remove("show");
+  if (!items.length) { toast("Couldn't read those photos."); return; }
+  pendingExtras = { day, returnTo, items };
+  renderExtrasReview();
+}
+
+function renderExtrasReview() {
+  const p = pendingExtras;
+  if (!p) return;
+  const n = p.items.length;
+  openOverlay(`
+    <div class="sheet-head">
+      <button class="link" data-action="extras-cancel">Cancel</button>
+      <b>${n} photo${n === 1 ? "" : "s"}</b>
+      <button class="link strong" data-action="extras-add">Add</button>
+    </div>
+    <p class="muted review-hint">Tap a photo to decorate it with banners, stickers and frames.</p>
+    <div class="sheet-scroll"><div class="review-grid ${n === 1 ? "single" : ""}">
+      ${p.items.map((it, i) => `
+        <div class="review-item">
+          <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
+          <span class="review-badge">${it.edit ? "✓ Decorated" : "✨ Decorate"}</span>
+          ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
+        </div>`).join("")}
+    </div></div>
+    <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
+  state.openDayKey = p.returnTo;
+}
+
+async function decorateExtra(i) {
+  const it = pendingExtras?.items[i];
+  if (!it) return;
+  const result = await openEditor(it.original, { edit: it.edit, phrases: decoratePhrases() });
+  if (!result || !pendingExtras) return;
+  URL.revokeObjectURL(it.url);
+  it.blob = result.blob; it.edit = result.edit; it.url = URL.createObjectURL(result.blob);
+  renderExtrasReview();
+}
+
+function cancelExtras() {
+  const p = pendingExtras;
+  pendingExtras = null;
+  p?.items.forEach((it) => URL.revokeObjectURL(it.url));
+  closeOverlay();
+  if (p?.returnTo) openDay(p.returnTo);
+}
+
+async function addExtras() {
+  const p = pendingExtras;
+  if (!p || state.adding) return;
+  pendingExtras = null;
+  closeOverlay();
+  const { day, items } = p;
   state.adding = true;
   render();
   let done = 0;
   try {
-    for (const file of files) {
-      toast(files.length > 1 ? `Adding ${done + 1} of ${files.length}…` : "Adding photo…", 60000);
-      const blob = await preparePhoto(file);
-      const extra = await api.uploadExtra({ day, blob });
-      imageUrls.set(extra.path, URL.createObjectURL(blob));
+    for (const it of items) {
+      toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
+      const extra = await api.uploadExtra({ day, blob: it.blob });
+      imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;
     }
@@ -817,7 +881,7 @@ async function addExtras(files, day) {
   } finally {
     state.adding = false;
     render();
-    if (state.openDayKey === day && $overlay.classList.contains("open")) openDay(day);
+    if (p.returnTo) openDay(p.returnTo);
   }
 }
 
@@ -912,11 +976,20 @@ document.addEventListener("click", async (ev) => {
       break;
     }
     case "close-overlay":
-      closeOverlay(); break;
+      if (pendingExtras) cancelExtras(); else closeOverlay();
+      break;
     case "post":
       post(); break;
     case "decorate":
       decorate(); break;
+    case "extras-decorate":
+      decorateExtra(Number(el.dataset.i)); break;
+    case "extras-remove":
+      pendingExtras?.items.splice(Number(el.dataset.i), 1); renderExtrasReview(); break;
+    case "extras-add":
+      addExtras(); break;
+    case "extras-cancel":
+      cancelExtras(); break;
     case "play-day":
       playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
     case "play-recap":
@@ -979,7 +1052,7 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
-    addExtras(files, input.dataset.day);
+    reviewExtras(files, input.dataset.day);
     return;
   }
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
