@@ -353,3 +353,20 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .ss-controls { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 18px); display: flex; justify-content: center; align-items: center; gap: 22px; z-index: 2; }
 .v-btn.big { width: 60px; height: 60px; font-size: 24px; }
 .slideshow.paused .ss-controls .big { background: var(--accent); }
+
+/* ---------- extras review ---------- */
+.review-hint { margin: -6px 2px 0; font-size: 14px; }
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.review-grid.single { grid-template-columns: 1fr; }
+.review-item { position: relative; }
+.review-img { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 14px; overflow: hidden; background: var(--empty); }
+.review-img img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.review-grid.single .review-img img { aspect-ratio: auto; max-height: 52vh; object-fit: contain; }
+.review-badge {
+  position: absolute; left: 8px; bottom: 8px; pointer-events: none;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+}
+.review-x {
+  position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 14px; cursor: pointer;
+}
