@@ -10,7 +10,7 @@ import { stripVideoLocation } from "./privacy.js";
 import { effectHTML, overlayEffect } from "./effects.js";
 import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
 import { Zip, PART_BYTES, saveZip, cleanName, fmtBytes } from "./export.js";
-import { startLock, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock } from "./lock.js";
+import { startLock, lockIfDue, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock } from "./lock.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -101,7 +101,8 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 43; // keep in step with VERSION in sw.js
+const APP_VERSION = 44; // keep in step with VERSION in sw.js
+let exportJob = null; // the "Download all our photos" in progress, if any
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -649,6 +650,8 @@ function closeOverlay() {
   $overlay.classList.remove("open");
   $overlay.innerHTML = "";
   document.body.classList.remove("no-scroll");
+  exportJob = null; // closing the download screen stops the download
+  lockIfDue();
 }
 
 let draft = null; // { original, blob, url, edit }
@@ -1653,7 +1656,6 @@ function exportCard() {
   </div>`;
 }
 
-let exportJob = null;
 function exportSheet() {
   const j = exportJob;
   if (!j) return;
@@ -2562,7 +2564,7 @@ document.addEventListener("click", async (ev) => {
       runExport(); break;
     }
     case "export-cancel":
-      exportJob = null; closeOverlay(); break;
+      closeOverlay(); break;
     case "lock-on":
       if (await setupLock()) { render(); toast("App lock is on 🔒"); } break;
     case "lock-change":
@@ -2758,19 +2760,20 @@ api.onAuthChange(async (event) => {
 applyTheme();
 
 (async function start() {
-  startLock({ onForgot: () => signOutNow() });
+  // the lock waits while a download is going, and comes on when its screen is closed
+  startLock({ onForgot: () => signOutNow(), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then((reg) => {
         // Check for a new version whenever the app comes back on screen.
-        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); });
       })
       .catch(() => {});
     // When a new version takes over, reload once so it shows straight away.
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadController || reloaded || document.querySelector(".editor, .slideshow") || draft || pendingExtras) return;
+      if (!hadController || reloaded || document.querySelector(".editor, .slideshow") || draft || pendingExtras || exportJob) return;
       reloaded = true;
       location.reload();
     });
