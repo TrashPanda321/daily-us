@@ -40,6 +40,16 @@ async function cachedBlob(path, fetchBlob) {
   return blob;
 }
 
+/** The phone's copy of a file, if it has one (without keeping anything new). */
+async function peekBlob(path) {
+  if (memBlobs.has(path)) return memBlobs.get(path);
+  try {
+    const hit = await (await caches.open(PHOTO_CACHE)).match(new Request(`/__photo__/${path}`));
+    if (hit) return await hit.blob();
+  } catch {}
+  return null;
+}
+
 async function forgetBlob(path) {
   memBlobs.delete(path);
   try { (await caches.open(PHOTO_CACHE)).delete(new Request(`/__photo__/${path}`)); } catch {}
@@ -319,6 +329,15 @@ class SupabaseBackend {
       if (error) throw error;
       return data;
     });
+  }
+
+  /** For "Download all our photos": doesn't fill the phone's cache with every file. */
+  async fetchFile(path) {
+    const mine = await peekBlob(path);
+    if (mine) return mine;
+    const { data, error } = await this.sb.storage.from("photos").download(path);
+    if (error) throw error;
+    return data;
   }
 
   // ----- mods: reactions, notes, countdowns, trips, videos (supabase/mods.sql) -----
@@ -691,6 +710,7 @@ class DemoBackend {
   async loadImage(path) {
     return cachedBlob(path, async () => sceneImage("🖼️", "#eee", "#999"));
   }
+  async fetchFile(path) { return this.loadImage(path); }
 
   subscribe() {}
   unsubscribe() {}
