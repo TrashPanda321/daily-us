@@ -369,6 +369,32 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** "What we did" notes need supabase/day-notes.sql. */
+  async dayNotesSupported() {
+    const { error } = await this.sb.from("day_notes").select("id").limit(1);
+    return !error;
+  }
+
+  /** Write a day's shared note (an empty one clears it). */
+  async saveDayNote(day, body) {
+    body = body.trim();
+    if (!body) {
+      const { error } = await this.sb.from("day_notes").delete().eq("day", day);
+      if (error) throw error;
+      return null;
+    }
+    const upd = await this.sb.from("day_notes").update({ body }).eq("day", day).select();
+    if (upd.error) throw upd.error;
+    if (upd.data.length) return upd.data[0];
+    const ins = await this.sb.from("day_notes").insert({ day, body }).select().single();
+    if (!ins.error) return ins.data;
+    if (ins.error.code !== "23505") throw ins.error;
+    // The other person saved one at the same moment: write over it.
+    const again = await this.sb.from("day_notes").update({ body }).eq("day", day).select().single();
+    if (again.error) throw again.error;
+    return again.data;
+  }
+
   /** Vanishing chat needs supabase/chat.sql. */
   async chatSupported() {
     const { error } = await this.sb.from("messages").select("id").limit(1);
@@ -588,6 +614,19 @@ class DemoBackend {
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
   async chatSupported() { return true; }
+  async dayNotesSupported() { return true; }
+  async saveDayNote(day, body) {
+    body = body.trim();
+    const list = (this.db.day_notes ||= []);
+    const at = list.findIndex((n) => n.day === day);
+    if (!body) { if (at >= 0) list.splice(at, 1); this.save(); return null; }
+    const now = new Date().toISOString();
+    const row = at >= 0 ? Object.assign(list[at], { body, updated_by: ME, updated_at: now })
+      : { id: crypto.randomUUID(), day, body, updated_by: ME, created_at: now, updated_at: now };
+    if (at < 0) list.push(row);
+    this.save();
+    return structuredClone(row);
+  }
   async organizeSupported() { return true; }
   async makeMain(extra) {
     const e = (this.db.extras || []).find((x) => x.id === extra.id);
