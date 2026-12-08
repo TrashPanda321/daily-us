@@ -167,6 +167,8 @@ class SupabaseBackend {
     const patch = {};
     try {
       if (changes.caption !== undefined) patch.caption = changes.caption;
+      if (changes.mood !== undefined) patch.mood = changes.mood;
+      if (changes.place !== undefined) patch.place = changes.place;
       if (changes.blob) {
         patch.path = await this.uploadJpeg(userId, item.day, changes.blob, kind === "main" ? "photo" : "extra");
         added.push(patch.path);
@@ -208,7 +210,7 @@ class SupabaseBackend {
     paths.forEach(forgetBlob);
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place }) {
     const userId = await this.getUserId();
     const path = `${userId}/${day}-${Date.now()}.jpg`;
     const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
@@ -220,6 +222,8 @@ class SupabaseBackend {
 
     const row = { user_id: userId, day, caption, path, created_at: new Date().toISOString() };
     if (audio_path || previous?.audio_path) row.audio_path = audio_path;
+    if (mood !== undefined) row.mood = mood;
+    if (place !== undefined) row.place = place;
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
@@ -246,7 +250,7 @@ class SupabaseBackend {
     return data;
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit }) {
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place }) {
     const userId = await this.getUserId();
     const path = `${userId}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
@@ -257,6 +261,7 @@ class SupabaseBackend {
     catch (e) { await this.removeFiles([path]); throw e; }
     const row = { user_id: userId, day, caption, path };
     if (audio_path) row.audio_path = audio_path;
+    if (place) row.place = place;
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
@@ -272,7 +277,7 @@ class SupabaseBackend {
   async deleteExtra(extra) {
     const { error } = await this.sb.from("extras").delete().eq("id", extra.id);
     if (error) throw error;
-    await this.removeFiles([extra.path, extra.audio_path, extra.original_path]);
+    await this.removeFiles([extra.path, extra.audio_path, extra.original_path, extra.video_path]);
   }
 
   async deletePhoto(photo) {
@@ -289,12 +294,70 @@ class SupabaseBackend {
     });
   }
 
+  // ----- mods: reactions, notes, countdowns, trips, videos (supabase/mods.sql) -----
+
+  async modsSupported() {
+    const { error } = await this.sb.from("reactions").select("id").limit(1);
+    return !error;
+  }
+
+  /** Rows of a mods table, or [] if it hasn't been set up yet. */
+  async list(table) {
+    const { data, error } = await this.sb.from(table).select("*").order("created_at");
+    if (error) {
+      if (["PGRST205", "42P01", "PGRST204", "42703"].includes(error.code)) return [];
+      throw error;
+    }
+    return data;
+  }
+
+  async insert(table, row) {
+    const { data, error } = await this.sb.from(table).insert(row).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async update(table, id, patch) {
+    const { data, error } = await this.sb.from(table).update(patch).eq("id", id).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async remove(table, row) {
+    const { error } = await this.sb.from(table).delete().eq("id", row.id);
+    if (error) throw error;
+    await this.removeFiles([row.audio_path, row.video_path]).catch(() => {});
+  }
+
+  async addReaction({ item, emoji = null, comment = null, audio = null }) {
+    const userId = await this.getUserId();
+    const audio_path = await this.uploadAudio(userId, item.day, audio);
+    try {
+      return await this.insert("reactions", { user_id: userId, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path });
+    } catch (e) { await this.removeFiles([audio_path]); throw e; }
+  }
+
+  async uploadVideoExtra({ day, poster, video, place = null }) {
+    const userId = await this.getUserId();
+    const path = await this.uploadJpeg(userId, day, poster, "clip");
+    let video_path = null;
+    try {
+      video_path = `${userId}/${day}-video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${video.ext}`;
+      const up = await this.sb.storage.from("photos").upload(video_path, video.blob, { contentType: video.type, upsert: false });
+      if (up.error) throw up.error;
+      const row = { user_id: userId, day, caption: "", path, video_path };
+      if (place) row.place = place;
+      return await this.insert("extras", row);
+    } catch (e) { await this.removeFiles([path, video_path]); throw e; }
+  }
+
   subscribe(onChange) {
     this.unsubscribe();
-    this.channel = this.sb.channel("photos-feed")
-      .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, () => onChange())
-      .on("postgres_changes", { event: "*", schema: "public", table: "extras" }, () => onChange())
-      .subscribe();
+    let ch = this.sb.channel("photos-feed");
+    for (const table of ["photos", "extras", "reactions", "notes", "countdowns", "trips"]) {
+      ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange());
+    }
+    this.channel = ch.subscribe();
   }
 
   unsubscribe() {
@@ -363,6 +426,31 @@ class DemoBackend {
         }
       }
     }
+    // A photo from a month ago (for "On this day"), moods, places, a trip,
+    // a love note and a reaction from Sam, and a countdown.
+    const monthAgo = new Date(today); monthAgo.setMonth(monthAgo.getMonth() - 1);
+    for (const uid of [ME, PARTNER]) {
+      const path = `${uid}/${dayKey(monthAgo)}-seed.jpg`;
+      await cachedBlob(path, async () => sceneImage(uid === ME ? "🎡" : "🍦", "#ffc8dd", "#8338ec"));
+      this.db.photos.push({ id: crypto.randomUUID(), user_id: uid, day: dayKey(monthAgo), caption: "Fair day", path, created_at: monthAgo.toISOString() });
+    }
+    const moods = ["😊", "🥰", "😴", "🤩", "😌", "🥲"];
+    const spots = [{ name: "Lisbon, Portugal" }, { name: "Sintra, Portugal" }, { name: "Porto, Portugal" }];
+    this.db.photos.forEach((p, i) => {
+      p.mood = i % 3 === 2 ? null : moods[i % moods.length];
+      const ago = Math.round((today - new Date(p.day + "T12:00")) / 864e5);
+      if (ago >= 2 && ago <= 5) p.place = spots[ago % spots.length];
+    });
+    const dAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return dayKey(d); };
+    const dIn = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return dayKey(d); };
+    this.db.trips = [{ id: crypto.randomUUID(), created_by: ME, name: "Portugal", emoji: "🇵🇹", start_day: dAgo(5), end_day: dAgo(2), created_at: new Date().toISOString() }];
+    this.db.countdowns = [{ id: crypto.randomUUID(), created_by: PARTNER, title: "See each other", emoji: "💕", day: dIn(12), created_at: new Date().toISOString() }];
+    this.db.notes = [{ id: crypto.randomUUID(), from_user: PARTNER, to_user: ME, day: dayKey(today), body: "Can't wait to see you this weekend. Love you! 💌", opened_at: null, created_at: new Date().toISOString() }];
+    const myYesterday = this.db.photos.find((p) => p.user_id === ME && p.day === dAgo(1));
+    this.db.reactions = myYesterday ? [
+      { id: crypto.randomUUID(), user_id: PARTNER, item_id: myYesterday.id, item_kind: "main", emoji: "😍", comment: null, audio_path: null, created_at: new Date().toISOString() },
+      { id: crypto.randomUUID(), user_id: PARTNER, item_id: myYesterday.id, item_kind: "main", emoji: null, comment: "Love this one!", audio_path: null, created_at: new Date().toISOString() },
+    ] : [];
     this.save();
   }
 
@@ -400,12 +488,50 @@ class DemoBackend {
 
   async voiceSupported() { return true; }
   async editSupported() { return true; }
+  async modsSupported() { return true; }
+
+  async list(table) { return structuredClone(this.db[table] || []); }
+  async insert(table, row) {
+    const full = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row };
+    if (table === "countdowns" || table === "trips") full.created_by ||= ME;
+    if (table === "notes") full.from_user ||= ME;
+    if (table === "reactions") full.user_id ||= ME;
+    (this.db[table] ||= []).push(full);
+    this.save();
+    return structuredClone(full);
+  }
+  async update(table, id, patch) {
+    const row = (this.db[table] || []).find((r) => r.id === id);
+    if (!row) throw new Error("Not found");
+    Object.assign(row, patch); this.save();
+    return structuredClone(row);
+  }
+  async remove(table, row) {
+    this.db[table] = (this.db[table] || []).filter((r) => r.id !== row.id);
+    if (table === "extras") forgetBlob(row.path);
+    this.save();
+  }
+  async addReaction({ item, emoji = null, comment = null, audio = null }) {
+    const audio_path = await this.demoAudio(item.day, audio);
+    return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path });
+  }
+  async uploadVideoExtra({ day, poster, video, place = null }) {
+    const path = `${ME}/${day}-clip-${Date.now()}.jpg`;
+    const video_path = `${ME}/${day}-video-${Date.now()}.${video.ext}`;
+    await cachedBlob(path, async () => poster);
+    await cachedBlob(video_path, async () => video.blob);
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, created_at: new Date().toISOString() };
+    (this.db.extras ||= []).push(extra); this.save();
+    return structuredClone(extra);
+  }
 
   async updateItem(kind, item, changes) {
     const list = kind === "main" ? this.db.photos : (this.db.extras ||= []);
     const row = list.find((r) => r.id === item.id);
     if (!row) throw new Error("That photo is gone.");
     if (changes.caption !== undefined) row.caption = changes.caption;
+    if (changes.mood !== undefined) row.mood = changes.mood;
+    if (changes.place !== undefined) row.place = changes.place;
     if (changes.blob) {
       const path = `${ME}/${item.day}-edit-${Date.now()}.jpg`;
       await cachedBlob(path, async () => changes.blob);
@@ -424,14 +550,14 @@ class DemoBackend {
     return path;
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null }) {
     const path = `${ME}/${day}-${Date.now()}.jpg`;
     let original_path = null;
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}.jpg`; await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
-    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, created_at: new Date().toISOString() };
+    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, mood, place, created_at: new Date().toISOString() };
     this.db.photos.push(photo);
     this.save();
     if (previous) forgetBlob(previous.path);
@@ -443,13 +569,13 @@ class DemoBackend {
     return structuredClone(this.db.extras).sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit }) {
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null }) {
     const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     let original_path = null;
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`; await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, created_at: new Date().toISOString() };
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, place, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra);
     this.save();
     return extra;

@@ -1,6 +1,8 @@
 import { createBackend, dayKey } from "./backend.js";
 import { openEditor } from "./editor.js";
 import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
+import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY } from "./daily.js";
+import { currentPlace, mapsLink } from "./places.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
 
@@ -29,6 +31,11 @@ const state = {
   adding: false,
   voiceEnabled: false, // true once supabase/voice.sql has been run
   editEnabled: false,  // true once supabase/edit.sql has been run
+  mods: false,         // true once supabase/mods.sql has been run
+  reactions: [],
+  notes: [],
+  countdowns: [],
+  trips: [],
 };
 const imageUrls = new Map(); // path -> object URL
 
@@ -145,6 +152,12 @@ async function loadAll() {
     state.loadError = null;
     if (!state.voiceEnabled) state.voiceEnabled = await api.voiceSupported().catch(() => false);
     if (!state.editEnabled) state.editEnabled = await api.editSupported().catch(() => false);
+    if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
+    if (state.mods) {
+      const [reactions, notes, countdowns, trips] = await Promise.all(
+        ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
+      Object.assign(state, { reactions, notes, countdowns, trips });
+    }
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) state.loadError = friendlyError(e);
@@ -156,6 +169,7 @@ async function refresh({ quiet = true } = {}) {
   try {
     await loadAll();
     render();
+    celebrateMilestones();
   } catch (e) {
     if (!quiet) toast(friendlyError(e));
   }
@@ -302,7 +316,7 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
 
 function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}</button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -366,18 +380,21 @@ function viewToday() {
       <div><div class="eyebrow">${esc(dateLabel)}</div><h1>Today</h1></div>
       ${s > 0 ? `<div class="chip">🔥 ${s} day${s === 1 ? "" : "s"}</div>` : ""}
     </header>
+    ${activeTripBanner()}
+    ${questionCard()}
     <section class="pair">
       <figure>
         ${tile(mine, { empty: "Your photo goes here" })}
-        <figcaption><b>You</b>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}</figcaption>
+        <figcaption><b>You ${esc(mine?.mood || "")}</b>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
         ${tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
-        <figcaption><b>${esc(partnerName())}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}</figcaption>
+        <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
+    ${notesCard()}
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${mine && state.extrasEnabled ? `
     <section class="actions">
@@ -389,6 +406,10 @@ function viewToday() {
         📷 Take another
         <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${t}">
       </label>
+      ${state.mods ? `<label class="btn ${state.adding ? "disabled" : ""}">
+        🎬 Add a video clip
+        <input class="file" type="file" accept="video/*" data-pick-video data-day="${t}">
+      </label>` : ""}
       <div class="retake-row muted">Change today's main photo:
         <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
         <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
@@ -404,13 +425,15 @@ function viewToday() {
         <input class="file" type="file" accept="image/*" data-pick>
       </label>
     </section>`}
+    ${countdownsCard()}
+    ${onThisDayCard()}
     ${pushNudge()}
     ${installHint()}`;
 }
 
 function memoriesSwitcher() {
-  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"]];
-  return `<div class="segmented" role="tablist">${opts.map(([id, label]) =>
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"]] : [])];
+  return `<div class="segmented ${opts.length === 4 ? "four" : ""}" role="tablist">${opts.map(([id, label]) =>
     `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
 }
 
@@ -442,6 +465,22 @@ function weekGrid(key) {
   </div>`;
 }
 
+function moodCalendar(key) {
+  const cells = monthGrid(key);
+  const t = today();
+  const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
+  const pid = partner()?.user_id;
+  const any = cells.some((d) => d && (moodOf(d, state.userId) || (pid && moodOf(d, pid))));
+  if (!any) return "";
+  return `<div class="card"><div class="ms-head"><b>Moods</b><span class="muted">you · ${esc(partnerName())}</span></div>
+    <div class="month-grid mood-grid">
+    ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${cells.map((d) => !d ? `<div></div>` : `<div class="mood-cell ${d > t ? "future" : ""}">
+        <span class="cal-num">${Number(d.slice(8))}</span>
+        <span class="mood-pair">${esc(moodOf(d, state.userId)) || "·"}${pid ? esc(moodOf(d, pid)) || "·" : ""}</span></div>`).join("")}
+  </div></div>`;
+}
+
 function monthCalendar(key) {
   const cells = monthGrid(key);
   const t = today();
@@ -467,7 +506,9 @@ function viewMemories() {
   }
   const together = new Set(state.photos.map((p) => p.day)).size;
   let body;
-  if (state.memView === "weeks" || state.memView === "months") {
+  if (state.memView === "trips" && state.mods) {
+    body = viewTrips();
+  } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
     body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
@@ -494,6 +535,7 @@ function viewMemories() {
     </section>`;
   }
   return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
+    ${state.memView === "days" ? milestonesCard() : ""}
     ${memoriesSwitcher()}
     ${body}`;
 }
@@ -506,6 +548,7 @@ function viewSettings() {
     </form>
     ${notificationsCard()}
     ${slideshowCard()}
+    ${themeCard()}
     <div class="card list">
       <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
       <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
@@ -577,7 +620,7 @@ let draft = null; // { original, blob, url, edit }
 
 function openCompose(blob) {
   if (draft) URL.revokeObjectURL(draft.url);
-  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null };
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="close-overlay">Cancel</button>
@@ -589,7 +632,8 @@ function openCompose(blob) {
       <button class="btn decorate-btn" data-action="decorate">✨ Decorate</button>
       ${voiceButton(draft.audio, `data-action="record-voice"`)}
     </div>
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)"></textarea>`);
+    ${metaBox(draft)}
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional) · ${esc(questionFor(today()))}"></textarea>`);
 }
 
 // ---------- voice notes ----------
@@ -666,6 +710,420 @@ async function decorate() {
   if (img) img.src = draft.url;
 }
 
+// ================= mods: reactions, notes, prompts, memories, trips… =================
+
+const nameOf = (uid) => (uid === state.userId ? "You" : partnerName());
+const kindOf = (item) => item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra");
+const fmtDay = (day) => parseDay(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+function findItem(id, kind) {
+  const list = kind === "main" ? state.photos : state.extras;
+  const it = list.find((x) => x.id === id);
+  return it ? { ...it, kind } : null;
+}
+function refreshOpenViews() {
+  render();
+  if (viewer) renderViewer();
+}
+
+// ---------- reactions, comments, voice reactions ----------
+const QUICK = ["❤️", "😍", "😂", "🥹", "🔥", "👏"];
+const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === id);
+
+function reactionSummary(item) {
+  if (!state.mods || !item) return "";
+  const rs = reactionsFor(item.id);
+  if (!rs.length) return "";
+  const emojis = [...new Set(rs.filter((r) => r.emoji).map((r) => r.emoji))].slice(0, 4).join("");
+  const talk = rs.filter((r) => r.comment || r.audio_path).length;
+  return `<span class="react-sum">${emojis}${talk ? ` 💬 ${talk}` : ""}</span>`;
+}
+
+function reactionsPanel(item) {
+  if (!state.mods) return "";
+  const kind = kindOf(item);
+  const rs = reactionsFor(item.id);
+  const counts = {};
+  for (const r of rs) if (r.emoji) counts[r.emoji] = (counts[r.emoji] || 0) + 1;
+  const mine = new Set(rs.filter((r) => r.emoji && r.user_id === state.userId).map((r) => r.emoji));
+  const extra = Object.keys(counts).filter((e) => !QUICK.includes(e));
+  const talk = rs.filter((r) => r.comment || r.audio_path);
+  const attrs = `data-id="${item.id}" data-kind="${kind}"`;
+  return `<div class="reactions">
+    <div class="react-row">
+      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${e}">${e}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
+      ${voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
+    </div>
+    ${talk.length ? `<div class="comments">${talk.map((r) => `
+      <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
+        ${r.comment ? `<span>${esc(r.comment)}</span>` : ""}
+        ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
+        ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
+      </div>`).join("")}</div>` : ""}
+    <form class="comment-form" data-comment-form ${attrs}>
+      <input name="c" maxlength="500" placeholder="Add a comment…" autocomplete="off">
+      <button class="btn small" type="submit">Send</button>
+    </form>
+  </div>`;
+}
+
+async function toggleReaction(id, kind, emoji) {
+  const existing = state.reactions.find((r) => r.item_id === id && r.user_id === state.userId && r.emoji === emoji);
+  try {
+    if (existing) {
+      state.reactions = state.reactions.filter((r) => r.id !== existing.id);
+      refreshOpenViews();
+      await api.remove("reactions", existing);
+    } else {
+      const item = findItem(id, kind);
+      if (!item) return;
+      const r = await api.addReaction({ item, emoji });
+      state.reactions.push(r);
+      refreshOpenViews();
+    }
+  } catch (e) { toast(friendlyError(e)); await refresh(); }
+}
+
+async function addComment(id, kind, text) {
+  const item = findItem(id, kind);
+  if (!item || !text) return;
+  const r = await api.addReaction({ item, comment: text });
+  state.reactions.push(r);
+  refreshOpenViews();
+}
+
+async function voiceReaction(id, kind) {
+  const item = findItem(id, kind);
+  if (!item) return;
+  const rec = await openRecorder(null);
+  if (!rec || rec === "remove") return;
+  toast("Sending…", 30000);
+  try {
+    const r = await api.addReaction({ item, audio: rec });
+    state.reactions.push(r);
+    toast("Voice reaction sent 🎙️");
+    refreshOpenViews();
+  } catch (e) { toast(`Couldn't send: ${friendlyError(e)}`, 5000); }
+}
+
+async function removeReaction(rid) {
+  const r = state.reactions.find((x) => x.id === rid);
+  if (!r || !confirm("Delete this?")) return;
+  state.reactions = state.reactions.filter((x) => x.id !== rid);
+  refreshOpenViews();
+  try { await api.remove("reactions", r); } catch (e) { toast(friendlyError(e)); await refresh(); }
+}
+
+// ---------- question of the day ----------
+function questionCard() {
+  return `<section class="card question"><div class="eyebrow">Today's question</div><b>${esc(questionFor(today()))}</b></section>`;
+}
+
+// ---------- love notes ----------
+function notesCard() {
+  if (!state.mods || !partner()) return "";
+  const t = today();
+  const posted = !!entries(t).mine;
+  const incoming = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
+  const notes = incoming.map((n) => {
+    if (n.day === t && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+    if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+    return `<div class="note open"><div class="note-from">💌 From ${esc(partnerName())}</div><p>${esc(n.body)}</p></div>`;
+  }).join("");
+  return `<section class="card notes-card">${notes}
+    <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
+    ${sent.length ? `<p class="muted small">${sent.length === 1 ? "Your note is" : `${sent.length} notes are`} waiting for ${esc(partnerName())}${sent.some((n) => n.opened_at) ? " · opened 💕" : ""}. They can open it after they post.</p>` : ""}
+  </section>`;
+}
+
+function writeNote() {
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
+    <form class="form note-form" data-note-form>
+      <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
+      <button class="btn primary" type="submit">💌 Send note</button>
+    </form>`);
+  setTimeout(() => $overlay.querySelector("textarea")?.focus(), 300);
+}
+
+async function openNote(id) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  n.opened_at = new Date().toISOString();
+  render();
+  try { await api.update("notes", id, { opened_at: n.opened_at }); } catch {}
+}
+
+// ---------- on this day ----------
+function onThisDayCard() {
+  const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d));
+  if (!hits.length) return "";
+  return `<section class="card otd"><b>On this day</b>
+    <div class="otd-row">${hits.map((h) => {
+      const { mine, theirs } = entries(h.day);
+      const ph = mine || theirs;
+      return `<button class="otd-item" data-action="open-day" data-day="${h.day}">
+        <div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}></div>
+        <span>${h.label}</span></button>`;
+    }).join("")}</div></section>`;
+}
+
+// ---------- countdowns ----------
+function countdownsCard() {
+  if (!state.mods) return "";
+  const t = today();
+  const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => a.day.localeCompare(b.day));
+  return `<section class="card countdowns">
+    ${up.slice(0, 3).map((c) => {
+      const n = daysUntil(c.day, t);
+      return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
+        <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
+        <div class="cd-n">${n === 0 ? "<b>Today! 🎉</b>" : `<b>${n}</b><span>day${n === 1 ? "" : "s"}</span>`}</div></div>`;
+    }).join("")}
+    <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : "⏳ Add a countdown: your next date, a trip, an anniversary…"}</button>
+  </section>`;
+}
+
+const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];
+function manageCountdowns() {
+  const t = today();
+  const all = state.countdowns.slice().sort((a, b) => a.day.localeCompare(b.day));
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">
+      ${all.length ? `<div class="card list">${all.map((c) => {
+        const n = daysUntil(c.day, t);
+        return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
+          <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></div>`;
+      }).join("")}</div>` : ""}
+      <form class="card form" data-countdown-form>
+        <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" required></label>
+        <label>Date<input name="day" type="date" min="${t}" required></label>
+        <div class="emoji-pick">${CD_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
+        <button class="btn primary" type="submit">Add countdown</button>
+      </form>
+    </div>`);
+}
+
+// ---------- milestones ----------
+function milestoneStats() {
+  const byDay = {};
+  for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
+  const both = Object.keys(byDay).filter((d) => byDay[d].size >= 2);
+  const all = [...state.photos, ...state.extras];
+  return {
+    streak: streak(), best: bestStreak(both), together: both.length, photos: all.length,
+    voice: all.filter((x) => x.audio_path).length, trips: state.trips.length, reactions: state.reactions.length,
+  };
+}
+
+function milestonesCard() {
+  const ms = milestones(milestoneStats());
+  const got = ms.filter((m) => m.got);
+  const next = ms.find((m) => !m.got);
+  if (!got.length && !next) return "";
+  return `<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
+    <div class="ms-row">${got.map((m) => `<div class="badge" title="${esc(m.title)}"><span>${m.icon}</span><small>${esc(m.title)}</small></div>`).join("")}
+    ${next ? `<div class="badge next"><span>${next.icon}</span><small>Next: ${esc(next.title)}</small></div>` : ""}</div></section>`;
+}
+
+const MS_KEY = "daily-us-milestones-seen";
+function celebrateMilestones() {
+  if (!state.members.length) return;
+  const got = milestones(milestoneStats()).filter((m) => m.got);
+  const seenRaw = localStorage.getItem(MS_KEY);
+  localStorage.setItem(MS_KEY, JSON.stringify(got.map((m) => m.id)));
+  if (seenRaw === null) return; // first time: don't celebrate old ones
+  const seen = new Set(JSON.parse(seenRaw));
+  const fresh = got.filter((m) => !seen.has(m.id));
+  if (!fresh.length) return;
+  toast(`${fresh[0].icon} New milestone: ${fresh[0].title}!`, 5000);
+  confetti();
+}
+
+function confetti() {
+  const box = document.createElement("div");
+  box.className = "confetti";
+  box.innerHTML = Array.from({ length: 36 }, (_, i) =>
+    `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;background:${["#f4577e", "#ffd23f", "#4fc3f7", "#7ed957", "#b388ff"][i % 5]}"></i>`).join("");
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3500);
+}
+
+// ---------- mood & place on a photo ----------
+function metaTarget() { return editing || draft; }
+
+function metaBox(target, { mood = true } = {}) {
+  if (!state.mods || !target) return "";
+  return `<div id="meta-box" class="meta-box">
+    ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${m}</button>`).join("")}</div>` : ""}
+    <div class="place-row">${target.place
+      ? `<span class="place-tag">📍 ${esc(target.place.name)}</span><button class="link" data-action="clear-place">Remove</button>`
+      : `<form class="place-form" data-place-form><input name="p" maxlength="80" placeholder="📍 Add a place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+         <button class="link locate" data-action="locate">📍 Use my location</button>`}</div>
+  </div>`;
+}
+
+function refreshMetaBox() {
+  const box = document.getElementById("meta-box");
+  const t = metaTarget();
+  if (box && t) box.outerHTML = metaBox(t, { mood: t === draft || editing?.kind === "main" });
+}
+
+async function locate(button) {
+  const t = metaTarget();
+  if (!t) return;
+  button.textContent = "Finding you…";
+  try { t.place = await currentPlace(); refreshMetaBox(); }
+  catch (e) { button.textContent = "📍 Use my location"; toast(e.message, 5000); }
+}
+
+function placeLine(item) {
+  if (!item?.place?.name) return "";
+  return `<a class="place-link" href="${esc(mapsLink(item.place))}" target="_blank" rel="noopener">📍 ${esc(item.place.name)}</a>`;
+}
+
+// ---------- video clips (extras only) ----------
+async function prepareVideo(file) {
+  if (file.size > 50 * 1024 * 1024) throw new Error("That video is over 50 MB. Try a shorter clip (up to 30 seconds).");
+  const url = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+  await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error("Couldn't read that video.")); });
+  if (v.duration > 31) { URL.revokeObjectURL(url); throw new Error("Clips can be up to 30 seconds. Trim it first, then try again."); }
+  v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+  await new Promise((res) => { v.onseeked = res; setTimeout(res, 2500); });
+  const max = 1080, k = Math.min(1, max / Math.max(v.videoWidth || max, v.videoHeight || max));
+  const c = document.createElement("canvas");
+  c.width = Math.round((v.videoWidth || 720) * k); c.height = Math.round((v.videoHeight || 1280) * k);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const poster = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that video."))), "image/jpeg", 0.8));
+  const type = file.type || "video/mp4";
+  const ext = type.includes("quicktime") ? "mov" : type.includes("webm") ? "webm" : "mp4";
+  return { poster, video: { blob: file, type: type.split(";")[0], ext } };
+}
+
+async function addVideo(file, day) {
+  if (state.adding) return;
+  state.adding = true; render();
+  toast("Getting your clip ready…", 120000);
+  try {
+    const { poster, video } = await prepareVideo(file);
+    toast("Uploading your clip… keep the app open", 300000);
+    const extra = await api.uploadVideoExtra({ day, poster, video });
+    imageUrls.set(extra.path, URL.createObjectURL(poster));
+    state.extras.push(extra);
+    toast("Clip added 🎬");
+  } catch (e) {
+    toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000);
+  } finally {
+    state.adding = false; render();
+  }
+}
+
+async function mediaUrl(path) {
+  if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
+  return imageUrls.get(path);
+}
+
+function hydrateVideos(root) {
+  root.querySelectorAll("video[data-video-path]").forEach(async (v) => {
+    try { v.src = await mediaUrl(v.dataset.videoPath); v.play?.().catch(() => {}); } catch { toast("Couldn't load that clip."); }
+  });
+}
+
+// ---------- themes ----------
+function themeCard() {
+  const cur = currentTheme();
+  return `<div class="card notif"><h2>Theme</h2>
+    <div class="themes">${THEMES.map((t) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
+      <i style="background:${t.swatch}"></i><span>${t.label}</span></button>`).join("")}</div>
+    <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
+}
+
+// ---------- trips ----------
+const TRIP_EMOJI = ["✈️", "🏖️", "🏔️", "🚗", "🏕️", "🗺️", "🌴", "🏙️", "🚢", "🎢", "❄️", "🌸"];
+const tripItemsOf = (trip) => {
+  const p = partner();
+  const out = [];
+  for (let d = trip.start_day; d <= trip.end_day; d = shiftDay(d, 1)) {
+    out.push(...itemsOf(d, state.userId), ...(p ? itemsOf(d, p.user_id) : []));
+  }
+  return out.filter((i) => !isHidden(i)).sort((a, b) => a.day.localeCompare(b.day) || (a.created_at || "").localeCompare(b.created_at || ""));
+};
+function shiftDay(day, n) { const d = parseDay(day); d.setDate(d.getDate() + n); return dayKey(d); }
+const tripDates = (t) => t.start_day === t.end_day ? fmtDay(t.start_day) : `${fmtDay(t.start_day)} – ${fmtDay(t.end_day)}`;
+const tripPlaces = (items) => [...new Map(items.filter((i) => i.place?.name).map((i) => [i.place.name, i.place])).values()];
+
+function activeTripBanner() {
+  if (!state.mods) return "";
+  const t = today();
+  const trip = state.trips.find((x) => x.start_day <= t && t <= x.end_day);
+  if (!trip) return "";
+  const n = daysUntil(t, trip.start_day) + 1, total = daysUntil(trip.end_day, trip.start_day) + 1;
+  return `<button class="card trip-banner" data-action="open-trip" data-id="${trip.id}">${esc(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span class="chev">›</span></button>`;
+}
+
+function viewTrips() {
+  const trips = state.trips.slice().sort((a, b) => b.start_day.localeCompare(a.start_day));
+  return `<section class="recaps">
+    <button class="btn primary" data-action="new-trip">➕ Add a trip</button>
+    ${trips.length ? trips.map((t) => {
+      const items = tripItemsOf(t);
+      const places = tripPlaces(items);
+      const cover = items[0];
+      return `<button class="recap-card card trip-card" data-action="open-trip" data-id="${t.id}">
+        <div class="recap-head"><b>${esc(t.emoji)} ${esc(t.name)}</b><span class="chev">›</span></div>
+        <div class="muted recap-stats">${esc(tripDates(t))} · ${items.length} photo${items.length === 1 ? "" : "s"}${places.length ? ` · ${places.length} place${places.length === 1 ? "" : "s"}` : ""}</div>
+        ${cover ? `<div class="trip-strip">${items.slice(0, 4).map((i) => `<div class="mini"><img alt="" data-path="${esc(i.path)}" ${imageUrls.get(i.path) ? `src="${imageUrls.get(i.path)}"` : ""}></div>`).join("")}</div>` : `<p class="muted">No photos in these dates yet.</p>`}
+      </button>`;
+    }).join("") : `<div class="empty-state small-empty"><div class="big-emoji">🧳</div><p>Add a trip and every photo from those days becomes its own album, with places and a slideshow.</p></div>`}
+  </section>`;
+}
+
+function tripForm(trip = null) {
+  const t = today();
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>${trip ? "Edit trip" : "New trip"}</b><span></span></div>
+    <div class="sheet-scroll">
+      <form class="card form" data-trip-form ${trip ? `data-id="${trip.id}"` : ""}>
+        <label>Trip name<input name="name" maxlength="80" placeholder="Portugal" value="${esc(trip?.name || "")}" required></label>
+        <label>First day<input name="start_day" type="date" value="${trip?.start_day || t}" required></label>
+        <label>Last day<input name="end_day" type="date" value="${trip?.end_day || t}" required></label>
+        <div class="emoji-pick">${TRIP_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${(trip ? trip.emoji === e : i === 0) ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
+        <button class="btn primary" type="submit">${trip ? "Save trip" : "Add trip"}</button>
+      </form>
+      <p class="muted small">Tip: tag places on your photos (📍 when posting) to see them listed on the trip.</p>
+    </div>`);
+}
+
+function openTrip(id) {
+  const trip = state.trips.find((x) => x.id === id);
+  if (!trip) return;
+  const items = tripItemsOf(trip);
+  const places = tripPlaces(items);
+  const days = daysUntil(trip.end_day, trip.start_day) + 1;
+  state.recapItems = items;
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>${esc(trip.emoji)} ${esc(trip.name)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">
+      <p class="muted trip-dates">${esc(tripDates(trip))}</p>
+      <div class="stat-tiles">
+        <div class="stat"><b>${days}</b><span>day${days === 1 ? "" : "s"}</span></div>
+        <div class="stat"><b>${items.length}</b><span>photo${items.length === 1 ? "" : "s"}</span></div>
+      </div>
+      ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">▶ Play trip slideshow</button>` : ""}
+      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((p) => `<a class="place-link" href="${esc(mapsLink(p))}" target="_blank" rel="noopener">📍 ${esc(p.name)}</a>`).join("")}</div></div>` : ""}
+      ${items.length ? `<div class="extras-grid">${items.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : `<p class="muted">Photos you both take between these dates will show up here.</p>`}
+      <div class="detail-actions">
+        <button class="btn small" data-action="edit-trip" data-id="${trip.id}">✏️ Edit trip</button>
+        <button class="btn small danger" data-action="delete-trip" data-id="${trip.id}">Delete trip</button>
+      </div>
+    </div>`);
+}
+
 // ---------- editing a photo you already shared ----------
 
 let editing = null; // { item, kind, original, blob, edit, url, audio (undefined = unchanged), existingAudio, returnTo }
@@ -683,6 +1141,7 @@ async function openEditItem(item) {
       item, kind: item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra"),
       original: original || current, edit: original ? item.edit : null,
       blob: null, url: URL.createObjectURL(current), audio: undefined, existingAudio, returnTo,
+      mood: item.mood || null, place: item.place || null,
     };
     $toast.classList.remove("show");
     renderEditItem();
@@ -707,6 +1166,7 @@ function renderEditItem() {
       <button class="btn decorate-btn" data-action="edit-decorate">✨ ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
       ${voiceButton(audio, `data-action="edit-voice"`)}
     </div>
+    ${metaBox(e, { mood: e.kind === "main" })}
     ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
     ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
   state.openDayKey = e.returnTo;
@@ -752,6 +1212,10 @@ async function saveEdit() {
   }
   if (e.blob) { changes.blob = e.blob; changes.edit = e.edit; changes.keepOriginal = state.editEnabled; }
   if (e.audio !== undefined) changes.audio = e.audio;
+  if (state.mods) {
+    if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;
+    if (JSON.stringify(e.place || null) !== JSON.stringify(e.item.place || null)) changes.place = e.place;
+  }
   editing = null;
   closeOverlay();
   if (!Object.keys(changes).length) { if (e.returnTo) openDay(e.returnTo); return; }
@@ -788,9 +1252,10 @@ function playSlideshow(items, title) {
     items: items.map((it) => ({
       path: it.path,
       audio: it.audio_path || null,
+      video: it.video_path || null,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
-      when: `${dayTitle(it.day)} · ${timeOf(it)}`,
+      when: `${dayTitle(it.day)} · ${timeOf(it)}${it.place?.name ? ` · 📍 ${it.place.name}` : ""}`,
     })),
     loadUrl: async (path) => {
       if (imageUrls.has(path)) return imageUrls.get(path);
@@ -855,6 +1320,7 @@ function openDay(day) {
         ? `<button class="tile-btn" ${hidden ? "disabled" : `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
         : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
+      ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${esc(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
           <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">⬇︎ Save</button>
           ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">✏️ Edit</button>` : ""}
@@ -900,20 +1366,25 @@ function renderViewer() {
     </div>
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
-      <img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+      ${item.video_path
+        ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}"></video>`
+        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
     <div class="v-bottom">
-      <div><b>${esc(who)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : ""}</div>
+      <div><b>${esc(who)} ${esc(item.mood || "")}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
       ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
+      ${placeLine(item)}
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         <button class="btn small" data-action="save-photo" data-path="${esc(item.path)}" data-day="${item.day}">⬇︎ Save</button>
-        ${mineItem ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
+        ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
       </div>
+      ${reactionsPanel(item)}
     </div>`;
   hydrateImages($viewer);
+  hydrateVideos($viewer);
 }
 
 function closeViewer() { viewer = null; renderViewer(); }
@@ -949,6 +1420,7 @@ function openRecap(kind, key) {
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
       <div class="card">${kind === "week" ? weekGrid(key) : monthCalendar(key)}</div>
+      ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">🖼️ Save recap image</button>
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
@@ -1095,6 +1567,7 @@ async function post() {
     const previous = entries(day).mine;
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio,
+      ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
       original: keep ? draft.original : null, edit: keep ? draft.edit : null });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
@@ -1194,6 +1667,59 @@ document.addEventListener("click", async (ev) => {
       if (found) openEditItem({ ...found, kind: el.dataset.kind });
       break;
     }
+    case "react":
+      toggleReaction(el.dataset.id, el.dataset.kind, el.dataset.emoji); break;
+    case "react-voice":
+      voiceReaction(el.dataset.id, el.dataset.kind); break;
+    case "unreact":
+      removeReaction(el.dataset.rid); break;
+    case "write-note":
+      writeNote(); break;
+    case "open-note":
+      openNote(el.dataset.id); break;
+    case "manage-countdowns":
+      manageCountdowns(); break;
+    case "delete-countdown": {
+      const c = state.countdowns.find((x) => x.id === el.dataset.id);
+      if (!c || !confirm(`Delete "${c.title}"?`)) return;
+      state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
+      try { await api.remove("countdowns", c); } catch (e) { toast(friendlyError(e)); }
+      manageCountdowns(); render();
+      break;
+    }
+    case "set-mood": {
+      const t = metaTarget();
+      if (t) { t.mood = t.mood === el.dataset.v ? null : el.dataset.v; refreshMetaBox(); }
+      break;
+    }
+    case "clear-place": {
+      const t = metaTarget();
+      if (t) { t.place = null; refreshMetaBox(); }
+      break;
+    }
+    case "locate":
+      locate(el); break;
+    case "theme":
+      localStorage.setItem(THEME_KEY, el.dataset.v); applyTheme(el.dataset.v); render(); break;
+    case "new-trip":
+      tripForm(); break;
+    case "open-trip":
+      openTrip(el.dataset.id); break;
+    case "edit-trip":
+      tripForm(state.trips.find((x) => x.id === el.dataset.id)); break;
+    case "delete-trip": {
+      const tr = state.trips.find((x) => x.id === el.dataset.id);
+      if (!tr || !confirm(`Delete the trip "${tr.name}"? Your photos stay.`)) return;
+      state.trips = state.trips.filter((x) => x.id !== tr.id);
+      try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); }
+      closeOverlay(); render();
+      break;
+    }
+    case "play-trip": {
+      const tr = state.trips.find((x) => x.id === el.dataset.id);
+      if (tr) playSlideshow(tripItemsOf(tr), `${tr.emoji} ${tr.name}`);
+      break;
+    }
     case "edit-decorate":
       editDecorate(); break;
     case "edit-voice":
@@ -1280,6 +1806,12 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   const input = ev.target;
+  if (input.matches("[data-pick-video]") && input.files?.[0]) {
+    const file = input.files[0];
+    input.value = "";
+    addVideo(file, input.dataset.day);
+    return;
+  }
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
@@ -1298,8 +1830,49 @@ document.addEventListener("submit", async (ev) => {
   const form = ev.target;
   const data = Object.fromEntries(new FormData(form));
   const button = form.querySelector("button[type=submit]");
+  if (!button) return;
   button.disabled = true;
   try {
+    if (form.matches("[data-comment-form]")) {
+      const text = (data.c || "").trim();
+      if (text) { await addComment(form.dataset.id, form.dataset.kind, text); }
+      return;
+    }
+    if (form.matches("[data-place-form]")) {
+      const name = (data.p || "").trim();
+      const t = metaTarget();
+      if (name && t) { t.place = { name }; refreshMetaBox(); }
+      return;
+    }
+    if (form.matches("[data-note-form]")) {
+      const body = (data.body || "").trim();
+      if (!body || !partner()) return;
+      const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body });
+      state.notes.push(note);
+      closeOverlay(); render(); toast("Love note sent 💌");
+      return;
+    }
+    if (form.matches("[data-countdown-form]")) {
+      const c = await api.insert("countdowns", { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" });
+      state.countdowns.push(c);
+      manageCountdowns(); render(); toast("Countdown added ⏳");
+      return;
+    }
+    if (form.matches("[data-trip-form]")) {
+      const row = { name: data.name.trim(), start_day: data.start_day, end_day: data.end_day, emoji: data.emoji || "✈️" };
+      if (row.end_day < row.start_day) { toast("The last day can't be before the first day."); return; }
+      if (form.dataset.id) {
+        const updated = await api.update("trips", form.dataset.id, row);
+        state.trips = state.trips.map((x) => (x.id === updated.id ? updated : x));
+        openTrip(updated.id);
+      } else {
+        const trip = await api.insert("trips", row);
+        state.trips.push(trip);
+        openTrip(trip.id);
+      }
+      render(); toast("Trip saved ✈️");
+      return;
+    }
     if (form.id === "auth-form") {
       if (state.authMode === "signup") {
         const { needsConfirmation } = await api.signUp(data.email.trim(), data.password, data.name.trim());
@@ -1362,6 +1935,7 @@ async function onSignedIn() {
     toast(friendlyError(e), 5000);
   }
   render();
+  celebrateMilestones();
   api.subscribe(() => refresh());
   checkPush().then(render);
 }
@@ -1378,6 +1952,8 @@ api.onAuthChange(async (event) => {
     closeOverlay(); render();
   }
 });
+
+applyTheme();
 
 (async function start() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {

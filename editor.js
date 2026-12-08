@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
+import { FILTERS, filtered } from "./filters.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
 
@@ -176,7 +177,7 @@ function drawLayer(ctx, layer, W, H) {
 function drawScene(ctx, img, edit) {
   const f = frameBox(edit.frame, img.width, img.height);
   drawFrameUnder(ctx, f);
-  drawPhoto(ctx, img, f);
+  drawPhoto(ctx, filtered(img, edit.filter), f);
   for (const layer of edit.layers) drawLayer(ctx, layer, f.W, f.H);
   return f;
 }
@@ -222,6 +223,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         <button data-ed-tab="stickers">Stickers</button>
         <button data-ed-tab="holidays">Holidays</button>
         <button data-ed-tab="frame">Frames</button>
+        <button data-ed-tab="filters">Filters</button>
       </div>
       <div class="editor-panel"></div>`;
     document.body.appendChild(root);
@@ -416,6 +418,22 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       add({ kind: "text", style: "stamp", text: t, s: 0.045, x: f.x / f.W + pw * 0.8, y: f.y / f.H + ph * 0.93 });
     }
 
+    // small previews of each filter, made once
+    let thumbCache = null;
+    function filterThumbs() {
+      if (thumbCache) return thumbCache;
+      const size = 140, k2 = size / Math.max(img.width, img.height);
+      const small = document.createElement("canvas");
+      small.width = Math.round(img.width * k2); small.height = Math.round(img.height * k2);
+      small.getContext("2d").drawImage(img, 0, 0, small.width, small.height);
+      thumbCache = {};
+      for (const fl of FILTERS) {
+        const out = filtered(small, fl.id);
+        thumbCache[fl.id] = (out.toDataURL ? out : small).toDataURL("image/jpeg", 0.7);
+      }
+      return thumbCache;
+    }
+
     // ----- panel -----
     function syncPanel() {
       root.querySelectorAll("[data-ed-tab]").forEach((b) => b.classList.toggle("on", b.dataset.edTab === tab));
@@ -438,6 +456,11 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         panel.innerHTML = `
           <button class="phrase stamp-btn" data-ed="stamp">📅 Date stamp</button>
           <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${s}</button>`).join("")}</div>`;
+      } else if (tab === "filters") {
+        const thumbs = filterThumbs();
+        panel.innerHTML = `<div class="filter-grid">${FILTERS.map((fl) => `
+          <button class="filter-btn ${fl.id === (edit.filter || "none") ? "on" : ""}" data-ed-filter="${fl.id}">
+            <img src="${thumbs[fl.id]}" alt=""><span>${fl.label}</span></button>`).join("")}</div>`;
       } else if (tab === "holidays") {
         panel.innerHTML = holidaysInOrder().map((h) => `
           <section class="holiday">
@@ -451,7 +474,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
           </section>`).join("");
       } else {
         panel.innerHTML = `<div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
-          <p class="muted small">Polaroid leaves room at the bottom for a banner. More in Holidays.</p>`;
+          <p class="muted small">Tap a frame again to take it off. Polaroid leaves room for a banner. More in Holidays.</p>`;
       }
     }
 
@@ -489,9 +512,14 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         add({ kind: "emoji", text: el.dataset.edSticker, s: 0.2, x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.4 });
         return;
       }
+      if (el.dataset.edFilter) {
+        edit.filter = el.dataset.edFilter;
+        syncPanel(); draw(); return;
+      }
       if (el.dataset.edFrame) {
         const old = f;
-        edit.frame = el.dataset.edFrame;
+        // tapping the frame that's already on takes it off
+        edit.frame = el.dataset.edFrame === edit.frame ? "none" : el.dataset.edFrame;
         const nf = frameBox(edit.frame, img.width, img.height);
         // keep layers in the same spot on the photo
         for (const L of edit.layers) {
@@ -508,7 +536,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
         el.disabled = true;
         selected = -1;
         try {
-          const blob = edit.layers.length || edit.frame !== "none" ? await renderEdit(source, edit) : source;
+          const blob = edit.layers.length || edit.frame !== "none" || (edit.filter && edit.filter !== "none") ? await renderEdit(source, edit) : source;
           close({ blob, edit });
         } catch (err) { el.disabled = false; alert(err.message); }
       }
