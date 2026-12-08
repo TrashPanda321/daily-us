@@ -99,6 +99,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
+const APP_VERSION = 35; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -349,7 +350,7 @@ function extrasStrip(day, userId, locked) {
   return `<div class="strip">
     ${shown.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}
     ${ex.length > 3 ? `<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
-  </div>`;
+  </div>${userId === state.userId && state.organize ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}`;
 }
 
 function timeOf(photo) {
@@ -580,7 +581,7 @@ function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 function isStandalone() {
@@ -942,7 +943,8 @@ function notesCard() {
       <span class="note-from">💌 From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
-  const moreInHistory = noteHistory().some((n) => !shown.has(n.id));
+  const history = noteHistory();
+  const moreInHistory = state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id));
   const sentText = sentStatus(sent);
   return `<section class="card notes-card">${notes}
     <div class="note-actions">
@@ -950,7 +952,7 @@ function notesCard() {
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
     </div>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
-    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 All your love notes</button>` : ""}
+    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 All your love notes${state.organize ? " · ⭐ favorites" : ""}</button>` : ""}
   </section>`;
 }
 
