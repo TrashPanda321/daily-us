@@ -100,7 +100,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 39; // keep in step with VERSION in sw.js
+const APP_VERSION = 40; // keep in step with VERSION in sw.js
 const POS_LAST = 1e15;
 function extrasOf(day, userId) {
   return state.extras.filter((e) => e.day === day && e.user_id === userId)
@@ -1614,7 +1614,8 @@ function lockCard() {
       ? "On. Daily Us asks for your passcode when you open it, or come back after a minute away."
       : "Ask for a 4-digit passcode when Daily Us opens. It's saved on this phone only, so you each set your own."}</p>
     ${on
-      ? `<div class="row-btns"><button class="btn" data-action="lock-change">Change passcode</button><button class="btn danger" data-action="lock-off">Turn off</button></div>`
+      ? `<button class="btn primary wide" data-action="lock-change">🔑 Change passcode</button>
+         <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
   </div>`;
 }

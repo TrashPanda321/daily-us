@@ -79,8 +79,8 @@ const ART = `
   <path d="${HEART}" fill="url(#lk-heart)" class="lk-heart"/>
   <path d="M92 92 C 100 74 120 70 132 82" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
   <g class="lk-chain">
-    ${chainLinks(30, 100, 270, 196, 20)}
-    ${chainLinks(30, 196, 270, 100, 20)}
+    <g class="lk-chain-a">${chainLinks(30, 100, 270, 196, 20)}</g>
+    <g class="lk-chain-b">${chainLinks(30, 196, 270, 100, 20)}</g>
   </g>
   <g class="lk-padlock" data-lk="open" role="button" aria-label="Unlock" tabindex="0">
     <rect x="110" y="108" width="80" height="120" fill="transparent"/>
@@ -164,9 +164,17 @@ function showScreen(mode, { onForgot } = {}) {
       const el = root;
       root = null;
       if (ok && mode === "unlock") {
-        el.classList.add("lk-opening");
-        setTimeout(() => { el.classList.add("lk-gone"); document.body.classList.remove("locked"); }, 650);
-        setTimeout(() => el.remove(), 1100);
+        // keypad clears, heart grows back, padlock springs open and drops, chains fall away
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const steps = reduce
+          ? [[0, "lk-gone"], [450, "done"]]
+          : [[0, "lk-opening"], [280, "lk-big"], [800, "lk-unlocked"], [1150, "lk-falling"], [2500, "lk-gone"], [3000, "done"]];
+        for (const [t, step] of steps) setTimeout(() => {
+          if (step === "done") { el.remove(); return; }
+          el.classList.add(step);
+          if (step === "lk-falling") burst(el);
+          if (step === "lk-gone") document.body.classList.remove("locked");
+        }, t);
       } else {
         document.body.classList.remove("locked");
         el.remove();
@@ -237,6 +245,19 @@ function showScreen(mode, { onForgot } = {}) {
     };
     document.addEventListener("keydown", onKey, true);
   });
+}
+
+// little hearts floating up as the lock comes off
+function burst(el) {
+  const stage = el.querySelector(".lk-stage");
+  if (!stage) return;
+  const b = document.createElement("div");
+  b.className = "lk-burst";
+  b.innerHTML = Array.from({ length: 9 }, (_, i) => {
+    const x = (i - 4) * 28 + (i % 2 ? 8 : -8);
+    return `<span style="--x:${x}px;--d:${(i % 3) * 0.12}s;--s:${0.8 + (i % 4) * 0.15}">💗</span>`;
+  }).join("");
+  stage.appendChild(b);
 }
 
 // ---------- when to lock ----------
