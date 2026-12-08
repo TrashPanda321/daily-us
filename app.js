@@ -101,7 +101,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 50; // keep in step with VERSION in sw.js
+const APP_VERSION = 51; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -109,6 +109,10 @@ const SAVED_KEY = "daily-us-saved-to-photos";
 const savedToPhotos = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch { return []; } })());
 const mediaPath = (it) => it.video_path || it.path;
 const isSaved = (path) => savedToPhotos.has(path);
+function forgetSaved(paths) {
+  for (const p of paths) savedToPhotos.delete(p);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...savedToPhotos])); } catch {}
+}
 function markSaved(paths) {
   for (const p of paths) { savedToPhotos.delete(p); savedToPhotos.add(p); }
   const keep = [...savedToPhotos].slice(-5000);
@@ -553,11 +557,11 @@ function viewMemories() {
     const kind = state.memView === "weeks" ? "week" : "month";
     body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
-      return `<button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
+      return `<div class="day-row-wrap"><button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
         <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">›</span></div>
         <div class="muted recap-stats">${esc(statsLine(st))}</div>
         ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
-      </button>`;
+      </button>${saveSetButton(`${kind}:${key}`, true)}</div>`;
     }).join("")}</section>`;
   } else {
     body = `<section class="days">
@@ -578,7 +582,8 @@ function viewMemories() {
   return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
     ${state.memView === "days" ? milestonesCard() : ""}
     ${memoriesSwitcher()}
-    ${body}`;
+    ${body}
+    <button class="btn wide mem-export" data-action="export-start">📦 Download all our photos</button>`;
 }
 
 function viewSettings() {
@@ -2175,6 +2180,7 @@ function openRecap(kind, key) {
       ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save collage to Photos</button>
+      ${saveSetButton(`${kind}:${key}`)}
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
     </div>`);
@@ -2349,20 +2355,32 @@ async function saveBlob(blob, name, type = "image/jpeg") {
   return "downloaded";
 }
 
-// ---------- save a whole day to the phone's Photos ----------
+// ---------- save a day, week or month to the phone's Photos ----------
+// A "set" is "day:2026-12-08", "week:<key>" or "month:<key>".
+const SAVE_BATCH = 25; // a month can be big: save it in handfuls so the phone copes
+const SET_WORD = { day: "this day", week: "this week", month: "this month" };
+const setKind = (id) => id.slice(0, id.indexOf(":"));
+const setKey = (id) => id.slice(id.indexOf(":") + 1);
 
-function saveDayButton(day, inList = false) {
-  const items = dayItems(day); // only what you can see (not a photo still locked for today)
+function setItems(id) {
+  const kind = setKind(id), key = setKey(id);
+  return kind === "day" ? dayItems(key) : periodDays(kind, key).flatMap((d) => dayItems(d)); // only what you can see
+}
+
+function saveSetButton(id, inList = false) {
+  const items = setItems(id);
   if (!items.length) return "";
   const fresh = items.filter((i) => !isSaved(mediaPath(i))).length;
   const done = items.length - fresh;
-  const waiting = daySave?.day === day;
+  const waiting = daySave?.id === id;
   const label = waiting ? `📲 Tap to save ${daySave.files.length} to Photos`
     : !fresh ? `✓ All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
+    : fresh > SAVE_BATCH ? `📲 Save ${SAVE_BATCH} to Photos · ${fresh} to go`
     : done ? `📲 Save ${fresh} new to Photos · ${done} already saved`
-    : `📲 Save this day to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
-  return `<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-day-now" : "save-day"}" data-day="${day}">${label}</button>`;
+    : `📲 Save ${SET_WORD[setKind(id)]} to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
+  return `<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-set-now" : "save-set"}" data-set="${esc(id)}">${label}</button>`;
 }
+const saveDayButton = (day, inList = false) => saveSetButton(`day:${day}`, inList);
 
 /** iPhone: share sheet ("Save N Items" puts them in Photos). Elsewhere: download each file. */
 async function giveFiles(files) {
@@ -2380,51 +2398,56 @@ async function giveFiles(files) {
   return "downloaded";
 }
 
-async function saveDay(day, btn) {
-  const all = dayItems(day);
-  let items = all.filter((i) => !isSaved(mediaPath(i))); // skip what this phone already saved
-  if (!items.length) {
-    if (!all.length || !confirm("You've already saved all of these to Photos from this phone. Save them all again?")) return;
-    items = all;
+async function saveSet(id, btn) {
+  const all = setItems(id);
+  let todo = all.filter((i) => !isSaved(mediaPath(i))); // skip what this phone already saved
+  if (!todo.length) {
+    if (!all.length || !confirm(`You've already saved all of these to Photos from this phone. Save them all again?${all.length > SAVE_BATCH ? ` They'll come ${SAVE_BATCH} at a time.` : ""}`)) return;
+    forgetSaved(all.map(mediaPath));
+    todo = all;
   }
+  const items = todo.slice(0, SAVE_BATCH);
   btn.disabled = true;
   btn.textContent = `Getting ${items.length === 1 ? "it" : `${items.length} ready`}…`;
   const files = [], paths = [];
   let failed = 0;
-  for (const [i, it] of items.entries()) {
+  for (const it of items) {
     const path = mediaPath(it);
     try {
       const blob = await api.fetchFile(path);
       const ext = it.video_path ? (path.match(/\.([a-z0-9]{2,4})$/i)?.[1] || "mp4").toLowerCase() : "jpg";
-      const type = !it.video_path ? "image/jpeg" : blob.type?.startsWith("video/") ? blob.type
-        : ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
-      files.push(new File([blob], `daily-us-${day}-${all.indexOf(it) + 1}.${ext}`, { type }));
+      const type = it.video_path ? videoType(ext, blob) : "image/jpeg";
+      const n = dayItems(it.day).findIndex((x) => x.id === it.id) + 1;
+      files.push(new File([blob], `daily-us-${it.day}-${n || 1}.${ext}`, { type }));
       paths.push(path);
     } catch { failed += 1; }
   }
   btn.disabled = false;
-  if (!files.length) { toast("Couldn't get those photos. Check your connection and try again."); refreshDaySheet(day); return; }
-  daySave = { day, files, paths, skipped: all.length - items.length };
+  if (!files.length) { toast("Couldn't get those photos. Check your connection and try again."); refreshSaveButtons(); return; }
+  daySave = { id, files, paths, skipped: all.length - todo.length, left: todo.length - items.length };
   const how = await giveFiles(files);
-  if (how === "needs-tap") { refreshDaySheet(day); return; } // took too long for the phone: one more tap
-  daySaved(day, how, failed);
+  if (how === "needs-tap") { refreshSaveButtons(); return; } // took too long for the phone: one more tap
+  setSaved(how, failed);
 }
 
-function daySaved(day, how, failed = 0) {
-  const { files, paths, skipped } = daySave || { files: [], paths: [], skipped: 0 };
+function setSaved(how, failed = 0) {
+  const { files, paths, skipped, left } = daySave || { files: [], paths: [], skipped: 0, left: 0 };
   const n = files.length;
   if (how !== "cancelled") markSaved(paths);
   daySave = null;
-  refreshDaySheet(day);
-  if (how === "downloaded") toast(`Saved ${n} 💗 They're in your Downloads and Gallery.${skipped ? ` (${skipped} you'd already saved were skipped.)` : ""}`, 4000);
-  else if (how === "shared" && skipped) toast(`Saved ${n} new 💗 Skipped ${skipped} you'd already saved.`, 4000);
+  refreshSaveButtons();
+  if (how === "cancelled") return;
+  const more = left > 0 ? ` Tap again for the next ${Math.min(SAVE_BATCH, left)} (${left} to go).` : "";
+  if (how === "downloaded") toast(`Saved ${n} 💗 They're in your Downloads and Gallery.${more}`, 4500);
+  else if (more) toast(`Saved ${n} 💗${more}`, 4500);
+  else if (skipped) toast(`Saved ${n} new 💗 Skipped ${skipped} you'd already saved.`, 4000);
   if (failed) toast(`${failed} couldn't be downloaded. Try again later.`, 4000);
 }
 
-function refreshDaySheet(day) {
-  // the button on the day's page and the one under it in Memories
-  document.querySelectorAll(`.save-day-btn[data-day="${day}"]`).forEach((btn) => {
-    btn.outerHTML = saveDayButton(day, btn.classList.contains("in-list"));
+/** Every save button on screen: the day page, the recap page, and the ones in Memories. */
+function refreshSaveButtons() {
+  document.querySelectorAll(".save-day-btn[data-set]").forEach((btn) => {
+    btn.outerHTML = saveSetButton(btn.dataset.set, btn.classList.contains("in-list"));
   });
 }
 
@@ -2439,7 +2462,7 @@ async function savePhoto(path, day, btn) {
   if (how === "cancelled") return;
   markSaved([path]);
   if (btn?.isConnected) btn.textContent = "✓ Saved to Photos";
-  refreshDaySheet(day);
+  refreshSaveButtons();
 }
 
 document.addEventListener("click", async (ev) => {
@@ -2630,12 +2653,12 @@ document.addEventListener("click", async (ev) => {
       setSlidePrefs({ delay: Number(el.dataset.v) }); render(); break;
     case "slide-music":
       setSlidePrefs({ music: el.dataset.v }); render(); break;
-    case "save-day":
-      saveDay(el.dataset.day, el); break;
-    case "save-day-now": {
-      if (daySave?.day !== el.dataset.day) { saveDay(el.dataset.day, el); break; }
+    case "save-set":
+      saveSet(el.dataset.set, el); break;
+    case "save-set-now": {
+      if (daySave?.id !== el.dataset.set) { saveSet(el.dataset.set, el); break; }
       const how = await giveFiles(daySave.files);
-      if (how !== "needs-tap") daySaved(el.dataset.day, how);
+      if (how !== "needs-tap") setSaved(how);
       break;
     }
     case "save-photo":
