@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — photo frames and holiday decoration sets.
 
 const EMOJI = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;

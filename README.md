@@ -51,3 +51,9 @@ Then each of you creates an account. The first two accounts are the album. Anyon
 | `sw.js`, `manifest.webmanifest`, `*.png` | Home Screen install and offline support |
 | `supabase/setup.sql` | Database tables, privacy rules, photo bucket |
 | `supabase.js` | Supabase client library (v2.120.0, MIT) |
+
+## License
+
+© 2026 The Daily Us Authors. All rights reserved. This code is public to view but is
+not licensed for reuse. See [LICENSE](LICENSE). Third-party components are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

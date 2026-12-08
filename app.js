@@ -517,7 +517,7 @@ function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Daily Us · your photos are private to the two of you.</p>`;
+    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 function isStandalone() {

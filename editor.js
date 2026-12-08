@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
