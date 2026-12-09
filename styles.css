@@ -942,3 +942,16 @@ button.mood-cell:active { transform: scale(.94); }
 .day-note .row-btns { justify-content: flex-end; }
 .day-note-add { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--muted, #8a7a80); font-weight: 600; cursor: pointer; }
 .sheet-head [data-action=day-back] { white-space: nowrap; }
+
+/* Week/month pages: ‹ previous · next ›, tappable days, adding a photo to a past day */
+.period-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
+.period-nav .btn { min-width: 84px; white-space: nowrap; }
+.period-nav-gap { min-width: 84px; }
+button.cal-cell, .mini-btn { border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+.mini-btn { background: none; display: block; }
+button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
+.tap-hint { margin: 10px 0 0; text-align: center; }
+.tile-add { display: block; width: 100%; box-sizing: border-box; cursor: pointer; border: 2px dashed var(--accent); }
+.tile-add .empty-icon { font-size: 40px; opacity: 1; }
+.tile-add .empty-inner b { color: var(--accent); font-size: 17px; }
+.tile-add.disabled { opacity: .5; pointer-events: none; }

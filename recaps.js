@@ -31,6 +31,13 @@ export function periodDays(kind, key) {
   return Array.from({ length: count }, (_, i) => dayKey(new Date(y, m - 1, i + 1)));
 }
 
+/** The week or month before (dir -1) or after (dir 1) this one. */
+export function shiftPeriod(kind, key, dir) {
+  if (kind === "week") return dayKey(addDays(parseDay(key), 7 * dir));
+  const [y, m] = key.split("-").map(Number);
+  return dayKey(new Date(y, m - 1 + dir, 1)).slice(0, 7);
+}
+
 /** Periods that have at least one photo, newest first. */
 export function periods(kind, photos, extras) {
   const keys = new Set([...photos, ...extras].map((p) => periodKeyFor(kind, p.day)));
