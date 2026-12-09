@@ -12,7 +12,7 @@ import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
 import { Zip, PART_BYTES, saveZip, cleanName, fmtBytes } from "./export.js";
 import { startLock, lockIfDue, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock } from "./lock.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
-import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage } from "./recaps.js";
+import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage, shiftPeriod, periodKeyFor } from "./recaps.js";
 
 const api = createBackend();
 const cfg = window.DAILY_US_CONFIG || {};
@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 55; // keep in step with VERSION in sw.js
+const APP_VERSION = 56; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -497,14 +497,18 @@ function miniTile(photo, locked = false) {
   return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}></div>`;
 }
 
-function weekGrid(key) {
+function weekGrid(key, tappable = false) {
   const ds = periodDays("week", key);
   const letters = weekdayLetters();
   const pairs = ds.map(dayPair);
+  const t = today();
+  // Inside a week's page each tile opens its day (not in the Memories list, where the whole card is a button).
+  const tap = (html, d) => tappable && d <= t
+    ? `<button class="mini-btn" data-action="open-day" data-day="${d}" data-back="week:${key}" aria-label="${esc(dayTitle(d))}">${html}</button>` : html;
   return `<div class="week-grid">
     ${letters.map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
-    ${pairs.map((p) => miniTile(p.mine)).join("")}
-    ${pairs.map((p) => miniTile(p.theirs, p.lockedTheirs)).join("")}
+    ${pairs.map((p, i) => tap(miniTile(p.mine), ds[i])).join("")}
+    ${pairs.map((p, i) => tap(miniTile(p.theirs, p.lockedTheirs), ds[i])).join("")}
   </div>`;
 }
 
@@ -538,7 +542,7 @@ function moodCalendar(key) {
   </div></div>`;
 }
 
-function monthCalendar(key) {
+function monthCalendar(key, tappable = false) {
   const cells = monthGrid(key);
   const t = today();
   return `<div class="month-grid">
@@ -547,10 +551,12 @@ function monthCalendar(key) {
       if (!d) return `<div></div>`;
       const p = dayPair(d);
       const imgs = [p.mine, p.theirs].filter(Boolean);
-      return `<div class="cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}">
-        ${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
-        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
-      </div>`;
+      const inner = `${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
+        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>`;
+      const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}`;
+      return tappable && d <= t
+        ? `<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`
+        : `<div class="${cls}">${inner}</div>`;
     }).join("")}
   </div>`;
 }
@@ -691,13 +697,14 @@ function closeOverlay() {
 
 let draft = null; // { original, blob, url, edit }
 
-function openCompose(blob) {
+function openCompose(blob, day = null) {
   if (draft) URL.revokeObjectURL(draft.url);
-  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null };
+  if (day === today()) day = null;
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day };
   openOverlay(`
     <div class="sheet-head">
-      <button class="link" data-action="close-overlay">Cancel</button>
-      <b>Today's photo</b>
+      <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
+      <b>${day ? `Photo for ${esc(fmtDay(day))}` : "Today's photo"}</b>
       <button class="link strong" data-action="post">Share</button>
     </div>
     <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
@@ -706,7 +713,7 @@ function openCompose(blob) {
       ${voiceButton(draft.audio, `data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional) · ${esc(questionFor(today()))}"></textarea>`);
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>`);
 }
 
 // ---------- voice notes ----------
@@ -2126,7 +2133,10 @@ function openDay(day, back) {
     return `
     <section class="detail">
       <div class="detail-head"><b>${esc(name)}</b>${photo && !hidden ? `<span class="muted">${esc(timeOf(photo))}</span>` : ""}</div>
-      ${photo
+      ${isMine && !photo && day < today()
+        ? `<label class="tile empty tile-add ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">📷</span><b>Add your photo for this day</b><span class="muted">Tap to pick one from your library</span></span>
+            <input class="file" type="file" accept="image/*" data-pick data-day="${day}"></label>`
+        : photo
         ? `<button class="tile-btn" ${hidden ? "disabled" : `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
         : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
@@ -2140,7 +2150,7 @@ function openDay(day, back) {
         ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} 🔒</p>`
         : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine && state.organize ? ` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
-      ${isMine && state.extrasEnabled ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add ${state.mods ? "photos or videos" : "photos"} to this day
+      ${isMine && state.extrasEnabled && (photo || day >= today()) ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add ${state.mods ? "photos or videos" : "photos"} to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };
@@ -2233,20 +2243,35 @@ function openRecap(kind, key) {
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(periodTitle(kind, key))}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
+      ${periodNav(kind, key)}
       <div class="stat-tiles">
         <div class="stat"><b>${st.together}</b><span>day${st.together === 1 ? "" : "s"} together</span></div>
         <div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>
         <div class="stat"><b>${st.best}</b><span>best streak</span></div>
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
-      <div class="card">${kind === "week" ? weekGrid(key) : monthCalendar(key)}</div>
+      <div class="card">${kind === "week" ? weekGrid(key, true) : monthCalendar(key, true)}
+        <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
       ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
-      <button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save collage to Photos</button>
-      ${saveSetButton(`${kind}:${key}`)}
+      ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save collage to Photos</button>
+      ${saveSetButton(`${kind}:${key}`)}` : ""}
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
     </div>`);
+}
+
+/** ‹ previous · next › for a week or month page. Goes back as far as you like, forward up to now. */
+function periodNav(kind, key) {
+  const prev = shiftPeriod(kind, key, -1), next = shiftPeriod(kind, key, 1);
+  const atNow = key >= periodKeyFor(kind, today());
+  const short = (k) => kind === "month"
+    ? parseDay(`${k}-01`).toLocaleDateString(undefined, { month: "short", year: k.slice(0, 4) === today().slice(0, 4) ? undefined : "numeric" })
+    : fmtDay(k);
+  return `<div class="period-nav">
+    <button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${prev}">‹ ${esc(short(prev))}</button>
+    ${atNow ? `<span class="period-nav-gap"></span>` : `<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ›</button>`}
+  </div>`;
 }
 
 let readyCollage = null; // a finished collage waiting for a tap, if the phone wouldn't share it straight away
@@ -2392,12 +2417,12 @@ async function post() {
   if (!draft || state.posting) return;
   const caption = document.getElementById("caption")?.value.trim() || "";
   const blob = draft.blob;
+  const day = draft.day || today();
   state.posting = true;
   closeOverlay();
   render();
   toast("Sharing…", 60000);
   try {
-    const day = today();
     const previous = entries(day).mine;
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
@@ -2416,6 +2441,7 @@ async function post() {
     state.posting = false;
     draft = null;
     render();
+    if (day !== today()) openDay(day);
   }
 }
 
@@ -2579,6 +2605,19 @@ document.addEventListener("click", async (ev) => {
       state.memView = el.dataset.view; render(); break;
     case "open-recap":
       openRecap(el.dataset.kind, el.dataset.key); break;
+    case "period-go": {
+      const scroller = document.querySelector("#overlay .sheet-scroll");
+      openRecap(el.dataset.kind, el.dataset.key);
+      if (scroller) document.querySelector("#overlay .sheet-scroll")?.scrollTo(0, 0);
+      break;
+    }
+    case "compose-back": {
+      const d = draft?.day;
+      if (draft) URL.revokeObjectURL(draft.url);
+      draft = null;
+      if (d) openDay(d); else closeOverlay();
+      break;
+    }
     case "save-recap":
       saveRecap(el.dataset.kind, el.dataset.key, el); break;
     case "open-recap-photo":
@@ -2844,7 +2883,7 @@ document.addEventListener("change", async (ev) => {
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
   const file = input.files[0];
   input.value = "";
-  try { openCompose(await preparePhoto(file)); }
+  try { openCompose(await preparePhoto(file), input.dataset.day || null); }
   catch (e) { toast(friendlyError(e)); }
 });
 
