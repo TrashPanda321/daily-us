@@ -84,11 +84,7 @@ const LOCK_HEART = "M150 210 C 121 193 112 178 116 165 C 120 151 140 149 150 162
 const ART = `
 <svg class="lk-art" viewBox="0 0 300 290" role="img" aria-label="A heart with an arrow through it, chained shut with a heart-shaped padlock">
   <defs>
-    <linearGradient id="lk-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff86ab"/><stop offset=".5" stop-color="#f23d71"/><stop offset="1" stop-color="#9c0f45"/></linearGradient>
-    <radialGradient id="lk-heart-shine" cx=".32" cy=".26" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <radialGradient id="lk-heart-shade" cx=".6" cy=".95" r=".6"><stop offset="0" stop-color="#5a0626" stop-opacity=".55"/><stop offset="1" stop-color="#5a0626" stop-opacity="0"/></radialGradient>
-    <linearGradient id="lk-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9c4d2"/><stop offset="1" stop-color="#7a7386"/></linearGradient>
-    <linearGradient id="lk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#ffd35c"/><stop offset=".75" stop-color="#e9a62c"/><stop offset="1" stop-color="#a8681a"/></linearGradient>
     <linearGradient id="lk-shaft" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c98d2c"/><stop offset=".5" stop-color="#ffe3a0"/><stop offset="1" stop-color="#c98d2c"/></linearGradient>
     <linearGradient id="lk-feather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc2d6"/><stop offset="1" stop-color="#ff5f92"/></linearGradient>
     <radialGradient id="lk-glow"><stop offset="0" stop-color="#ff5c8d" stop-opacity=".5"/><stop offset=".6" stop-color="#ff5c8d" stop-opacity=".12"/><stop offset="1" stop-color="#ff5c8d" stop-opacity="0"/></radialGradient>
@@ -141,6 +137,18 @@ const ART = `
 // ---------- little chained hearts falling in the background ----------
 const MINI = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lk-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff86ab"/><stop offset=".5" stop-color="#f23d71"/><stop offset="1" stop-color="#9c0f45"/></linearGradient>
+    <radialGradient id="lk-heart-shine" cx=".32" cy=".26" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lk-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9c4d2"/><stop offset="1" stop-color="#7a7386"/></linearGradient>
+    <linearGradient id="lk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#ffd35c"/><stop offset=".75" stop-color="#e9a62c"/><stop offset="1" stop-color="#a8681a"/></linearGradient>
+    <linearGradient id="lk-petal-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0344f"/><stop offset=".6" stop-color="#a50f2b"/><stop offset="1" stop-color="#5e0617"/></linearGradient>
+  </defs>
+  <symbol id="lk-petal" viewBox="0 0 60 58">
+    <path d="M30 5 C 52 12 56 36 31 54 C 8 40 6 16 30 5 Z" fill="url(#lk-petal-fill)"/>
+    <path d="M30 9 C 34 22 34 38 31 50" fill="none" stroke="#ff8fa3" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="M18 18 C 22 13 27 11 30 11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
   <symbol id="lk-mini" viewBox="0 0 60 58">
     <path d="M30 53 C 10 40 3 27 10 17 C 16 8 26 9 30 19 C 34 9 44 8 50 17 C 57 27 50 40 30 53 Z" fill="url(#lk-heart)"/>
     <path d="M30 53 C 10 40 3 27 10 17 C 16 8 26 9 30 19 C 34 9 44 8 50 17 C 57 27 50 40 30 53 Z" fill="url(#lk-heart-shine)"/>
@@ -149,16 +157,29 @@ const MINI = `
     <path d="M30 42 C 25.5 39.5 24 37 24.6 34.6 C 25.2 32.4 28.2 32 30 34.2 C 31.8 32 34.8 32.4 35.4 34.6 C 36 37 34.5 39.5 30 42 Z" fill="url(#lk-gold)"/>
   </symbol>
 </svg>`;
-function rain(count = 16) {
+function rain(count = 16, symbol = "lk-mini") {
   const r = (a, b) => a + Math.random() * (b - a);
   return Array.from({ length: count }, () => {
     const size = r(20, 46), dur = r(9, 17);
     const near = size > 36; // bigger ones look closer: brighter and a little faster
     return `<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;` +
       `animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}">` +
-      `<svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#lk-mini"/></svg></span>`;
+      `<svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#${symbol}"/></svg></span>`;
   }).join("");
 }
+
+// ---------- which picture: the drawn one, or one of the painted ones ----------
+const ART_KEY = "daily-us-lock-art";
+export const LOCK_ARTS = [
+  { id: "drawn", label: "Drawn" },
+  { id: "pink", label: "Pink heart", src: "./lock-pink.webp", thumb: "./lock-pink-thumb.webp" },
+  { id: "satin", label: "Red satin", src: "./lock-satin.webp", thumb: "./lock-satin-thumb.webp", rain: "lk-petal" },
+];
+export const lockArt = () => LOCK_ARTS.find((a) => a.id === localStorage.getItem(ART_KEY)) || LOCK_ARTS[0];
+export function setLockArt(id) { localStorage.setItem(ART_KEY, id); }
+const photoArt = (a) => `<div class="lk-photo" data-lk="open" role="button" tabindex="0" aria-label="Unlock">
+  <img src="${a.src}" alt="A heart with an arrow through it, chained shut with a heart-shaped padlock" draggable="false">
+  <span class="lk-flash"></span></div>`;
 
 // ---------- the screen ----------
 let root = null;
@@ -182,7 +203,8 @@ function showScreen(mode, { onForgot } = {}) {
     root?.remove();
     root = document.createElement("div");
     root.id = "lock";
-    root.className = mode === "unlock" ? "lk-closed" : "lk-asking";
+    const art = lockArt();
+    root.className = `${mode === "unlock" || mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`;
     document.body.appendChild(root);
     document.body.classList.add("locked");
 
@@ -193,11 +215,12 @@ function showScreen(mode, { onForgot } = {}) {
 
     root.innerHTML = `
       ${MINI}
-      <div class="lk-rain" aria-hidden="true">${rain()}</div>
+      ${art.src ? `<div class="lk-backdrop" style="background-image:url('${art.src}')"></div>` : ""}
+      <div class="lk-rain" aria-hidden="true">${rain(art.rain ? 14 : 16, art.rain)}</div>
       <div class="lk-wrap">
         <div class="lk-clock" aria-hidden="true"><b></b><span></span></div>
-        <div class="lk-stage">${ART}</div>
-        <p class="lk-hint">${mode === "unlock" ? "Tap the lock 💗" : ""}</p>
+        <div class="lk-stage">${art.src ? photoArt(art) : ART}</div>
+        <p class="lk-hint">${mode === "unlock" ? "Tap the lock 💗" : mode === "preview" ? "Preview · tap the lock to close" : ""}</p>
         <div class="lk-entry">
           <p class="lk-title">${title()}</p>
           <div class="lk-dots">${dots(0)}</div>
@@ -243,7 +266,7 @@ function showScreen(mode, { onForgot } = {}) {
       document.removeEventListener("keydown", onKey, true);
       const el = root;
       root = null;
-      if (ok && mode === "unlock") {
+      if (ok && (mode === "unlock" || mode === "preview")) {
         // keypad clears, heart grows back, padlock springs open and drops, chains fall away
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const steps = reduce
@@ -298,6 +321,7 @@ function showScreen(mode, { onForgot } = {}) {
 
     const openUp = () => {
       if (!root?.classList.contains("lk-closed")) return;
+      if (mode === "preview") { finish(true); return; } // just show how unlocking looks
       root.classList.remove("lk-closed");
       root.classList.add("lk-asking");
     };
@@ -319,7 +343,7 @@ function showScreen(mode, { onForgot } = {}) {
       if (/^[0-9]$/.test(ev.key)) { openUp(); press(ev.key); }
       else if (ev.key === "Backspace") press("del");
       else if ((ev.key === "Enter" || ev.key === " ") && root.classList.contains("lk-closed")) openUp();
-      else if (ev.key === "Escape" && mode !== "unlock") finish(false);
+      else if (ev.key === "Escape" && mode !== "unlock") finish(mode === "preview");
       else return;
       ev.preventDefault(); ev.stopPropagation();
     };
@@ -379,6 +403,11 @@ export function lockIfDue() {
   if (due) lockNow();
 }
 
+/** Settings: show the lock screen with the chosen picture, without asking for the passcode. */
+export async function previewLock() {
+  if (root) return false;
+  return showScreen("preview");
+}
 /** Settings: choose a passcode. */
 export async function setupLock() {
   return showScreen("set");
