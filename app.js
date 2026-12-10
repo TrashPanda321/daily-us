@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 57; // keep in step with VERSION in sw.js
+const APP_VERSION = 58; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1044,12 +1044,11 @@ function notesCard() {
   if (!state.mods || !partner()) return "";
   const t = today();
   const posted = !!entries(t).mine;
-  // Only two on Today, so the page stays short: unopened ones first, then the newest.
+  // All waiting notes in one row you swipe sideways, so the page stays short: unopened ones first, then the newest.
   const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
   const incoming = waiting
-    .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at))
-    .slice(0, 2);
-  const extra = waiting.filter((n) => n.opened_at && !incoming.includes(n)).length; // the rest are in "All your love notes"
+    .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at));
+  const extra = 0;
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
@@ -1062,7 +1061,7 @@ function notesCard() {
   const history = noteHistory();
   const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
   const sentText = sentStatus(sent);
-  return `<section class="card notes-card">${notes}
+  return `<section class="card notes-card">${incoming.length ? swipeRow(notes, incoming.length, "notes") : ""}
     <div class="note-actions">
       <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
@@ -1375,17 +1374,37 @@ function onThisDayCard() {
 }
 
 // ---------- countdowns ----------
+/** A row of cards you swipe sideways; with more than one, the next one peeks in and dots show where you are. */
+function swipeRow(itemsHtml, count, label) {
+  if (count <= 1) return `<div class="swipe-row single">${itemsHtml}</div>`;
+  return `<div class="swipe-row" aria-label="${esc(label)}, swipe for more">${itemsHtml}</div>
+    <div class="swipe-dots" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`;
+}
+
+// Keep a swipe row's dots in step with where it's scrolled to.
+document.addEventListener("scroll", (e) => {
+  const row = e.target;
+  if (!(row instanceof Element) || !row.classList.contains("swipe-row")) return;
+  const dots = row.nextElementSibling?.classList.contains("swipe-dots") ? row.nextElementSibling.children : [];
+  if (!dots.length) return;
+  const first = row.firstElementChild;
+  const step = first ? first.getBoundingClientRect().width + 10 : row.clientWidth;
+  const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
+  const i = atEnd ? dots.length - 1 : Math.round(row.scrollLeft / step);
+  [...dots].forEach((d, k) => d.classList.toggle("on", k === i));
+}, true);
+
 function countdownsCard() {
   if (!state.mods) return "";
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => a.day.localeCompare(b.day));
   return `<section class="card countdowns">
-    ${up.slice(0, 3).map((c) => {
+    ${up.length ? swipeRow(up.map((c) => {
       const n = daysUntil(c.day, t);
       return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
         <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
         <div class="cd-n">${n === 0 ? "<b>Today! 🎉</b>" : `<b>${n}</b><span>day${n === 1 ? "" : "s"}</span>`}</div></div>`;
-    }).join("")}
+    }).join(""), up.length, "countdowns") : ""}
     <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : "⏳ Add a countdown: your next date, a trip, an anniversary…"}</button>
   </section>`;
 }
