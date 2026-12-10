@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 61; // keep in step with VERSION in sw.js
+const APP_VERSION = 62; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1916,11 +1916,14 @@ async function clearPlaces() {
 }
 
 // ---------- themes ----------
+const themeSwatch = (t, cur) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
+      <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
 function themeCard() {
   const cur = currentTheme();
   return `<div class="card notif"><h2>Theme</h2>
-    <div class="themes">${THEMES.map((t) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
-      <i style="background:${t.swatch}"></i><span>${t.label}</span></button>`).join("")}</div>
+    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
+    <h3 class="themes-h">🎉 Holidays</h3>
+    <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
     <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
 }
 

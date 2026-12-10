@@ -93,7 +93,17 @@ export const THEMES = [
   { id: "sage", label: "Sage", swatch: "#4f9d69" },
   { id: "sunset", label: "Sunset", swatch: "#f2763b" },
   { id: "midnight", label: "Midnight", swatch: "#1f2340" },
-  { id: "snowy", label: "Snowy ❄️", swatch: "#7fb8e6" },
+  { id: "snowy", label: "Snowy ❄️", swatch: "#7fb8e6", fall: ["❄"] },
+  // holidays: each has a little something drifting down the screen (or up, for hearts and fireworks)
+  { id: "christmas", label: "Christmas", holiday: true, swatch: "#c8283c", icon: "🎄", fall: ["❄", "❄", "🎁", "⭐"] },
+  { id: "hanukkah", label: "Hanukkah", holiday: true, swatch: "#2f62c8", icon: "🕎", fall: ["✨", "⭐", "✨"] },
+  { id: "newyear", label: "New Year", holiday: true, swatch: "#d4a72c", bar: "#14121f", icon: "🎆", fall: ["✨", "🎉", "🥂", "✨"], up: true },
+  { id: "valentine", label: "Valentine", holiday: true, swatch: "#e0245e", icon: "💘", fall: ["❤️", "💕", "💖", "🌹"], up: true },
+  { id: "stpatrick", label: "St. Patrick", holiday: true, swatch: "#2e9e4f", icon: "☘️", fall: ["☘️", "🍀", "🪙"] },
+  { id: "easter", label: "Easter", holiday: true, swatch: "#b48be0", icon: "🐣", fall: ["🌷", "🥚", "🌸", "🐰"] },
+  { id: "july4", label: "July 4th", holiday: true, swatch: "#2b4fa8", icon: "🎆", fall: ["⭐", "🎆", "✨"], up: true },
+  { id: "halloween", label: "Halloween", holiday: true, swatch: "#f07b1a", bar: "#16110d", icon: "🎃", fall: ["🦇", "🍂", "🎃", "👻"] },
+  { id: "thanksgiving", label: "Thanksgiving", holiday: true, swatch: "#b5652a", icon: "🦃", fall: ["🍁", "🍂", "🍁"] },
 ];
 export const THEME_KEY = "daily-us-theme";
 export function currentTheme() { return localStorage.getItem(THEME_KEY) || "rose"; }
@@ -101,13 +111,15 @@ export function applyTheme(id = currentTheme()) {
   document.documentElement.dataset.theme = id;
   const meta = document.querySelector('meta[name="theme-color"]');
   const t = THEMES.find((x) => x.id === id) || THEMES[0];
-  if (meta) meta.content = t.swatch;
-  let snow = document.getElementById("snow");
-  if (id === "snowy" && !snow) {
-    snow = document.createElement("div");
-    snow.id = "snow"; snow.setAttribute("aria-hidden", "true");
-    snow.innerHTML = Array.from({ length: 28 }, (_, i) =>
-      `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${9 + (i % 5) * 2}s;font-size:${10 + (i % 4) * 4}px">❄</i>`).join("");
+  if (meta) meta.content = t.bar || t.swatch;
+  // falling snow, hearts, leaves… for the themes that have them
+  document.getElementById("snow")?.remove();
+  if (t.fall && t.id === id) {
+    const snow = document.createElement("div");
+    snow.id = "snow"; snow.className = `fall-${t.id}${t.up ? " up" : ""}`; snow.setAttribute("aria-hidden", "true");
+    const n = t.fall.length > 1 ? 18 : 28; // emoji are busier than snowflakes, so fewer of them
+    snow.innerHTML = Array.from({ length: n }, (_, i) =>
+      `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${9 + (i % 5) * 2}s;font-size:${(t.fall.length > 1 ? 12 : 10) + (i % 4) * 4}px">${t.fall[i % t.fall.length]}</i>`).join("");
     document.body.appendChild(snow);
-  } else if (id !== "snowy" && snow) snow.remove();
+  }
 }
