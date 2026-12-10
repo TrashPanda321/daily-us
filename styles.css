@@ -955,3 +955,24 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .tile-add .empty-icon { font-size: 40px; opacity: 1; }
 .tile-add .empty-inner b { color: var(--accent); font-size: 17px; }
 .tile-add.disabled { opacity: .5; pointer-events: none; }
+
+/* New from your partner: a little red heart instead of a dot */
+.new-heart { position: absolute; top: 6px; right: 6px; z-index: 3; width: 22px; height: 20px; pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); animation: heart-beat 2.4s ease-in-out infinite; }
+.new-heart svg { width: 100%; height: 100%; display: block; fill: #ff2d55; stroke: #fff; stroke-width: 1.6; }
+.thumb .new-heart, .mini .new-heart { top: 3px; right: 3px; width: 15px; height: 14px; }
+.cal-cell .new-heart { top: 3px; right: 3px; width: 14px; height: 13px; }
+.mini { position: relative; }
+@keyframes heart-beat { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.18); } 90% { transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .new-heart { animation: none; } }
+
+.tab-heart { position: absolute; top: -7px; right: -14px; width: 22px; height: 20px; font-style: normal; filter: none; }
+.tab-heart svg { width: 100%; height: 100%; display: block; fill: #ff2d55; stroke: var(--card, #fff); stroke-width: 1.4; }
+.tab-heart b { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 2px;
+  color: #fff; font: 800 10px/1 system-ui, sans-serif; }
+.tabbar button .tab-icon:has(.tab-heart) { filter: none; opacity: 1; }
+
+.new-card .new-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.new-card .new-head b { display: flex; align-items: center; gap: 6px; }
+.new-card .new-head b svg { width: 18px; height: 16px; fill: #ff2d55; }
+.new-card .strip { margin: 0; }
