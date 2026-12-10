@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 59; // keep in step with VERSION in sw.js
+const APP_VERSION = 60; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -643,7 +643,7 @@ function viewMemories() {
         const locked = d === today() && !mine;
         const p = partner()?.user_id;
         return `<div class="day-row-wrap"><button class="day-row" data-action="open-day" data-day="${d}">
-          <div class="day-title">${esc(dayTitle(d))}</div>
+          <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length ? ` <span class="day-notes-chip">💌 ${notesOnDay(d).length}</span>` : ""}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
@@ -1358,13 +1358,13 @@ async function openNote(id) {
 }
 
 /** A written love note on its own, with reactions under it. */
-function noteSheet(id) {
+function noteSheet(id, fromDay = null) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
   if (isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); return; }
   const who = n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`;
   openOverlay(`
-    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love note</b><span></span></div>
+    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b><span></span></div>
     <div class="sheet-scroll">
       <div class="note open"><div class="note-from">💌 ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div><p>${esc(n.body)}</p></div>
       <div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>
@@ -2203,6 +2203,29 @@ async function saveDayNote(day, btn) {
   }
 }
 
+// ---------- love notes kept in Memories: each day's page shows the notes and drawings sent that day ----------
+const notesOnDay = (day) => state.mods ? state.notes.filter((n) => n.day === day).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+
+function dayLoveNotes(day) {
+  const list = notesOnDay(day);
+  if (!list.length) return "";
+  const posted = !!entries(day).mine;
+  const item = (n) => {
+    if (isDrawing(n.drawing)) return drawingNote(n);
+    if (n.to_user === state.userId) {
+      if (day === today() && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+      if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+      return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
+        <span class="note-from">💌 From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+    }
+    return `<button class="note open mine tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
+      <span class="note-from">💌 To ${esc(partnerName())} <span class="muted small">· ${n.opened_at ? "opened 💕" : "not opened yet"}</span></span>
+      <span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+  };
+  return `<section class="card day-love-notes"><div class="day-note-head"><b>💌 Love notes</b><span class="muted small-text">${list.length}</span></div>
+    ${scrollBox(list.map(item).join(""), list.length, "notes")}</section>`;
+}
+
 function openDay(day, back) {
   if (back !== undefined) state.dayBack = back ? { day, back } : null;
   const backTo = state.dayBack?.day === day ? state.dayBack.back : null;
@@ -2238,7 +2261,7 @@ function openDay(day, back) {
   };
   openOverlay(`
     <div class="sheet-head">${backTo ? `<button class="link" data-action="day-back">‹ Back</button>` : "<span></span>"}<b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${dayLoveNotes(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
 // ---------- photo viewer ----------
@@ -2769,8 +2792,13 @@ document.addEventListener("click", async (ev) => {
       removeReaction(el.dataset.rid); break;
     case "write-note":
       writeNote(); break;
-    case "open-note":
-      openNote(el.dataset.id); break;
+    case "open-note": {
+      // opened from a day page in Memories: show it opened there too
+      const onDay = el.closest("#overlay") && state.openDayKey;
+      const isText = !isDrawing(state.notes.find((x) => x.id === el.dataset.id)?.drawing);
+      Promise.resolve(openNote(el.dataset.id)).then(() => { if (onDay && isText && state.openDayKey === onDay) openDay(onDay); });
+      break;
+    }
     case "draw-note":
       drawNote(); break;
     case "view-drawing": {
@@ -2790,7 +2818,7 @@ document.addEventListener("click", async (ev) => {
       if (confirm("Make this your main photo for the day? Your current main photo moves into the extras.")) makeMain(el.dataset.id, el.dataset.day);
       break;
     case "note-sheet":
-      noteSheet(el.dataset.id); break;
+      noteSheet(el.dataset.id, el.dataset.fromDay || null); break;
     case "all-notes":
       allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show); break;
     case "manage-countdowns":
