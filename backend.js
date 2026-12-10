@@ -190,7 +190,7 @@ class SupabaseBackend {
         patch.path = await this.uploadJpeg(userId, item.day, changes.blob, kind === "main" ? "photo" : "extra");
         added.push(patch.path);
         if (changes.keepOriginal) {
-          patch.original_path = changes.edit ? (item.original_path || item.path) : null;
+          patch.original_path = Array.isArray(changes.edit?.layers) ? (item.original_path || item.path) : null; // a tune alone needs no original
           patch.edit = changes.edit || null;
         }
       }
@@ -244,7 +244,8 @@ class SupabaseBackend {
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
-    } else if (previous?.original_path) { row.original_path = null; row.edit = null; }
+    } else if (edit) { row.edit = edit; if (previous?.original_path) row.original_path = null; } // e.g. just a tune
+    else if (previous?.original_path || previous?.edit) { row.original_path = null; row.edit = null; }
     const { data, error } = await this.sb.from("photos")
       .upsert(row, { onConflict: "user_id,day" })
       .select().single();
@@ -694,7 +695,7 @@ class DemoBackend {
     if (changes.blob) {
       const path = `${ME}/${item.day}-edit-${Date.now()}.jpg`;
       await cachedBlob(path, async () => changes.blob);
-      if (changes.keepOriginal) { row.original_path = changes.edit ? (row.original_path || row.path) : null; row.edit = changes.edit || null; }
+      if (changes.keepOriginal) { row.original_path = Array.isArray(changes.edit?.layers) ? (row.original_path || row.path) : null; row.edit = changes.edit || null; }
       row.path = path;
     }
     if (changes.audio !== undefined) row.audio_path = await this.demoAudio(item.day, changes.audio);
@@ -716,7 +717,7 @@ class DemoBackend {
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
-    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, mood, place, created_at: new Date().toISOString() };
+    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: edit || null, mood, place, created_at: new Date().toISOString() };
     this.db.photos.push(photo);
     if (previous && keepPrevious) {
       // the old main photo moves down into the extras
