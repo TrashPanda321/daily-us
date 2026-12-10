@@ -985,3 +985,9 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .stack-box.scroll.notes { max-height: 250px; }
 .stack-box.scroll.countdowns { max-height: 150px; }
 .scroll-more { text-align: center; font-size: 12px; margin-top: -4px; }
+
+/* Love notes kept in Memories */
+.day-love-notes { display: grid; gap: 10px; }
+.day-love-notes .day-note-head { margin-bottom: 0; }
+.note.mine { background: var(--empty); }
+.day-notes-chip { font-size: 13px; font-weight: 600; color: var(--accent); margin-left: 6px; white-space: nowrap; }
