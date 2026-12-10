@@ -866,9 +866,13 @@ body.locked { overflow: hidden; }
   position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; overflow: hidden;
   color: #f8e9ef; -webkit-user-select: none; user-select: none; touch-action: manipulation;
   background:
-    radial-gradient(120% 60% at 50% 0%, rgba(255, 92, 141, .25), transparent 60%),
-    radial-gradient(90% 50% at 100% 100%, rgba(150, 60, 200, .28), transparent 60%),
-    linear-gradient(170deg, #2a0f1f 0%, #1c0b1a 45%, #120814 100%);
+    radial-gradient(circle at 18% 22%, rgba(255, 140, 180, .16) 0 34px, transparent 70px),
+    radial-gradient(circle at 84% 34%, rgba(255, 200, 120, .10) 0 22px, transparent 56px),
+    radial-gradient(circle at 12% 78%, rgba(190, 120, 255, .14) 0 40px, transparent 84px),
+    radial-gradient(circle at 78% 86%, rgba(255, 120, 170, .12) 0 28px, transparent 64px),
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 92, 141, .30), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(150, 60, 200, .30), transparent 60%),
+    linear-gradient(170deg, #34122a 0%, #1f0b1d 45%, #120814 100%);
   transition: opacity .45s ease;
   padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
 }
@@ -900,8 +904,21 @@ body.locked { overflow: hidden; }
 .lk-foot { min-height: 44px; margin-top: 10px; }
 .lk-link-btn { background: none; border: 0; color: #ffb3c9; font: inherit; font-size: 15px; padding: 10px; cursor: pointer; }
 /* the picture */
-.lk-link { fill: none; stroke: url(#lk-steel); stroke-width: 3.4; }
-.lk-link.side { stroke-width: 3; }
+.lk-link { fill: none; stroke: url(#lk-steel); stroke-width: 3.2; }
+.lk-link.side { stroke-width: 2.8; }
+.lk-under .lk-link { stroke: #3d3546; stroke-width: 5.4; }
+.lk-under .lk-link.side { stroke-width: 5; }
+.lk-hi .lk-link { stroke: #fff; stroke-opacity: .7; stroke-width: .9; }
+.lk-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: lk-twinkle 3.2s ease-in-out infinite; opacity: 0; }
+@keyframes lk-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45% { opacity: .95; transform: scale(1) rotate(45deg); } 60% { opacity: .9; } }
+.lk-chain-shadow, .lk-sparkles { transition: opacity .3s ease; }
+#lock.lk-unlocked .lk-chain-shadow, #lock.lk-falling .lk-chain-shadow { opacity: 0; }
+/* the time and date, like a phone's lock screen (only before tapping the lock) */
+.lk-clock { display: none; flex-direction: column; align-items: center; margin-top: 7vh; text-shadow: 0 2px 18px rgba(255, 92, 141, .35); }
+.lk-clock b { font-size: clamp(64px, 20vw, 88px); font-weight: 300; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lk-clock span { margin-top: 6px; font-size: 17px; font-weight: 500; opacity: .85; }
+#lock.lk-closed .lk-clock { display: flex; }
+#lock.lk-closed .lk-stage { margin-top: 3vh; }
 .lk-padlock { cursor: pointer; outline: none; }
 #lock.lk-closed .lk-padlock { animation: lk-wiggle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
 @keyframes lk-wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-7deg); } 84% { transform: rotate(6deg); } 92% { transform: rotate(-3deg); } }
