@@ -4,7 +4,8 @@ import { createBackend, dayKey, clearLocalMedia } from "./backend.js";
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Daily Us can't run inside another page."); }
 import { openEditor } from "./editor.js";
 import { openRecorder, canRecord, fmt as fmtTime } from "./recorder.js";
-import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY } from "./daily.js";
+import { questionFor, onThisDay, daysUntil, milestones, bestStreak, MOODS, THEMES, currentTheme, applyTheme, THEME_KEY,
+  holidayAutoOn, setHolidayAuto, skippedHolidays, toggleHolidaySkip, upcomingHolidays, activeHoliday, pauseHoliday, holidayOn, shownTheme } from "./daily.js";
 import { currentPlace, mapsLink } from "./places.js";
 import { stripVideoLocation } from "./privacy.js";
 import { effectHTML, overlayEffect } from "./effects.js";
@@ -103,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 62; // keep in step with VERSION in sw.js
+const APP_VERSION = 63; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1919,11 +1920,23 @@ async function clearPlaces() {
 const themeSwatch = (t, cur) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
       <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
 function themeCard() {
-  const cur = currentTheme();
+  const cur = shownTheme();
+  const auto = holidayAutoOn(), skip = skippedHolidays(), active = activeHoliday();
+  const themeOf = (id) => THEMES.find((t) => t.id === id);
+  const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const usual = themeOf(currentTheme()) || THEMES[0];
+  const paused = auto && !active && holidayOn();
   return `<div class="card notif"><h2>Theme</h2>
     <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
     <h3 class="themes-h">🎉 Holidays</h3>
     <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
+    <label class="switch-row holiday-auto"><span><b>🗓️ Switch for holidays</b><span class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
+      <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
+    ${active ? `<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")} time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one instead.</p>` : ""}
+    ${paused ? `<p class="holiday-now">You picked your own theme, so ${esc(themeOf(paused.id)?.label || "this holiday")} is off until next time.</p>` : ""}
+    ${auto ? `<div class="holiday-list"><div class="muted small">Tap to leave a holiday out:</div>
+      ${upcomingHolidays().map((h) => `<button class="holiday-chip ${skip.includes(h.id) ? "off" : ""}" data-action="holiday-skip" data-v="${h.id}" aria-pressed="${!skip.includes(h.id)}">
+        <span>${themeOf(h.id)?.icon || ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).join("")}</div>` : ""}
     <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
 }
 
@@ -2889,7 +2902,9 @@ document.addEventListener("click", async (ev) => {
     case "locate":
       locate(el); break;
     case "theme":
-      localStorage.setItem(THEME_KEY, el.dataset.v); applyTheme(el.dataset.v); render(); break;
+      localStorage.setItem(THEME_KEY, el.dataset.v); pauseHoliday(); applyTheme(); render(); break;
+    case "holiday-skip":
+      toggleHolidaySkip(el.dataset.v); applyTheme(); render(); break;
     case "new-trip":
       tripForm(); break;
     case "open-trip":
@@ -3021,6 +3036,12 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
+  if (ev.target.matches("[data-holiday-auto]")) {
+    setHolidayAuto(ev.target.checked); applyTheme(); render();
+    const h = activeHoliday();
+    toast(ev.target.checked ? (h ? `${THEMES.find((t) => t.id === h.id)?.label || "Holiday"} theme on 🎉` : "On, it'll switch for the next holiday") : "Holiday switching off");
+    return;
+  }
   if (ev.target.matches("[data-slide-music]")) {
     stopPreview();
     setSlidePrefs({ music: ev.target.value });
@@ -3163,6 +3184,7 @@ document.addEventListener("visibilitychange", () => {
     return;
   }
   if (state.tab === "chat") readThisVisit.clear();
+  if (document.documentElement.dataset.theme !== shownTheme()) applyTheme(); // a holiday started or ended
   clearNotifications();
   if (state.userId) refresh();
 });
