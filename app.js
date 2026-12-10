@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 60; // keep in step with VERSION in sw.js
+const APP_VERSION = 61; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -407,6 +407,7 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
       ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
       ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">🎙️</span>` : ""}
+      ${photoMusicOf(photo) && !locked ? `<span class="music-badge" title="Has a tune">🎵</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
       ${!locked && (fresh ?? isNew(photo)) ? newHeart(fresh ? `data-new-day="${photo.day}" data-new-user="${photo.user_id}"` : `data-new-id="${photo.id}"`) : ""}
     </div>`;
@@ -414,7 +415,7 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
 
 function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? newHeart(`data-new-id="${item.id}"`) : ""}</button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">🎵</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? newHeart(`data-new-id="${item.id}"`) : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -763,7 +764,7 @@ let draft = null; // { original, blob, url, edit }
 function openCompose(blob, day = null) {
   if (draft) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
-  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day };
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -776,7 +777,8 @@ function openCompose(blob, day = null) {
       ${voiceButton(draft.audio, `data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>`);
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>
+    ${musicPicker(null, "draft")}`);
 }
 
 // ---------- voice notes ----------
@@ -1626,6 +1628,42 @@ const clipMusicOf = (item) => (item?.video_path && item.edit?.music ? { music: i
 const clipEdit = (c) => (c.music || !c.sound ? { music: c.music || null, sound: c.sound } : null);
 const musicLabel = (id) => MUSIC_STYLES.find((m) => m.id === id)?.label || "🎵 Music";
 
+// ---------- a tune with a photo ----------
+// Saved in the photo's edit next to its decorations: edit = { frame, layers, …, music }. Decorating only ever
+// sees the decorations part, and the tune is put back on when saving.
+const photoMusicOf = (item) => (!item?.video_path && MUSIC_STYLES.some((m) => m.id === item?.edit?.music && m.id !== "off") ? item.edit.music : null);
+const decoOf = (edit) => (edit && Array.isArray(edit.layers) ? (({ music, ...d }) => d)(edit) : null);
+const withMusic = (deco, music) => (deco || music ? { ...(deco || {}), ...(music ? { music } : {}) } : null);
+const canPickMusic = () => state.editEnabled && state.mods;
+
+function musicPicker(current, target) {
+  if (!canPickMusic()) return "";
+  return `<div class="photo-music"><h3 class="clip-h">🎵 Add a tune</h3>
+    <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? "🔇 None" : m.label}</button>`).join("")}</div>
+    <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;
+}
+
+let photoPreviewTimer = null;
+/** Tap a tune: remember it and play a few seconds of it (from the tap, so phones allow the sound). */
+function pickPhotoMusic(id, target) {
+  const music = id === "off" ? null : id;
+  target.music = music;
+  $overlay.querySelectorAll("[data-action=photo-music]").forEach((b) => b.classList.toggle("on", b.dataset.v === (music || "off")));
+  stopClipPreview(); clearTimeout(photoPreviewTimer);
+  if (music) {
+    clipPreview = createMusic(music);
+    clipPreview?.start();
+    photoPreviewTimer = setTimeout(stopClipPreview, 9000);
+  }
+}
+
+function togglePhotoMusic(btn) {
+  if (viewerMusic) { stopViewerMusic(); btn.textContent = `▶ Play with ${musicLabel(btn.dataset.music)}`; return; }
+  viewerMusic = createMusic(btn.dataset.music);
+  viewerMusic?.start();
+  btn.textContent = `■ Stop ${musicLabel(btn.dataset.music)}`;
+}
+
 function stopClipPreview() { clipPreview?.stop(); clipPreview = null; }
 function stopViewerMusic() { viewerMusic?.stop(); viewerMusic = null; }
 
@@ -1982,7 +2020,7 @@ async function openEditItem(item) {
     if (item.audio_path) existingAudio = { blob: await api.loadImage(item.audio_path), type: "", ext: "", seconds: 0 };
     editing = {
       item, kind: item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra"),
-      original: original || current, edit: original ? item.edit : null,
+      original: original || current, edit: original ? decoOf(item.edit) : null, music: photoMusicOf(item),
       blob: null, url: URL.createObjectURL(current), audio: undefined, existingAudio, returnTo,
       mood: item.mood || null, place: item.place || null,
     };
@@ -2011,6 +2049,7 @@ function renderEditItem() {
     </div>
     ${metaBox(e, { mood: e.kind === "main" })}
     ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
+    ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
     ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
   state.openDayKey = e.returnTo;
 }
@@ -2053,7 +2092,9 @@ async function saveEdit() {
     const caption = document.getElementById("edit-caption")?.value.trim() ?? "";
     if (caption !== (e.item.caption || "")) changes.caption = caption;
   }
-  if (e.blob) { changes.blob = e.blob; changes.edit = e.edit; changes.keepOriginal = state.editEnabled; }
+  const musicChanged = (e.music || null) !== photoMusicOf(e.item);
+  if (e.blob) { changes.blob = e.blob; changes.edit = withMusic(e.edit, e.music); changes.keepOriginal = state.editEnabled; }
+  else if (musicChanged) changes.edit = withMusic(decoOf(e.item.edit), e.music);
   if (e.audio !== undefined) changes.audio = e.audio;
   if (state.mods) {
     if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;
@@ -2298,7 +2339,8 @@ function renderViewer() {
       ${item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
            ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
-        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
+        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+           ${photoMusicOf(item) ? `<button class="clip-play photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}">▶ Play with ${esc(musicLabel(photoMusicOf(item)))}</button>` : ""}`}
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
     <div class="v-bottom">
@@ -2533,7 +2575,7 @@ async function post() {
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
       ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
-      original: keep ? draft.original : null, edit: keep ? draft.edit : null });
+      original: keep ? draft.original : null, edit: withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
@@ -2892,6 +2934,11 @@ document.addEventListener("click", async (ev) => {
       clearPlaces(); break;
     case "clip-music":
       pickClipMusic(el.dataset.v); break;
+    case "photo-music":
+      { const target = el.dataset.for === "edit" ? editing : draft; if (target) pickPhotoMusic(el.dataset.v, target); }
+      break;
+    case "photo-play":
+      togglePhotoMusic(el); break;
     case "clip-save":
       finishClipSheet(true); break;
     case "clip-cancel":
