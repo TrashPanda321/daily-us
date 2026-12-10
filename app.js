@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 56; // keep in step with VERSION in sw.js
+const APP_VERSION = 57; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -130,6 +130,58 @@ function extrasOf(day, userId) {
 function itemsOf(day, userId) {
   const main = state.photos.find((p) => p.day === day && p.user_id === userId);
   return [...(main ? [{ ...main, kind: "main" }] : []), ...extrasOf(day, userId).map((e) => ({ ...e, kind: "extra" }))];
+}
+
+// ---------- new from your partner: a heart on what you haven't opened yet ----------
+// Kept on this phone. Anything already there the first time this runs counts as seen.
+const SEEN_KEY = "daily-us-seen", SEEN_SINCE_KEY = "daily-us-seen-since";
+const seenItems = new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } })());
+let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
+if (!seenSince) { seenSince = Date.now(); try { localStorage.setItem(SEEN_SINCE_KEY, String(seenSince)); } catch {} }
+
+function isNew(item) {
+  return !!item && !!state.userId && item.user_id !== state.userId && !seenItems.has(item.id)
+    && Date.parse(item.created_at || 0) > seenSince && !isHidden(item);
+}
+/** Everything new from your partner, newest first. */
+function newItems() {
+  const p = partner();
+  if (!p) return [];
+  return [...state.photos.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "main" })),
+          ...state.extras.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "extra" }))]
+    .filter(isNew).sort((a, b) => b.day.localeCompare(a.day) || (b.created_at || "").localeCompare(a.created_at || ""));
+}
+const dayHasNew = (day, userId = partner()?.user_id) => !!userId && itemsOf(day, userId).some(isNew);
+const newHeart = (attrs) => `<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
+const HEART_SVG = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
+
+function markSeen(ids) {
+  let changed = false;
+  for (const id of ids) if (id && !seenItems.has(id)) { seenItems.add(id); changed = true; }
+  if (!changed) return;
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); } catch {}
+  refreshHearts();
+}
+
+/** Take hearts off things you've now seen, wherever they are on screen. */
+function refreshHearts() {
+  document.querySelectorAll(".new-heart[data-new-id]").forEach((h) => { if (seenItems.has(h.dataset.newId)) h.remove(); });
+  document.querySelectorAll(".new-heart[data-new-day]").forEach((h) => { if (!dayHasNew(h.dataset.newDay, h.dataset.newUser || undefined)) h.remove(); });
+  const card = document.getElementById("new-card");
+  if (card) card.outerHTML = newCard();
+  document.querySelector("nav.tabbar")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: tabBar() }).firstElementChild);
+}
+
+function newCard() {
+  const items = newItems();
+  if (!items.length) return `<div id="new-card" hidden></div>`;
+  const shown = items.slice(0, 6);
+  return `<section class="card new-card" id="new-card">
+    <div class="new-head"><b>${HEART_SVG} New from ${esc(partnerName())} · ${items.length}</b>
+      <button class="link small" data-action="seen-all">Mark all seen</button></div>
+    <div class="strip">${shown.map((it, i) => thumb(it, `data-action="open-new" data-index="${i}"`)).join("")}
+      ${items.length > shown.length ? `<button class="thumb more" data-action="open-new" data-index="${shown.length}">+${items.length - shown.length}</button>` : ""}</div>
+  </section>`;
 }
 
 function days() {
@@ -344,7 +396,7 @@ function pushNudge() {
 
 // ---------- views ----------
 
-function tile(photo, { locked = false, empty = "Nothing yet", big = false, more = 0 } = {}) {
+function tile(photo, { locked = false, empty = "Nothing yet", big = false, more = 0, fresh = null } = {}) {
   if (!photo) {
     return `<div class="tile empty"><div class="empty-inner"><span class="empty-icon">⏳</span><span>${esc(empty)}</span></div>
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}</div>`;
@@ -356,12 +408,13 @@ function tile(photo, { locked = false, empty = "Nothing yet", big = false, more 
       ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">🎙️</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
+      ${!locked && (fresh ?? isNew(photo)) ? newHeart(fresh ? `data-new-day="${photo.day}" data-new-user="${photo.user_id}"` : `data-new-id="${photo.id}"`) : ""}
     </div>`;
 }
 
 function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}</button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? newHeart(`data-new-id="${item.id}"`) : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -439,6 +492,7 @@ function viewToday() {
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
+    ${newCard()}
     ${notesCard()}
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${mine && state.extrasEnabled ? `
@@ -494,7 +548,7 @@ function miniTile(photo, locked = false) {
   if (locked) return `<div class="mini locked-mini">🔒</div>`;
   if (!photo) return `<div class="mini"></div>`;
   const src = imageUrls.get(photo.path) || "";
-  return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}></div>`;
+  return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>${dayHasNew(photo.day, photo.user_id) ? newHeart(`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : ""}</div>`;
 }
 
 function weekGrid(key, tappable = false) {
@@ -552,7 +606,8 @@ function monthCalendar(key, tappable = false) {
       const p = dayPair(d);
       const imgs = [p.mine, p.theirs].filter(Boolean);
       const inner = `${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
-        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>`;
+        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
+        ${dayHasNew(d) ? newHeart(`data-new-day="${d}"`) : ""}`;
       const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}`;
       return tappable && d <= t
         ? `<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`
@@ -591,7 +646,7 @@ function viewMemories() {
           <div class="day-title">${esc(dayTitle(d))}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
-            ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0 })}
+            ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
           </div>
         </button>${saveDayButton(d, true)}</div>`;
       }).join("")}
@@ -648,9 +703,17 @@ function tabBar() {
   const tabs = [["today", "📷", "Today"], ["memories", "💞", "Memories"],
     ...(state.chatEnabled && partner() ? [["chat", "💬", "Chat"]] : []), ["settings", "⚙️", "Settings"]];
   const unread = unreadChat();
+  const fresh = newItems(), t = today();
+  const count = { chat: unread, today: fresh.filter((i) => i.day === t).length, memories: fresh.filter((i) => i.day !== t).length };
+  const badge = (id) => {
+    const n = count[id] || 0;
+    if (!n) return "";
+    if (id === "chat") return `<i class="tab-badge">${n > 9 ? "9+" : n}</i>`;
+    return `<i class="tab-heart">${HEART_SVG}<b>${n > 9 ? "9+" : n}</b></i>`;
+  };
   return `<nav class="tabbar">${tabs.map(([id, icon, label]) =>
-    `<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}${id === "chat" && unread ? `, ${unread} unread` : ""}">
-      <span class="tab-icon">${icon}${id === "chat" && unread ? `<i class="tab-badge">${unread > 9 ? "9+" : unread}</i>` : ""}</span><span>${label}</span></button>`).join("")}</nav>`;
+    `<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}${count[id] ? `, ${count[id]} new` : ""}">
+      <span class="tab-icon">${icon}${badge(id)}</span><span>${label}</span></button>`).join("")}</nav>`;
 }
 
 function render() {
@@ -2178,6 +2241,7 @@ function renderViewer() {
   stopViewerMusic();
   if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
   const item = viewer.items[viewer.index];
+  if (isNew(item)) setTimeout(() => markSeen([item.id]), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
   $viewer.className = "open";
@@ -2583,6 +2647,13 @@ document.addEventListener("click", async (ev) => {
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
     case "open-day":
       openDay(el.dataset.day, el.dataset.back || null); break;
+    case "open-new": {
+      const items = newItems();
+      if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1));
+      break;
+    }
+    case "seen-all":
+      markSeen(newItems().map((i) => i.id)); toast("All caught up 💗"); break;
     case "day-back": {
       const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
       state.dayBack = null;
