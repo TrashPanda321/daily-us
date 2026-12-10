@@ -977,13 +977,11 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .new-card .new-head b svg { width: 18px; height: 16px; fill: #ff2d55; }
 .new-card .strip { margin: 0; }
 
-/* Love notes and countdowns on Today: one row you swipe sideways */
-.swipe-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 0 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.swipe-row::-webkit-scrollbar { display: none; }
-.swipe-row > * { flex: 0 0 84%; min-width: 0; scroll-snap-align: start; box-sizing: border-box; }
-.swipe-row.single > * { flex-basis: 100%; }
-.countdowns .swipe-row .cd { background: var(--accent-soft); border-radius: 16px; padding: 12px 14px; }
-.swipe-dots { display: flex; justify-content: center; gap: 6px; margin-top: -2px; }
-.swipe-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background .2s, transform .2s; }
-.swipe-dots i.on { background: var(--accent); transform: scale(1.25); }
+/* Love notes and countdowns on Today: stacked, and past a few they scroll up and down in their own box */
+.stack-box { display: grid; gap: 10px; }
+.stack-box.scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: 2px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.stack-box.scroll.notes { max-height: 250px; }
+.stack-box.scroll.countdowns { max-height: 150px; }
+.scroll-more { text-align: center; font-size: 12px; margin-top: -4px; }

@@ -103,7 +103,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 58; // keep in step with VERSION in sw.js
+const APP_VERSION = 59; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -864,6 +864,12 @@ function findItem(id, kind) {
   return it ? { ...it, kind } : null;
 }
 function refreshOpenViews() {
+  // Redrawing the reactions would empty a comment you're halfway through typing: keep it, and your place in it.
+  const typed = [...document.querySelectorAll("form[data-comment-form]")].map((f) => {
+    const input = f.querySelector("input[name=c]");
+    return { id: f.dataset.id, value: input?.value || "", focused: document.activeElement === input,
+             start: input?.selectionStart, end: input?.selectionEnd };
+  }).filter((t) => t.value || t.focused);
   render();
   if (viewer) renderViewer();
   // reactions shown on an open love note or drawing
@@ -871,6 +877,12 @@ function refreshOpenViews() {
     const n = state.notes.find((x) => x.id === host.dataset.noteReact);
     if (n) host.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: host.dataset.voice !== "no" });
   });
+  for (const t of typed) {
+    const input = document.querySelector(`form[data-comment-form][data-id="${CSS.escape(t.id)}"] input[name=c]`);
+    if (!input) continue;
+    input.value = t.value;
+    if (t.focused) { input.focus({ preventScroll: true }); try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} }
+  }
 }
 
 // ---------- reactions, comments, voice reactions ----------
@@ -1044,7 +1056,7 @@ function notesCard() {
   if (!state.mods || !partner()) return "";
   const t = today();
   const posted = !!entries(t).mine;
-  // All waiting notes in one row you swipe sideways, so the page stays short: unopened ones first, then the newest.
+  // All waiting notes, unopened first, then the newest; past two they scroll inside their box so the page stays short.
   const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
   const incoming = waiting
     .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at));
@@ -1061,7 +1073,7 @@ function notesCard() {
   const history = noteHistory();
   const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
   const sentText = sentStatus(sent);
-  return `<section class="card notes-card">${incoming.length ? swipeRow(notes, incoming.length, "notes") : ""}
+  return `<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
     <div class="note-actions">
       <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
@@ -1374,32 +1386,20 @@ function onThisDayCard() {
 }
 
 // ---------- countdowns ----------
-/** A row of cards you swipe sideways; with more than one, the next one peeks in and dots show where you are. */
-function swipeRow(itemsHtml, count, label) {
-  if (count <= 1) return `<div class="swipe-row single">${itemsHtml}</div>`;
-  return `<div class="swipe-row" aria-label="${esc(label)}, swipe for more">${itemsHtml}</div>
-    <div class="swipe-dots" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`;
+/** Cards stacked as usual; past a few, they sit in a box you scroll up and down so Today stays short. */
+function scrollBox(itemsHtml, count, kind) {
+  const limit = kind === "notes" ? 2 : 3;
+  if (count <= limit) return `<div class="stack-box">${itemsHtml}</div>`;
+  return `<div class="stack-box scroll ${kind}" aria-label="${count} ${kind}, scroll for more">${itemsHtml}</div>
+    <div class="scroll-more muted">↕ Scroll for all ${count}</div>`;
 }
-
-// Keep a swipe row's dots in step with where it's scrolled to.
-document.addEventListener("scroll", (e) => {
-  const row = e.target;
-  if (!(row instanceof Element) || !row.classList.contains("swipe-row")) return;
-  const dots = row.nextElementSibling?.classList.contains("swipe-dots") ? row.nextElementSibling.children : [];
-  if (!dots.length) return;
-  const first = row.firstElementChild;
-  const step = first ? first.getBoundingClientRect().width + 10 : row.clientWidth;
-  const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
-  const i = atEnd ? dots.length - 1 : Math.round(row.scrollLeft / step);
-  [...dots].forEach((d, k) => d.classList.toggle("on", k === i));
-}, true);
 
 function countdownsCard() {
   if (!state.mods) return "";
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => a.day.localeCompare(b.day));
   return `<section class="card countdowns">
-    ${up.length ? swipeRow(up.map((c) => {
+    ${up.length ? scrollBox(up.map((c) => {
       const n = daysUntil(c.day, t);
       return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
         <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
