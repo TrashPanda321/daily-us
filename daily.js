@@ -107,7 +107,89 @@ export const THEMES = [
 ];
 export const THEME_KEY = "daily-us-theme";
 export function currentTheme() { return localStorage.getItem(THEME_KEY) || "rose"; }
-export function applyTheme(id = currentTheme()) {
+
+// ---------- switching to holiday themes by themselves ----------
+// Off unless turned on in Settings. Each holiday can be left out, and picking a theme yourself
+// during a holiday keeps yours until that holiday is over.
+const AUTO_KEY = "daily-us-holiday-auto";      // "on" or missing
+const SKIP_KEY = "daily-us-holiday-skip";      // holidays left out, e.g. ["hanukkah"]
+const PAUSE_KEY = "daily-us-holiday-paused";   // "christmas-2026": picked your own this time
+export const holidayAutoOn = () => localStorage.getItem(AUTO_KEY) === "on";
+export function setHolidayAuto(on) {
+  if (on) localStorage.setItem(AUTO_KEY, "on"); else localStorage.removeItem(AUTO_KEY);
+  localStorage.removeItem(PAUSE_KEY);
+}
+export function skippedHolidays() { try { return JSON.parse(localStorage.getItem(SKIP_KEY)) || []; } catch { return []; } }
+export function toggleHolidaySkip(id) {
+  const skip = new Set(skippedHolidays());
+  skip.has(id) ? skip.delete(id) : skip.add(id);
+  localStorage.setItem(SKIP_KEY, JSON.stringify([...skip]));
+}
+
+const atDay = (y, m, d) => new Date(y, m - 1, d);
+const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+function easter(y) { // Anonymous Gregorian method
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return atDay(y, month, day);
+}
+function thanksgiving(y) { const nov1 = atDay(y, 11, 1); return atDay(y, 11, 1 + ((4 - nov1.getDay() + 7) % 7) + 21); }
+function hanukkah(y) { // starts the evening before 25 Kislev, which falls in late Nov or Dec
+  try {
+    const f = new Intl.DateTimeFormat("en-u-ca-hebrew", { month: "long", day: "numeric" });
+    for (let d = atDay(y, 11, 20); d <= atDay(y, 12, 31); d = addDays(d, 1)) {
+      const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
+      if (p.month === "Kislev" && p.day === "25") return addDays(d, -1);
+    }
+  } catch {}
+  return null;
+}
+/** Holiday windows for a year: [id, first day, last day]. Earlier entries win when two overlap. */
+function holidayWindows(y) {
+  const h = hanukkah(y), e = easter(y), t = thanksgiving(y);
+  return [
+    ["newyear", atDay(y - 1, 12, 27), atDay(y, 1, 2)],
+    ["newyear", atDay(y, 12, 27), atDay(y + 1, 1, 2)],
+    ...(h ? [["hanukkah", h, addDays(h, 8)]] : []),
+    ["christmas", atDay(y, 12, 1), atDay(y, 12, 26)],
+    ["valentine", atDay(y, 2, 7), atDay(y, 2, 14)],
+    ["stpatrick", atDay(y, 3, 10), atDay(y, 3, 17)],
+    ["easter", addDays(e, -7), addDays(e, 1)],
+    ["july4", atDay(y, 7, 1), atDay(y, 7, 5)],
+    ["halloween", atDay(y, 10, 24), atDay(y, 10, 31)],
+    ["thanksgiving", addDays(t, -6), addDays(t, 1)],
+  ];
+}
+/** The holiday on a date (or null), leaving out the ones in `skip`. Returns { id, start, end }. */
+export function holidayOn(date = new Date(), skip = skippedHolidays()) {
+  const day = atDay(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  const hit = holidayWindows(day.getFullYear()).find(([id, a, b]) => !skip.includes(id) && day >= a && day <= b);
+  return hit ? { id: hit[0], start: hit[1], end: hit[2] } : null;
+}
+/** Every holiday's next dates, for the list in Settings. */
+export function upcomingHolidays(from = new Date()) {
+  const today = atDay(from.getFullYear(), from.getMonth() + 1, from.getDate());
+  const seen = new Map();
+  for (const y of [today.getFullYear(), today.getFullYear() + 1]) {
+    for (const [id, a, b] of holidayWindows(y)) if (b >= today && !seen.has(id)) seen.set(id, { id, start: a, end: b });
+  }
+  return HOLIDAY_ORDER.map((id) => seen.get(id)).filter(Boolean);
+}
+const HOLIDAY_ORDER = ["newyear", "valentine", "stpatrick", "easter", "july4", "halloween", "thanksgiving", "hanukkah", "christmas"];
+const pauseTag = (h) => `${h.id}-${h.end.getFullYear()}-${h.end.getMonth()}`;
+/** The holiday being shown right now, if the switch is on and you haven't picked your own this time. */
+export function activeHoliday() {
+  if (!holidayAutoOn()) return null;
+  const h = holidayOn();
+  return h && localStorage.getItem(PAUSE_KEY) !== pauseTag(h) ? h : null;
+}
+/** You picked a theme yourself: keep it for the rest of this holiday. */
+export function pauseHoliday() { const h = holidayAutoOn() && holidayOn(); if (h) localStorage.setItem(PAUSE_KEY, pauseTag(h)); }
+export const shownTheme = () => activeHoliday()?.id || currentTheme();
+
+export function applyTheme(id = shownTheme()) {
   document.documentElement.dataset.theme = id;
   const meta = document.querySelector('meta[name="theme-color"]');
   const t = THEMES.find((x) => x.id === id) || THEMES[0];
