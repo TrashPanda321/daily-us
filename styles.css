@@ -1055,3 +1055,28 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .holiday-chip .muted { font-size: 13px; }
 .holiday-chip.off { opacity: .55; }
 .holiday-chip.off b { color: var(--muted); }
+
+/* painted lock screen pictures */
+.lk-backdrop { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.45) saturate(1.2); transform: scale(1.1); pointer-events: none; }
+.lk-wrap { position: relative; }
+#lock[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(100vw, 460px); }
+#lock.lk-asking[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage, #lock.lk-opening[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(64vw, 260px); }
+#lock.lk-big[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(100vw, 460px); }
+.lk-photo { position: relative; cursor: pointer; outline: none; transform-origin: 50% 55%; }
+.lk-photo img { display: block; width: 100%; height: auto; -webkit-user-select: none; user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); }
+#lock.lk-closed .lk-photo { animation: lk-breathe 3.2s ease-in-out infinite; }
+@keyframes lk-breathe { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.025); } 24% { transform: scale(1); } 36% { transform: scale(1.02); } }
+.lk-flash { position: absolute; left: 55%; top: 53%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 250, 220, .95) 0%, rgba(255, 210, 110, .6) 35%, rgba(255, 180, 80, 0) 70%); }
+#lock.lk-unlocked .lk-flash { animation: lk-flash .9s ease-out forwards; }
+@keyframes lk-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+.lk-photo img { transition: filter .6s ease; }
+#lock.lk-unlocked .lk-photo img, #lock.lk-falling .lk-photo img { filter: brightness(1.18) saturate(1.15); }
+#lock.lk-falling .lk-photo { animation: lk-beat .8s ease .1s; }
+.lk-art-satin { background: linear-gradient(170deg, #2a0b16 0%, #1a070e 50%, #0e0408 100%); }
+.lock-arts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lock-art { border: 2px solid transparent; background: var(--bg); border-radius: 14px; padding: 6px; display: grid; gap: 6px; justify-items: center; cursor: pointer; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
+.lock-art.on { border-color: var(--accent); }
+.lock-art img, .lock-art-drawn { width: 100%; aspect-ratio: 23 / 18; border-radius: 10px; object-fit: cover; display: grid; place-items: center; background: linear-gradient(170deg, #34122a, #120814); font-size: 22px; }
+.lock-preview { margin-top: 10px; }

@@ -11,7 +11,7 @@ import { stripVideoLocation } from "./privacy.js";
 import { effectHTML, overlayEffect } from "./effects.js";
 import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
 import { Zip, PART_BYTES, saveZip, cleanName, fmtBytes } from "./export.js";
-import { startLock, lockIfDue, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock } from "./lock.js";
+import { startLock, lockIfDue, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock, LOCK_ARTS, lockArt, setLockArt, previewLock } from "./lock.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
 import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage, shiftPeriod, periodKeyFor } from "./recaps.js";
 
@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 65; // keep in step with VERSION in sw.js
+const APP_VERSION = 66; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1787,6 +1787,10 @@ function lockCard() {
       ? `<button class="btn primary wide" data-action="lock-change">🔑 Change passcode</button>
          <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
+    <h3 class="themes-h">Lock screen picture</h3>
+    <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
+      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).join("")}</div>
+    <button class="btn small lock-preview" data-action="lock-preview">👀 Preview</button>
   </div>`;
 }
 
@@ -3029,6 +3033,10 @@ document.addEventListener("click", async (ev) => {
       if (await changeLock()) { render(); toast("Passcode changed 🔒"); } break;
     case "lock-off":
       if (await disableLock()) { render(); toast("App lock is off"); } break;
+    case "lock-art":
+      setLockArt(el.dataset.v); render(); break;
+    case "lock-preview":
+      previewLock(); break;
     case "reset-demo":
       await api.resetDemo(); location.reload(); break;
     case "install":
