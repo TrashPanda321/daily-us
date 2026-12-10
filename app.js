@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 63; // keep in step with VERSION in sw.js
+const APP_VERSION = 64; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1658,11 +1658,13 @@ function pickPhotoMusic(id, target) {
   }
 }
 
+// short, so it fits on the row under the photo: "▶ 🎹 Play" / "■ 🎹 Stop"
+const tuneButtonText = (id, playing) => `${playing ? "■" : "▶"} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
 function togglePhotoMusic(btn) {
-  if (viewerMusic) { stopViewerMusic(); btn.textContent = `▶ Play with ${musicLabel(btn.dataset.music)}`; return; }
+  if (viewerMusic) { stopViewerMusic(); btn.textContent = tuneButtonText(btn.dataset.music, false); return; }
   viewerMusic = createMusic(btn.dataset.music);
   viewerMusic?.start();
-  btn.textContent = `■ Stop ${musicLabel(btn.dataset.music)}`;
+  btn.textContent = tuneButtonText(btn.dataset.music, true);
 }
 
 function stopClipPreview() { clipPreview?.stop(); clipPreview = null; }
@@ -2348,15 +2350,14 @@ function renderViewer() {
     <div class="v-top">
       <button class="v-btn" data-action="viewer-close" aria-label="Close">✕</button>
       <span>${viewer.index + 1} / ${viewer.items.length}</span>
-      <span class="v-spacer"></span>
+      ${photoMusicOf(item) ? `<button class="photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}" aria-label="Play ${esc(musicLabel(photoMusicOf(item)))}">${tuneButtonText(photoMusicOf(item), false)}</button>` : `<span class="v-spacer"></span>`}
     </div>
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
            ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
-        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
-           ${photoMusicOf(item) ? `<button class="clip-play photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}">▶ Play with ${esc(musicLabel(photoMusicOf(item)))}</button>` : ""}`}
+        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
     <div class="v-bottom">
