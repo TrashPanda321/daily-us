@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 68; // keep in step with VERSION in sw.js
+const APP_VERSION = 69; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1925,14 +1925,30 @@ async function clearPlaces() {
 // ---------- themes ----------
 const themeSwatch = (t, cur) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
       <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
+// Light or dark: mode.js applies it in the page's head so nothing flashes; this just saves the choice.
+const MODE_KEY = "daily-us-mode";
+const MODES = [["auto", "🌗 Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]];
+const currentMode = () => { const m = localStorage.getItem(MODE_KEY); return MODES.some(([id]) => id === m) ? m : "auto"; };
+function setMode(v) {
+  if (v === "auto") localStorage.removeItem(MODE_KEY); else localStorage.setItem(MODE_KEY, v);
+  window.dailyUsApplyMode?.();
+}
+
 function themeCard() {
   const cur = shownTheme();
+  const mode = currentMode();
+  const alwaysDark = ["midnight", "halloween", "newyear"].includes(cur);
   const auto = holidayAutoOn(), skip = skippedHolidays(), active = activeHoliday();
   const themeOf = (id) => THEMES.find((t) => t.id === id);
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const usual = themeOf(currentTheme()) || THEMES[0];
   const paused = auto && !active && holidayOn();
   return `<div class="card notif"><h2>Theme</h2>
+    <h3 class="themes-h first">Appearance</h3>
+    <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label]) =>
+      `<button class="${mode === id ? "on" : ""}" role="radio" aria-checked="${mode === id}" data-action="mode" data-v="${id}">${label}</button>`).join("")}</div>
+    <p class="muted small mode-note">${mode === "auto" ? "Matches your phone's light or dark setting." : mode === "dark" ? "Dark all the time, easy on the eyes at night." : "Light all the time."}${alwaysDark ? ` ${esc(THEMES.find((t) => t.id === cur)?.label || "This theme")} is always dark.` : ""}</p>
+    <h3 class="themes-h">Colors</h3>
     <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
     <h3 class="themes-h">🎉 Holidays</h3>
     <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
@@ -3033,6 +3049,8 @@ document.addEventListener("click", async (ev) => {
       if (await changeLock()) { render(); toast("Passcode changed 🔒"); } break;
     case "lock-off":
       if (await disableLock()) { render(); toast("App lock is off"); } break;
+    case "mode":
+      setMode(el.dataset.v); render(); break;
     case "lock-art":
       setLockArt(el.dataset.v); render(); break;
     case "lock-preview":
