@@ -9,6 +9,7 @@ import { reviewExtras } from "./extras.js";
 import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
 import { render } from "./views.js";
 
+// Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
   applyBlur(root);
   root.querySelectorAll("img[data-path]").forEach(async (img) => {

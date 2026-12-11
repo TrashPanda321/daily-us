@@ -7,7 +7,7 @@ import { esc, friendlyError, toast } from "./helpers.js";
 import { swRegistration } from "./push.js";
 import { render } from "./views.js";
 
-// ---------- location privacy ----------
+// ---------- app lock and privacy cards ----------
 export function lockCard() {
   if (!lockSupported()) return "";
   const on = lockEnabled();

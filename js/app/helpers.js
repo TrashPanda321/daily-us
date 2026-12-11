@@ -87,8 +87,7 @@ export function streak() {
   return n;
 }
 
-// Loads any <img data-path> that doesn't have its picture yet.
-// ================= mods: reactions, notes, prompts, memories, trips… =================
+// ---------- names and lookups used by reactions, notes and memories ----------
 
 export const nameOf = (uid) => (uid === state.userId ? "You" : partnerName());
 export const kindOf = (item) => item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra");

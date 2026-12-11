@@ -90,7 +90,7 @@ export async function decorate() {
   if (img) img.src = draft.url;
 }
 
-// ---------- actions ----------
+// ---------- posting today's photo ----------
 
 export async function post() {
   if (!draft || state.posting) return;
