@@ -3,6 +3,7 @@
 import { state } from "./state.js";
 import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
 import { tabBar, thumb } from "./views.js";
+import { hydrateImages } from "./media.js";
 
 // ---------- new from your partner: a heart on what you haven't opened yet ----------
 // Kept on this phone. Anything already there the first time this runs counts as seen.
@@ -40,7 +41,7 @@ export function refreshHearts() {
   document.querySelectorAll(".new-heart[data-new-id]").forEach((h) => { if (seenItems.has(h.dataset.newId)) h.remove(); });
   document.querySelectorAll(".new-heart[data-new-day]").forEach((h) => { if (!dayHasNew(h.dataset.newDay, h.dataset.newUser || undefined)) h.remove(); });
   const card = document.getElementById("new-card");
-  if (card) card.outerHTML = newCard();
+  if (card) { card.outerHTML = newCard(); const fresh = document.getElementById("new-card"); if (fresh) hydrateImages(fresh); } // keeps blurred ones blurred
   document.querySelector("nav.tabbar")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: tabBar() }).firstElementChild);
 }
 

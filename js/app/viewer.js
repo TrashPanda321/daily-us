@@ -21,10 +21,11 @@ export const $viewer = document.createElement("div");
 $viewer.id = "viewer";
 document.body.appendChild($viewer);
 
-export function openViewer(items, index) {
+/** reveal: you tapped this photo itself, so a blurred one shows. Off for a "+3 more" button. */
+export function openViewer(items, index, reveal = true) {
   viewer = { items, index };
   revealed.clear();
-  if (items[index]) revealed.add(items[index].id); // you tapped this one to see it
+  if (reveal && items[index]) revealed.add(items[index].id); // you tapped this one to see it
   renderViewer();
 }
 

@@ -51,7 +51,7 @@ document.addEventListener("click", async (ev) => {
       openDay(el.dataset.day, el.dataset.back || null); break;
     case "open-new": {
       const items = newItems();
-      if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1));
+      if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
     case "seen-all":

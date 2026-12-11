@@ -2,13 +2,14 @@
 // The main screens: Today, Memories and Settings, the tab bar, and render().
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
-import { $app, APP_VERSION, api, imageUrls, state } from "./state.js";
+import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
 import { dayTitle, days, entries, esc, extrasOf, isHidden, isMember, me, partner, partnerName, partnerNick,
   partnerOwnName, streak, today } from "./helpers.js";
 import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
 import { dayNote } from "./day.js";
 import { exportCard } from "./download.js";
+import { applyBlur } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { photoMusicOf } from "./music.js";
@@ -368,4 +369,5 @@ export function render() {
   }
   hydrateImages($app);
   hydrateDrawings($app);
+  applyBlur($overlay); // an open sheet (a day, a week…) keeps up when a photo is blurred or unblurred
 }
