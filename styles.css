@@ -1082,3 +1082,8 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .themes-h.first { margin-top: 4px; }
 .mode-seg { margin-bottom: 6px; }
 .mode-note { margin: 0 2px 4px; }
+
+/* love notes: buttons and the line under them sit centered, like the "All your love notes" link */
+.note-actions { justify-content: center; }
+.notes-card > .muted.small { margin: 0; text-align: center; }
+.notes-card > .link.small { justify-self: center; text-align: center; }
