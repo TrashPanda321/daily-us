@@ -109,7 +109,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 74; // keep in step with VERSION in sw.js
+const APP_VERSION = 75; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -250,7 +250,7 @@ async function loadAll() {
     if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
     if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
     if (state.mods && !state.organize) state.organize = await api.organizeSupported().catch(() => false);
-    if (state.chatEnabled) state.messages = await api.list("messages").catch(() => state.messages);
+    if (state.chatEnabled) { state.messages = await api.list("messages").catch(() => state.messages); syncChatReads(); }
     if (state.mods && !state.dayNotesEnabled) state.dayNotesEnabled = await api.dayNotesSupported().catch(() => false);
     if (state.dayNotesEnabled) state.dayNotes = await api.list("day_notes").catch(() => state.dayNotes);
     if (state.mods) {
@@ -1027,6 +1027,44 @@ function enterChat() {
   vanishReadMessages();
 }
 
+// Messages I've read that the server hasn't heard about yet. Kept on the phone, so a "read" that
+// got lost (no signal, the app put to sleep mid-send) is sent again later instead of the message
+// staying on the other phone forever.
+const READ_KEY = "daily-us-chat-read";
+const readPending = new Set((() => { try { return JSON.parse(localStorage.getItem(READ_KEY) || "[]"); } catch { return []; } })());
+const saveReadPending = () => { try { localStorage.setItem(READ_KEY, JSON.stringify([...readPending])); } catch {} };
+const sendingRead = new Map(); // id -> promise, so one message isn't sent twice at once
+
+/** Tells the server a message to me was read. Resolves true once it's stamped there. */
+function sendRead(m) {
+  if (sendingRead.has(m.id)) return sendingRead.get(m.id);
+  const p = api.update("messages", m.id, { read_at: m.read_at || new Date().toISOString() })
+    .then((row) => {
+      if (!row?.read_at) return false;
+      m.read_at = row.read_at;
+      readPending.delete(m.id); saveReadPending();
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => sendingRead.delete(m.id));
+  sendingRead.set(m.id, p);
+  return p;
+}
+
+/** After loading messages: re-send reads that didn't get through, and forget ones that are gone. */
+function syncChatReads() {
+  for (const m of state.messages) {
+    if (m.to_user !== state.userId || m.read_at || !readPending.has(m.id)) continue;
+    m.read_at = new Date().toISOString(); // already read on this phone: don't show it as new again
+    sendRead(m);
+  }
+  let changed = false;
+  for (const id of readPending) if (!state.messages.some((m) => m.id === id)) { readPending.delete(id); changed = true; }
+  if (changed) saveReadPending();
+  // read on an earlier visit but still here (its delete didn't get through): finish the job
+  if (state.messages.some((m) => m.to_user === state.userId && m.read_at && !readThisVisit.has(m.id))) vanishReadMessages({ keepThisVisit: true });
+}
+
 /** Marks what's on screen as read, keeps the newest message in view. */
 function afterChatRender(refocus) {
   const input = document.getElementById("chat-input");
@@ -1034,24 +1072,32 @@ function afterChatRender(refocus) {
   window.scrollTo(0, document.body.scrollHeight);
   if (document.visibilityState !== "visible") return;
   const now = new Date().toISOString();
+  let marked = false;
   for (const m of state.messages) {
     if (m.to_user !== state.userId || m.read_at) continue;
     m.read_at = now;
     readThisVisit.add(m.id);
-    api.update("messages", m.id, { read_at: now }).catch(() => {});
+    readPending.add(m.id); marked = true;
+    sendRead(m);
   }
+  if (marked) saveReadPending();
   // the tab badge may have just changed
   const badge = document.querySelector(".tabbar .tab-badge");
   if (badge && !unreadChat()) badge.remove();
 }
 
-/** Deletes the messages I've read (for both of us). */
-function vanishReadMessages() {
-  const gone = state.messages.filter((m) => m.to_user === state.userId && m.read_at);
+/** Deletes the messages I've read (for both of us). The server only lets a read message be
+ *  deleted, so the "read" has to land first; if it can't yet, the next load tries again. */
+function vanishReadMessages({ keepThisVisit = false } = {}) {
+  const gone = state.messages.filter((m) => m.to_user === state.userId && m.read_at && !(keepThisVisit && readThisVisit.has(m.id)));
   if (!gone.length) return;
   state.messages = state.messages.filter((m) => !gone.includes(m));
-  readThisVisit.clear();
-  for (const m of gone) api.remove("messages", m).catch(() => {});
+  if (!keepThisVisit) readThisVisit.clear();
+  for (const m of gone) {
+    (readPending.has(m.id) ? sendRead(m) : Promise.resolve(true))
+      .then((ok) => ok && api.remove("messages", m))
+      .catch(() => {});
+  }
 }
 
 async function sendChat(text) {
