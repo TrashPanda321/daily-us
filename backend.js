@@ -282,6 +282,7 @@ class SupabaseBackend {
     const row = { user_id: previous.user_id, day: previous.day, caption: previous.caption || "", path: previous.path, created_at: previous.created_at };
     if (previous.audio_path) row.audio_path = previous.audio_path;
     if (previous.original_path && previous.edit) { row.original_path = previous.original_path; row.edit = previous.edit; }
+    else if (previous.edit) row.edit = previous.edit; // e.g. just a tune, or snowed over
     if (previous.place) row.place = previous.place;
     let { error } = await this.sb.from("extras").insert(row);
     if (error && ["PGRST204", "42703"].includes(error.code)) {
@@ -319,7 +320,7 @@ class SupabaseBackend {
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
-    }
+    } else if (edit) row.edit = edit; // e.g. snowed over
     const { data, error } = await this.sb.from("extras").insert(row).select().single();
     if (error) {
       await this.removeFiles([path, audio_path, row.original_path]);
@@ -767,7 +768,7 @@ class DemoBackend {
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`; await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : null, place, created_at: new Date().toISOString() };
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : (edit || null), place, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra);
     this.save();
     return extra;
