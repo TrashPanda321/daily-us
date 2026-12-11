@@ -1067,7 +1067,7 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
   -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); }
 #lock.lk-closed .lk-photo { animation: lk-breathe 3.2s ease-in-out infinite; }
 @keyframes lk-breathe { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.025); } 24% { transform: scale(1); } 36% { transform: scale(1.02); } }
-.lk-flash { position: absolute; left: 55%; top: 53%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
+.lk-flash { position: absolute; left: 50.3%; top: 52.5%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
   background: radial-gradient(circle, rgba(255, 250, 220, .95) 0%, rgba(255, 210, 110, .6) 35%, rgba(255, 180, 80, 0) 70%); }
 #lock.lk-unlocked .lk-flash { animation: lk-flash .9s ease-out forwards; }
 @keyframes lk-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
