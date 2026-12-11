@@ -419,6 +419,19 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Blurring or unblurring each other's photos needs supabase/blur.sql. */
+  async sharedBlurSupported() {
+    const { data, error } = await this.sb.rpc("blur_shared_enabled");
+    return !error && data === true;
+  }
+
+  /** Blur or unblur any photo, yours or your partner's (only the blur setting changes). */
+  async setBlurFor(kind, item, blur) {
+    const { data, error } = await this.sb.rpc("set_blur", { item_kind: kind, item_id: item.id, blur });
+    if (error) throw error;
+    return { ...item, edit: data ?? null };
+  }
+
   /** Reactions on love notes need supabase/note-reactions.sql. */
   async noteReactionsSupported() {
     const { data, error } = await this.sb.rpc("note_reactions_enabled");
@@ -642,6 +655,17 @@ class DemoBackend {
   async modsSupported() { return true; }
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
+  async sharedBlurSupported() { return true; }
+  async setBlurFor(kind, item, blur) {
+    const list = kind === "main" ? this.db.photos : (this.db.extras ||= []);
+    const row = list.find((r) => r.id === item.id);
+    if (!row) throw new Error("That photo is gone.");
+    const e = { ...(row.edit || {}) }; delete e.snow;
+    if (blur) e.blur = true; else delete e.blur;
+    row.edit = Object.keys(e).length ? e : null;
+    this.save();
+    return structuredClone(row);
+  }
   async chatSupported() { return true; }
   async dayNotesSupported() { return true; }
   async saveDayNote(day, body) {

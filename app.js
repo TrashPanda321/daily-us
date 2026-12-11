@@ -43,6 +43,7 @@ const state = {
   mods: false,         // true once supabase/mods.sql has been run
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
+  blurShared: false, // true once supabase/blur.sql has been run: either of you can blur/unblur any photo
   chatEnabled: false,  // true once supabase/chat.sql has been run
   dayNotesEnabled: false, // true once supabase/day-notes.sql has been run
   dayNotes: [],        // "What we did": one shared note per day
@@ -109,7 +110,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 78; // keep in step with VERSION in sw.js
+const APP_VERSION = 79; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -249,6 +250,7 @@ async function loadAll() {
     if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
     if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
     if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
+    if (state.editEnabled && !state.blurShared) state.blurShared = await api.sharedBlurSupported().catch(() => false);
     if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
     if (state.mods && !state.organize) state.organize = await api.organizeSupported().catch(() => false);
     if (state.chatEnabled) { state.messages = await api.list("messages").catch(() => state.messages); syncChatReads(); }
@@ -1727,6 +1729,8 @@ function musicPicker(current, target) {
 // (A few early ones were saved as edit.snow; they count too.)
 const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
 const canBlur = () => state.editEnabled;
+/** Your own photos always; your partner's too once supabase/blur.sql is set up. */
+const canToggleBlur = (item) => canBlur() && !!item && (item.user_id === state.userId || state.blurShared);
 /** The edit with blur turned on or off; null when nothing's left in it. */
 function setBlur(edit, on) {
   const e = { ...(edit || {}) };
@@ -1767,15 +1771,17 @@ function blurSwitch(on, target) {
 async function toggleBlur(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);
-  if (!item || state.posting) return;
+  if (!item || state.posting || !canToggleBlur(item)) return;
   const on = !blurOn(item);
   try {
-    const updated = await api.updateItem(list === state.photos ? "main" : "extra", item, { edit: setBlur(item.edit, on) });
+    const kind = list === state.photos ? "main" : "extra";
+    const mine = item.user_id === state.userId;
+    const updated = mine ? await api.updateItem(kind, item, { edit: setBlur(item.edit, on) }) : await api.setBlurFor(kind, item, on);
     const i = list.findIndex((x) => x.id === id);
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? "Blurred 🙈 It stays hidden until it's tapped." : "Unblurred 💗");
+    toast(on ? `Blurred 🙈 It stays hidden until it's tapped${mine ? "" : ", for both of you"}.` : mine ? "Unblurred 💗" : "Unblurred for both of you 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }
@@ -2535,7 +2541,7 @@ function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         ${covered ? "" : `<button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>`}
-        ${mineItem && canBlur() ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "💗 Unblur" : "🙈 Blur"}</button>` : ""}
+        ${canToggleBlur(item) ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "💗 Unblur" : "🙈 Blur"}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
