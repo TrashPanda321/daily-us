@@ -1,12 +1,12 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v69";
+const VERSION = "daily-us-v70";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./recaps.js", "./editor.js", "./frames.js", "./recorder.js", "./slideshow.js", "./daily.js", "./filters.js", "./places.js", "./privacy.js", "./effects.js", "./draw.js", "./lock.js", "./mode.js", "./export.js", "./config.js",
   "./supabase.js", "./manifest.webmanifest",
   "./icon-192.png", "./apple-touch-icon.png",
-  "./lock-pink.webp", "./lock-satin.webp", "./lock-pink-thumb.webp", "./lock-satin-thumb.webp",
+  "./lock-pink2.webp", "./lock-satin2.webp", "./lock-pink2-thumb.webp", "./lock-satin2-thumb.webp",
 ];
 
 self.addEventListener("install", (event) => {

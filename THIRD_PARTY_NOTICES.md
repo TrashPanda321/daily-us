@@ -28,5 +28,5 @@ SOFTWARE.
 
 ---
 
-Lock screen pictures (lock-pink.webp, lock-satin.webp and their -thumb versions) were
+Lock screen pictures (lock-pink2.webp, lock-satin2.webp and their -thumb versions) were
 made for Daily Us with ElevenLabs image generation (GPT Image model) on the owner's account.

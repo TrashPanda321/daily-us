@@ -172,8 +172,8 @@ function rain(count = 16, symbol = "lk-mini") {
 const ART_KEY = "daily-us-lock-art";
 export const LOCK_ARTS = [
   { id: "drawn", label: "Drawn" },
-  { id: "pink", label: "Pink heart", src: "./lock-pink.webp", thumb: "./lock-pink-thumb.webp" },
-  { id: "satin", label: "Red satin", src: "./lock-satin.webp", thumb: "./lock-satin-thumb.webp", rain: "lk-petal" },
+  { id: "pink", label: "Pink heart", src: "./lock-pink2.webp", thumb: "./lock-pink2-thumb.webp" },
+  { id: "satin", label: "Red satin", src: "./lock-satin2.webp", thumb: "./lock-satin2-thumb.webp", rain: "lk-petal" },
 ];
 export const lockArt = () => LOCK_ARTS.find((a) => a.id === localStorage.getItem(ART_KEY)) || LOCK_ARTS[0];
 export function setLockArt(id) { localStorage.setItem(ART_KEY, id); }
