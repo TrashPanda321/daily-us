@@ -1,0 +1,90 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Trips: grouping days away together.
+import { dayKey } from "../data/backend.js";
+import { daysUntil } from "../features/daily.js";
+import { mapsLink } from "../features/places.js";
+import { imageUrls, state } from "./state.js";
+import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today } from "./helpers.js";
+import { openOverlay } from "./compose.js";
+import { thumb } from "./views.js";
+
+// ---------- trips ----------
+export const TRIP_EMOJI = ["✈️", "🏖️", "🏔️", "🚗", "🏕️", "🗺️", "🌴", "🏙️", "🚢", "🎢", "❄️", "🌸"];
+export const tripItemsOf = (trip) => {
+  const p = partner();
+  const out = [];
+  for (let d = trip.start_day; d <= trip.end_day; d = shiftDay(d, 1)) {
+    out.push(...itemsOf(d, state.userId), ...(p ? itemsOf(d, p.user_id) : []));
+  }
+  return out.filter((i) => !isHidden(i)).sort((a, b) => a.day.localeCompare(b.day) || (a.created_at || "").localeCompare(b.created_at || ""));
+};
+export function shiftDay(day, n) { const d = parseDay(day); d.setDate(d.getDate() + n); return dayKey(d); }
+export const tripDates = (t) => t.start_day === t.end_day ? fmtDay(t.start_day) : `${fmtDay(t.start_day)} – ${fmtDay(t.end_day)}`;
+export const tripPlaces = (items) => [...new Map(items.filter((i) => i.place?.name).map((i) => [i.place.name, i.place])).values()];
+
+export function activeTripBanner() {
+  if (!state.mods) return "";
+  const t = today();
+  const trip = state.trips.find((x) => x.start_day <= t && t <= x.end_day);
+  if (!trip) return "";
+  const n = daysUntil(t, trip.start_day) + 1, total = daysUntil(trip.end_day, trip.start_day) + 1;
+  return `<button class="card trip-banner" data-action="open-trip" data-id="${trip.id}">${esc(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span class="chev">›</span></button>`;
+}
+
+export function viewTrips() {
+  const trips = state.trips.slice().sort((a, b) => b.start_day.localeCompare(a.start_day));
+  return `<section class="recaps">
+    <button class="btn primary" data-action="new-trip">➕ Add a trip</button>
+    ${trips.length ? trips.map((t) => {
+      const items = tripItemsOf(t);
+      const places = tripPlaces(items);
+      const cover = items[0];
+      return `<button class="recap-card card trip-card" data-action="open-trip" data-id="${t.id}">
+        <div class="recap-head"><b>${esc(t.emoji)} ${esc(t.name)}</b><span class="chev">›</span></div>
+        <div class="muted recap-stats">${esc(tripDates(t))} · ${items.length} photo${items.length === 1 ? "" : "s"}${places.length ? ` · ${places.length} place${places.length === 1 ? "" : "s"}` : ""}</div>
+        ${cover ? `<div class="trip-strip">${items.slice(0, 4).map((i) => `<div class="mini"><img alt="" data-path="${esc(i.path)}" ${imageUrls.get(i.path) ? `src="${imageUrls.get(i.path)}"` : ""}></div>`).join("")}</div>` : `<p class="muted">No photos in these dates yet.</p>`}
+      </button>`;
+    }).join("") : `<div class="empty-state small-empty"><div class="big-emoji">🧳</div><p>Add a trip and every photo from those days becomes its own album, with places and a slideshow.</p></div>`}
+  </section>`;
+}
+
+export function tripForm(trip = null) {
+  const t = today();
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>${trip ? "Edit trip" : "New trip"}</b><span></span></div>
+    <div class="sheet-scroll">
+      <form class="card form" data-trip-form ${trip ? `data-id="${trip.id}"` : ""}>
+        <label>Trip name<input name="name" maxlength="80" placeholder="Portugal" value="${esc(trip?.name || "")}" required></label>
+        <label>First day<input name="start_day" type="date" value="${trip?.start_day || t}" required></label>
+        <label>Last day<input name="end_day" type="date" value="${trip?.end_day || t}" required></label>
+        <div class="emoji-pick">${TRIP_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${(trip ? trip.emoji === e : i === 0) ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
+        <button class="btn primary" type="submit">${trip ? "Save trip" : "Add trip"}</button>
+      </form>
+      <p class="muted small">Tip: tag places on your photos (📍 when posting) to see them listed on the trip.</p>
+    </div>`);
+}
+
+export function openTrip(id) {
+  const trip = state.trips.find((x) => x.id === id);
+  if (!trip) return;
+  const items = tripItemsOf(trip);
+  const places = tripPlaces(items);
+  const days = daysUntil(trip.end_day, trip.start_day) + 1;
+  state.recapItems = items;
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>${esc(trip.emoji)} ${esc(trip.name)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">
+      <p class="muted trip-dates">${esc(tripDates(trip))}</p>
+      <div class="stat-tiles">
+        <div class="stat"><b>${days}</b><span>day${days === 1 ? "" : "s"}</span></div>
+        <div class="stat"><b>${items.length}</b><span>photo${items.length === 1 ? "" : "s"}</span></div>
+      </div>
+      ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">▶ Play trip slideshow</button>` : ""}
+      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((p) => `<a class="place-link" href="${esc(mapsLink(p))}" target="_blank" rel="noopener">📍 ${esc(p.name)}</a>`).join("")}</div></div>` : ""}
+      ${items.length ? `<div class="extras-grid">${items.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : `<p class="muted">Photos you both take between these dates will show up here.</p>`}
+      <div class="detail-actions">
+        <button class="btn small" data-action="edit-trip" data-id="${trip.id}">✏️ Edit trip</button>
+        <button class="btn small danger" data-action="delete-trip" data-id="${trip.id}">Delete trip</button>
+      </div>
+    </div>`);
+}

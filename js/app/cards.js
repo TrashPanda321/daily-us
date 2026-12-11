@@ -1,0 +1,115 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Today's cards: question of the day, on this day, countdowns and milestones.
+import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
+import { imageUrls, state } from "./state.js";
+import { entries, esc, fmtDay, streak, toast, today } from "./helpers.js";
+import { openOverlay } from "./compose.js";
+
+// ---------- question of the day ----------
+export function questionCard() {
+  return `<section class="card question"><div class="eyebrow">Today's question</div><b>${esc(questionFor(today()))}</b></section>`;
+}
+
+// ---------- on this day ----------
+export function onThisDayCard() {
+  const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d));
+  if (!hits.length) return "";
+  return `<section class="card otd"><b>On this day</b>
+    <div class="otd-row">${hits.map((h) => {
+      const { mine, theirs } = entries(h.day);
+      const ph = mine || theirs;
+      return `<button class="otd-item" data-action="open-day" data-day="${h.day}">
+        <div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}></div>
+        <span>${h.label}</span></button>`;
+    }).join("")}</div></section>`;
+}
+
+// ---------- countdowns ----------
+/** Cards stacked as usual; past a few, they sit in a box you scroll up and down so Today stays short. */
+export function scrollBox(itemsHtml, count, kind) {
+  const limit = kind === "notes" ? 2 : 3;
+  if (count <= limit) return `<div class="stack-box">${itemsHtml}</div>`;
+  return `<div class="stack-box scroll ${kind}" aria-label="${count} ${kind}, scroll for more">${itemsHtml}</div>
+    <div class="scroll-more muted">↕ Scroll for all ${count}</div>`;
+}
+
+export function countdownsCard() {
+  if (!state.mods) return "";
+  const t = today();
+  const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => a.day.localeCompare(b.day));
+  return `<section class="card countdowns">
+    ${up.length ? scrollBox(up.map((c) => {
+      const n = daysUntil(c.day, t);
+      return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
+        <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
+        <div class="cd-n">${n === 0 ? "<b>Today! 🎉</b>" : `<b>${n}</b><span>day${n === 1 ? "" : "s"}</span>`}</div></div>`;
+    }).join(""), up.length, "countdowns") : ""}
+    <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : "⏳ Add a countdown: your next date, a trip, an anniversary…"}</button>
+  </section>`;
+}
+
+export const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];
+export function manageCountdowns() {
+  const t = today();
+  const all = state.countdowns.slice().sort((a, b) => a.day.localeCompare(b.day));
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll">
+      ${all.length ? `<div class="card list">${all.map((c) => {
+        const n = daysUntil(c.day, t);
+        return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
+          <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></div>`;
+      }).join("")}</div>` : ""}
+      <form class="card form" data-countdown-form>
+        <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" required></label>
+        <label>Date<input name="day" type="date" min="${t}" required></label>
+        <div class="emoji-pick">${CD_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
+        <button class="btn primary" type="submit">Add countdown</button>
+      </form>
+    </div>`);
+}
+
+// ---------- milestones ----------
+export function milestoneStats() {
+  const byDay = {};
+  for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
+  const both = Object.keys(byDay).filter((d) => byDay[d].size >= 2);
+  const all = [...state.photos, ...state.extras];
+  return {
+    streak: streak(), best: bestStreak(both), together: both.length, photos: all.length,
+    voice: all.filter((x) => x.audio_path).length, trips: state.trips.length, reactions: state.reactions.length,
+  };
+}
+
+export function milestonesCard() {
+  const ms = milestones(milestoneStats());
+  const got = ms.filter((m) => m.got);
+  const next = ms.find((m) => !m.got);
+  if (!got.length && !next) return "";
+  return `<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
+    <div class="ms-row">${got.map((m) => `<div class="badge" title="${esc(m.title)}"><span>${m.icon}</span><small>${esc(m.title)}</small></div>`).join("")}
+    ${next ? `<div class="badge next"><span>${next.icon}</span><small>Next: ${esc(next.title)}</small></div>` : ""}</div></section>`;
+}
+
+export const MS_KEY = "daily-us-milestones-seen";
+export function celebrateMilestones() {
+  if (!state.members.length) return;
+  const got = milestones(milestoneStats()).filter((m) => m.got);
+  const seenRaw = localStorage.getItem(MS_KEY);
+  localStorage.setItem(MS_KEY, JSON.stringify(got.map((m) => m.id)));
+  if (seenRaw === null) return; // first time: don't celebrate old ones
+  const seen = new Set(JSON.parse(seenRaw));
+  const fresh = got.filter((m) => !seen.has(m.id));
+  if (!fresh.length) return;
+  toast(`${fresh[0].icon} New milestone: ${fresh[0].title}!`, 5000);
+  confetti();
+}
+
+export function confetti() {
+  const box = document.createElement("div");
+  box.className = "confetti";
+  box.innerHTML = Array.from({ length: 36 }, (_, i) =>
+    `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;background:${["#f4577e", "#ffd23f", "#4fc3f7", "#7ed957", "#b388ff"][i % 5]}"></i>`).join("");
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3500);
+}

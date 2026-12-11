@@ -1,0 +1,106 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Adding extra photos to a day.
+import { openEditor } from "../features/editor.js";
+import { fmt as fmtTime } from "../features/recorder.js";
+import { $overlay, $toast, api, imageUrls, state } from "./state.js";
+import { dayTitle, esc, friendlyError, toast } from "./helpers.js";
+import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
+import { openDay } from "./day.js";
+import { preparePhoto } from "./media.js";
+import { render } from "./views.js";
+import { voiceAvailable } from "./voice.js";
+
+// ---------- extras ----------
+
+// Picked extras wait in a review sheet, where each one can be decorated before adding.
+export let pendingExtras = null; // { day, returnTo, items: [{ original, blob, url, edit }] }
+
+export async function reviewExtras(files, day) {
+  if (!files.length || state.adding) return;
+  const returnTo = $overlay.classList.contains("open") ? state.openDayKey : null;
+  toast(files.length > 1 ? "Getting your photos ready…" : "Getting your photo ready…", 60000);
+  const items = [];
+  for (const file of files) {
+    try {
+      const blob = await preparePhoto(file);
+      items.push({ original: blob, blob, url: URL.createObjectURL(blob), edit: null });
+    } catch {}
+  }
+  $toast.classList.remove("show");
+  if (!items.length) { toast("Couldn't read those photos."); return; }
+  pendingExtras = { day, returnTo, items };
+  renderExtrasReview();
+}
+
+export function renderExtrasReview() {
+  const p = pendingExtras;
+  if (!p) return;
+  const n = p.items.length;
+  openOverlay(`
+    <div class="sheet-head">
+      <button class="link" data-action="extras-cancel">Cancel</button>
+      <b>${n} photo${n === 1 ? "" : "s"}</b>
+      <button class="link strong" data-action="extras-add">Add</button>
+    </div>
+    <p class="muted review-hint">Tap a photo to decorate it${voiceAvailable() ? ", or 🎙️ to add a voice note" : ""}.</p>
+    <div class="sheet-scroll"><div class="review-grid ${n === 1 ? "single" : ""}">
+      ${p.items.map((it, i) => `
+        <div class="review-item">
+          <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
+          <span class="review-badge">${it.edit ? "✓ Decorated" : "✨ Decorate"}</span>
+          ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" data-action="extras-voice" data-i="${i}">${it.audio ? `🎙️ ${fmtTime(it.audio.seconds || 0)}` : "🎙️"}</button>` : ""}
+          ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
+        </div>`).join("")}
+    </div></div>
+    ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
+    <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
+  state.openDayKey = p.returnTo;
+}
+
+export async function decorateExtra(i) {
+  const it = pendingExtras?.items[i];
+  if (!it) return;
+  const result = await openEditor(it.original, { edit: it.edit, phrases: decoratePhrases() });
+  if (!result || !pendingExtras) return;
+  URL.revokeObjectURL(it.url);
+  it.blob = result.blob; it.edit = result.edit; it.url = URL.createObjectURL(result.blob);
+  renderExtrasReview();
+}
+
+export function cancelExtras() {
+  const p = pendingExtras;
+  pendingExtras = null;
+  p?.items.forEach((it) => URL.revokeObjectURL(it.url));
+  closeOverlay();
+  if (p?.returnTo) openDay(p.returnTo);
+}
+
+export async function addExtras() {
+  const p = pendingExtras;
+  if (!p || state.adding) return;
+  pendingExtras = null;
+  closeOverlay();
+  const { day, items } = p;
+  state.adding = true;
+  render();
+  let done = 0;
+  try {
+    for (const it of items) {
+      toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
+      const keep = state.editEnabled && it.edit && it.blob !== it.original;
+      const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
+        original: keep ? it.original : null, edit: setBlur(keep ? it.edit : null, canBlur() && p.blur) });
+      imageUrls.set(extra.path, it.url);
+      state.extras.push(extra);
+      done++;
+    }
+    toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");
+  } catch (e) {
+    toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}`, 6000);
+  } finally {
+    state.adding = false;
+    render();
+    if (p.returnTo) openDay(p.returnTo);
+  }
+}

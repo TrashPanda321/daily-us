@@ -1,0 +1,369 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// The main screens: Today, Memories and Settings, the tab bar, and render().
+import { effectHTML } from "../features/effects.js";
+import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
+import { $app, APP_VERSION, api, imageUrls, state } from "./state.js";
+import { dayTitle, days, entries, esc, extrasOf, isHidden, isMember, me, partner, partnerName, partnerNick,
+  partnerOwnName, streak, today } from "./helpers.js";
+import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
+import { afterChatRender, unreadChat, viewChat } from "./chat.js";
+import { dayNote } from "./day.js";
+import { exportCard } from "./download.js";
+import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
+import { placeLine } from "./mood-place.js";
+import { photoMusicOf } from "./music.js";
+import { HEART_SVG, dayHasNew, isNew, newCard, newHeart, newItems } from "./new-hearts.js";
+import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
+import { notificationsCard, pushNudge } from "./push.js";
+import { reactionSummary } from "./reactions.js";
+import { saveDayButton, saveSetButton } from "./save-photos.js";
+import { lockCard, privacyCard, themeCard } from "./settings.js";
+import { slideshowCard } from "./slideshow.js";
+import { activeTripBanner, viewTrips } from "./trips.js";
+
+// ---------- views ----------
+
+export function tile(photo, { locked = false, empty = "Nothing yet", big = false, more = 0, fresh = null } = {}) {
+  if (!photo) {
+    return `<div class="tile empty"><div class="empty-inner"><span class="empty-icon">⏳</span><span>${esc(empty)}</span></div>
+      ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}</div>`;
+  }
+  const src = imageUrls.get(photo.path) || "";
+  return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
+      <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
+      ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
+      ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
+      ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">🎙️</span>` : ""}
+      ${photoMusicOf(photo) && !locked ? `<span class="music-badge" title="Has a tune">🎵</span>` : ""}
+      ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
+      ${!locked && (fresh ?? isNew(photo)) ? newHeart(fresh ? `data-new-day="${photo.day}" data-new-user="${photo.user_id}"` : `data-new-id="${photo.id}"`) : ""}
+    </div>`;
+}
+
+export function thumb(item, attrs = "") {
+  const src = imageUrls.get(item.path) || "";
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">🎙️</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">🎵</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? newHeart(`data-new-id="${item.id}"`) : ""}</button>`;
+}
+
+/** Small row of extra photos under a main tile on Today. */
+export function extrasStrip(day, userId, locked) {
+  const ex = extrasOf(day, userId);
+  if (!ex.length) return "";
+  if (locked) return `<div class="strip-note muted">+${ex.length} more 🔒</div>`;
+  const shown = ex.slice(0, 3);
+  return `<div class="strip">
+    ${shown.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}
+    ${ex.length > 3 ? `<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
+  </div>`;
+}
+
+export function timeOf(photo) {
+  return new Date(photo.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+export function viewAuth() {
+  const signup = state.authMode === "signup";
+  return `<main class="auth">
+    <div class="logo">💗</div>
+    <h1>Daily Us</h1>
+    <p class="muted">One photo a day, each.<br>Just the two of you.</p>
+    ${api.mode === "demo" ? `<p class="demo-note">Demo mode: nothing leaves this phone. Type anything to look around.</p>` : ""}
+    <form id="auth-form" class="card form">
+      ${signup ? `<label>Your name<input name="name" autocomplete="given-name" required maxlength="40"></label>` : ""}
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="6"></label>
+      <button class="btn primary" type="submit">${signup ? "Create account" : "Sign in"}</button>
+    </form>
+    <button class="link" data-action="toggle-auth">${signup ? "Already have an account? Sign in" : "New here? Create an account"}</button>
+  </main>`;
+}
+
+export function viewLoadError() {
+  return `<main class="auth">
+    <div class="logo">⚠️</div>
+    <h1>Couldn't load</h1>
+    <p class="muted">${esc(state.loadError)}</p>
+    <button class="btn primary" data-action="retry">Try again</button>
+    <button class="link" data-action="signout">Sign out</button>
+  </main>`;
+}
+
+export function viewNotMember() {
+  return `<main class="auth">
+    <div class="logo">🔒</div>
+    <h1>This album is full</h1>
+    <p class="muted">Daily Us is for two people, and both spots are already taken. If this is a mistake, sign in with the account you used before.</p>
+    <button class="btn" data-action="signout">Sign out</button>
+  </main>`;
+}
+
+export function viewToday() {
+  const t = today();
+  const { mine, theirs } = entries(t);
+  const s = streak();
+  const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  return `<header class="top">
+      <div><div class="eyebrow">${esc(dateLabel)}</div><h1>Today</h1></div>
+      ${s > 0 ? `<div class="chip">🔥 ${s} day${s === 1 ? "" : "s"}</div>` : ""}
+    </header>
+    ${activeTripBanner()}
+    ${questionCard()}
+    <section class="pair">
+      <figure>
+        ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : tile(mine, { empty: "Your photo goes here" })}
+        <figcaption><div class="fig-head"><b>You ${esc(mine?.mood || "")}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        ${extrasStrip(t, state.userId, false)}
+      </figure>
+      <figure>
+        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
+        <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
+        ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
+      </figure>
+    </section>
+    ${newCard()}
+    ${notesCard()}
+    ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
+    ${mine && state.extrasEnabled ? `
+    <section class="actions">
+      <label class="btn primary ${state.adding ? "disabled" : ""}">
+        ➕ Add more ${state.mods ? "photos or videos" : "photos"}
+        <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}">
+      </label>
+      ${askPhotoOrVideo()
+        ? `<button class="btn ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">📷 Take another</button>`
+        : `<label class="btn ${state.adding ? "disabled" : ""}">
+        📷 Take another
+        <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}">
+      </label>`}
+      <div class="retake-row muted">Change today's main photo:
+        <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
+        <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
+      </div>
+    </section>` : `
+    <section class="actions">
+      <label class="btn ${mine ? "" : "primary"} ${state.posting ? "disabled" : ""}">
+        📷 ${mine ? "Retake" : "Take today's photo"}
+        <input class="file" type="file" accept="image/*" capture="environment" data-pick>
+      </label>
+      <label class="btn ${state.posting ? "disabled" : ""}">
+        🖼️ Choose from library
+        <input class="file" type="file" accept="image/*" data-pick>
+      </label>
+    </section>`}
+    ${countdownsCard()}
+    ${onThisDayCard()}
+    ${pushNudge()}
+    ${installHint()}`;
+}
+
+export function memoriesSwitcher() {
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"]] : [])];
+  return `<div class="segmented ${opts.length === 4 ? "four" : ""}" role="tablist">${opts.map(([id, label]) =>
+    `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
+}
+
+export function statsLine(st) {
+  return `${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount} photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? ` · 🔥 ${st.best}` : ""}`;
+}
+
+/** The two photos of one day for recap grids, respecting today's lock. */
+export function dayPair(day) {
+  const { mine, theirs } = entries(day);
+  return { mine, theirs: theirs && !isHidden(theirs) ? theirs : null, lockedTheirs: !!theirs && isHidden(theirs) };
+}
+
+export function miniTile(photo, locked = false) {
+  if (locked) return `<div class="mini locked-mini">🔒</div>`;
+  if (!photo) return `<div class="mini"></div>`;
+  const src = imageUrls.get(photo.path) || "";
+  return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>${dayHasNew(photo.day, photo.user_id) ? newHeart(`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : ""}</div>`;
+}
+
+export function weekGrid(key, tappable = false) {
+  const ds = periodDays("week", key);
+  const letters = weekdayLetters();
+  const pairs = ds.map(dayPair);
+  const t = today();
+  // Inside a week's page each tile opens its day (not in the Memories list, where the whole card is a button).
+  const tap = (html, d) => tappable && d <= t
+    ? `<button class="mini-btn" data-action="open-day" data-day="${d}" data-back="week:${key}" aria-label="${esc(dayTitle(d))}">${html}</button>` : html;
+  return `<div class="week-grid">
+    ${letters.map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${pairs.map((p, i) => tap(miniTile(p.mine), ds[i])).join("")}
+    ${pairs.map((p, i) => tap(miniTile(p.theirs, p.lockedTheirs), ds[i])).join("")}
+  </div>`;
+}
+
+// Both moods side by side; a faint dot only stands in for a missing one when the other is there.
+export function moodPair(a, b, two) {
+  if (!a && !b) return "";
+  const one = (m) => m ? esc(m) : `<span class="mood-none">·</span>`;
+  return two ? one(a) + one(b) : one(a);
+}
+
+export function moodCalendar(key) {
+  const cells = monthGrid(key);
+  const t = today();
+  const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
+  const pid = partner()?.user_id;
+  const any = cells.some((d) => d && (moodOf(d, state.userId) || (pid && moodOf(d, pid))));
+  if (!any && !state.dayNotesEnabled) return "";
+  const back = `month:${key}`;
+  return `<div class="card"><div class="ms-head"><b>Moods${state.dayNotesEnabled ? " & what we did" : ""}</b><span class="muted">you · ${esc(partnerName())}</span></div>
+    ${state.dayNotesEnabled ? `<p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>` : ""}
+    <div class="month-grid mood-grid">
+    ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${cells.map((d) => {
+      if (!d) return `<div></div>`;
+      const inner = `<span class="cal-num">${Number(d.slice(8))}</span>
+        <span class="mood-pair">${moodPair(moodOf(d, state.userId), pid ? moodOf(d, pid) : "", !!pid)}</span>
+        ${dayNote(d) ? `<span class="mood-note" aria-label="has a note">📝</span>` : ""}`;
+      return d > t ? `<div class="mood-cell future">${inner}</div>`
+        : `<button class="mood-cell" data-action="open-day" data-day="${d}" data-back="${back}" aria-label="${esc(dayTitle(d))}">${inner}</button>`;
+    }).join("")}
+  </div></div>`;
+}
+
+export function monthCalendar(key, tappable = false) {
+  const cells = monthGrid(key);
+  const t = today();
+  return `<div class="month-grid">
+    ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
+    ${cells.map((d) => {
+      if (!d) return `<div></div>`;
+      const p = dayPair(d);
+      const imgs = [p.mine, p.theirs].filter(Boolean);
+      const inner = `${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
+        <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
+        ${dayHasNew(d) ? newHeart(`data-new-day="${d}"`) : ""}`;
+      const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}`;
+      return tappable && d <= t
+        ? `<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`
+        : `<div class="${cls}">${inner}</div>`;
+    }).join("")}
+  </div>`;
+}
+
+export function viewMemories() {
+  const ds = days();
+  if (!ds.length) {
+    return `<header class="top"><h1>Memories</h1></header>
+      <div class="empty-state"><div class="big-emoji">📸</div><p>Every day you post shows up here.</p></div>`;
+  }
+  const together = new Set(state.photos.map((p) => p.day)).size;
+  let body;
+  if (state.memView === "trips" && state.mods) {
+    body = viewTrips();
+  } else if (state.memView === "weeks" || state.memView === "months") {
+    const kind = state.memView === "weeks" ? "week" : "month";
+    body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
+      const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
+      return `<div class="day-row-wrap"><button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
+        <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">›</span></div>
+        <div class="muted recap-stats">${esc(statsLine(st))}</div>
+        ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
+      </button>${saveSetButton(`${kind}:${key}`, true)}</div>`;
+    }).join("")}</section>`;
+  } else {
+    body = `<section class="days">
+      ${ds.map((d) => {
+        const { mine, theirs } = entries(d);
+        const locked = d === today() && !mine;
+        const p = partner()?.user_id;
+        return `<div class="day-row-wrap"><button class="day-row" data-action="open-day" data-day="${d}">
+          <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length ? ` <span class="day-notes-chip">💌 ${notesOnDay(d).length}</span>` : ""}</div>
+          <div class="pair small">
+            ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
+            ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
+          </div>
+        </button>${saveDayButton(d, true)}</div>`;
+      }).join("")}
+    </section>`;
+  }
+  return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
+    ${state.memView === "days" ? milestonesCard() : ""}
+    ${memoriesSwitcher()}
+    ${body}`;
+}
+
+export function viewSettings() {
+  return `<header class="top"><h1>Settings</h1></header>
+    <form id="name-form" class="card form names-form">
+      <h2>Names</h2>
+      <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
+      ${partner() ? `<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
+      <label>${esc(partnerOwnName())}'s name on this phone<input name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}" value="${esc(partnerNick())}"></label>
+      <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}
+      <button class="btn" type="submit">Save names</button>
+    </form>
+    ${notificationsCard()}
+    ${slideshowCard()}
+    ${themeCard()}
+    ${lockCard()}
+    ${exportCard()}
+    ${state.mods ? privacyCard() : ""}
+    <div class="card list">
+      <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
+      <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
+      <div class="row"><span>Photos</span><span class="muted">${state.photos.length + state.extras.length}</span></div>
+    </div>
+    ${installHint(true)}
+    <div class="card list">
+      <button class="row btn-row" data-action="refresh">↻ Sync now</button>
+      <button class="row btn-row danger" data-action="signout">Sign out</button>
+      ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
+    </div>
+    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+}
+
+export function isStandalone() {
+  return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+
+export function installHint(always = false) {
+  if (isStandalone()) return "";
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (state.installPrompt) {
+    return `<div class="card hint"><span>📲 Put Daily Us on your home screen.</span><button class="btn small primary" data-action="install">Install</button></div>`;
+  }
+  if (ios) return `<div class="card hint"><span>📲 To get the app icon, tap <b>Share</b> <span class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`;
+  if (always) return `<div class="card hint"><span>📲 To get the app icon, open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`;
+  return "";
+}
+
+export function tabBar() {
+  const tabs = [["today", "📷", "Today"], ["memories", "💞", "Memories"],
+    ...(state.chatEnabled && partner() ? [["chat", "💬", "Chat"]] : []), ["settings", "⚙️", "Settings"]];
+  const unread = unreadChat();
+  const fresh = newItems(), t = today();
+  const count = { chat: unread, today: fresh.filter((i) => i.day === t).length, memories: fresh.filter((i) => i.day !== t).length };
+  const badge = (id) => {
+    const n = count[id] || 0;
+    if (!n) return "";
+    if (id === "chat") return `<i class="tab-badge">${n > 9 ? "9+" : n}</i>`;
+    return `<i class="tab-heart">${HEART_SVG}<b>${n > 9 ? "9+" : n}</b></i>`;
+  };
+  return `<nav class="tabbar">${tabs.map(([id, icon, label]) =>
+    `<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}${count[id] ? `, ${count[id]} new` : ""}">
+      <span class="tab-icon">${icon}${badge(id)}</span><span>${label}</span></button>`).join("")}</nav>`;
+}
+
+export function render() {
+  if (!state.userId) {
+    $app.innerHTML = viewAuth();
+  } else if (state.loadError) {
+    $app.innerHTML = viewLoadError();
+  } else if (!isMember()) {
+    $app.innerHTML = viewNotMember();
+  } else {
+    if (state.tab === "chat" && !(state.chatEnabled && partner())) state.tab = "today";
+    const chatFocused = document.activeElement?.id === "chat-input";
+    const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
+    $app.innerHTML = `${api.mode === "demo" ? `<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
+      <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
+    document.body.classList.toggle("chat-mode", state.tab === "chat");
+    if (state.tab === "chat") afterChatRender(chatFocused);
+  }
+  hydrateImages($app);
+  hydrateDrawings($app);
+}

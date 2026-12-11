@@ -1,0 +1,128 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Push notifications: turning them on and off, and their settings card.
+import { api, isIOS, state } from "./state.js";
+import { esc, friendlyError, me, partnerName, toast } from "./helpers.js";
+import { isStandalone, render } from "./views.js";
+
+// ---------- push notifications ----------
+
+export function b64urlToBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
+export const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+
+export async function swRegistration() {
+  return withTimeout(navigator.serviceWorker.ready, 5000);
+}
+
+export async function checkPush() {
+  try {
+    if (isIOS && !isStandalone()) state.push = "needs-install";
+    else if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) state.push = "unsupported";
+    else if (Notification.permission === "denied") state.push = "denied";
+    else if (Notification.permission !== "granted") state.push = "off";
+    else {
+      const sub = await (await swRegistration()).pushManager.getSubscription();
+      state.push = sub || api.mode === "demo" ? "on" : "off";
+      if (sub) api.savePushSubscription(sub).catch(() => {}); // keep the server's copy fresh
+    }
+  } catch {
+    state.push = "unsupported";
+  }
+}
+
+export async function enablePush() {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    state.push = permission === "denied" ? "denied" : "off";
+    return render();
+  }
+  try {
+    if (api.mode !== "demo") {
+      const reg = await swRegistration();
+      const sub = (await reg.pushManager.getSubscription()) ||
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(await api.getVapidKey()) }));
+      await api.savePushSubscription(sub);
+    }
+    await savePrefs({});
+    state.push = "on";
+    localStorage.removeItem("daily-us-push-nudge-dismissed");
+    toast("Notifications on 🔔");
+  } catch (e) {
+    toast(`Couldn't turn on notifications: ${friendlyError(e)}`, 6000);
+  }
+  render();
+}
+
+export async function disablePush() {
+  try {
+    const sub = await (await swRegistration()).pushManager.getSubscription();
+    if (sub) {
+      await api.removePushSubscription(sub.endpoint);
+      await sub.unsubscribe();
+    }
+  } catch {}
+  state.push = "off";
+  render();
+  toast("Notifications off on this phone");
+}
+
+export async function savePrefs(prefs) {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const all = { ...prefs, tz };
+  await api.updatePrefs(all);
+  Object.assign(me() || {}, all);
+}
+
+export function hourOptions(selected) {
+  let html = `<option value="" ${selected == null ? "selected" : ""}>Off</option>`;
+  for (let h = 6; h <= 23; h++) {
+    const label = new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" });
+    html += `<option value="${h}" ${selected === h ? "selected" : ""}>${esc(label)}</option>`;
+  }
+  return html;
+}
+
+export function notificationsCard() {
+  const m = me() || {};
+  let inner;
+  switch (state.push) {
+    case "needs-install":
+      inner = `<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
+      break;
+    case "unsupported":
+      inner = `<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;
+      break;
+    case "denied":
+      inner = `<p class="muted">Notifications are blocked for Daily Us. ${isIOS
+        ? "Open the iPhone <b>Settings</b> app → <b>Notifications</b> → <b>Daily Us</b> and allow them."
+        : "Long-press the Daily Us icon → <b>App info</b> → <b>Notifications</b> and allow them."}</p>`;
+      break;
+    case "on":
+      inner = `
+        <label class="switch-row"><span>When ${esc(partnerName())} posts</span>
+          <input type="checkbox" class="switch" data-pref="notify_partner" ${m.notify_partner !== false ? "checked" : ""}></label>
+        <label class="switch-row"><span>Daily reminder</span>
+          <select data-pref="remind_hour">${hourOptions(m.remind_hour ?? null)}</select></label>
+        <p class="muted small-text">The reminder is skipped on days you've already posted.</p>
+        <div class="row-buttons">
+          <button class="btn small" data-action="push-test">Send a test</button>
+          <button class="btn small" data-action="push-off">Turn off on this phone</button>
+        </div>`;
+      break;
+    default:
+      inner = `<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
+        <button class="btn primary" data-action="push-on">🔔 Turn on notifications</button>`;
+  }
+  return `<div class="card notif"><h2>Notifications</h2>${inner}</div>`;
+}
+
+export function pushNudge() {
+  if (state.push !== "off" || localStorage.getItem("daily-us-push-nudge-dismissed")) return "";
+  return `<div class="card hint"><span>🔔 Want to know when ${esc(partnerName())} posts?</span>
+    <button class="btn small primary" data-action="push-on">Turn on</button>
+    <button class="link" data-action="push-nudge-dismiss">Not now</button></div>`;
+}

@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Weekly / monthly recaps: grouping, stats and the shareable collage image.
-import { dayKey } from "./backend.js";
+import { dayKey } from "../data/backend.js";
 
 export function parseDay(key) {
   const [y, m, d] = key.split("-").map(Number);

@@ -1,0 +1,94 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// The full-screen photo viewer.
+import { overlayEffect } from "../features/effects.js";
+import { imageUrls, state } from "./state.js";
+import { dayTitle, esc, partnerName } from "./helpers.js";
+import { blurCover, blurOn, canToggleBlur, revealed } from "./blur.js";
+import { hydrateImages, hydrateVideos } from "./media.js";
+import { placeLine } from "./mood-place.js";
+import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
+import { isNew, markSeen } from "./new-hearts.js";
+import { reactionsPanel } from "./reactions.js";
+import { isSaved, mediaPath } from "./save-photos.js";
+import { timeOf } from "./views.js";
+import { stopVoiceNote } from "./voice.js";
+
+// ---------- photo viewer ----------
+
+export let viewer = null; // { items, index }
+export const $viewer = document.createElement("div");
+$viewer.id = "viewer";
+document.body.appendChild($viewer);
+
+export function openViewer(items, index) {
+  viewer = { items, index };
+  revealed.clear();
+  if (items[index]) revealed.add(items[index].id); // you tapped this one to see it
+  renderViewer();
+}
+
+export let removeViewerEffect = () => {};
+export function renderViewer() {
+  removeViewerEffect(); removeViewerEffect = () => {};
+  stopVoiceNote();
+  stopViewerMusic();
+  if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
+  const item = viewer.items[viewer.index];
+  if (isNew(item)) setTimeout(() => markSeen([item.id]), 0);
+  const who = item.user_id === state.userId ? "You" : partnerName();
+  const mineItem = item.user_id === state.userId;
+  const covered = blurOn(item) && !revealed.has(item.id);
+  $viewer.className = "open";
+  $viewer.innerHTML = `
+    <div class="v-top">
+      <button class="v-btn" data-action="viewer-close" aria-label="Close">✕</button>
+      <span>${viewer.index + 1} / ${viewer.items.length}</span>
+      ${photoMusicOf(item) ? `<button class="photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}" aria-label="Play ${esc(musicLabel(photoMusicOf(item)))}">${tuneButtonText(photoMusicOf(item), false)}</button>` : `<span class="v-spacer"></span>`}
+    </div>
+    <div class="v-stage">
+      ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
+      ${covered
+        ? `<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
+             <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+             ${blurCover(true)}</button>`
+        : item.video_path
+        ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
+           ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
+        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
+      ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
+    </div>
+    <div class="v-bottom">
+      <div><b>${esc(who)} ${esc(item.mood || "")}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
+      ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
+      ${placeLine(item)}
+      <div class="v-actions">
+        ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
+        ${covered ? "" : `<button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>`}
+        ${canToggleBlur(item) ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "💗 Unblur" : "🙈 Blur"}</button>` : ""}
+        ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
+        ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
+        ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
+      </div>
+      ${reactionsPanel(item)}
+    </div>`;
+  hydrateImages($viewer);
+  hydrateVideos($viewer);
+  if (item.edit?.effect && !item.video_path && !covered) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
+}
+
+export function closeViewer() { viewer = null; revealed.clear(); renderViewer(); }
+
+export let touchX = null, touchY = null;
+$viewer.addEventListener("touchstart", (e) => {
+  // swipes on the reactions, comments or typing box scroll those, not the photos
+  if (e.target.closest(".reactions, .react-row, .comments, .comment-form, input, textarea, select")) { touchX = null; return; }
+  touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+}, { passive: true });
+$viewer.addEventListener("touchend", (e) => {
+  if (touchX === null || !viewer) return;
+  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  touchX = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // clearly sideways only
+  const next = viewer.index + (dx < 0 ? 1 : -1);
+  if (next >= 0 && next < viewer.items.length) { viewer.index = next; renderViewer(); }
+});

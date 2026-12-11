@@ -1,0 +1,290 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Love notes and drawings: sending, reading, favorites and the full list.
+import { drawingThumb, isDrawing, openDrawPad, showDrawing } from "../features/draw.js";
+import { $overlay, api, state } from "./state.js";
+import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
+import { makeSortable } from "./arrange.js";
+import { scrollBox } from "./cards.js";
+import { closeOverlay, openOverlay } from "./compose.js";
+import { reactionSummary, reactionsFor, reactionsPanel } from "./reactions.js";
+import { render } from "./views.js";
+
+// ---------- love notes ----------
+export function notesCard() {
+  if (!state.mods || !partner()) return "";
+  const t = today();
+  const posted = !!entries(t).mine;
+  // All waiting notes, unopened first, then the newest; past two they scroll inside their box so the page stays short.
+  const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
+  const incoming = waiting
+    .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at));
+  const extra = 0;
+  const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
+  const notes = incoming.map((n) => {
+    if (isDrawing(n.drawing)) return drawingNote(n);
+    if (n.day === t && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+    if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+    const tap = state.noteReactions || state.organize;
+    return `<button class="note open ${tap ? "tappable" : ""}" ${tap ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+      <span class="note-from">💌 From ${esc(partnerName())}${n.starred && state.organize ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+  }).join("");
+  const shown = new Set(incoming.map((n) => n.id));
+  const history = noteHistory();
+  const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
+  const sentText = sentStatus(sent);
+  return `<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
+    <div class="note-actions">
+      <button class="btn small" data-action="write-note">💌 ${sent.length ? "Write another love note" : "Leave a love note"}</button>
+      ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
+    </div>
+    ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
+    ${moreInHistory ? `<div class="note-actions">
+      <button class="btn small" data-action="all-notes" data-show="all">💌 ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
+      ${state.organize ? `<button class="btn small" data-action="all-notes" data-show="favorites">⭐ Favorites</button>` : ""}
+    </div>` : ""}
+  </section>`;
+}
+
+/** "1 note waiting for Sam · Sam opened your drawing 💕" — only unopened ones count as waiting. */
+export function sentStatus(sent) {
+  const name = esc(partnerName());
+  const waiting = sent.filter((n) => !n.opened_at), opened = sent.filter((n) => n.opened_at);
+  const words = (list) => {
+    const d = list.filter((n) => isDrawing(n.drawing)).length, w = list.length - d;
+    return [w && (w === 1 ? "1 note" : `${w} notes`), d && (d === 1 ? "1 drawing" : `${d} drawings`)].filter(Boolean).join(" and ");
+  };
+  const parts = [];
+  if (waiting.length) {
+    // written notes stay locked until they've posted today's photo; drawings don't
+    const lockedNote = waiting.some((n) => !isDrawing(n.drawing)) && !entries(today()).theirs;
+    parts.push(`${words(waiting)} waiting for ${name}${lockedNote ? " (they can open notes after they post)" : ""}.`);
+  }
+  if (opened.length) {
+    parts.push(opened.length === 1
+      ? `${name} opened your ${isDrawing(opened[0].drawing) ? "drawing" : "note"} 💕`
+      : `${name} opened ${words(opened)} 💕`);
+  }
+  return parts.join(" ");
+}
+
+// ---------- drawings (kept with the love notes) ----------
+export function drawingNote(n) {
+  const from = n.from_user === state.userId ? "You" : partnerName();
+  if (!n.opened_at && n.to_user === state.userId) {
+    return `<button class="note sealed" data-action="open-note" data-id="${n.id}">✏️ <b>${esc(from)} drew you something</b><span>Tap to watch</span></button>`;
+  }
+  return `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
+    <span class="dthumb" data-dthumb="${n.id}"></span>
+    <span><span class="note-from">✏️ From ${esc(from)}</span><span class="muted small">Tap to watch it again</span>${noteReactLine(n)}</span>
+  </button>`;
+}
+
+/** Reactions on a note, in a line: "❤️😂 · 💬 2", or a hint to react. */
+export function noteReactLine(n) {
+  if (!state.noteReactions) return "";
+  const rs = reactionsFor(n.id);
+  if (!rs.length) return n.to_user === state.userId ? `<span class="muted small note-react-hint">Tap to react 💕</span>` : "";
+  return `<span class="note-react-line">${reactionSummary(n)}</span>`;
+}
+
+export function hydrateDrawings(root) {
+  root.querySelectorAll("[data-dthumb]").forEach((el) => {
+    if (el.firstChild) return;
+    const n = state.notes.find((x) => x.id === el.dataset.dthumb);
+    if (n && isDrawing(n.drawing)) el.appendChild(drawingThumb(n.drawing, Number(el.dataset.w) || 54));
+  });
+}
+
+/** Every note and drawing you can look back at: ones you sent, and ones sent to you that you've opened. */
+// Sort key: your own order if you've moved it, otherwise newest first.
+export const noteKey = (n) => n.position ?? -Date.parse(n.created_at) / 1000;
+export function noteHistory() {
+  return state.notes.filter((n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at))
+    .sort((a, b) => (b.starred === true) - (a.starred === true) || noteKey(a) - noteKey(b));
+}
+
+export let notesView = { show: "all", reorder: false };
+export function allNotes(show = notesView.show, reorder = false) {
+  notesView = { show, reorder: reorder && state.organize };
+  const all = noteHistory();
+  const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
+  if (show === "favorites" && !state.organize) show = "all";
+  const list = all.filter((n) => show === "all" || (show === "favorites" ? n.starred : (show === "drawings") === isDrawing(n.drawing)));
+  const tabs = [["all", "All"], ...(hasDrawings && hasNotes ? [["notes", "💌 Notes"], ["drawings", "✏️ Drawings"]] : []), ...(state.organize ? [["favorites", "⭐ Favorites"]] : [])];
+  const empty = show === "favorites" ? "No favorites yet. Tap ☆ on a love note or drawing to add it here." : "Nothing here yet.";
+  const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }));
+  const who = (n) => (n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`);
+  const status = (n) => (n.from_user === state.userId ? (n.opened_at ? " · opened 💕" : " · not opened yet") : "");
+  const item = (n) => isDrawing(n.drawing)
+    ? `<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
+        <span class="dthumb" data-dthumb="${n.id}"></span>
+        <span><span class="note-from">✏️ ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>
+      </button>`
+    : `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+        <span class="note-from">💌 ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+  const row = (n) => state.organize ? `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
+      ${item(n)}
+      <div class="hist-side">
+        ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">⠿</span>`
+          : starBtn(n)}
+      </div></div>` : item(n);
+  const editBtn = state.organize && list.length > 1
+    ? `<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : "↕ Reorder"}</button>` : "<span></span>";
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b>${editBtn}</div>
+    <div class="sheet-scroll">
+      ${tabs.length > 1 ? `<div class="segmented mini-seg notes-filter">${tabs.map(([v, l]) =>
+        `<button class="${show === v ? "on" : ""}" data-action="all-notes" data-show="${v}">${l}</button>`).join("")}</div>` : ""}
+      ${notesView.reorder ? `<p class="muted small reorder-hint">Drag ⠿ to move. Starred ones stay at the top.</p>` : ""}
+      <div class="notes-history ${notesView.reorder ? "reordering" : ""}">${list.map(row).join("") || `<p class="muted small">${empty}</p>`}</div>
+    </div>`);
+  if (notesView.reorder) {
+    makeSortable($overlay.querySelector(".notes-history"), ".hist-row", ".drag-handle", (ids, movedId) => moveNote(ids, movedId));
+  }
+}
+
+/** ☆/⭐ to keep a note or drawing in the favorites (at the top of "All your love notes"). */
+export const canStar = (n) => state.organize && (n.from_user === state.userId || (n.to_user === state.userId && n.opened_at));
+export const starBtn = (n, cls = "") => `<button class="note-star ${cls} ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
+  aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${n.starred ? "⭐" : "☆"}</button>`;
+export function showStar(n) {
+  document.querySelectorAll(`[data-star-for="${n.id}"]`).forEach((b) => {
+    b.classList.toggle("on", !!n.starred); b.textContent = n.starred ? "⭐" : "☆";
+    b.setAttribute("aria-pressed", String(!!n.starred)); b.setAttribute("aria-label", n.starred ? "Remove from favorites" : "Add to favorites");
+  });
+  if ($overlay.querySelector(".notes-history")) allNotes(notesView.show, notesView.reorder); // re-sort the list
+}
+export async function starNote(id) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  n.starred = !n.starred;
+  showStar(n);
+  if (n.starred && !$overlay.querySelector(".notes-history")) toast("Saved to Favorites ⭐");
+  try { await api.update("notes", id, { starred: n.starred }); }
+  catch (e) { n.starred = !n.starred; showStar(n); toast(friendlyError(e)); }
+}
+
+/** A note was dragged to a new place: give it a key between its new neighbours (in its own group). */
+export async function moveNote(ids, movedId) {
+  const n = state.notes.find((x) => x.id === movedId);
+  if (!n) return;
+  const same = ids.map((id) => state.notes.find((x) => x.id === id)).filter((x) => x && !!x.starred === !!n.starred);
+  const i = same.findIndex((x) => x.id === movedId);
+  const prev = same[i - 1], next = same[i + 1];
+  const position = prev && next ? (noteKey(prev) + noteKey(next)) / 2 : prev ? noteKey(prev) + 1 : next ? noteKey(next) - 1 : 0;
+  const before = n.position;
+  n.position = position;
+  allNotes(notesView.show, true);
+  try { await api.update("notes", movedId, { position }); }
+  catch (e) { n.position = before; allNotes(notesView.show, true); toast(friendlyError(e)); }
+}
+
+export let drawingShowing = false;
+export const drawingsSeen = new Set();
+/** Pops up (and plays) any new drawing from your partner when you open the app. */
+export async function showNewDrawings() {
+  if (drawingShowing || !state.userId || document.visibilityState !== "visible") return;
+  if (document.querySelector(".editor") || $overlay.classList.contains("open")) return; // don't interrupt; next time
+  const n = state.notes.find((x) => x.to_user === state.userId && !x.opened_at && isDrawing(x.drawing) && !drawingsSeen.has(x.id));
+  if (!n) return;
+  drawingShowing = true;
+  drawingsSeen.add(n.id);
+  try {
+    await watchDrawing(n);
+  } finally {
+    drawingShowing = false;
+  }
+  showNewDrawings();
+}
+
+export async function watchDrawing(n) {
+  if (!n.opened_at && n.to_user === state.userId) {
+    n.opened_at = new Date().toISOString();
+    api.update("notes", n.id, { opened_at: n.opened_at }).catch(() => {});
+  }
+  const from = n.from_user === state.userId ? "You" : partnerName();
+  let below = null;
+  if (state.noteReactions) {
+    below = document.createElement("div");
+    below.className = "draw-reactions";
+    below.dataset.noteReact = n.id;
+    below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
+    below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
+  }
+  let side = null;
+  if (canStar(n)) { side = document.createElement("span"); side.className = "dv-side"; side.innerHTML = starBtn(n, "head-star"); }
+  const done = showDrawing(n.drawing, { title: `✏️ From ${from}`, below, side });
+  render();
+  await done;
+}
+
+export async function drawNote() {
+  if (!partner()) return;
+  closeOverlay();
+  const d = await openDrawPad({ to: partnerName() });
+  if (!d) return;
+  try {
+    const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body: "✏️ Drawing", drawing: d });
+    state.notes.push(note);
+    render(); toast("Drawing sent ✏️");
+  } catch (e) {
+    toast(friendlyError(e), 5000);
+  }
+}
+
+export function writeNote() {
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
+    <form class="form note-form" data-note-form>
+      <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
+      <button class="btn primary" type="submit">💌 Send note</button>
+      ${state.drawEnabled ? `<button class="btn" type="button" data-action="draw-note">✏️ Draw something instead</button>` : ""}
+    </form>`);
+  setTimeout(() => $overlay.querySelector("textarea")?.focus(), 300);
+}
+
+export async function openNote(id) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  if (isDrawing(n.drawing)) { drawingsSeen.add(n.id); return watchDrawing(n); }
+  n.opened_at = new Date().toISOString();
+  render();
+  try { await api.update("notes", id, { opened_at: n.opened_at }); } catch {}
+}
+
+/** A written love note on its own, with reactions under it. */
+export function noteSheet(id, fromDay = null) {
+  const n = state.notes.find((x) => x.id === id);
+  if (!n) return;
+  if (isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); return; }
+  const who = n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`;
+  openOverlay(`
+    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
+    <div class="sheet-scroll">
+      <div class="note open"><div class="note-from">💌 ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div><p>${esc(n.body)}</p></div>
+      ${state.noteReactions ? `<div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>` : ""}
+    </div>`);
+}
+
+// ---------- love notes kept in Memories: each day's page shows the notes and drawings sent that day ----------
+export const notesOnDay = (day) => state.mods ? state.notes.filter((n) => n.day === day).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+
+export function dayLoveNotes(day) {
+  const list = notesOnDay(day);
+  if (!list.length) return "";
+  const posted = !!entries(day).mine;
+  const item = (n) => {
+    if (isDrawing(n.drawing)) return drawingNote(n);
+    if (n.to_user === state.userId) {
+      if (day === today() && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+      if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+      return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
+        <span class="note-from">💌 From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+    }
+    return `<button class="note open mine tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
+      <span class="note-from">💌 To ${esc(partnerName())} <span class="muted small">· ${n.opened_at ? "opened 💕" : "not opened yet"}</span></span>
+      <span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+  };
+  return `<section class="card day-love-notes"><div class="day-note-head"><b>💌 Love notes</b><span class="muted small-text">${list.length}</span></div>
+    ${scrollBox(list.map(item).join(""), list.length, "notes")}</section>`;
+}

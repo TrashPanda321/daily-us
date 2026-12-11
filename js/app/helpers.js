@@ -1,0 +1,121 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Small helpers used everywhere: names, dates, toasts, which photos belong to which day.
+import { dayKey, isNetworkError } from "../data/backend.js";
+import { $toast, state } from "./state.js";
+import { reactionsPanel } from "./reactions.js";
+import { renderViewer, viewer } from "./viewer.js";
+import { render } from "./views.js";
+
+// ---------- helpers ----------
+
+export const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const today = () => dayKey(new Date());
+
+export function parseDay(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function dayTitle(key) {
+  const t = today();
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (key === t) return "Today";
+  if (key === dayKey(y)) return "Yesterday";
+  return parseDay(key).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+export function toast(msg, ms = 2800) {
+  $toast.textContent = msg;
+  $toast.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $toast.classList.remove("show"), ms);
+}
+
+export function friendlyError(err) {
+  const m = err?.message || String(err);
+  if (/Invalid login/i.test(m)) return "Wrong email or password.";
+  if (/Email not confirmed/i.test(m)) return "Please confirm your email first (check your inbox).";
+  if (isNetworkError(err) || /network/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
+  return m;
+}
+
+export const me = () => state.members.find((m) => m.user_id === state.userId);
+export const partner = () => state.members.find((m) => m.user_id !== state.userId);
+// What you call your partner on this phone; empty means the name they picked for themselves.
+// Kept per partner, so a different account signing in on this phone doesn't inherit it.
+export const nickKey = () => `daily-us-partner-nick-${partner()?.user_id || ""}`;
+export const partnerNick = () => { try { return partner() ? (localStorage.getItem(nickKey()) || "").trim() : ""; } catch { return ""; } };
+export const partnerOwnName = () => partner()?.display_name || "Your partner";
+export const partnerName = () => (partner() && partnerNick()) || partnerOwnName();
+export const isMember = () => !!me();
+
+export function entries(day) {
+  const ps = state.photos.filter((p) => p.day === day);
+  return { mine: ps.find((p) => p.user_id === state.userId), theirs: ps.find((p) => p.user_id !== state.userId) };
+}
+
+/** Your partner's photos for today stay hidden until you've posted yours. */
+export function isHidden(item) {
+  return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
+}
+
+export const POS_LAST = 1e15;
+export function extrasOf(day, userId) {
+  return state.extras.filter((e) => e.day === day && e.user_id === userId)
+    .sort((a, b) => (a.position ?? POS_LAST) - (b.position ?? POS_LAST) || (a.created_at || "").localeCompare(b.created_at || ""));
+}
+
+/** Everything one person shared on a day: main photo first, then extras. */
+export function itemsOf(day, userId) {
+  const main = state.photos.find((p) => p.day === day && p.user_id === userId);
+  return [...(main ? [{ ...main, kind: "main" }] : []), ...extrasOf(day, userId).map((e) => ({ ...e, kind: "extra" }))];
+}
+
+export function days() {
+  return [...new Set([...state.photos, ...state.extras].map((p) => p.day))].sort().reverse();
+}
+
+export function streak() {
+  const both = new Set();
+  const byDay = {};
+  for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
+  for (const [d, s] of Object.entries(byDay)) if (s.size >= 2) both.add(d);
+  const d = new Date();
+  if (!both.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (both.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// Loads any <img data-path> that doesn't have its picture yet.
+// ================= mods: reactions, notes, prompts, memories, trips… =================
+
+export const nameOf = (uid) => (uid === state.userId ? "You" : partnerName());
+export const kindOf = (item) => item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra");
+export const fmtDay = (day) => parseDay(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+export function findItem(id, kind) {
+  const list = kind === "main" ? state.photos : kind === "note" ? state.notes : state.extras;
+  const it = list.find((x) => x.id === id);
+  return it ? { ...it, kind } : null;
+}
+export function refreshOpenViews() {
+  // Redrawing the reactions would empty a comment you're halfway through typing: keep it, and your place in it.
+  const typed = [...document.querySelectorAll("form[data-comment-form]")].map((f) => {
+    const input = f.querySelector("input[name=c]");
+    return { id: f.dataset.id, value: input?.value || "", focused: document.activeElement === input,
+             start: input?.selectionStart, end: input?.selectionEnd };
+  }).filter((t) => t.value || t.focused);
+  render();
+  if (viewer) renderViewer();
+  // reactions shown on an open love note or drawing
+  document.querySelectorAll("[data-note-react]").forEach((host) => {
+    const n = state.notes.find((x) => x.id === host.dataset.noteReact);
+    if (n) host.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: host.dataset.voice !== "no" });
+  });
+  for (const t of typed) {
+    const input = document.querySelector(`form[data-comment-form][data-id="${CSS.escape(t.id)}"] input[name=c]`);
+    if (!input) continue;
+    input.value = t.value;
+    if (t.focused) { input.focus({ preventScroll: true }); try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} }
+  }
+}

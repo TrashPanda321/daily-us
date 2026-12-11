@@ -1,0 +1,509 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Every tap, change and form in the app, routed to the code that handles it.
+import { THEMES, THEME_KEY, activeHoliday, applyTheme, pauseHoliday, setHolidayAuto, shownTheme, toggleHolidaySkip } from "../features/daily.js";
+import { isDrawing } from "../features/draw.js";
+import { saveZip } from "../features/export.js";
+import { changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
+import { setSlidePrefs } from "../features/slideshow.js";
+import { api, state } from "./state.js";
+import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today } from "./helpers.js";
+import { arrangeDay, makeMain } from "./arrange.js";
+import { revealed, toggleBlur } from "./blur.js";
+import { manageCountdowns } from "./cards.js";
+import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
+import { openRecap, saveRecap } from "./collage.js";
+import { closeOverlay, composeBack, decorate, draft, openCompose, post } from "./compose.js";
+import { loadAll, refresh } from "./data.js";
+import { dayNoteCard, openDay, saveDayNote } from "./day.js";
+import { exportJob, runExport, startExport } from "./download.js";
+import { cancelEdit, editDecorate, editVoice, editing, openEditItem, saveEdit } from "./edit.js";
+import { addExtras, cancelExtras, decorateExtra, pendingExtras, renderExtrasReview } from "./extras.js";
+import { openTakeChoice, pickedExtras, preparePhoto } from "./media.js";
+import { locate, metaTarget, refreshMetaBox } from "./mood-place.js";
+import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMusic, playClipWithMusic, setClipSound,
+  togglePhotoMusic } from "./music.js";
+import { markSeen, newItems } from "./new-hearts.js";
+import { allNotes, drawNote, noteSheet, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
+import { disablePush, enablePush, savePrefs } from "./push.js";
+import { addComment, removeReaction, toggleReaction, voiceReaction } from "./reactions.js";
+import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
+import { clearPlaces, setMode, signOutNow } from "./settings.js";
+import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
+import { openTrip, tripForm, tripItemsOf } from "./trips.js";
+import { closeViewer, openViewer, renderViewer, viewer } from "./viewer.js";
+import { render } from "./views.js";
+import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
+
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+  switch (action) {
+    case "tab":
+      stopPreview();
+      if (state.tab === "chat" && el.dataset.tab !== "chat") vanishReadMessages();
+      if (el.dataset.tab === "chat" && state.tab !== "chat") enterChat();
+      state.tab = el.dataset.tab; render(); window.scrollTo(0, state.tab === "chat" ? document.body.scrollHeight : 0); break;
+    case "toggle-auth":
+      state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
+    case "open-day":
+      openDay(el.dataset.day, el.dataset.back || null); break;
+    case "open-new": {
+      const items = newItems();
+      if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1));
+      break;
+    }
+    case "seen-all":
+      markSeen(newItems().map((i) => i.id)); toast("All caught up 💗"); break;
+    case "day-back": {
+      const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
+      state.dayBack = null;
+      openRecap(kind, key);
+      break;
+    }
+    case "day-note-edit": {
+      const card = document.getElementById("day-note");
+      if (card) { card.outerHTML = dayNoteCard(el.dataset.day, true); const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
+      break;
+    }
+    case "day-note-cancel": {
+      const card = document.getElementById("day-note");
+      if (card) card.outerHTML = dayNoteCard(el.dataset.day);
+      break;
+    }
+    case "day-note-save":
+      saveDayNote(el.dataset.day, el); break;
+    case "mem-view":
+      state.memView = el.dataset.view; render(); break;
+    case "open-recap":
+      openRecap(el.dataset.kind, el.dataset.key); break;
+    case "period-go": {
+      const scroller = document.querySelector("#overlay .sheet-scroll");
+      openRecap(el.dataset.kind, el.dataset.key);
+      if (scroller) document.querySelector("#overlay .sheet-scroll")?.scrollTo(0, 0);
+      break;
+    }
+    case "compose-back":
+      composeBack(); break;
+    case "save-recap":
+      saveRecap(el.dataset.kind, el.dataset.key, el); break;
+    case "open-recap-photo":
+      openViewer(state.recapItems || [], Number(el.dataset.index)); break;
+    case "open-viewer": {
+      const items = itemsOf(el.dataset.day, el.dataset.user).filter((i) => !isHidden(i));
+      openViewer(items, Math.max(0, items.findIndex((i) => i.id === el.dataset.id)));
+      break;
+    }
+    case "viewer-close":
+      closeViewer(); break;
+    case "viewer-prev":
+      viewer.index--; renderViewer(); break;
+    case "viewer-next":
+      viewer.index++; renderViewer(); break;
+    case "delete-extra": {
+      const extra = state.extras.find((x) => x.id === el.dataset.id);
+      if (!extra || !confirm("Delete this photo?")) return;
+      try {
+        await api.deleteExtra(extra);
+        state.extras = state.extras.filter((x) => x.id !== extra.id);
+        if (viewer) {
+          viewer.items = viewer.items.filter((i) => i.id !== extra.id);
+          viewer.index = Math.min(viewer.index, viewer.items.length - 1);
+          if (!viewer.items.length) closeViewer(); else renderViewer();
+        }
+        render();
+        if (state.openDayKey) openDay(state.openDayKey);
+        toast("Deleted");
+      } catch (e) { toast(friendlyError(e)); }
+      break;
+    }
+    case "close-overlay":
+      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false); else closeOverlay();
+      break;
+    case "post":
+      post(); break;
+    case "decorate":
+      decorate(); break;
+    case "record-voice":
+      if (draft) recordFor(draft, refreshComposeVoice);
+      break;
+    case "extras-voice": {
+      const it = pendingExtras?.items[Number(el.dataset.i)];
+      if (it) recordFor(it, renderExtrasReview);
+      break;
+    }
+    case "edit-item": {
+      const list = el.dataset.kind === "main" ? state.photos : state.extras;
+      const found = list.find((x) => x.id === el.dataset.id);
+      if (found) openEditItem({ ...found, kind: el.dataset.kind });
+      break;
+    }
+    case "react":
+      toggleReaction(el.dataset.id, el.dataset.kind, el.dataset.emoji); break;
+    case "react-voice":
+      voiceReaction(el.dataset.id, el.dataset.kind); break;
+    case "unreact":
+      removeReaction(el.dataset.rid); break;
+    case "write-note":
+      writeNote(); break;
+    case "open-note": {
+      // opened from a day page in Memories: show it opened there too
+      const onDay = el.closest("#overlay") && state.openDayKey;
+      const isText = !isDrawing(state.notes.find((x) => x.id === el.dataset.id)?.drawing);
+      Promise.resolve(openNote(el.dataset.id)).then(() => { if (onDay && isText && state.openDayKey === onDay) openDay(onDay); });
+      break;
+    }
+    case "draw-note":
+      drawNote(); break;
+    case "view-drawing": {
+      const n = state.notes.find((x) => x.id === el.dataset.id);
+      if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
+      break;
+    }
+    case "unblur":
+      revealed.add(el.dataset.id); renderViewer(); break;
+    case "toggle-blur":
+      toggleBlur(el.dataset.id); break;
+    case "star-note":
+      starNote(el.dataset.id); break;
+    case "notes-reorder":
+      allNotes(notesView.show, !notesView.reorder); break;
+    case "arrange-day":
+      arrangeDay(el.dataset.day); break;
+    case "open-day-again":
+      openDay(el.dataset.day); break;
+    case "make-main":
+      if (confirm("Make this your main photo for the day? Your current main photo moves into the extras.")) makeMain(el.dataset.id, el.dataset.day);
+      break;
+    case "note-sheet":
+      noteSheet(el.dataset.id, el.dataset.fromDay || null); break;
+    case "all-notes":
+      // tabs inside the list keep "Reorder" on; the buttons on Today always open it fresh
+      allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show && !el.closest(".notes-card")); break;
+    case "manage-countdowns":
+      manageCountdowns(); break;
+    case "delete-countdown": {
+      const c = state.countdowns.find((x) => x.id === el.dataset.id);
+      if (!c || !confirm(`Delete "${c.title}"?`)) return;
+      state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
+      try { await api.remove("countdowns", c); } catch (e) { toast(friendlyError(e)); }
+      manageCountdowns(); render();
+      break;
+    }
+    case "set-mood": {
+      const t = metaTarget();
+      if (t) { t.mood = t.mood === el.dataset.v ? null : el.dataset.v; refreshMetaBox(); }
+      break;
+    }
+    case "clear-place": {
+      const t = metaTarget();
+      if (t) { t.place = null; refreshMetaBox(); }
+      break;
+    }
+    case "locate":
+      locate(el); break;
+    case "theme":
+      localStorage.setItem(THEME_KEY, el.dataset.v); pauseHoliday(); applyTheme(); render(); break;
+    case "holiday-skip":
+      toggleHolidaySkip(el.dataset.v); applyTheme(); render(); break;
+    case "new-trip":
+      tripForm(); break;
+    case "open-trip":
+      openTrip(el.dataset.id); break;
+    case "edit-trip":
+      tripForm(state.trips.find((x) => x.id === el.dataset.id)); break;
+    case "delete-trip": {
+      const tr = state.trips.find((x) => x.id === el.dataset.id);
+      if (!tr || !confirm(`Delete the trip "${tr.name}"? Your photos stay.`)) return;
+      state.trips = state.trips.filter((x) => x.id !== tr.id);
+      try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); }
+      closeOverlay(); render();
+      break;
+    }
+    case "play-trip": {
+      const tr = state.trips.find((x) => x.id === el.dataset.id);
+      if (tr) playSlideshow(tripItemsOf(tr), `${tr.emoji} ${tr.name}`);
+      break;
+    }
+    case "edit-decorate":
+      editDecorate(); break;
+    case "edit-voice":
+      editVoice(); break;
+    case "edit-save":
+      saveEdit(); break;
+    case "edit-cancel":
+      cancelEdit(); break;
+    case "play-voice":
+      toggleVoiceNote(el.dataset.path, el); break;
+    case "extras-decorate":
+      decorateExtra(Number(el.dataset.i)); break;
+    case "extras-remove":
+      pendingExtras?.items.splice(Number(el.dataset.i), 1); renderExtrasReview(); break;
+    case "extras-add":
+      addExtras(); break;
+    case "extras-cancel":
+      cancelExtras(); break;
+    case "play-day":
+      playSlideshow(dayItems(el.dataset.day), dayTitle(el.dataset.day)); break;
+    case "play-recap":
+      playSlideshow(state.recapItems || [], el.dataset.title); break;
+    case "take-choice":
+      openTakeChoice(el.dataset.day); break;
+    case "clear-places":
+      clearPlaces(); break;
+    case "clip-music":
+      pickClipMusic(el.dataset.v); break;
+    case "photo-music":
+      { const target = el.dataset.for === "edit" ? editing : draft; if (target) pickPhotoMusic(el.dataset.v, target); }
+      break;
+    case "photo-play":
+      togglePhotoMusic(el); break;
+    case "clip-save":
+      finishClipSheet(true); break;
+    case "clip-cancel":
+      finishClipSheet(false); break;
+    case "clip-play":
+      playClipWithMusic(); break;
+    case "clip-change-music":
+      changeClipMusic(el.dataset.id); break;
+    case "preview-sound":
+      togglePreview(); break;
+    case "slide-delay":
+      setSlidePrefs({ delay: Number(el.dataset.v) }); render(); break;
+    case "slide-music":
+      setSlidePrefs({ music: el.dataset.v }); render(); break;
+    case "save-set":
+      saveSet(el.dataset.set, el); break;
+    case "save-set-now": {
+      if (daySave?.id !== el.dataset.set) { saveSet(el.dataset.set, el); break; }
+      const how = await giveFiles(daySave.files);
+      if (how !== "needs-tap") setSaved(how);
+      break;
+    }
+    case "save-photo":
+      savePhoto(el.dataset.path, el.dataset.day, el); break;
+    case "delete-photo": {
+      const photo = state.photos.find((p) => p.id === el.dataset.id);
+      if (!photo || !confirm("Delete this photo?")) return;
+      try {
+        await api.deletePhoto(photo);
+        state.photos = state.photos.filter((p) => p.id !== photo.id);
+        closeOverlay(); render(); toast("Deleted");
+      } catch (e) { toast(friendlyError(e)); }
+      break;
+    }
+    case "push-on":
+      enablePush(); break;
+    case "push-off":
+      disablePush(); break;
+    case "push-nudge-dismiss":
+      localStorage.setItem("daily-us-push-nudge-dismissed", "1"); render(); break;
+    case "push-test":
+      try {
+        const r = await api.sendTestPush();
+        toast(r?.sent ? "Test sent. It should arrive in a moment." : "No phone is registered yet. Try turning notifications off and on.", 5000);
+      } catch (e) { toast(`Test failed: ${friendlyError(e)}`, 5000); }
+      break;
+    case "retry":
+      await refresh({ quiet: false }); break;
+    case "refresh":
+      await refresh({ quiet: false }); toast("Up to date"); break;
+    case "signout":
+      await signOutNow(); break;
+    case "export-start":
+      startExport(); break;
+    case "export-save": {
+      const j = exportJob;
+      if (!j?.ready) break;
+      const how = await saveZip(j.ready.blob, j.ready.name);
+      if (how === "cancelled" || exportJob !== j) break;
+      j.ready = null;
+      runExport(); break;
+    }
+    case "export-cancel":
+      closeOverlay(); break;
+    case "lock-on":
+      if (await setupLock()) { render(); toast("App lock is on 🔒"); } break;
+    case "lock-change":
+      if (await changeLock()) { render(); toast("Passcode changed 🔒"); } break;
+    case "lock-off":
+      if (await disableLock()) { render(); toast("App lock is off"); } break;
+    case "mode":
+      setMode(el.dataset.v); render(); break;
+    case "lock-art":
+      setLockArt(el.dataset.v); render(); break;
+    case "lock-preview":
+      previewLock(); break;
+    case "reset-demo":
+      await api.resetDemo(); location.reload(); break;
+    case "install":
+      state.installPrompt?.prompt(); state.installPrompt = null; render(); break;
+  }
+});
+
+document.addEventListener("change", async (ev) => {
+  if (ev.target.matches("[data-blur-for]")) {
+    const on = ev.target.checked, t = ev.target.dataset.blurFor;
+    if (t === "draft" && draft) draft.blur = on;
+    if (t === "edit" && editing) editing.blur = on;
+    if (t === "extras" && pendingExtras) pendingExtras.blur = on;
+    return;
+  }
+  if (ev.target.matches("[data-holiday-auto]")) {
+    setHolidayAuto(ev.target.checked); applyTheme(); render();
+    const h = activeHoliday();
+    toast(ev.target.checked ? (h ? `${THEMES.find((t) => t.id === h.id)?.label || "Holiday"} theme on 🎉` : "On, it'll switch for the next holiday") : "Holiday switching off");
+    return;
+  }
+  if (ev.target.matches("[data-slide-music]")) {
+    stopPreview();
+    setSlidePrefs({ music: ev.target.value });
+    render();
+    if (ev.target.value !== "off") togglePreview(); // let them hear it right away
+    return;
+  }
+  const pref = ev.target.closest("[data-pref]");
+  if (pref) {
+    const key = pref.dataset.pref;
+    const value = key === "notify_partner" ? pref.checked : pref.value === "" ? null : Number(pref.value);
+    try { await savePrefs({ [key]: value }); toast("Saved"); }
+    catch (e) { toast(friendlyError(e)); await refresh(); }
+    return;
+  }
+  const input = ev.target;
+  if (input.matches("[data-clip-sound]")) {
+    setClipSound(input.checked);
+    return;
+  }
+  if (input.matches("[data-pick-extra]") && input.files?.length) {
+    const files = [...input.files];
+    input.value = "";
+    if (input.closest(".take-choice")) closeOverlay();
+    pickedExtras(files, input.dataset.day);
+    return;
+  }
+  if (!input.matches("[data-pick]") || !input.files?.[0]) return;
+  const file = input.files[0];
+  input.value = "";
+  try { openCompose(await preparePhoto(file), input.dataset.day || null); }
+  catch (e) { toast(friendlyError(e)); }
+});
+
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
+});
+window.addEventListener("pagehide", () => { if (state.tab === "chat") vanishReadMessages(); });
+
+document.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const form = ev.target;
+  const data = Object.fromEntries(new FormData(form));
+  const button = form.querySelector("button[type=submit]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    if (form.matches("[data-chat-form]")) {
+      const text = (data.m || "").trim();
+      if (text) await sendChat(text);
+      return;
+    }
+    if (form.matches("[data-comment-form]")) {
+      const text = (data.c || "").trim();
+      if (text) { await addComment(form.dataset.id, form.dataset.kind, text); }
+      return;
+    }
+    if (form.matches("[data-place-form]")) {
+      const name = (data.p || "").trim();
+      const t = metaTarget();
+      if (name && t) { t.place = { name }; refreshMetaBox(); }
+      return;
+    }
+    if (form.matches("[data-note-form]")) {
+      const body = (data.body || "").trim();
+      if (!body || !partner()) return;
+      const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body });
+      state.notes.push(note);
+      closeOverlay(); render(); toast("Love note sent 💌");
+      return;
+    }
+    if (form.matches("[data-countdown-form]")) {
+      const c = await api.insert("countdowns", { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" });
+      state.countdowns.push(c);
+      manageCountdowns(); render(); toast("Countdown added ⏳");
+      return;
+    }
+    if (form.matches("[data-trip-form]")) {
+      const row = { name: data.name.trim(), start_day: data.start_day, end_day: data.end_day, emoji: data.emoji || "✈️" };
+      if (row.end_day < row.start_day) { toast("The last day can't be before the first day."); return; }
+      if (form.dataset.id) {
+        const updated = await api.update("trips", form.dataset.id, row);
+        state.trips = state.trips.map((x) => (x.id === updated.id ? updated : x));
+        openTrip(updated.id);
+      } else {
+        const trip = await api.insert("trips", row);
+        state.trips.push(trip);
+        openTrip(trip.id);
+      }
+      render(); toast("Trip saved ✈️");
+      return;
+    }
+    if (form.id === "auth-form") {
+      if (state.authMode === "signup") {
+        const { needsConfirmation } = await api.signUp(data.email.trim(), data.password, data.name.trim());
+        if (needsConfirmation) {
+          state.authMode = "signin"; render();
+          toast("Check your email to confirm your account, then sign in here.", 8000);
+        }
+      } else {
+        await api.signIn(data.email.trim(), data.password);
+      }
+    } else if (form.id === "name-form") {
+      const name = data.name.trim();
+      if (!name) return;
+      if ("nick" in data) {
+        const nick = data.nick.trim().slice(0, 40);
+        if (nick && nick !== partnerOwnName()) localStorage.setItem(nickKey(), nick); else localStorage.removeItem(nickKey());
+      }
+      if (name !== me()?.display_name) { await api.updateName(name); await loadAll(); }
+      render(); toast("Saved");
+    }
+  } catch (e) {
+    toast(friendlyError(e), 5000);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  state.installPrompt = e;
+  if (state.userId) render();
+});
+
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if (e.data?.type === "refresh") { clearNotifications(); if (state.userId) refresh(); }
+});
+
+// Once the app is on screen, the notifications have done their job: clear them
+// from the notification list and remove the number/dot on the app icon.
+export async function clearNotifications() {
+  if (document.visibilityState !== "visible") return;
+  try { await navigator.clearAppBadge?.(); } catch {}
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    (await reg?.getNotifications?.())?.forEach((n) => n.close());
+  } catch {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") {
+    if (state.tab === "chat") vanishReadMessages();
+    if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
+    return;
+  }
+  if (state.tab === "chat") readThisVisit.clear();
+  if (document.documentElement.dataset.theme !== shownTheme()) applyTheme(); // a holiday started or ended
+  clearNotifications();
+  if (state.userId) refresh();
+});
+window.addEventListener("focus", clearNotifications);

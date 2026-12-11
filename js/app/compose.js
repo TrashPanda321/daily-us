@@ -1,0 +1,125 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Sharing today's photo: the sheet you see after picking one, and posting it.
+import { questionFor } from "../features/daily.js";
+import { openEditor } from "../features/editor.js";
+import { lockIfDue } from "../features/lock.js";
+import { $overlay, api, imageUrls, state } from "./state.js";
+import { entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
+import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { openDay } from "./day.js";
+import { stopExport } from "./download.js";
+import { hydrateImages } from "./media.js";
+import { metaBox } from "./mood-place.js";
+import { canPickMusic, closeClipSheet, musicPicker, withMusic } from "./music.js";
+import { hydrateDrawings } from "./notes.js";
+import { forgetDaySave } from "./save-photos.js";
+import { render } from "./views.js";
+import { voiceButton } from "./voice.js";
+
+// ---------- overlays ----------
+
+export function openOverlay(html) {
+  $overlay.innerHTML = `<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${html}</div>`;
+  $overlay.classList.add("open");
+  document.body.classList.add("no-scroll");
+  hydrateImages($overlay);
+  hydrateDrawings($overlay);
+}
+
+export function closeOverlay() {
+  closeClipSheet();
+  state.openDayKey = null;
+  $overlay.classList.remove("open");
+  $overlay.innerHTML = "";
+  document.body.classList.remove("no-scroll");
+  stopExport(); // closing the download screen stops the download
+  forgetDaySave();
+  lockIfDue();
+}
+
+export let draft = null; // { original, blob, url, edit }
+/** "Back" while composing a photo for another day: return to that day. */
+export function composeBack() {
+  const d = draft?.day;
+  if (draft) URL.revokeObjectURL(draft.url);
+  draft = null;
+  if (d) openDay(d); else closeOverlay();
+}
+
+export function openCompose(blob, day = null) {
+  if (draft) URL.revokeObjectURL(draft.url);
+  if (day === today()) day = null;
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false };
+  openOverlay(`
+    <div class="sheet-head">
+      <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
+      <b>${day ? `Photo for ${esc(fmtDay(day))}` : "Today's photo"}</b>
+      <button class="link strong" data-action="post">Share</button>
+    </div>
+    <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
+    <div class="compose-tools">
+      <button class="btn decorate-btn" data-action="decorate">✨ Decorate</button>
+      ${voiceButton(draft.audio, `data-action="record-voice"`)}
+    </div>
+    ${metaBox(draft)}
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>
+    ${musicPicker(null, "draft")}
+    ${blurSwitch(false, "draft")}`);
+}
+
+export function decoratePhrases() {
+  const d = new Date();
+  const n = streak();
+  return [
+    d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+    "Good morning ☀️", "Good night 🌙", "Miss you 💕", "Love you ❤️", "Thinking of you",
+    "Wish you were here", "Date night 🍷", "Coffee first ☕", "Us 💑", "Hi cutie 😘",
+    ...(n > 1 ? [`${n} day streak 🔥`] : []),
+  ];
+}
+
+export async function decorate() {
+  if (!draft) return;
+  const result = await openEditor(draft.original, { edit: draft.edit, phrases: decoratePhrases() });
+  if (!result || !draft) return;
+  URL.revokeObjectURL(draft.url);
+  draft.blob = result.blob;
+  draft.edit = result.edit;
+  draft.url = URL.createObjectURL(result.blob);
+  const img = document.getElementById("compose-preview");
+  if (img) img.src = draft.url;
+}
+
+// ---------- actions ----------
+
+export async function post() {
+  if (!draft || state.posting) return;
+  const caption = document.getElementById("caption")?.value.trim() || "";
+  const blob = draft.blob;
+  const day = draft.day || today();
+  state.posting = true;
+  closeOverlay();
+  render();
+  toast("Sharing…", 60000);
+  try {
+    const previous = entries(day).mine;
+    const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
+    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
+      ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
+      original: keep ? draft.original : null, edit: setBlur(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canBlur() && draft.blur) });
+    imageUrls.set(photo.path, URL.createObjectURL(blob));
+    state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
+    state.photos.unshift(photo);
+    if (previous && state.extrasEnabled) {
+      state.extras = (await api.listExtras().catch(() => null)) || state.extras;
+      toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
+    } else toast("Shared 💗");
+  } catch (e) {
+    toast(`Couldn't share: ${friendlyError(e)}`, 5000);
+  } finally {
+    state.posting = false;
+    draft = null;
+    render();
+    if (day !== today()) openDay(day);
+  }
+}

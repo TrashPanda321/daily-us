@@ -1,0 +1,144 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Loading pictures and videos onto the screen, and preparing new ones to share.
+import { stripVideoLocation } from "../features/privacy.js";
+import { $toast, api, imageUrls, state } from "./state.js";
+import { friendlyError, toast } from "./helpers.js";
+import { applyBlur } from "./blur.js";
+import { openOverlay } from "./compose.js";
+import { reviewExtras } from "./extras.js";
+import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
+import { render } from "./views.js";
+
+export function hydrateImages(root = document) {
+  applyBlur(root);
+  root.querySelectorAll("img[data-path]").forEach(async (img) => {
+    const path = img.dataset.path;
+    if (imageUrls.has(path)) { img.src = imageUrls.get(path); return; }
+    try {
+      const blob = await api.loadImage(path);
+      const url = URL.createObjectURL(blob);
+      imageUrls.set(path, url);
+      if (img.dataset.path === path) img.src = url;
+    } catch { img.closest(".tile")?.classList.add("broken"); }
+  });
+}
+
+// Resize to max 2560px and re-encode as JPEG (~0.6–1.2 MB): sharp enough to zoom in on.
+export async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
+  const max = 2560;
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that photo."))), "image/jpeg", 0.88));
+}
+
+// ---------- video clips (extras only) ----------
+export async function prepareVideo(file) {
+  if (file.size > 50 * 1024 * 1024) throw new Error("That video is over 50 MB. Try a shorter clip. Recorded videos are large, so about 20 seconds is safest.");
+  const url = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+  await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error("Couldn't read that video.")); });
+  if (v.duration > 31) { URL.revokeObjectURL(url); throw new Error("Clips can be up to 30 seconds. Trim it first, then try again."); }
+  v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+  await new Promise((res) => { v.onseeked = res; setTimeout(res, 2500); });
+  const max = 1080, k = Math.min(1, max / Math.max(v.videoWidth || max, v.videoHeight || max));
+  const c = document.createElement("canvas");
+  c.width = Math.round((v.videoWidth || 720) * k); c.height = Math.round((v.videoHeight || 1280) * k);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const poster = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that video."))), "image/jpeg", 0.8));
+  const type = file.type || "video/mp4";
+  const ext = type.includes("quicktime") ? "mov" : type.includes("webm") ? "webm" : "mp4";
+  const { blob } = await stripVideoLocation(file); // remove where it was filmed
+  return { poster, video: { blob, type: type.split(";")[0], ext } };
+}
+
+/** Photo pickers also take videos once clips are turned on (mods.sql). */
+export function extraAccept() { return state.mods ? "image/*,video/*" : "image/*"; }
+export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
+
+// Android's camera only opens in photo mode when one picker allows both, so there
+// the app asks first. iPhone's camera has its own Photo / Video switch.
+export const isAndroid = /Android/i.test(navigator.userAgent);
+export function askPhotoOrVideo() { return state.mods && isAndroid; }
+
+export function openTakeChoice(day) {
+  openOverlay(`
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
+    <div class="take-choice">
+      <label class="btn primary">📷 Photo
+        <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${day}"></label>
+      <label class="btn primary">🎥 Video
+        <input class="file" type="file" accept="video/*" capture="environment" data-pick-extra data-day="${day}"></label>
+    </div>
+    <p class="muted small take-hint">Videos can be up to 30 seconds.</p>`);
+}
+
+/** Photos go to the photo review; a video goes to the clip screen (one at a time). */
+export function pickedExtras(files, day) {
+  const videos = state.mods ? files.filter(isVideoFile) : [];
+  const photos = files.filter((f) => !videos.includes(f));
+  if (photos.length) {
+    reviewExtras(photos, day);
+    if (videos.length) setTimeout(() => toast("Videos go one at a time. Add your video on its own.", 5000), 1500);
+  } else if (videos.length) {
+    if (videos.length > 1) toast("Videos go one at a time, starting with the first.", 4000);
+    reviewClip(videos[0], day);
+  }
+}
+
+/** Pick background music, then send. */
+export async function reviewClip(file, day) {
+  if (state.adding) return;
+  if (!state.editEnabled) { addVideo(file, day); return; } // no place to save music yet
+  const returnTo = state.openDayKey;
+  toast("Getting your clip ready…", 120000);
+  let prepared;
+  try { prepared = await prepareVideo(file); }
+  catch (e) { toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000); return; }
+  $toast.classList.remove("show");
+  const url = URL.createObjectURL(file);
+  openClipSheet({
+    url, title: "New clip", saveLabel: "Send", returnTo,
+    onSave: (c) => { URL.revokeObjectURL(url); addVideo(prepared, day, clipEdit(c)); },
+    onCancel: () => URL.revokeObjectURL(url),
+  });
+}
+
+export async function addVideo(file, day, edit = null) {
+  if (state.adding) return;
+  state.adding = true; render();
+  toast("Getting your clip ready…", 120000);
+  try {
+    const { poster, video } = file instanceof Blob ? await prepareVideo(file) : file;
+    toast("Uploading your clip… keep the app open", 300000);
+    const extra = await api.uploadVideoExtra({ day, poster, video, edit });
+    imageUrls.set(extra.path, URL.createObjectURL(poster));
+    state.extras.push(extra);
+    toast("Clip added 🎬");
+  } catch (e) {
+    toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000);
+  } finally {
+    state.adding = false; render();
+  }
+}
+
+export async function mediaUrl(path) {
+  if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
+  return imageUrls.get(path);
+}
+
+export function hydrateVideos(root) {
+  root.querySelectorAll("video[data-video-path]").forEach(async (v) => {
+    try {
+      v.src = await mediaUrl(v.dataset.videoPath);
+      if (v.dataset.music) wireClipMusic(v); // waits for a tap so the music can play too
+      else v.play?.().catch(() => {});
+    } catch { toast("Couldn't load that clip."); }
+  });
+}
