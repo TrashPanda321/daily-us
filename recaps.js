@@ -191,7 +191,7 @@ export async function drawCollage({ kind, title, subtitle, stats, cells, myName,
       cells.forEach((c, i) => {
         const x = PAD + i * (colW + gap);
         ctx.fillStyle = "#f5eaed"; roundRect(ctx, x, y, colW, rowH, 16); ctx.fill();
-        if (c?.[who]) jobs.push({ path: c[who], snow: c[`${who}Snow`], x, y, w: colW, h: rowH, r: 16 });
+        if (c?.[who]) jobs.push({ path: c[who], blur: c[`${who}Blur`], x, y, w: colW, h: rowH, r: 16 });
       });
     });
   } else {
@@ -203,21 +203,25 @@ export async function drawCollage({ kind, title, subtitle, stats, cells, myName,
       if (!c) return;
       ctx.fillStyle = "#f5eaed"; roundRect(ctx, x, y, colW, cellH, 14); ctx.fill();
       const half = colW / 2;
-      if (c.mine) jobs.push({ path: c.mine, snow: c.mineSnow, x, y, w: c.theirs ? half : colW, h: cellH, r: 14, label: c.day });
-      if (c.theirs) jobs.push({ path: c.theirs, snow: c.theirsSnow, x: c.mine ? x + half : x, y, w: c.mine ? half : colW, h: cellH, r: 14 });
+      if (c.mine) jobs.push({ path: c.mine, blur: c.mineBlur, x, y, w: c.theirs ? half : colW, h: cellH, r: 14, label: c.day });
+      if (c.theirs) jobs.push({ path: c.theirs, blur: c.theirsBlur, x: c.mine ? x + half : x, y, w: c.mine ? half : colW, h: cellH, r: 14 });
       jobs.push({ dayNumber: Number(c.day.slice(8)), x, y });
     });
   }
 
   let missing = 0;
   for (const job of jobs) {
-    if (job.path && job.snow) { // snowed over: a frosty square instead of the photo
+    if (job.path && job.blur) { // blurred photo: drawn tiny, then stretched, so nothing can be made out
+      const bmp = await loadPicture(loadBlob, job.path);
+      if (!bmp) { missing += 1; continue; }
+      const tiny = document.createElement("canvas"); tiny.width = 6; tiny.height = 8;
+      tiny.getContext("2d").drawImage(bmp, 0, 0, tiny.width, tiny.height);
+      bmp.close?.();
       ctx.save(); roundRect(ctx, job.x, job.y, job.w, job.h, job.r); ctx.clip();
-      const g = ctx.createLinearGradient(job.x, job.y, job.x, job.y + job.h);
-      g.addColorStop(0, "#eaf3fb"); g.addColorStop(1, "#c9dcee");
-      ctx.fillStyle = g; ctx.fillRect(job.x, job.y, job.w, job.h);
-      ctx.font = `${Math.round(Math.min(job.w, job.h) * 0.42)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("❄️", job.x + job.w / 2, job.y + job.h / 2);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(tiny, job.x, job.y, job.w, job.h);
+      ctx.font = `${Math.round(Math.min(job.w, job.h) * 0.3)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("👁️", job.x + job.w / 2, job.y + job.h / 2);
       ctx.restore(); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       continue;
     }

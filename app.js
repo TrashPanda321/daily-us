@@ -109,7 +109,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 76; // keep in step with VERSION in sw.js
+const APP_VERSION = 77; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -208,7 +208,7 @@ function streak() {
 
 // Loads any <img data-path> that doesn't have its picture yet.
 function hydrateImages(root = document) {
-  applySnow(root);
+  applyBlur(root);
   root.querySelectorAll("img[data-path]").forEach(async (img) => {
     const path = img.dataset.path;
     if (imageUrls.has(path)) { img.src = imageUrls.get(path); return; }
@@ -775,7 +775,7 @@ let draft = null; // { original, blob, url, edit }
 function openCompose(blob, day = null) {
   if (draft) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
-  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, snow: false };
+  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -790,7 +790,7 @@ function openCompose(blob, day = null) {
     ${metaBox(draft)}
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>
     ${musicPicker(null, "draft")}
-    ${snowSwitch(false, "draft")}`);
+    ${blurSwitch(false, "draft")}`);
 }
 
 // ---------- voice notes ----------
@@ -1711,7 +1711,7 @@ const musicLabel = (id) => MUSIC_STYLES.find((m) => m.id === id)?.label || "🎵
 // Saved in the photo's edit next to its decorations: edit = { frame, layers, …, music }. Decorating only ever
 // sees the decorations part, and the tune is put back on when saving.
 const photoMusicOf = (item) => (!item?.video_path && MUSIC_STYLES.some((m) => m.id === item?.edit?.music && m.id !== "off") ? item.edit.music : null);
-const decoOf = (edit) => (edit && Array.isArray(edit.layers) ? (({ music, snow, ...d }) => d)(edit) : null);
+const decoOf = (edit) => (edit && Array.isArray(edit.layers) ? (({ music, snow, blur, ...d }) => d)(edit) : null);
 const withMusic = (deco, music) => (deco || music ? { ...(deco || {}), ...(music ? { music } : {}) } : null);
 const canPickMusic = () => state.editEnabled && state.mods;
 
@@ -1722,57 +1722,59 @@ function musicPicker(current, target) {
     <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;
 }
 
-// ---------- snow over: a photo that stays covered until it's tapped ----------
-// Saved as edit.snow = true next to the photo's other extras, so it's covered on both phones.
-const snowOn = (item) => !!item?.edit?.snow;
-const canSnow = () => state.editEnabled;
-/** The edit with snow turned on or off; null when nothing's left in it. */
-function setSnow(edit, on) {
+// ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
+// Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
+// (A few early ones were saved as edit.snow; they count too.)
+const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
+const canBlur = () => state.editEnabled;
+/** The edit with blur turned on or off; null when nothing's left in it. */
+function setBlur(edit, on) {
   const e = { ...(edit || {}) };
-  if (on) e.snow = true; else delete e.snow;
+  delete e.snow;
+  if (on) e.blur = true; else delete e.blur;
   return Object.keys(e).length ? e : null;
 }
-const revealed = new Set(); // uncovered in the viewer right now; covered again when it closes or the app is put away
-function snowedPaths() {
+const revealed = new Set(); // showing in the viewer right now; blurred again when it closes or the app is put away
+function blurredPaths() {
   const s = new Set();
-  for (const it of state.photos) if (snowOn(it)) s.add(it.path);
-  for (const it of state.extras) if (snowOn(it)) s.add(it.path);
+  for (const it of state.photos) if (blurOn(it)) s.add(it.path);
+  for (const it of state.extras) if (blurOn(it)) s.add(it.path);
   return s;
 }
-const SNOW_COVER = `<span class="snow-cover" aria-label="Covered photo"><span class="snow-flake">❄️</span><span class="snow-text">Tap to see</span></span>`;
-/** Covers every snowed-over picture in root: tiles, thumbnails, calendars, trips… */
-function applySnow(root) {
-  const snowed = snowedPaths();
+const BLUR_COVER = `<span class="blur-cover" aria-label="Blurred photo"><span class="blur-icon">👁️</span><span class="blur-text">Tap to see</span></span>`;
+/** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
+function applyBlur(root) {
+  const blurred = blurredPaths();
   root.querySelectorAll("img[data-path]").forEach((img) => {
     if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
-    const on = snowed.has(img.dataset.path);
-    img.classList.toggle("snowed", on);
+    const on = blurred.has(img.dataset.path);
+    img.classList.toggle("blurred", on);
     const host = img.parentElement;
-    const cover = img.nextElementSibling?.classList.contains("snow-cover") ? img.nextElementSibling : null;
+    const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
-      if (getComputedStyle(host).position === "static") host.classList.add("snow-host");
-      img.insertAdjacentHTML("afterend", SNOW_COVER); // right after the picture, so badges stay on top
+      if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
+      img.insertAdjacentHTML("afterend", BLUR_COVER); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });
 }
-function snowSwitch(on, target) {
-  if (!canSnow()) return "";
-  return `<label class="switch-row snow-row"><span><b>❄️ Snow it over</b><span class="muted small">Covered with snow until it's tapped, so it won't pop up when the app opens.</span></span>
-    <input type="checkbox" class="switch" data-snow-for="${target}" ${on ? "checked" : ""}></label>`;
+function blurSwitch(on, target) {
+  if (!canBlur()) return "";
+  return `<label class="switch-row blur-row"><span><b>🙈 Blur until tapped</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
+    <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
 /** From the viewer: cover or uncover one of your photos straight away. */
-async function toggleSnow(id) {
+async function toggleBlur(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);
   if (!item || state.posting) return;
-  const on = !snowOn(item);
+  const on = !blurOn(item);
   try {
-    const updated = await api.updateItem(list === state.photos ? "main" : "extra", item, { edit: setSnow(item.edit, on) });
+    const updated = await api.updateItem(list === state.photos ? "main" : "extra", item, { edit: setBlur(item.edit, on) });
     const i = list.findIndex((x) => x.id === id);
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? "Snowed over ❄️ It stays covered until it's tapped." : "Snow cleared ☀️");
+    toast(on ? "Blurred 🙈 It stays hidden until it's tapped." : "Unblurred 👁️");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }
@@ -1870,7 +1872,7 @@ async function changeClipMusic(id) {
     openClipSheet({
       url, title: "Clip music", saveLabel: "Save", returnTo, music: cur.music, sound: cur.sound,
       onSave: async (c) => {
-        const edit = setSnow(clipEdit(c), snowOn(item));
+        const edit = setBlur(clipEdit(c), blurOn(item));
         if (JSON.stringify(edit) === JSON.stringify(item.edit || null)) { if (returnTo) openDay(returnTo); return; }
         toast("Saving…", 30000);
         try {
@@ -2193,7 +2195,7 @@ async function openEditItem(item) {
       item, kind: item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra"),
       original: original || current, edit: original ? decoOf(item.edit) : null, music: photoMusicOf(item),
       blob: null, url: URL.createObjectURL(current), audio: undefined, existingAudio, returnTo,
-      mood: item.mood || null, place: item.place || null, snow: snowOn(item),
+      mood: item.mood || null, place: item.place || null, blur: blurOn(item),
     };
     $toast.classList.remove("show");
     renderEditItem();
@@ -2221,7 +2223,7 @@ function renderEditItem() {
     ${metaBox(e, { mood: e.kind === "main" })}
     ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
     ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
-    ${snowSwitch(e.snow, "edit")}
+    ${blurSwitch(e.blur, "edit")}
     ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
   state.openDayKey = e.returnTo;
 }
@@ -2267,8 +2269,8 @@ async function saveEdit() {
   const musicChanged = (e.music || null) !== photoMusicOf(e.item);
   if (e.blob) { changes.blob = e.blob; changes.edit = withMusic(e.edit, e.music); changes.keepOriginal = state.editEnabled; }
   else if (musicChanged) changes.edit = withMusic(decoOf(e.item.edit), e.music);
-  if (changes.edit !== undefined) changes.edit = setSnow(changes.edit, e.snow);
-  else if (e.snow !== snowOn(e.item)) changes.edit = setSnow(e.item.edit, e.snow);
+  if (changes.edit !== undefined) changes.edit = setBlur(changes.edit, e.blur);
+  else if (e.blur !== blurOn(e.item)) changes.edit = setBlur(e.item.edit, e.blur);
   if (e.audio !== undefined) changes.audio = e.audio;
   if (state.mods) {
     if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;
@@ -2305,8 +2307,8 @@ function slideshowButton(count, attrs) {
 }
 
 function playSlideshow(items, title) {
-  items = items.filter((it) => !snowOn(it)); // snowed-over photos stay covered, so they sit slideshows out
-  if (!items.length) { toast("Those photos are all snowed over ❄️"); return; }
+  items = items.filter((it) => !blurOn(it)); // blurred photos stay hidden, so they sit slideshows out
+  if (!items.length) { toast("Those photos are all blurred 🙈"); return; }
   startSlideshow({
     title,
     items: items.map((it) => ({
@@ -2505,7 +2507,7 @@ function renderViewer() {
   if (isNew(item)) setTimeout(() => markSeen([item.id]), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
-  const covered = snowOn(item) && !revealed.has(item.id);
+  const covered = blurOn(item) && !revealed.has(item.id);
   $viewer.className = "open";
   $viewer.innerHTML = `
     <div class="v-top">
@@ -2516,9 +2518,9 @@ function renderViewer() {
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${covered
-        ? `<button class="v-snowed" data-snow-own data-action="unsnow" data-id="${item.id}" aria-label="Covered photo. Tap to see it">
-             <img class="snowed" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
-             <span class="snow-cover big"><span class="snow-flake">❄️</span><span class="snow-text">Tap to see</span></span></button>`
+        ? `<button class="v-blurred" data-blur-own data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
+             <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+             <span class="blur-cover big"><span class="blur-icon">👁️</span><span class="blur-text">Tap to see</span></span></button>`
         : item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
            ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
@@ -2532,7 +2534,7 @@ function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         ${covered ? "" : `<button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>`}
-        ${mineItem && canSnow() ? `<button class="btn small" data-action="toggle-snow" data-id="${item.id}">${snowOn(item) ? "☀️ Clear snow" : "❄️ Snow over"}</button>` : ""}
+        ${mineItem && canBlur() ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "👁️ Unblur" : "🙈 Blur"}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
@@ -2625,8 +2627,8 @@ async function saveRecap(kind, key, button) {
       const pr = dayPair(d);
       return { day: d, mine: pr.mine?.path || null, theirs: pr.theirs?.path || null };
     });
-    const snowed = snowedPaths();
-    cells.forEach((c) => { if (c) { c.mineSnow = snowed.has(c.mine); c.theirsSnow = snowed.has(c.theirs); } });
+    const blurred = blurredPaths();
+    cells.forEach((c) => { if (c) { c.mineBlur = blurred.has(c.mine); c.theirsBlur = blurred.has(c.theirs); } });
     const { blob, missing } = await drawCollage({
       kind,
       title: kind === "week" ? "Our week" : "Our month",
@@ -2693,7 +2695,7 @@ function renderExtrasReview() {
           ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
         </div>`).join("")}
     </div></div>
-    ${canSnow() ? snowSwitch(p.snow, "extras").replace("Snow it over", n === 1 ? "Snow it over" : "Snow these over") : ""}
+    ${canBlur() ? blurSwitch(p.blur, "extras").replace("Blur until tapped", n === 1 ? "Blur until tapped" : "Blur these until tapped") : ""}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
   state.openDayKey = p.returnTo;
 }
@@ -2730,7 +2732,7 @@ async function addExtras() {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
       const keep = state.editEnabled && it.edit && it.blob !== it.original;
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
-        original: keep ? it.original : null, edit: setSnow(keep ? it.edit : null, canSnow() && p.snow) });
+        original: keep ? it.original : null, edit: setBlur(keep ? it.edit : null, canBlur() && p.blur) });
       imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;
@@ -2761,7 +2763,7 @@ async function post() {
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
       ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
-      original: keep ? draft.original : null, edit: setSnow(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canSnow() && draft.snow) });
+      original: keep ? draft.original : null, edit: setBlur(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canBlur() && draft.blur) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
@@ -3034,10 +3036,10 @@ document.addEventListener("click", async (ev) => {
       if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
       break;
     }
-    case "unsnow":
+    case "unblur":
       revealed.add(el.dataset.id); renderViewer(); break;
-    case "toggle-snow":
-      toggleSnow(el.dataset.id); break;
+    case "toggle-blur":
+      toggleBlur(el.dataset.id); break;
     case "star-note":
       starNote(el.dataset.id); break;
     case "notes-reorder":
@@ -3217,11 +3219,11 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
-  if (ev.target.matches("[data-snow-for]")) {
-    const on = ev.target.checked, t = ev.target.dataset.snowFor;
-    if (t === "draft" && draft) draft.snow = on;
-    if (t === "edit" && editing) editing.snow = on;
-    if (t === "extras" && pendingExtras) pendingExtras.snow = on;
+  if (ev.target.matches("[data-blur-for]")) {
+    const on = ev.target.checked, t = ev.target.dataset.blurFor;
+    if (t === "draft" && draft) draft.blur = on;
+    if (t === "edit" && editing) editing.blur = on;
+    if (t === "extras" && pendingExtras) pendingExtras.blur = on;
     return;
   }
   if (ev.target.matches("[data-holiday-auto]")) {
@@ -3373,7 +3375,7 @@ async function clearNotifications() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") {
     if (state.tab === "chat") vanishReadMessages();
-    if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // snowed-over photos cover up again
+    if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
     return;
   }
   if (state.tab === "chat") readThisVisit.clear();
