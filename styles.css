@@ -1101,21 +1101,23 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .blur-host { position: relative; }
 img.blurred { filter: blur(26px) brightness(.85); transform: scale(1.25); }
 .blur-host, :has(> img.blurred) { overflow: hidden; }
-.blur-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  background: rgba(20, 12, 16, .18); color: #fff; pointer-events: none; text-align: center; }
-.blur-icon { font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 4px rgba(0,0,0,.45)); }
-.blur-text { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,.42);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.tile .blur-icon { font-size: 30px; }
-.tile .blur-text { font-size: 15px; }
+.blur-cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(244, 87, 126, .16); background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: #fff; pointer-events: none; text-align: center; }
+.blur-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px 6px 10px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.22), inset 0 0 0 2px rgba(255,255,255,.35); }
+.blur-heart { width: 1.15em; height: 1.15em; fill: currentColor; flex: none; animation: blur-beat 2.4s ease-in-out infinite; }
+@keyframes blur-beat { 0%, 60%, 100% { transform: scale(1); } 70% { transform: scale(1.18); } 80% { transform: scale(1); } 90% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .blur-heart { animation: none; } }
+.tile .blur-badge { font-size: 15px; padding: 8px 16px 8px 12px; }
 .mini .blur-text, .thumb .blur-text, .arr-thumb .blur-text, .otd-img .blur-text { display: none; }
-.mini .blur-icon, .arr-thumb .blur-icon, .thumb .blur-icon { font-size: 15px; }
+.mini .blur-badge, .thumb .blur-badge, .arr-thumb .blur-badge, .otd-img .blur-badge { padding: 6px; font-size: 12px; }
 /* the viewer: the whole photo blurred, tap to see */
 .v-blurred { position: relative; border: 0; padding: 0; background: none; display: block; width: 100%; height: 100%; overflow: hidden; cursor: pointer; border-radius: 12px; }
 .v-blurred img { width: 100%; height: 100%; object-fit: contain; }
 .v-blurred img.blurred { filter: blur(48px) brightness(.8); transform: scale(1.3); }
-.blur-cover.big .blur-icon { font-size: 54px; }
-.blur-cover.big .blur-text { font-size: 18px; padding: 9px 20px; margin-top: 6px; }
+.blur-cover.big .blur-badge { font-size: 18px; padding: 11px 22px 11px 17px; gap: 8px; }
 .blur-row { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .blur-row > span { display: grid; gap: 2px; }
 .blur-row .small { font-size: 13px; }

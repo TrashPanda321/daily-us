@@ -109,7 +109,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 77; // keep in step with VERSION in sw.js
+const APP_VERSION = 78; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1741,13 +1741,14 @@ function blurredPaths() {
   for (const it of state.extras) if (blurOn(it)) s.add(it.path);
   return s;
 }
-const BLUR_COVER = `<span class="blur-cover" aria-label="Blurred photo"><span class="blur-icon">👁️</span><span class="blur-text">Tap to see</span></span>`;
+const BLUR_HEART = `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>`;
+const BLUR_COVER = `<span class="blur-cover" aria-label="Blurred photo"><span class="blur-badge">${BLUR_HEART}<span class="blur-text">Tap to peek</span></span></span>`;
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 function applyBlur(root) {
   const blurred = blurredPaths();
   root.querySelectorAll("img[data-path]").forEach((img) => {
     if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
-    const on = blurred.has(img.dataset.path);
+    const on = blurred.has(img.dataset.path) && !img.closest(".locked"); // a locked tile is already hidden
     img.classList.toggle("blurred", on);
     const host = img.parentElement;
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
@@ -1774,7 +1775,7 @@ async function toggleBlur(id) {
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? "Blurred 🙈 It stays hidden until it's tapped." : "Unblurred 👁️");
+    toast(on ? "Blurred 🙈 It stays hidden until it's tapped." : "Unblurred 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }
@@ -2520,7 +2521,7 @@ function renderViewer() {
       ${covered
         ? `<button class="v-blurred" data-blur-own data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
-             <span class="blur-cover big"><span class="blur-icon">👁️</span><span class="blur-text">Tap to see</span></span></button>`
+             <span class="blur-cover big"><span class="blur-badge">${BLUR_HEART}<span class="blur-text">Tap to peek</span></span></span></button>`
         : item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
            ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
@@ -2534,7 +2535,7 @@ function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
         ${covered ? "" : `<button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>`}
-        ${mineItem && canBlur() ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "👁️ Unblur" : "🙈 Blur"}</button>` : ""}
+        ${mineItem && canBlur() ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "💗 Unblur" : "🙈 Blur"}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">✏️ Edit</button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">🎵 Music</button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
