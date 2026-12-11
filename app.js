@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 71; // keep in step with VERSION in sw.js
+const APP_VERSION = 72; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1069,8 +1069,9 @@ function notesCard() {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.day === t && !posted) return `<div class="note locked">💌 <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}">💌 <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
-    return `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
-      <span class="note-from">💌 From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+    const tap = state.noteReactions || state.organize;
+    return `<button class="note open ${tap ? "tappable" : ""}" ${tap ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+      <span class="note-from">💌 From ${esc(partnerName())}${n.starred && state.organize ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const history = noteHistory();
@@ -1164,7 +1165,7 @@ function allNotes(show = notesView.show, reorder = false) {
       ${item(n)}
       <div class="hist-side">
         ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">⠿</span>`
-          : `<button class="note-star ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" aria-label="${n.starred ? "Unstar" : "Star"}">${n.starred ? "⭐" : "☆"}</button>`}
+          : starBtn(n)}
       </div></div>` : item(n);
   const editBtn = state.organize && list.length > 1
     ? `<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : "↕ Reorder"}</button>` : "<span></span>";
@@ -1181,13 +1182,25 @@ function allNotes(show = notesView.show, reorder = false) {
   }
 }
 
+/** ☆/⭐ to keep a note or drawing in the favorites (at the top of "All your love notes"). */
+const canStar = (n) => state.organize && (n.from_user === state.userId || (n.to_user === state.userId && n.opened_at));
+const starBtn = (n, cls = "") => `<button class="note-star ${cls} ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
+  aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${n.starred ? "⭐" : "☆"}</button>`;
+function showStar(n) {
+  document.querySelectorAll(`[data-star-for="${n.id}"]`).forEach((b) => {
+    b.classList.toggle("on", !!n.starred); b.textContent = n.starred ? "⭐" : "☆";
+    b.setAttribute("aria-pressed", String(!!n.starred)); b.setAttribute("aria-label", n.starred ? "Remove from favorites" : "Add to favorites");
+  });
+  if ($overlay.querySelector(".notes-history")) allNotes(notesView.show, notesView.reorder); // re-sort the list
+}
 async function starNote(id) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
   n.starred = !n.starred;
-  allNotes(notesView.show, notesView.reorder);
+  showStar(n);
+  if (n.starred && !$overlay.querySelector(".notes-history")) toast("Saved to favorites ⭐");
   try { await api.update("notes", id, { starred: n.starred }); }
-  catch (e) { n.starred = !n.starred; allNotes(notesView.show, notesView.reorder); toast(friendlyError(e)); }
+  catch (e) { n.starred = !n.starred; showStar(n); toast(friendlyError(e)); }
 }
 
 /** A note was dragged to a new place: give it a key between its new neighbours (in its own group). */
@@ -1321,7 +1334,9 @@ async function watchDrawing(n) {
     below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
     below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
   }
-  const done = showDrawing(n.drawing, { title: `✏️ From ${from}`, below });
+  let side = null;
+  if (canStar(n)) { side = document.createElement("span"); side.className = "dv-side"; side.innerHTML = starBtn(n, "head-star"); }
+  const done = showDrawing(n.drawing, { title: `✏️ From ${from}`, below, side });
   render();
   await done;
 }
@@ -1367,10 +1382,10 @@ function noteSheet(id, fromDay = null) {
   if (isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); return; }
   const who = n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`;
   openOverlay(`
-    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b><span></span></div>
+    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
     <div class="sheet-scroll">
       <div class="note open"><div class="note-from">💌 ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div><p>${esc(n.body)}</p></div>
-      <div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>
+      ${state.noteReactions ? `<div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>` : ""}
     </div>`);
 }
 

@@ -1087,3 +1087,9 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .note-actions { justify-content: center; }
 .notes-card > .muted.small { margin: 0; text-align: center; }
 .notes-card > .link.small { justify-self: center; text-align: center; }
+
+/* favorite a love note right where you're reading it */
+.note-star.head-star { justify-self: end; padding: 4px 8px; font-size: 24px; }
+.draw-view .note-star.head-star { justify-self: start; color: #ccc; }
+.dv-side { display: flex; align-items: center; }
+.note-fav { font-size: 12px; }

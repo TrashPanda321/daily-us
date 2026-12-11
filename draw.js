@@ -128,7 +128,7 @@ export function playDrawing(canvas, d) {
  * Full-screen viewer that plays a drawing. `title` is plain text.
  * Resolves when closed.
  */
-export function showDrawing(d, { title = "", replay = true, below = null } = {}) {
+export function showDrawing(d, { title = "", replay = true, below = null, side = null } = {}) {
   return new Promise((resolve) => {
     const root = document.createElement("div");
     root.className = "editor draw-view";
@@ -138,6 +138,7 @@ export function showDrawing(d, { title = "", replay = true, below = null } = {})
       <div class="draw-view-actions"><button class="btn" data-dv="replay">↺ Watch again</button></div>`;
     root.querySelector(".editor-head b").textContent = title;
     if (below) root.appendChild(below); // e.g. reactions, added by the app
+    if (side) root.querySelector(".editor-head > span").replaceWith(side); // e.g. a star, top left
     document.body.appendChild(root);
     document.body.classList.add("no-scroll");
     const stage = root.querySelector(".editor-stage"), canvas = root.querySelector("canvas");
