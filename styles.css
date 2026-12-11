@@ -1086,7 +1086,6 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 /* love notes: buttons and the line under them sit centered, like the "All your love notes" link */
 .note-actions { justify-content: center; }
 .notes-card > .muted.small { margin: 0; text-align: center; }
-.notes-card > .link.small { justify-self: center; text-align: center; }
 
 /* favorite a love note right where you're reading it */
 .note-star.head-star { justify-self: end; padding: 4px 8px; font-size: 24px; }
