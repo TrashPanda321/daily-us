@@ -3,6 +3,7 @@
 import { api, isIOS, state } from "./state.js";
 import { esc, friendlyError, me, partnerName, toast } from "./helpers.js";
 import { isStandalone, render } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- push notifications ----------
 
@@ -115,14 +116,14 @@ export function notificationsCard() {
       break;
     default:
       inner = `<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
-        <button class="btn primary" data-action="push-on">🔔 Turn on notifications</button>`;
+        <button class="btn primary" data-action="push-on">${icon("bell", "🔔")} Turn on notifications</button>`;
   }
   return `<div class="card notif"><h2>Notifications</h2>${inner}</div>`;
 }
 
 export function pushNudge() {
   if (state.push !== "off" || localStorage.getItem("daily-us-push-nudge-dismissed")) return "";
-  return `<div class="card hint"><span>🔔 Want to know when ${esc(partnerName())} posts?</span>
+  return `<div class="card hint"><span>${icon("bell", "🔔")} Want to know when ${esc(partnerName())} posts?</span>
     <button class="btn small primary" data-action="push-on">Turn on</button>
     <button class="link" data-action="push-nudge-dismiss">Not now</button></div>`;
 }

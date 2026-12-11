@@ -8,6 +8,7 @@ import { openOverlay } from "./compose.js";
 import { reviewExtras } from "./extras.js";
 import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
 import { render } from "./views.js";
+import { icon } from "../features/look.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -72,9 +73,9 @@ export function openTakeChoice(day) {
   openOverlay(`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
     <div class="take-choice">
-      <label class="btn primary">📷 Photo
+      <label class="btn primary">${icon("camera", "📷")} Photo
         <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${day}"></label>
-      <label class="btn primary">🎥 Video
+      <label class="btn primary">${icon("video", "🎥")} Video
         <input class="file" type="file" accept="video/*" capture="environment" data-pick-extra data-day="${day}"></label>
     </div>
     <p class="muted small take-hint">Videos can be up to 30 seconds.</p>`);

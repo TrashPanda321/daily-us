@@ -11,6 +11,7 @@
       9. Love notes and drawings
      10. Chat
      11. Settings: names and app lock
+     12. Look: the pink heart and red satin pictures
 */
 
 /* ==================== 1. Base: colors, fonts, page ==================== */
@@ -1189,3 +1190,81 @@ body.locked { overflow: hidden; }
 /* names: yours, and what you call your partner on this phone */
 .names-form h2 { margin: 0; }
 .names-form p.muted { margin: -4px 2px 2px; }
+
+/* ==================== 12. Look: the pink heart and red satin pictures ==================== */
+/* look.js puts data-look-<part>="pink|satin" on <html>; a plain part has no attribute and keeps the emoji look. */
+
+/* ---------- picture sheets: 4 x 4, picked with data-i (0-15, read across) ---------- */
+.sprite { display: inline-block; background-repeat: no-repeat; background-size: 400% 400%; }
+.sprite[data-i="0"] { background-position: 0 0; }
+.sprite[data-i="1"] { background-position: 33.333% 0; }
+.sprite[data-i="2"] { background-position: 66.667% 0; }
+.sprite[data-i="3"] { background-position: 100% 0; }
+.sprite[data-i="4"] { background-position: 0 33.333%; }
+.sprite[data-i="5"] { background-position: 33.333% 33.333%; }
+.sprite[data-i="6"] { background-position: 66.667% 33.333%; }
+.sprite[data-i="7"] { background-position: 100% 33.333%; }
+.sprite[data-i="8"] { background-position: 0 66.667%; }
+.sprite[data-i="9"] { background-position: 33.333% 66.667%; }
+.sprite[data-i="10"] { background-position: 66.667% 66.667%; }
+.sprite[data-i="11"] { background-position: 100% 66.667%; }
+.sprite[data-i="12"] { background-position: 0 100%; }
+.sprite[data-i="13"] { background-position: 33.333% 100%; }
+.sprite[data-i="14"] { background-position: 66.667% 100%; }
+.sprite[data-i="15"] { background-position: 100% 100%; }
+.ic { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+:root[data-look-icons="pink"] .ic, .icons-pink { background-image: url(art/icons-pink.webp); }
+:root[data-look-icons="satin"] .ic, .icons-satin { background-image: url(art/icons-satin.webp); }
+.tabbar .tab-icon .ic { width: 28px; height: 28px; vertical-align: top; }
+.big-emoji .ic { width: 64px; height: 64px; }
+.mb { width: 58px; height: 58px; }
+:root[data-look-badges="pink"] .mb, .badges-pink { background-image: url(art/badges-pink.webp); }
+:root[data-look-badges="satin"] .mb, .badges-satin { background-image: url(art/badges-satin.webp); }
+:root[data-look-badges] .badge span { background: none; }
+:root[data-look-badges] .badge.next span { border: 0; }
+
+/* ---------- app and chat backgrounds ---------- */
+/* The picture sits behind everything, washed with the theme's background so text stays easy to read. */
+:root { --look-wash: color-mix(in srgb, var(--bg) 80%, transparent); }
+:root.dark { --look-wash: color-mix(in srgb, var(--bg) 45%, transparent); }
+:root[data-look-bg] body:not(.chat-mode), :root[data-look-chat] body.chat-mode { background: transparent; }
+:root[data-look-bg] body:not(.chat-mode)::before, :root[data-look-chat] body.chat-mode::before {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; z-index: -1; pointer-events: none;
+  background-position: center; background-size: cover;
+}
+:root[data-look-bg="pink"] body:not(.chat-mode)::before { background-image: linear-gradient(var(--look-wash), var(--look-wash)), url(art/bg-pink.webp); }
+:root[data-look-bg="satin"] body:not(.chat-mode)::before { background-image: linear-gradient(var(--look-wash), var(--look-wash)), url(art/bg-satin.webp); }
+:root[data-look-chat="pink"] body.chat-mode::before { background-image: linear-gradient(rgba(18, 8, 20, .2), rgba(18, 8, 20, .45)), url(art/chat-pink.webp); }
+:root[data-look-chat="satin"] body.chat-mode::before { background-image: linear-gradient(rgba(20, 4, 8, .35), rgba(20, 4, 8, .55)), url(art/chat-satin.webp); }
+
+/* ---------- sealed love notes: an envelope ---------- */
+:root[data-look-notes] .note.sealed { grid-template-columns: 86px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
+:root[data-look-notes] .note.sealed .seal { grid-row: span 2; width: 86px; height: 56px; font-size: 0; background: center / contain no-repeat; }
+:root[data-look-notes] .note.sealed b { align-self: end; }
+:root[data-look-notes] .note.sealed > span:last-child { align-self: start; }
+:root[data-look-notes="pink"] .note.sealed { background: linear-gradient(135deg, #f77aa8, #cf3474); }
+:root[data-look-notes="pink"] .note.sealed .seal { background-image: url(art/env-pink.webp); filter: drop-shadow(0 3px 6px rgba(120, 20, 60, .35)); }
+:root[data-look-notes="satin"] .note.sealed { background: linear-gradient(135deg, #9c1428, #5c0715); box-shadow: inset 0 0 0 1.5px rgba(222, 178, 92, .8); color: #fff3df; }
+:root[data-look-notes="satin"] .note.sealed .seal { background-image: url(art/env-satin.webp); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); }
+
+/* ---------- empty photo spots ---------- */
+:root[data-look-empty="pink"] .tile.empty { background: url(art/empty-pink.webp) center / cover; }
+:root[data-look-empty="satin"] .tile.empty { background: url(art/empty-satin.webp) center / cover; }
+:root[data-look-empty] .tile.empty .empty-inner { color: rgba(255, 255, 255, .95); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+:root[data-look-empty] .tile.empty .empty-inner b { color: #fff; }
+:root[data-look-empty] .tile.empty .empty-inner .muted { color: rgba(255, 255, 255, .8); }
+:root[data-look-empty] .tile.empty .empty-icon { opacity: 1; }
+
+/* ---------- the Look picker in Settings ---------- */
+.look-all-plain { font-size: 20px; }
+.look-rows { display: grid; }
+.look-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.look-row:first-child { border-top: 0; }
+.look-opts { display: flex; gap: 6px; flex: none; }
+.look-opt { width: 48px; height: 48px; padding: 2px; border-radius: 12px; border: 2px solid transparent; background: var(--bg);
+  display: grid; place-items: center; overflow: hidden; cursor: pointer; color: var(--muted); font: inherit; }
+.look-opt.on { border-color: var(--accent); }
+.look-opt img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+.look-opt img.look-env { object-fit: contain; }
+.look-sprite { width: 36px; height: 36px; }
+.look-plain { font-size: 11px; font-weight: 700; }

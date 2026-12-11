@@ -15,6 +15,7 @@ import { hydrateDrawings } from "./notes.js";
 import { forgetDaySave } from "./save-photos.js";
 import { render } from "./views.js";
 import { voiceButton } from "./voice.js";
+import { icon } from "../features/look.js";
 
 // ---------- overlays ----------
 
@@ -58,7 +59,7 @@ export function openCompose(blob, day = null) {
     </div>
     <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
     <div class="compose-tools">
-      <button class="btn decorate-btn" data-action="decorate">✨ Decorate</button>
+      <button class="btn decorate-btn" data-action="decorate">${icon("sparkles", "✨")} Decorate</button>
       ${voiceButton(draft.audio, `data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}

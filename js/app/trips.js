@@ -7,6 +7,7 @@ import { imageUrls, state } from "./state.js";
 import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { thumb } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- trips ----------
 export const TRIP_EMOJI = ["✈️", "🏖️", "🏔️", "🚗", "🏕️", "🗺️", "🌴", "🏙️", "🚢", "🎢", "❄️", "🌸"];
@@ -34,7 +35,7 @@ export function activeTripBanner() {
 export function viewTrips() {
   const trips = state.trips.slice().sort((a, b) => b.start_day.localeCompare(a.start_day));
   return `<section class="recaps">
-    <button class="btn primary" data-action="new-trip">➕ Add a trip</button>
+    <button class="btn primary" data-action="new-trip">${icon("plus", "➕")} Add a trip</button>
     ${trips.length ? trips.map((t) => {
       const items = tripItemsOf(t);
       const places = tripPlaces(items);
@@ -80,10 +81,10 @@ export function openTrip(id) {
         <div class="stat"><b>${items.length}</b><span>photo${items.length === 1 ? "" : "s"}</span></div>
       </div>
       ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">▶ Play trip slideshow</button>` : ""}
-      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((p) => `<a class="place-link" href="${esc(mapsLink(p))}" target="_blank" rel="noopener">📍 ${esc(p.name)}</a>`).join("")}</div></div>` : ""}
+      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((p) => `<a class="place-link" href="${esc(mapsLink(p))}" target="_blank" rel="noopener">${icon("pin", "📍")} ${esc(p.name)}</a>`).join("")}</div></div>` : ""}
       ${items.length ? `<div class="extras-grid">${items.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : `<p class="muted">Photos you both take between these dates will show up here.</p>`}
       <div class="detail-actions">
-        <button class="btn small" data-action="edit-trip" data-id="${trip.id}">✏️ Edit trip</button>
+        <button class="btn small" data-action="edit-trip" data-id="${trip.id}">${icon("pencil", "✏️")} Edit trip</button>
         <button class="btn small danger" data-action="delete-trip" data-id="${trip.id}">Delete trip</button>
       </div>
     </div>`);

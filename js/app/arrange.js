@@ -5,6 +5,7 @@ import { esc, extrasOf, friendlyError, toast } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { loadAll } from "./data.js";
 import { render } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- arrange a day's photos ----------
 export function arrangeDay(day) {
@@ -19,7 +20,7 @@ export function arrangeDay(day) {
     <div class="sheet-head"><button class="link" data-action="open-day-again" data-day="${day}">‹ Back</button><b>Arrange</b><span></span></div>
     <div class="sheet-scroll">
       <p class="muted small">Drag ⠿ to change the order. “Make main” swaps a photo with your main one. Reactions stay with their photo.</p>
-      ${main ? `<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>⭐ Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
+      ${main ? `<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>${icon("star", "⭐")} Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
       <div class="arr-list">${ex.map((e) => `<div class="arr-row" data-id="${e.id}">${pic(e)}
         <span class="arr-label">${label(e)}</span>
         ${main && !e.video_path ? `<button class="btn small" data-action="make-main" data-id="${e.id}" data-day="${day}">Make main</button>` : ""}

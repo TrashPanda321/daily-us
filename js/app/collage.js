@@ -8,6 +8,7 @@ import { openOverlay } from "./compose.js";
 import { saveBlob, saveSetButton } from "./save-photos.js";
 import { SLIDESHOW_MIN, slideshowButton } from "./slideshow.js";
 import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- recaps ----------
 
@@ -33,7 +34,7 @@ export function openRecap(kind, key) {
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
       ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
-      ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">📲 Save collage to Photos</button>
+      ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}
       ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
@@ -59,11 +60,11 @@ export async function saveRecap(kind, key, button) {
   const name = `daily-us-${kind}-${key}.jpg`;
   if (readyCollage?.name === name) {
     const how = await saveBlob(readyCollage.blob, name);
-    if (how !== "blocked") { readyCollage = null; button.textContent = "📲 Save collage to Photos"; }
+    if (how !== "blocked") { readyCollage = null; button.innerHTML = `${icon("phone", "📲")} Save collage to Photos`; }
     return;
   }
   button.disabled = true;
-  const label = button.textContent;
+  const label = button.innerHTML;
   button.textContent = "Making your collage…";
   try {
     const ds = periodDays(kind, key);
@@ -89,12 +90,12 @@ export async function saveRecap(kind, key, button) {
     if (await saveBlob(blob, name) === "blocked") {
       readyCollage = { name, blob };
       button.disabled = false;
-      button.textContent = "📲 Tap to save collage";
+      button.innerHTML = `${icon("phone", "📲")} Tap to save collage`;
       return;
     }
   } catch (e) {
     toast(`Couldn't make the collage: ${friendlyError(e)}`, 5000);
   }
   button.disabled = false;
-  button.textContent = label;
+  button.innerHTML = label;
 }

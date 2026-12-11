@@ -10,6 +10,7 @@ import { openDay } from "./day.js";
 import { preparePhoto } from "./media.js";
 import { render } from "./views.js";
 import { voiceAvailable } from "./voice.js";
+import { icon } from "../features/look.js";
 
 // ---------- extras ----------
 
@@ -48,8 +49,8 @@ export function renderExtrasReview() {
       ${p.items.map((it, i) => `
         <div class="review-item">
           <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
-          <span class="review-badge">${it.edit ? "✓ Decorated" : "✨ Decorate"}</span>
-          ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" data-action="extras-voice" data-i="${i}">${it.audio ? `🎙️ ${fmtTime(it.audio.seconds || 0)}` : "🎙️"}</button>` : ""}
+          <span class="review-badge">${it.edit ? "✓ Decorated" : `${icon("sparkles", "✨")} Decorate`}</span>
+          ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio ? `${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}` : icon("mic", "🎙️")}</button>` : ""}
           ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
         </div>`).join("")}
     </div></div>

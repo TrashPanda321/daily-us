@@ -33,6 +33,7 @@ import { openTrip, tripForm, tripItemsOf } from "./trips.js";
 import { closeViewer, openViewer, renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
+import { setLook } from "../features/look.js";
 
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
@@ -332,6 +333,8 @@ document.addEventListener("click", async (ev) => {
       setMode(el.dataset.v); render(); break;
     case "lock-art":
       setLockArt(el.dataset.v); render(); break;
+    case "look":
+      setLook(el.dataset.part, el.dataset.v); render(); break;
     case "lock-preview":
       previewLock(); break;
     case "reset-demo":
