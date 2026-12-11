@@ -220,9 +220,14 @@ export async function drawCollage({ kind, title, subtitle, stats, cells, myName,
       ctx.save(); roundRect(ctx, job.x, job.y, job.w, job.h, job.r); ctx.clip();
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
       ctx.drawImage(tiny, job.x, job.y, job.w, job.h);
-      ctx.font = `${Math.round(Math.min(job.w, job.h) * 0.3)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("👁️", job.x + job.w / 2, job.y + job.h / 2);
-      ctx.restore(); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "rgba(244, 87, 126, .16)"; ctx.fillRect(job.x, job.y, job.w, job.h);
+      // a little pink badge with a white heart, like in the app
+      const d = Math.round(Math.min(job.w, job.h) * 0.42), cx = job.x + job.w / 2, cy = job.y + job.h / 2;
+      ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.fillStyle = "#f4577e"; ctx.fill();
+      ctx.lineWidth = Math.max(2, d * 0.05); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.stroke();
+      const k = d * 0.55 / 24; ctx.translate(cx - 12 * k, cy - 12.5 * k); ctx.scale(k, k);
+      ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D("M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"));
+      ctx.restore();
       continue;
     }
     if (job.path) {
