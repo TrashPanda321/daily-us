@@ -1,4 +1,4 @@
-import { createBackend, dayKey, clearLocalMedia } from "./backend.js";
+import { createBackend, dayKey, clearLocalMedia, isNetworkError } from "./backend.js";
 
 // Don't run inside another website's frame (stops tricks that hide the app under fake buttons).
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Daily Us can't run inside another page."); }
@@ -85,7 +85,7 @@ function friendlyError(err) {
   const m = err?.message || String(err);
   if (/Invalid login/i.test(m)) return "Wrong email or password.";
   if (/Email not confirmed/i.test(m)) return "Please confirm your email first (check your inbox).";
-  if (/Failed to fetch|NetworkError|network/i.test(m)) return "No connection. Try again when you're online.";
+  if (isNetworkError(err) || /network/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
   return m;
 }
 
@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 66; // keep in step with VERSION in sw.js
+const APP_VERSION = 67; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
