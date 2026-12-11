@@ -2,6 +2,7 @@
 // Settings cards: app lock, privacy, sign out, themes and appearance.
 import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays } from "../features/daily.js";
 import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported } from "../features/lock.js";
+import { LOOK_PARTS, LOOK_STYLES, look, lookAll } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
 import { swRegistration } from "./push.js";
@@ -51,6 +52,31 @@ export async function clearPlaces() {
     toast("Locations removed 🔒");
   } catch (e) { toast(`Couldn't remove them: ${friendlyError(e)}`, 6000); }
   render();
+}
+
+// ---------- look: pink heart or red satin pictures, like the lock screen ----------
+// A tiny preview of one part in one style, for the picker.
+function lookPreview(part, style) {
+  if (style === "plain") return `<span class="look-plain">Plain</span>`;
+  if (part === "icons") return `<i class="sprite look-sprite icons-${style}" data-i="1"></i>`;
+  if (part === "badges") return `<i class="sprite look-sprite badges-${style}" data-i="0"></i>`;
+  if (part === "notes") return `<img src="./art/env-${style}.webp" alt="" class="look-env">`;
+  return `<img src="./art/${part}-${style}-thumb.webp" alt="">`;
+}
+
+export function lookCard() {
+  const all = lookAll();
+  const big = { plain: `<span class="lock-art-drawn look-all-plain">💌📷</span>` };
+  LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = `<img src="${a.thumb}" alt="">`; });
+  return `<div class="card notif look-card"><h2>✨ Look</h2>
+    <p class="muted small">Pictures to match the lock screen. Pick one for everything, or set each part on its own.</p>
+    <h3 class="themes-h">Everything</h3>
+    <div class="lock-arts">${LOOK_STYLES.map((s) => `<button class="lock-art ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}">
+      ${big[s.id]}<span>${esc(s.label)}</span></button>`).join("")}</div>
+    <h3 class="themes-h">Each part</h3>
+    <div class="look-rows">${LOOK_PARTS.map((p) => `<div class="look-row"><span>${esc(p.label)}</span><span class="look-opts">${LOOK_STYLES.map((s) =>
+      `<button class="look-opt ${look(p.id) === s.id ? "on" : ""}" data-action="look" data-part="${p.id}" data-v="${s.id}" aria-pressed="${look(p.id) === s.id}" aria-label="${esc(`${p.label}: ${s.label}`)}" title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).join("")}</span></div>`).join("")}</div>
+    <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
 }
 
 // ---------- themes ----------

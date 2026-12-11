@@ -5,6 +5,7 @@ import { api, state } from "./state.js";
 import { esc, findItem, friendlyError, kindOf, nameOf, refreshOpenViews, toast } from "./helpers.js";
 import { refresh } from "./data.js";
 import { voiceAvailable } from "./voice.js";
+import { icon } from "../features/look.js";
 
 // ---------- reactions, comments, voice reactions ----------
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -31,13 +32,13 @@ export function reactionsPanel(item, { voice = true } = {}) {
   const attrs = `data-id="${item.id}" data-kind="${kind}"`;
   return `<div class="reactions">
     <div class="react-row">
-      ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
+      ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">${icon("mic", "🎙️")}</button>` : ""}
       ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
         ${r.comment ? `<span>${esc(r.comment)}</span>` : ""}
-        ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
+        ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ ${icon("mic", "🎙️")} Voice note</button>` : ""}
         ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
       </div>`).join("")}</div>` : ""}
     <form class="comment-form" data-comment-form ${attrs}>

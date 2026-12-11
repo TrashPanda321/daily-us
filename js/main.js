@@ -4,6 +4,7 @@ import "./app/guard.js"; // first, before anything else runs
 import "./app/events.js"; // taps, typing and forms all over the app
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
+import { applyLook } from "./features/look.js";
 import { startLock } from "./features/lock.js";
 import { api, imageUrls, state } from "./app/state.js";
 import { friendlyError, toast } from "./app/helpers.js";
@@ -51,6 +52,7 @@ api.onAuthChange(async (event) => {
 });
 
 applyTheme();
+applyLook();
 
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed

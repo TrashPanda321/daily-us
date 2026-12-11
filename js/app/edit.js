@@ -12,6 +12,7 @@ import { decoOf, musicPicker, photoMusicOf, withMusic } from "./music.js";
 import { closeViewer } from "./viewer.js";
 import { render } from "./views.js";
 import { voiceButton } from "./voice.js";
+import { icon } from "../features/look.js";
 
 // ---------- editing a photo you already shared ----------
 
@@ -52,7 +53,7 @@ export function renderEditItem() {
     </div>
     <img class="preview" src="${e.url}" alt="Preview">
     <div class="compose-tools">
-      <button class="btn decorate-btn" data-action="edit-decorate">✨ ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
+      <button class="btn decorate-btn" data-action="edit-decorate">${icon("sparkles", "✨")} ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
       ${voiceButton(audio, `data-action="edit-voice"`)}
     </div>
     ${metaBox(e, { mood: e.kind === "main" })}

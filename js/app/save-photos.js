@@ -4,6 +4,7 @@ import { periodDays } from "../features/recaps.js";
 import { api, isIOS } from "./state.js";
 import { esc, toast } from "./helpers.js";
 import { dayItems } from "./slideshow.js";
+import { icon } from "../features/look.js";
 
 export let daySave = null; // a day's photos fetched and waiting for a tap to save them
 export function forgetDaySave() { daySave = null; }
@@ -52,11 +53,11 @@ export function saveSetButton(id, inList = false) {
   const fresh = items.filter((i) => !isSaved(mediaPath(i))).length;
   const done = items.length - fresh;
   const waiting = daySave?.id === id;
-  const label = waiting ? `📲 Tap to save ${daySave.files.length} to Photos`
+  const label = waiting ? `${icon("phone", "📲")} Tap to save ${daySave.files.length} to Photos`
     : !fresh ? `✓ All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
-    : fresh > SAVE_BATCH ? `📲 Save ${SAVE_BATCH} to Photos · ${fresh} to go`
-    : done ? `📲 Save ${fresh} new to Photos · ${done} already saved`
-    : `📲 Save ${SET_WORD[setKind(id)]} to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
+    : fresh > SAVE_BATCH ? `${icon("phone", "📲")} Save ${SAVE_BATCH} to Photos · ${fresh} to go`
+    : done ? `${icon("phone", "📲")} Save ${fresh} new to Photos · ${done} already saved`
+    : `${icon("phone", "📲")} Save ${SET_WORD[setKind(id)]} to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
   return `<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-set-now" : "save-set"}" data-set="${esc(id)}">${label}</button>`;
 }
 export const saveDayButton = (day, inList = false) => saveSetButton(`day:${day}`, inList);

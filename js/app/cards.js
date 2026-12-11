@@ -4,6 +4,7 @@ import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../fe
 import { imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
+import { badgeArt } from "../features/look.js";
 
 // ---------- question of the day ----------
 export function questionCard() {
@@ -87,8 +88,8 @@ export function milestonesCard() {
   const next = ms.find((m) => !m.got);
   if (!got.length && !next) return "";
   return `<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
-    <div class="ms-row">${got.map((m) => `<div class="badge" title="${esc(m.title)}"><span>${m.icon}</span><small>${esc(m.title)}</small></div>`).join("")}
-    ${next ? `<div class="badge next"><span>${next.icon}</span><small>Next: ${esc(next.title)}</small></div>` : ""}</div></section>`;
+    <div class="ms-row">${got.map((m) => `<div class="badge" title="${esc(m.title)}"><span>${badgeArt(m.id, m.icon)}</span><small>${esc(m.title)}</small></div>`).join("")}
+    ${next ? `<div class="badge next"><span>${badgeArt(next.id, next.icon)}</span><small>Next: ${esc(next.title)}</small></div>` : ""}</div></section>`;
 }
 
 export const MS_KEY = "daily-us-milestones-seen";

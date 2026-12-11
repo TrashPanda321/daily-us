@@ -10,6 +10,7 @@ import { reactionSummary } from "./reactions.js";
 import { isSaved, saveDayButton } from "./save-photos.js";
 import { dayItems, slideshowButton } from "./slideshow.js";
 import { thumb, tile, timeOf } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotesEnabled ? state.dayNotes.find((n) => n.day === day) || null : null;
@@ -19,7 +20,7 @@ export function dayNoteCard(day, editing = false) {
   const n = dayNote(day);
   if (editing) {
     return `<div class="card day-note editing" id="day-note" data-day="${day}">
-      <div class="day-note-head"><b>📝 What we did</b></div>
+      <div class="day-note-head"><b>${icon("memo", "📝")} What we did</b></div>
       <textarea id="day-note-text" rows="5" maxlength="2000" placeholder="Dinner at our spot, a walk, a movie…">${esc(n?.body || "")}</textarea>
       <div class="row-btns">
         <button class="btn small" data-action="day-note-cancel" data-day="${day}">Cancel</button>
@@ -28,12 +29,12 @@ export function dayNoteCard(day, editing = false) {
   }
   if (!n) {
     return `<div class="card day-note" id="day-note" data-day="${day}">
-      <button class="day-note-add" data-action="day-note-edit" data-day="${day}">📝 <span>Write what we did this day</span></button></div>`;
+      <button class="day-note-add" data-action="day-note-edit" data-day="${day}">${icon("memo", "📝")} <span>Write what we did this day</span></button></div>`;
   }
   const by = n.updated_by === state.userId ? "You" : partnerName();
   const when = new Date(n.updated_at || n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   return `<div class="card day-note" id="day-note" data-day="${day}">
-    <div class="day-note-head"><b>📝 What we did</b><button class="link small" data-action="day-note-edit" data-day="${day}">✏️ Edit</button></div>
+    <div class="day-note-head"><b>${icon("memo", "📝")} What we did</b><button class="link small" data-action="day-note-edit" data-day="${day}">${icon("pencil", "✏️")} Edit</button></div>
     <p class="day-note-body">${esc(n.body)}</p>
     <div class="muted small-text">${esc(by)} · ${esc(when)}</div></div>`;
 }
@@ -74,7 +75,7 @@ export function openDay(day, back) {
     <section class="detail">
       <div class="detail-head"><b>${esc(name)}</b>${photo && !hidden ? `<span class="muted">${esc(timeOf(photo))}</span>` : ""}</div>
       ${isMine && !photo && day < today()
-        ? `<label class="tile empty tile-add ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">📷</span><b>Add your photo for this day</b><span class="muted">Tap to pick one from your library</span></span>
+        ? `<label class="tile empty tile-add ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Add your photo for this day</b><span class="muted">Tap to pick one from your library</span></span>
             <input class="file" type="file" accept="image/*" data-pick data-day="${day}"></label>`
         : photo
         ? `<button class="tile-btn" ${hidden ? "disabled" : `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
@@ -82,15 +83,15 @@ export function openDay(day, back) {
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${esc(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
-          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved to Photos" : "📲 Save to Photos"}</button>
-          ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">✏️ Edit</button>` : ""}
+          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved to Photos" : `${icon("phone", "📲")} Save to Photos`}</button>
+          ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">${icon("pencil", "✏️")} Edit</button>` : ""}
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}
       ${ex.length ? (hidden
         ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} 🔒</p>`
         : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine && state.organize ? ` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
-      ${isMine && state.extrasEnabled && (photo || day >= today()) ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">➕ Add ${state.mods ? "photos or videos" : "photos"} to this day
+      ${isMine && state.extrasEnabled && (photo || day >= today()) ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add ${state.mods ? "photos or videos" : "photos"} to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };

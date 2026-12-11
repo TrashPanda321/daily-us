@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v81";
+const VERSION = "daily-us-v82";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js",
@@ -14,11 +14,16 @@ const SHELL = [
   "./js/data/backend.js",
   "./js/features/daily.js", "./js/features/draw.js", "./js/features/editor.js", "./js/features/effects.js",
   "./js/features/export.js", "./js/features/filters.js", "./js/features/frames.js", "./js/features/lock.js",
-  "./js/features/places.js", "./js/features/privacy.js", "./js/features/recaps.js", "./js/features/recorder.js",
+  "./js/features/look.js", "./js/features/places.js", "./js/features/privacy.js", "./js/features/recaps.js", "./js/features/recorder.js",
   "./js/features/slideshow.js",
   "./js/vendor/supabase.js",
   "./icon-192.png", "./apple-touch-icon.png",
   "./lock-pink2.webp", "./lock-satin2.webp", "./lock-pink2-thumb.webp", "./lock-satin2-thumb.webp",
+  "./art/icons-pink.webp", "./art/icons-satin.webp", "./art/badges-pink.webp", "./art/badges-satin.webp",
+  "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
+  "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
+  "./art/bg-pink-thumb.webp", "./art/bg-satin-thumb.webp", "./art/chat-pink-thumb.webp", "./art/chat-satin-thumb.webp",
+  "./art/empty-pink-thumb.webp", "./art/empty-satin-thumb.webp",
 ];
 
 self.addEventListener("install", (event) => {
