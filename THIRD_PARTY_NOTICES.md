@@ -2,7 +2,7 @@
 
 Daily Us includes the following third-party software.
 
-## supabase-js (`supabase.js`, v2.120.0)
+## supabase-js (`js/vendor/supabase.js`, v2.120.0)
 
 MIT License
 

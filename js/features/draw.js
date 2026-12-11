@@ -211,12 +211,10 @@ export function openDrawPad({ to = "" } = {}) {
     document.body.classList.add("no-scroll");
 
     const stage = root.querySelector(".editor-stage"), canvas = root.querySelector("canvas");
-    let cssW = 1;
     function layout() {
       const cs = getComputedStyle(stage);
       fitCanvas(canvas, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
         stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
-      cssW = parseFloat(canvas.style.width);
       paintDrawing(canvas, d);
     }
     function syncTools() {

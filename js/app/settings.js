@@ -1,0 +1,94 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Settings cards: app lock, privacy, sign out, themes and appearance.
+import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays } from "../features/daily.js";
+import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported } from "../features/lock.js";
+import { api, state } from "./state.js";
+import { esc, friendlyError, toast } from "./helpers.js";
+import { swRegistration } from "./push.js";
+import { render } from "./views.js";
+
+// ---------- location privacy ----------
+export function lockCard() {
+  if (!lockSupported()) return "";
+  const on = lockEnabled();
+  return `<div class="card notif"><h2>🔒 App lock</h2>
+    <p class="muted small">${on
+      ? "On. Daily Us asks for your passcode when you open it, or come back after a minute away."
+      : "Ask for a 4-digit passcode when Daily Us opens. It's saved on this phone only, so you each set your own."}</p>
+    ${on
+      ? `<button class="btn primary wide" data-action="lock-change">🔑 Change passcode</button>
+         <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
+      : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
+    <h3 class="themes-h">Lock screen picture</h3>
+    <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
+      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).join("")}</div>
+    <button class="btn small lock-preview" data-action="lock-preview">👀 Preview</button>
+  </div>`;
+}
+
+export async function signOutNow() {
+  clearLock(); // a passcode belongs to whoever set it
+  try {
+    const sub = await (await swRegistration()).pushManager.getSubscription();
+    if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
+  } catch {}
+  await api.signOut();
+}
+
+export function privacyCard() {
+  const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
+  return `<div class="card notif"><h2>Location privacy</h2>
+    <p class="muted small">Places are only added when you tap 📍, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
+    ${n ? `<button class="btn" data-action="clear-places">Remove my locations (${n})</button>` : `<p class="muted small">None of your photos have a location.</p>`}
+  </div>`;
+}
+
+export async function clearPlaces() {
+  if (!confirm("Remove the location from all of your photos and clips? This can't be undone.")) return;
+  try {
+    await api.clearMyPlaces();
+    for (const x of [...state.photos, ...state.extras]) if (x.user_id === state.userId) x.place = null;
+    toast("Locations removed 🔒");
+  } catch (e) { toast(`Couldn't remove them: ${friendlyError(e)}`, 6000); }
+  render();
+}
+
+// ---------- themes ----------
+export const themeSwatch = (t, cur) => `<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
+      <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
+// Light or dark: mode.js applies it in the page's head so nothing flashes; this just saves the choice.
+export const MODE_KEY = "daily-us-mode";
+export const MODES = [["auto", "🌗 Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]];
+export const currentMode = () => { const m = localStorage.getItem(MODE_KEY); return MODES.some(([id]) => id === m) ? m : "auto"; };
+export function setMode(v) {
+  if (v === "auto") localStorage.removeItem(MODE_KEY); else localStorage.setItem(MODE_KEY, v);
+  window.dailyUsApplyMode?.();
+}
+
+export function themeCard() {
+  const cur = shownTheme();
+  const mode = currentMode();
+  const alwaysDark = ["midnight", "halloween", "newyear"].includes(cur);
+  const auto = holidayAutoOn(), skip = skippedHolidays(), active = activeHoliday();
+  const themeOf = (id) => THEMES.find((t) => t.id === id);
+  const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const usual = themeOf(currentTheme()) || THEMES[0];
+  const paused = auto && !active && holidayOn();
+  return `<div class="card notif"><h2>Theme</h2>
+    <h3 class="themes-h first">Appearance</h3>
+    <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label]) =>
+      `<button class="${mode === id ? "on" : ""}" role="radio" aria-checked="${mode === id}" data-action="mode" data-v="${id}">${label}</button>`).join("")}</div>
+    <p class="muted small mode-note">${mode === "auto" ? "Matches your phone's light or dark setting." : mode === "dark" ? "Dark all the time, easy on the eyes at night." : "Light all the time."}${alwaysDark ? ` ${esc(THEMES.find((t) => t.id === cur)?.label || "This theme")} is always dark.` : ""}</p>
+    <h3 class="themes-h">Colors</h3>
+    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
+    <h3 class="themes-h">🎉 Holidays</h3>
+    <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
+    <label class="switch-row holiday-auto"><span><b>🗓️ Switch for holidays</b><span class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
+      <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
+    ${active ? `<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")} time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one instead.</p>` : ""}
+    ${paused ? `<p class="holiday-now">You picked your own theme, so ${esc(themeOf(paused.id)?.label || "this holiday")} is off until next time.</p>` : ""}
+    ${auto ? `<div class="holiday-list"><div class="muted small">Tap to leave a holiday out:</div>
+      ${upcomingHolidays().map((h) => `<button class="holiday-chip ${skip.includes(h.id) ? "off" : ""}" data-action="holiday-skip" data-v="${h.id}" aria-pressed="${!skip.includes(h.id)}">
+        <span>${themeOf(h.id)?.icon || ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).join("")}</div>` : ""}
+    <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
+}

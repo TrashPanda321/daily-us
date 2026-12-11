@@ -1,0 +1,57 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// The little hearts on things from your partner you haven't opened yet.
+import { state } from "./state.js";
+import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
+import { tabBar, thumb } from "./views.js";
+
+// ---------- new from your partner: a heart on what you haven't opened yet ----------
+// Kept on this phone. Anything already there the first time this runs counts as seen.
+export const SEEN_KEY = "daily-us-seen", SEEN_SINCE_KEY = "daily-us-seen-since";
+export const seenItems = new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } })());
+export let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
+if (!seenSince) { seenSince = Date.now(); try { localStorage.setItem(SEEN_SINCE_KEY, String(seenSince)); } catch {} }
+
+export function isNew(item) {
+  return !!item && !!state.userId && item.user_id !== state.userId && !seenItems.has(item.id)
+    && Date.parse(item.created_at || 0) > seenSince && !isHidden(item);
+}
+/** Everything new from your partner, newest first. */
+export function newItems() {
+  const p = partner();
+  if (!p) return [];
+  return [...state.photos.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "main" })),
+          ...state.extras.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "extra" }))]
+    .filter(isNew).sort((a, b) => b.day.localeCompare(a.day) || (b.created_at || "").localeCompare(a.created_at || ""));
+}
+export const dayHasNew = (day, userId = partner()?.user_id) => !!userId && itemsOf(day, userId).some(isNew);
+export const newHeart = (attrs) => `<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
+export const HEART_SVG = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
+
+export function markSeen(ids) {
+  let changed = false;
+  for (const id of ids) if (id && !seenItems.has(id)) { seenItems.add(id); changed = true; }
+  if (!changed) return;
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); } catch {}
+  refreshHearts();
+}
+
+/** Take hearts off things you've now seen, wherever they are on screen. */
+export function refreshHearts() {
+  document.querySelectorAll(".new-heart[data-new-id]").forEach((h) => { if (seenItems.has(h.dataset.newId)) h.remove(); });
+  document.querySelectorAll(".new-heart[data-new-day]").forEach((h) => { if (!dayHasNew(h.dataset.newDay, h.dataset.newUser || undefined)) h.remove(); });
+  const card = document.getElementById("new-card");
+  if (card) card.outerHTML = newCard();
+  document.querySelector("nav.tabbar")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: tabBar() }).firstElementChild);
+}
+
+export function newCard() {
+  const items = newItems();
+  if (!items.length) return `<div id="new-card" hidden></div>`;
+  const shown = items.slice(0, 6);
+  return `<section class="card new-card" id="new-card">
+    <div class="new-head"><b>${HEART_SVG} New from ${esc(partnerName())} · ${items.length}</b>
+      <button class="link small" data-action="seen-all">Mark all seen</button></div>
+    <div class="strip">${shown.map((it, i) => thumb(it, `data-action="open-new" data-index="${i}"`)).join("")}
+      ${items.length > shown.length ? `<button class="thumb more" data-action="open-new" data-index="${shown.length}">+${items.length - shown.length}</button>` : ""}</div>
+  </section>`;
+}

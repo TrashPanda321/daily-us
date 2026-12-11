@@ -1,0 +1,70 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Blurred until tapped: for photos you don't want popping up when the app opens.
+import { HEART_PATH } from "../features/recaps.js";
+import { api, state } from "./state.js";
+import { friendlyError, toast } from "./helpers.js";
+import { renderViewer, viewer } from "./viewer.js";
+import { render } from "./views.js";
+
+// ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
+// Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
+// (Ones from version 76 were saved as edit.snow; they count too.)
+export const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
+export const canBlur = () => state.editEnabled;
+/** Your own photos always; your partner's too once supabase/blur.sql is set up. */
+export const canToggleBlur = (item) => canBlur() && !!item && (item.user_id === state.userId || state.blurShared);
+/** The edit with blur turned on or off; null when nothing's left in it. */
+export function setBlur(edit, on) {
+  const e = { ...(edit || {}) };
+  delete e.snow;
+  if (on) e.blur = true; else delete e.blur;
+  return Object.keys(e).length ? e : null;
+}
+export const revealed = new Set(); // showing in the viewer right now; blurred again when it closes or the app is put away
+export function blurredPaths() {
+  const s = new Set();
+  for (const it of state.photos) if (blurOn(it)) s.add(it.path);
+  for (const it of state.extras) if (blurOn(it)) s.add(it.path);
+  return s;
+}
+/** The "Tap to peek" badge over a blurred picture (big: the one in the viewer). */
+export const blurCover = (big = false) => `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+  `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
+/** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
+export function applyBlur(root) {
+  const blurred = blurredPaths();
+  root.querySelectorAll("img[data-path]").forEach((img) => {
+    if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
+    const on = blurred.has(img.dataset.path) && !img.closest(".locked"); // a locked tile is already hidden
+    img.classList.toggle("blurred", on);
+    const host = img.parentElement;
+    const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
+    if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
+      if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
+      img.insertAdjacentHTML("afterend", blurCover()); // right after the picture, so badges stay on top
+    } else if (!on && cover) cover.remove();
+  });
+}
+export function blurSwitch(on, target, label = "Blur until tapped") {
+  if (!canBlur()) return "";
+  return `<label class="switch-row blur-row"><span><b>🙈 ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
+    <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
+}
+/** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/blur.sql is set up). */
+export async function toggleBlur(id) {
+  const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
+  const item = list.find((x) => x.id === id);
+  if (!item || state.posting || !canToggleBlur(item)) return;
+  const on = !blurOn(item);
+  try {
+    const kind = list === state.photos ? "main" : "extra";
+    const mine = item.user_id === state.userId;
+    const updated = mine ? await api.updateItem(kind, item, { edit: setBlur(item.edit, on) }) : await api.setBlurFor(kind, item, on);
+    const i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list[i] = updated;
+    if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
+    if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
+    toast(on ? `Blurred 🙈 It stays hidden until it's tapped${mine ? "" : ", for both of you"}.` : mine ? "Unblurred 💗" : "Unblurred for both of you 💗");
+  } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
+  render(); renderViewer();
+}

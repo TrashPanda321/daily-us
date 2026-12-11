@@ -1,0 +1,95 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Reactions, comments and voice reactions on photos.
+import { openRecorder } from "../features/recorder.js";
+import { api, state } from "./state.js";
+import { esc, findItem, friendlyError, kindOf, nameOf, refreshOpenViews, toast } from "./helpers.js";
+import { refresh } from "./data.js";
+import { voiceAvailable } from "./voice.js";
+
+// ---------- reactions, comments, voice reactions ----------
+export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
+export const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === id);
+
+export function reactionSummary(item) {
+  if (!state.mods || !item) return "";
+  const rs = reactionsFor(item.id);
+  if (!rs.length) return "";
+  const emojis = [...new Set(rs.filter((r) => r.emoji).map((r) => r.emoji))].slice(0, 4).join("");
+  const talk = rs.filter((r) => r.comment || r.audio_path).length;
+  return `<span class="react-sum">${esc(emojis)}${talk ? ` 💬 ${talk}` : ""}</span>`;
+}
+
+export function reactionsPanel(item, { voice = true } = {}) {
+  if (!state.mods) return "";
+  const kind = kindOf(item);
+  const rs = reactionsFor(item.id);
+  const counts = {};
+  for (const r of rs) if (r.emoji) counts[r.emoji] = (counts[r.emoji] || 0) + 1;
+  const mine = new Set(rs.filter((r) => r.emoji && r.user_id === state.userId).map((r) => r.emoji));
+  const extra = Object.keys(counts).filter((e) => !QUICK.includes(e));
+  const talk = rs.filter((r) => r.comment || r.audio_path);
+  const attrs = `data-id="${item.id}" data-kind="${kind}"`;
+  return `<div class="reactions">
+    <div class="react-row">
+      ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">🎙️</button>` : ""}
+      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
+    </div>
+    ${talk.length ? `<div class="comments">${talk.map((r) => `
+      <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
+        ${r.comment ? `<span>${esc(r.comment)}</span>` : ""}
+        ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ 🎙️ Voice note</button>` : ""}
+        ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
+      </div>`).join("")}</div>` : ""}
+    <form class="comment-form" data-comment-form ${attrs}>
+      <input name="c" maxlength="500" placeholder="Add a comment…" autocomplete="off">
+      <button class="btn small" type="submit">Send</button>
+    </form>
+  </div>`;
+}
+
+export async function toggleReaction(id, kind, emoji) {
+  const existing = state.reactions.find((r) => r.item_id === id && r.user_id === state.userId && r.emoji === emoji);
+  try {
+    if (existing) {
+      state.reactions = state.reactions.filter((r) => r.id !== existing.id);
+      refreshOpenViews();
+      await api.remove("reactions", existing);
+    } else {
+      const item = findItem(id, kind);
+      if (!item) return;
+      const r = await api.addReaction({ item, emoji });
+      state.reactions.push(r);
+      refreshOpenViews();
+    }
+  } catch (e) { toast(friendlyError(e)); await refresh(); }
+}
+
+export async function addComment(id, kind, text) {
+  const item = findItem(id, kind);
+  if (!item || !text) return;
+  const r = await api.addReaction({ item, comment: text });
+  state.reactions.push(r);
+  refreshOpenViews();
+}
+
+export async function voiceReaction(id, kind) {
+  const item = findItem(id, kind);
+  if (!item) return;
+  const rec = await openRecorder(null);
+  if (!rec || rec === "remove") return;
+  toast("Sending…", 30000);
+  try {
+    const r = await api.addReaction({ item, audio: rec });
+    state.reactions.push(r);
+    toast("Voice reaction sent 🎙️");
+    refreshOpenViews();
+  } catch (e) { toast(`Couldn't send: ${friendlyError(e)}`, 5000); }
+}
+
+export async function removeReaction(rid) {
+  const r = state.reactions.find((x) => x.id === rid);
+  if (!r || !confirm("Delete this?")) return;
+  state.reactions = state.reactions.filter((x) => x.id !== rid);
+  refreshOpenViews();
+  try { await api.remove("reactions", r); } catch (e) { toast(friendlyError(e)); await refresh(); }
+}
