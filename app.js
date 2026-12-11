@@ -104,7 +104,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 72; // keep in step with VERSION in sw.js
+const APP_VERSION = 73; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1083,7 +1083,10 @@ function notesCard() {
       ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">✏️ Draw</button>` : ""}
     </div>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
-    ${moreInHistory ? `<button class="link small" data-action="all-notes">💌 ${extra > 0 ? `${extra} more · ` : ""}All your love notes${state.organize ? " · ⭐ favorites" : ""}</button>` : ""}
+    ${moreInHistory ? `<div class="note-actions">
+      <button class="btn small" data-action="all-notes" data-show="all">💌 ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
+      ${state.organize ? `<button class="btn small" data-action="all-notes" data-show="favorites">⭐ Favorites</button>` : ""}
+    </div>` : ""}
   </section>`;
 }
 
@@ -1150,7 +1153,10 @@ function allNotes(show = notesView.show, reorder = false) {
   notesView = { show, reorder: reorder && state.organize };
   const all = noteHistory();
   const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
-  const list = all.filter((n) => show === "all" || (show === "drawings") === isDrawing(n.drawing));
+  if (show === "favorites" && !state.organize) show = "all";
+  const list = all.filter((n) => show === "all" || (show === "favorites" ? n.starred : (show === "drawings") === isDrawing(n.drawing)));
+  const tabs = [["all", "All"], ...(hasDrawings && hasNotes ? [["notes", "💌 Notes"], ["drawings", "✏️ Drawings"]] : []), ...(state.organize ? [["favorites", "⭐ Favorites"]] : [])];
+  const empty = show === "favorites" ? "No favorites yet. Tap ☆ on a love note or drawing to add it here." : "Nothing here yet.";
   const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }));
   const who = (n) => (n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`);
   const status = (n) => (n.from_user === state.userId ? (n.opened_at ? " · opened 💕" : " · not opened yet") : "");
@@ -1172,10 +1178,10 @@ function allNotes(show = notesView.show, reorder = false) {
   openOverlay(`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b>${editBtn}</div>
     <div class="sheet-scroll">
-      ${hasDrawings && hasNotes ? `<div class="segmented mini-seg notes-filter">${[["all", "All"], ["notes", "💌 Notes"], ["drawings", "✏️ Drawings"]].map(([v, l]) =>
+      ${tabs.length > 1 ? `<div class="segmented mini-seg notes-filter">${tabs.map(([v, l]) =>
         `<button class="${show === v ? "on" : ""}" data-action="all-notes" data-show="${v}">${l}</button>`).join("")}</div>` : ""}
       ${notesView.reorder ? `<p class="muted small reorder-hint">Drag ⠿ to move. Starred ones stay at the top.</p>` : ""}
-      <div class="notes-history ${notesView.reorder ? "reordering" : ""}">${list.map(row).join("") || `<p class="muted small">Nothing here yet.</p>`}</div>
+      <div class="notes-history ${notesView.reorder ? "reordering" : ""}">${list.map(row).join("") || `<p class="muted small">${empty}</p>`}</div>
     </div>`);
   if (notesView.reorder) {
     makeSortable($overlay.querySelector(".notes-history"), ".hist-row", ".drag-handle", (ids, movedId) => moveNote(ids, movedId));
@@ -1198,7 +1204,7 @@ async function starNote(id) {
   if (!n) return;
   n.starred = !n.starred;
   showStar(n);
-  if (n.starred && !$overlay.querySelector(".notes-history")) toast("Saved to favorites ⭐");
+  if (n.starred && !$overlay.querySelector(".notes-history")) toast("Saved to Favorites ⭐");
   try { await api.update("notes", id, { starred: n.starred }); }
   catch (e) { n.starred = !n.starred; showStar(n); toast(friendlyError(e)); }
 }
@@ -2914,7 +2920,8 @@ document.addEventListener("click", async (ev) => {
     case "note-sheet":
       noteSheet(el.dataset.id, el.dataset.fromDay || null); break;
     case "all-notes":
-      allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show); break;
+      // tabs inside the list keep "Reorder" on; the buttons on Today always open it fresh
+      allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show && !el.closest(".notes-card")); break;
     case "manage-countdowns":
       manageCountdowns(); break;
     case "delete-countdown": {
