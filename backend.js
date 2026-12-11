@@ -5,6 +5,22 @@
 
 const PHOTO_CACHE = "daily-us-photos";
 
+// ---------- dropped connections ----------
+// Safari says "Load failed", Chrome "Failed to fetch", Firefox "NetworkError…".
+export const isNetworkError = (e) =>
+  /load failed|failed to fetch|networkerror|network connection was lost|internet connection appears to be offline/i.test(e?.message || String(e || ""));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Tables whose new rows can be given their id by the app, so a retried send can't be saved twice.
+const RETRY_TABLES = new Set(["messages", "notes", "reactions", "countdowns", "trips"]);
+/** Run a Supabase request that's safe to repeat (an update or delete), trying again if the connection dropped. */
+async function retryNetwork(run, tries = 3) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await run();
+    if (!res.error || !isNetworkError(res.error) || attempt >= tries - 1) return res;
+    await wait(700 * (attempt + 1));
+  }
+}
+
 export function createBackend() {
   const cfg = window.DAILY_US_CONFIG || {};
   const forceDemo = new URLSearchParams(location.search).has("demo");
@@ -425,19 +441,30 @@ class SupabaseBackend {
   }
 
   async insert(table, row) {
-    const { data, error } = await this.sb.from(table).insert(row).select().single();
-    if (error) throw error;
-    return data;
+    // Phones often drop the connection while the app is in the background, so the first send after
+    // coming back can fail with "Load failed". Try again by itself. The row gets its id here, so if
+    // the first try did reach the server, the retry is spotted as a repeat instead of saving it twice.
+    const withId = RETRY_TABLES.has(table) && !row.id && globalThis.crypto?.randomUUID ? { ...row, id: crypto.randomUUID() } : row;
+    for (let attempt = 0; ; attempt++) {
+      const { data, error } = await this.sb.from(table).insert(withId).select().single();
+      if (!error) return data;
+      if (attempt > 0 && error.code === "23505" && withId.id) { // the earlier try got through after all
+        const again = await this.sb.from(table).select("*").eq("id", withId.id).single();
+        if (!again.error) return again.data;
+      }
+      if (!withId.id || !isNetworkError(error) || attempt >= 2) throw error;
+      await wait(700 * (attempt + 1));
+    }
   }
 
   async update(table, id, patch) {
-    const { data, error } = await this.sb.from(table).update(patch).eq("id", id).select().single();
+    const { data, error } = await retryNetwork(() => this.sb.from(table).update(patch).eq("id", id).select().single());
     if (error) throw error;
     return data;
   }
 
   async remove(table, row) {
-    const { error } = await this.sb.from(table).delete().eq("id", row.id);
+    const { error } = await retryNetwork(() => this.sb.from(table).delete().eq("id", row.id));
     if (error) throw error;
     await this.removeFiles([row.audio_path, row.video_path]).catch(() => {});
   }
