@@ -1092,3 +1092,7 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .draw-view .note-star.head-star { justify-self: start; color: #ccc; }
 .dv-side { display: flex; align-items: center; }
 .note-fav { font-size: 12px; }
+
+/* names: yours, and what you call your partner on this phone */
+.names-form h2 { margin: 0; }
+.names-form p.muted { margin: -4px 2px 2px; }

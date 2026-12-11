@@ -91,7 +91,12 @@ function friendlyError(err) {
 
 const me = () => state.members.find((m) => m.user_id === state.userId);
 const partner = () => state.members.find((m) => m.user_id !== state.userId);
-const partnerName = () => partner()?.display_name || "Your partner";
+// What you call your partner on this phone; empty means the name they picked for themselves.
+// Kept per partner, so a different account signing in on this phone doesn't inherit it.
+const nickKey = () => `daily-us-partner-nick-${partner()?.user_id || ""}`;
+const partnerNick = () => { try { return partner() ? (localStorage.getItem(nickKey()) || "").trim() : ""; } catch { return ""; } };
+const partnerOwnName = () => partner()?.display_name || "Your partner";
+const partnerName = () => (partner() && partnerNick()) || partnerOwnName();
 const isMember = () => !!me();
 
 function entries(day) {
@@ -104,7 +109,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 73; // keep in step with VERSION in sw.js
+const APP_VERSION = 74; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -662,9 +667,13 @@ function viewMemories() {
 
 function viewSettings() {
   return `<header class="top"><h1>Settings</h1></header>
-    <form id="name-form" class="card form">
-      <label>Your name<input name="name" maxlength="40" value="${esc(me()?.display_name || "")}"></label>
-      <button class="btn" type="submit">Save name</button>
+    <form id="name-form" class="card form names-form">
+      <h2>Names</h2>
+      <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
+      ${partner() ? `<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
+      <label>${esc(partnerOwnName())}'s name on this phone<input name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}" value="${esc(partnerNick())}"></label>
+      <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}
+      <button class="btn" type="submit">Save names</button>
     </form>
     ${notificationsCard()}
     ${slideshowCard()}
@@ -3196,8 +3205,12 @@ document.addEventListener("submit", async (ev) => {
     } else if (form.id === "name-form") {
       const name = data.name.trim();
       if (!name) return;
-      await api.updateName(name);
-      await loadAll(); render(); toast("Saved");
+      if ("nick" in data) {
+        const nick = data.nick.trim().slice(0, 40);
+        if (nick && nick !== partnerOwnName()) localStorage.setItem(nickKey(), nick); else localStorage.removeItem(nickKey());
+      }
+      if (name !== me()?.display_name) { await api.updateName(name); await loadAll(); }
+      render(); toast("Saved");
     }
   } catch (e) {
     toast(friendlyError(e), 5000);
