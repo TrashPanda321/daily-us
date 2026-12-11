@@ -13,7 +13,7 @@ import { openDrawPad, showDrawing, drawingThumb, isDrawing } from "./draw.js";
 import { Zip, PART_BYTES, saveZip, cleanName, fmtBytes } from "./export.js";
 import { startLock, lockIfDue, lockEnabled, lockSupported, setupLock, changeLock, disableLock, clearLock, LOCK_ARTS, lockArt, setLockArt, previewLock } from "./lock.js";
 import { startSlideshow, slidePrefs, setSlidePrefs, MUSIC_STYLES, createMusic } from "./slideshow.js";
-import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage, shiftPeriod, periodKeyFor } from "./recaps.js";
+import { periods, periodDays, periodTitle, periodLabel, periodStats, monthGrid, weekdayLetters, drawCollage, shiftPeriod, periodKeyFor, HEART_PATH } from "./recaps.js";
 
 const api = createBackend();
 const cfg = window.DAILY_US_CONFIG || {};
@@ -110,7 +110,7 @@ function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
 }
 
-const APP_VERSION = 79; // keep in step with VERSION in sw.js
+const APP_VERSION = 80; // keep in step with VERSION in sw.js
 let exportJob = null; // the "Download all our photos" in progress, if any
 let daySave = null; // a day's photos fetched and waiting for a tap to save them
 // What this phone has already put in its Photos (by file), so "Save this day" doesn't make doubles.
@@ -1726,7 +1726,7 @@ function musicPicker(current, target) {
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
-// (A few early ones were saved as edit.snow; they count too.)
+// (Ones from version 76 were saved as edit.snow; they count too.)
 const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
 const canBlur = () => state.editEnabled;
 /** Your own photos always; your partner's too once supabase/blur.sql is set up. */
@@ -1745,8 +1745,9 @@ function blurredPaths() {
   for (const it of state.extras) if (blurOn(it)) s.add(it.path);
   return s;
 }
-const BLUR_HEART = `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>`;
-const BLUR_COVER = `<span class="blur-cover" aria-label="Blurred photo"><span class="blur-badge">${BLUR_HEART}<span class="blur-text">Tap to peek</span></span></span>`;
+/** The "Tap to peek" badge over a blurred picture (big: the one in the viewer). */
+const blurCover = (big = false) => `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+  `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 function applyBlur(root) {
   const blurred = blurredPaths();
@@ -1758,16 +1759,16 @@ function applyBlur(root) {
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
-      img.insertAdjacentHTML("afterend", BLUR_COVER); // right after the picture, so badges stay on top
+      img.insertAdjacentHTML("afterend", blurCover()); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });
 }
-function blurSwitch(on, target) {
+function blurSwitch(on, target, label = "Blur until tapped") {
   if (!canBlur()) return "";
-  return `<label class="switch-row blur-row"><span><b>🙈 Blur until tapped</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
+  return `<label class="switch-row blur-row"><span><b>🙈 ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
     <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
-/** From the viewer: cover or uncover one of your photos straight away. */
+/** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/blur.sql is set up). */
 async function toggleBlur(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);
@@ -2525,9 +2526,9 @@ function renderViewer() {
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${covered
-        ? `<button class="v-blurred" data-blur-own data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
+        ? `<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
-             <span class="blur-cover big"><span class="blur-badge">${BLUR_HEART}<span class="blur-text">Tap to peek</span></span></span></button>`
+             ${blurCover(true)}</button>`
         : item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
            ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
@@ -2702,7 +2703,7 @@ function renderExtrasReview() {
           ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
         </div>`).join("")}
     </div></div>
-    ${canBlur() ? blurSwitch(p.blur, "extras").replace("Blur until tapped", n === 1 ? "Blur until tapped" : "Blur these until tapped") : ""}
+    ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
   state.openDayKey = p.returnTo;
 }
