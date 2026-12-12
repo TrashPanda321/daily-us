@@ -4,7 +4,7 @@ import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../fe
 import { imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
-import { badgeArt } from "../features/look.js";
+import { badgeArt, icon } from "../features/look.js";
 
 // ---------- question of the day ----------
 export function questionCard() {
@@ -45,7 +45,7 @@ export function countdownsCard() {
         <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
         <div class="cd-n">${n === 0 ? "<b>Today! 🎉</b>" : `<b>${n}</b><span>day${n === 1 ? "" : "s"}</span>`}</div></div>`;
     }).join(""), up.length, "countdowns") : ""}
-    <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : "⏳ Add a countdown: your next date, a trip, an anniversary…"}</button>
+    <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : `${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…`}</button>
   </section>`;
 }
 

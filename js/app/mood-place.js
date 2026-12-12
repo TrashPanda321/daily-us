@@ -17,7 +17,7 @@ export function metaBox(target, { mood = true } = {}) {
     ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${m}</button>`).join("")}</div>` : ""}
     <div class="place-row">${target.place
       ? `<span class="place-tag">${icon("pin", "📍")} ${esc(target.place.name)}</span><button class="link" data-action="clear-place">Remove</button>`
-      : `<form class="place-form" data-place-form><input name="p" maxlength="80" placeholder="📍 Add a place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+      : `<form class="place-form" data-place-form><input name="p" maxlength="80" placeholder="Add a place" aria-label="Add a place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
          <button class="link locate" data-action="locate">${icon("pin", "📍")} Use my location</button>`}</div>
   </div>`;
 }

@@ -5,6 +5,7 @@ import { api, state } from "./state.js";
 import { me, partnerName } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { dayItems } from "./slideshow.js";
+import { icon } from "../features/look.js";
 
 export let exportJob = null; // the "Download all our photos" in progress, if any
 export function stopExport() { exportJob = null; }
@@ -37,7 +38,7 @@ export function exportEntries() {
 export function exportCard() {
   const total = state.photos.length + state.extras.length;
   if (!total) return "";
-  return `<div class="card notif"><h2>📦 Download all our photos</h2>
+  return `<div class="card notif"><h2>${icon("box", "📦")} Download all our photos</h2>
     <p class="muted small">Saves every photo, clip and voice note from both of you as .zip files, with a folder for each day and a list of your captions. Big collections come in parts of up to ${fmtBytes(PART_BYTES)}.</p>
     <button class="btn" data-action="export-start">⬇︎ Download all our photos</button>
   </div>`;
@@ -50,7 +51,7 @@ export function exportSheet() {
   const body = j.ready
     ? `<p><b>${j.ready.label}</b> is ready</p>
        <p class="muted small">${j.ready.count} files · ${fmtBytes(j.ready.size)}${j.ready.part > 1 || j.i < j.files.length || j.carry ? ` · part ${j.ready.part}` : ""}</p>
-       <button class="btn primary wide" data-action="export-save">💾 Save it</button>
+       <button class="btn primary wide" data-action="export-save">${icon("download", "💾")} Save it</button>
        <p class="muted small">${/iphone|ipad|ipod/i.test(navigator.userAgent) ? "Choose <b>Save to Files</b>. " : ""}${j.i < j.files.length || j.carry ? "The next part gets ready once this one is saved." : ""}</p>`
     : done
       ? `<p><b>All done 💗</b></p><p class="muted small">${j.saved} file${j.saved === 1 ? "" : "s"} saved${j.part > 2 ? ` in ${j.part - 1} parts` : ""}.${j.failed ? ` ${j.failed} couldn't be downloaded. Try again later to get them.` : ""}</p>`

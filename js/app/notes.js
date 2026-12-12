@@ -23,7 +23,7 @@ export function notesCard() {
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
-    if (n.day === t && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+    if (n.day === t && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
     const tap = state.noteReactions || state.organize;
     return `<button class="note open ${tap ? "tappable" : ""}" ${tap ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
@@ -277,7 +277,7 @@ export function dayLoveNotes(day) {
   const item = (n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.to_user === state.userId) {
-      if (day === today() && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it 🔒</span></div>`;
+      if (day === today() && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
       if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
       return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
         <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;

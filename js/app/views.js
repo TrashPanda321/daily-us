@@ -34,7 +34,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
   return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
       ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
-      ${locked ? `<div class="lock"><span>🔒</span><b>Post yours to see</b></div>` : ""}
+      ${locked ? `<div class="lock"><span>${icon("lock", "🔒")}</span><b>Post yours to see</b></div>` : ""}
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? `<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
@@ -51,7 +51,7 @@ export function thumb(item, attrs = "") {
 export function extrasStrip(day, userId, locked) {
   const ex = extrasOf(day, userId);
   if (!ex.length) return "";
-  if (locked) return `<div class="strip-note muted">+${ex.length} more 🔒</div>`;
+  if (locked) return `<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
   const shown = ex.slice(0, 3);
   return `<div class="strip">
     ${shown.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}
@@ -92,7 +92,7 @@ export function viewLoadError() {
 
 export function viewNotMember() {
   return `<main class="auth">
-    <div class="logo">🔒</div>
+    <div class="logo">${icon("lock", "🔒")}</div>
     <h1>This album is full</h1>
     <p class="muted">Daily Us is for two people, and both spots are already taken. If this is a mistake, sign in with the account you used before.</p>
     <button class="btn" data-action="signout">Sign out</button>
@@ -106,7 +106,7 @@ export function viewToday() {
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return `<header class="top">
       <div><div class="eyebrow">${esc(dateLabel)}</div><h1>Today</h1></div>
-      ${s > 0 ? `<div class="chip">🔥 ${s} day${s === 1 ? "" : "s"}</div>` : ""}
+      ${s > 0 ? `<div class="chip">${icon("fire", "🔥")} ${s} day${s === 1 ? "" : "s"}</div>` : ""}
     </header>
     ${activeTripBanner()}
     ${questionCard()}
@@ -118,7 +118,7 @@ export function viewToday() {
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
-        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: "⏳" })}
+        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: icon("hourglass", "⏳") })}
         <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
@@ -144,12 +144,12 @@ export function viewToday() {
       </div>
     </section>` : `
     <section class="actions">
-      <label class="btn ${mine ? "" : "primary"} ${state.posting ? "disabled" : ""}">
-        ${icon("camera", "📷")} ${mine ? "Retake" : "Take today's photo"}
+      ${mine ? `<label class="btn ${state.posting ? "disabled" : ""}">
+        ${icon("camera", "📷")} Retake
         <input class="file" type="file" accept="image/*" capture="environment" data-pick>
-      </label>
+      </label>` : ""}
       <label class="btn ${state.posting ? "disabled" : ""}">
-        🖼️ Choose from library
+        ${icon("library", "🖼️")} Choose from library
         <input class="file" type="file" accept="image/*" data-pick>
       </label>
     </section>`}
@@ -166,7 +166,7 @@ export function memoriesSwitcher() {
 }
 
 export function statsLine(st) {
-  return `${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount} photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? ` · 🔥 ${st.best}` : ""}`;
+  return `${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount} photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? ` · ${icon("fire", "🔥")} ${st.best}` : ""}`;
 }
 
 /** The two photos of one day for recap grids, respecting today's lock. */
@@ -176,7 +176,7 @@ export function dayPair(day) {
 }
 
 export function miniTile(photo, locked = false) {
-  if (locked) return `<div class="mini locked-mini">🔒</div>`;
+  if (locked) return `<div class="mini locked-mini">${icon("lock", "🔒")}</div>`;
   if (!photo) return `<div class="mini"></div>`;
   const src = imageUrls.get(photo.path) || "";
   return `<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>${dayHasNew(photo.day, photo.user_id) ? newHeart(`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : ""}</div>`;
@@ -263,7 +263,7 @@ export function viewMemories() {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
       return `<div class="day-row-wrap"><button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
         <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">›</span></div>
-        <div class="muted recap-stats">${esc(statsLine(st))}</div>
+        <div class="muted recap-stats">${statsLine(st)}</div>
         ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
       </button>${saveSetButton(`${kind}:${key}`, true)}</div>`;
     }).join("")}</section>`;
