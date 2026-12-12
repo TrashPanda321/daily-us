@@ -26,6 +26,12 @@ export function isDrawing(d) {
   return !!d && typeof d === "object" && Array.isArray(d.s) && d.s.every((st) => st && Array.isArray(st.p));
 }
 
+/** The same drawing turned 180° (for one drawn with the phone held upside down). */
+function turnAround(d) {
+  const h = Math.round(1000 * ASPECT);
+  return { ...d, s: d.s.map((st) => ({ ...st, p: st.p.map((v, i) => (i % 3 === 0 ? 1000 - v : i % 3 === 1 ? h - v : v)) })) };
+}
+
 function pointCount(d) {
   return d.s.reduce((n, st) => n + st.p.length / 3, 0);
 }
@@ -246,6 +252,18 @@ export function openDrawPad({ to = "" } = {}) {
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
 
+    // The app stays upright on the screen, so a drawing made with the phone held upside down
+    // would arrive upside down. Where the phone says which way up it is without asking
+    // (Android; an iPhone needs permission, which we don't ask for, so it sends nothing),
+    // count which way it's held while the pen is down, and turn it round on send.
+    let heldUp = 0, heldDown = 0;
+    const onTilt = (e) => {
+      if (!cur || e.beta == null || Math.abs(e.gamma || 0) > 45) return; // only while drawing, and not sideways
+      if (e.beta > 30 && e.beta < 150) heldUp++;
+      else if (e.beta < -30 && e.beta > -150) heldDown++; // flat on a table tells us nothing
+    };
+    window.addEventListener("deviceorientation", onTilt);
+
     // ----- pen -----
     let cur = null, last = 0, lastX = 0, lastY = 0, total = 0, warned = false;
     const pos = (e) => {
@@ -292,6 +310,8 @@ export function openDrawPad({ to = "" } = {}) {
 
     function close(result) {
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("deviceorientation", onTilt);
+      if (result && heldDown >= 10 && heldDown > heldUp * 3) result = turnAround(result);
       root.remove();
       if (!document.querySelector(".editor")) document.body.classList.remove("no-scroll");
       resolve(result);
