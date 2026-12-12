@@ -20,10 +20,7 @@ export function lockCard() {
       ? `<button class="btn primary wide" data-action="lock-change">${icon("key", "🔑")} Change passcode</button>
          <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
-    <h3 class="themes-h">Lock screen picture</h3>
-    <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
-      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).join("")}</div>
-    <button class="btn small lock-preview" data-action="lock-preview">👀 Preview</button>
+    <p class="muted small">Pick the lock screen picture under ✨ Look.</p>
   </div>`;
 }
 
@@ -66,13 +63,14 @@ function lookPreview(part, style) {
 
 export function lookCard() {
   const all = lookAll();
-  const big = { plain: `<span class="lock-art-drawn look-all-plain">💌📷</span>` };
+  const big = {};
   LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = `<img src="${a.thumb}" alt="">`; });
   return `<div class="card notif look-card"><h2>✨ Look</h2>
-    <p class="muted small">Pictures to match the lock screen. Pick one for everything, or set each part on its own. Buttons take the colour of the app background you pick.</p>
-    <h3 class="themes-h">Everything</h3>
-    <div class="lock-arts">${LOOK_STYLES.map((s) => `<button class="lock-art ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}">
-      ${big[s.id]}<span>${esc(s.label)}</span></button>`).join("")}</div>
+    <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
+    ${lockSupported() ? `<h3 class="themes-h">Lock screen</h3>
+    <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
+      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).join("")}</div>
+    <button class="btn small lock-preview" data-action="lock-preview">👀 Preview</button>` : ""}
     <h3 class="themes-h">Each part</h3>
     <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>
       `<button class="look-opt ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}" aria-label="${esc(`Every part: ${s.label}`)}" title="${esc(s.label)}">${s.id === "plain" ? lookPreview("all", "plain") : big[s.id]}</button>`).join("")}</span></div>${LOOK_PARTS.map((p) => `<div class="look-row"><span>${esc(p.label)}</span><span class="look-opts">${LOOK_STYLES.map((s) =>

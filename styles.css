@@ -1195,7 +1195,7 @@ body.locked { overflow: hidden; }
 .lock-art { border: 2px solid transparent; background: var(--bg); border-radius: 14px; padding: 6px; display: grid; gap: 6px; justify-items: center; cursor: pointer; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
 .lock-art.on { border-color: var(--accent); }
 .lock-art img, .lock-art-drawn { width: 100%; aspect-ratio: 23 / 18; border-radius: 10px; object-fit: cover; display: grid; place-items: center; background: linear-gradient(170deg, #34122a, #120814); font-size: 22px; }
-.lock-preview { margin-top: 10px; }
+.notif .lock-preview { margin: 12px 0 4px; }
 
 /* names: yours, and what you call your partner on this phone */
 .names-form h2 { margin: 0; }
