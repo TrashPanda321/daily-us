@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Love notes and drawings: sending, reading, favorites and the full list.
-import { drawingThumb, isDrawing, openDrawPad, showDrawing } from "../features/draw.js";
+import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
 import { $overlay, api, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { makeSortable } from "./arrange.js";
@@ -92,7 +92,7 @@ export function hydrateDrawings(root) {
   root.querySelectorAll("[data-dthumb]").forEach((el) => {
     if (el.firstChild) return;
     const n = state.notes.find((x) => x.id === el.dataset.dthumb);
-    if (n && isDrawing(n.drawing)) el.appendChild(drawingThumb(n.drawing, Number(el.dataset.w) || 54));
+    if (n && isDrawing(n.drawing)) el.appendChild(drawingThumb(upright(n.drawing), Number(el.dataset.w) || 54));
   });
 }
 
@@ -214,7 +214,7 @@ export async function watchDrawing(n) {
   }
   let side = null;
   if (canStar(n)) { side = document.createElement("span"); side.className = "dv-side"; side.innerHTML = starBtn(n, "head-star"); }
-  const done = showDrawing(n.drawing, { title: `✏️ From ${from}`, below, side });
+  const done = showDrawing(upright(n.drawing), { title: `✏️ From ${from}`, below, side });
   render();
   await done;
 }

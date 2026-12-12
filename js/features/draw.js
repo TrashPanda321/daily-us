@@ -29,7 +29,49 @@ export function isDrawing(d) {
 /** The same drawing turned 180° (for one drawn with the phone held upside down). */
 function turnAround(d) {
   const h = Math.round(1000 * ASPECT);
-  return { ...d, s: d.s.map((st) => ({ ...st, p: st.p.map((v, i) => (i % 3 === 0 ? 1000 - v : i % 3 === 1 ? h - v : v)) })) };
+  const rest = { ...d };
+  delete rest.held; // that described the phone, not the turned drawing
+  return { ...rest, s: d.s.map((st) => ({ ...st, p: st.p.map((v, i) => (i % 3 === 0 ? 1000 - v : i % 3 === 1 ? h - v : v)) })) };
+}
+
+/**
+ * Was this drawn upside down? Handwriting and doodles are drawn top to bottom and left to right:
+ * most pen strokes start near their own top and left, and each stroke tends to come after the
+ * ones above it. Upside down, all of that is reversed. Only a clear answer counts.
+ */
+function looksUpsideDown(d) {
+  let up = 0, down = 0;
+  const starts = [];
+  for (const st of d.s) {
+    const p = st.p, n = p.length / 3;
+    if (n < 4) continue;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const sx = p[0], sy = p[1];
+    if (y1 - y0 > 25) { const f = (sy - y0) / (y1 - y0); if (f < 0.3) up++; else if (f > 0.7) down++; }
+    if (x1 - x0 > 25) { const f = (sx - x0) / (x1 - x0); if (f < 0.3) up++; else if (f > 0.7) down++; }
+    starts.push((y0 + y1) / 2);
+  }
+  // later strokes lower down (upright) or higher up (upside down)
+  let later = 0, earlier = 0;
+  for (let i = 1; i < starts.length; i++) { const dy = starts[i] - starts[i - 1]; if (dy > 60) later++; else if (dy < -60) earlier++; }
+  up += later; down += earlier;
+  return down >= 6 && down >= up * 2;
+}
+
+const uprightCache = new WeakMap();
+/**
+ * The drawing the right way up for showing. New drawings say how the phone was held (held),
+ * and were already turned on send if needed; older ones, or ones from a phone that couldn't
+ * tell, are judged by how the strokes were drawn.
+ */
+export function upright(d) {
+  if (!isDrawing(d)) return d;
+  if (uprightCache.has(d)) return uprightCache.get(d);
+  const known = d.held && d.held.up + d.held.down >= 10;
+  const out = !known && looksUpsideDown(d) ? turnAround(d) : d;
+  uprightCache.set(d, out);
+  return out;
 }
 
 function pointCount(d) {
@@ -255,14 +297,22 @@ export function openDrawPad({ to = "" } = {}) {
     // The app stays upright on the screen, so a drawing made with the phone held upside down
     // would arrive upside down. Where the phone says which way up it is without asking
     // (Android; an iPhone needs permission, which we don't ask for, so it sends nothing),
-    // count which way it's held while the pen is down, and turn it round on send.
-    let heldUp = 0, heldDown = 0;
+    // note which way it's held, count that for every point drawn, and turn it round on send.
+    let way = 0, heldUp = 0, heldDown = 0; // way: 1 upright, -1 upside down, 0 can't tell
+    const screenAngle = () => (screen.orientation?.angle ?? window.orientation ?? 0);
+    const flip = () => (Math.abs(screenAngle()) === 180 ? -1 : 1); // the screen itself turned round
     const onTilt = (e) => {
-      if (!cur || e.beta == null || Math.abs(e.gamma || 0) > 45) return; // only while drawing, and not sideways
-      if (e.beta > 30 && e.beta < 150) heldUp++;
-      else if (e.beta < -30 && e.beta > -150) heldDown++; // flat on a table tells us nothing
+      if (e.beta == null || Math.abs(e.gamma || 0) > 50) return; // sideways tells us nothing
+      way = (e.beta > 25 && e.beta < 155 ? 1 : e.beta < -25 && e.beta > -155 ? -1 : 0) * flip();
+    };
+    const onMotion = (e) => { // a second sensor, for phones that only report movement
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.y == null || Math.abs(g.x || 0) > 6) return;
+      if (Math.abs(g.y) > 4) way = (g.y > 0 ? 1 : -1) * flip();
     };
     window.addEventListener("deviceorientation", onTilt);
+    window.addEventListener("devicemotion", onMotion);
+    const vote = () => { if (way > 0) heldUp++; else if (way < 0) heldDown++; };
 
     // ----- pen -----
     let cur = null, last = 0, lastX = 0, lastY = 0, total = 0, warned = false;
@@ -281,7 +331,7 @@ export function openDrawPad({ to = "" } = {}) {
       if (!force && Math.hypot(x - lastX, y - lastY) < 3) return;
       const now = performance.now();
       cur.p.push(x, y, Math.min(Math.round(now - last), 5000));
-      last = now; lastX = x; lastY = y; total++;
+      last = now; lastX = x; lastY = y; total++; vote();
     };
     canvas.addEventListener("pointerdown", (e) => {
       if (cur || total >= MAX_POINTS) return;
@@ -311,7 +361,11 @@ export function openDrawPad({ to = "" } = {}) {
     function close(result) {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("deviceorientation", onTilt);
-      if (result && heldDown >= 10 && heldDown > heldUp * 3) result = turnAround(result);
+      window.removeEventListener("devicemotion", onMotion);
+      if (result) {
+        if (heldDown >= 10 && heldDown > heldUp * 3) result = turnAround(result);
+        result.held = { up: heldUp, down: heldDown, angle: screenAngle() }; // how the phone was held
+      }
       root.remove();
       if (!document.querySelector(".editor")) document.body.classList.remove("no-scroll");
       resolve(result);
