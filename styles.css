@@ -626,11 +626,18 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .v-nav.prev { left: 8px; } .v-nav.next { right: 8px; }
 .v-bottom { position: relative; z-index: 1; background: #000; padding: 12px 18px 0; font-size: 15px; }
 .v-bottom p { margin: 6px 0 0; color: #ddd; }
-.v-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.v-actions .btn { min-height: 48px; padding: 10px 12px; font-size: 16px; border-radius: 14px; background: rgba(255,255,255,.16); color: #fff; }
-.v-actions .btn .ic { width: 24px; height: 24px; vertical-align: middle; flex: none; }
-.v-actions .btn.voice-play { grid-column: 1 / -1; background: var(--accent); }
-.v-actions .btn.danger { color: #ff8b95; }
+/* one slim row: a big icon with a short word under it */
+.v-actions { display: flex; justify-content: space-around; gap: 4px; margin-top: 10px; }
+.va { flex: 1 1 0; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px;
+  border: 0; border-radius: 14px; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.va:active { background: rgba(255,255,255,.12); }
+.va-ic { display: grid; place-items: center; height: 46px; min-width: 46px; padding: 0 8px; border-radius: 23px;
+  background: rgba(255,255,255,.14); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.va-ic .ic { width: 28px; height: 28px; vertical-align: middle; }
+.va-tx { white-space: nowrap; }
+.va.voice-play .va-ic { background: var(--accent); font-size: 17px; display: flex; gap: 4px; }
+.va.danger { color: #ff8b95; }
+.btn .va-ic { display: inline; background: none; height: auto; min-width: 0; padding: 0; font-size: inherit; }
 
 /* ---------- slideshow ---------- */
 .slideshow-btn { width: 100%; }

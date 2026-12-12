@@ -11,7 +11,7 @@ import { isNew, markSeen } from "./new-hearts.js";
 import { reactionsPanel } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
-import { stopVoiceNote } from "./voice.js";
+import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { icon } from "../features/look.js";
 
 // ---------- photo viewer ----------
@@ -64,12 +64,12 @@ export function renderViewer() {
       ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
       <div class="v-actions">
-        ${item.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">▶ ${icon("mic", "🎙️")} Voice note</button>` : ""}
-        ${covered ? "" : `<button class="btn small" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? "✓ Saved to Photos" : `${icon("phone", "📲")} Save to Photos`}</button>`}
-        ${canToggleBlur(item) ? `<button class="btn small" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? "💗 Unblur" : "🙈 Blur"}</button>` : ""}
-        ${mineItem && !item.video_path ? `<button class="btn small" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}">${icon("pencil", "✏️")} Edit</button>` : ""}
-        ${mineItem && item.video_path && state.editEnabled ? `<button class="btn small" data-action="clip-change-music" data-id="${item.id}">${icon("music", "🎵")} Music</button>` : ""}
-        ${mineItem && item.kind === "extra" ? `<button class="btn small danger" data-action="delete-extra" data-id="${item.id}">Delete</button>` : ""}
+        ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
+        ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
+        ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">💗</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">🙈</b><span class="va-tx">Blur</span>`}</button>` : ""}
+        ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
+        ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
+        ${mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : ""}
       </div>
       ${reactionsPanel(item)}
     </div>`;

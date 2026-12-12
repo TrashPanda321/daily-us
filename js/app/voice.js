@@ -27,25 +27,30 @@ export function refreshComposeVoice() {
   if (b) b.outerHTML = voiceButton(draft?.audio, `data-action="record-voice"`);
 }
 
+/** A voice note button's inside: the icon on top and a short word under it (or side by side on a wide button). */
+export const voiceLabel = (state = "play") => state === "playing"
+  ? `<b class="va-ic">⏸ ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
+  : `<b class="va-ic">▶ ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
+
 export let playingNote = null; // { audio, button }
 export async function toggleVoiceNote(path, button) {
   if (playingNote) {
     const same = playingNote.path === path;
     playingNote.audio.pause();
-    playingNote.button.innerHTML = `▶ ${icon("mic", "🎙️")} Voice note`;
+    playingNote.button.innerHTML = voiceLabel();
     playingNote = null;
     if (same) return;
   }
-  button.textContent = "Loading…";
+  button.innerHTML = `<b class="va-ic">…</b><span class="va-tx">Loading</span>`;
   try {
     if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
     const audio = new Audio(imageUrls.get(path));
     playingNote = { audio, button, path };
-    audio.onended = () => { if (playingNote?.audio === audio) { button.innerHTML = `▶ ${icon("mic", "🎙️")} Voice note`; playingNote = null; } };
+    audio.onended = () => { if (playingNote?.audio === audio) { button.innerHTML = voiceLabel(); playingNote = null; } };
     await audio.play();
-    button.innerHTML = `⏸ ${icon("mic", "🎙️")} Playing…`;
+    button.innerHTML = voiceLabel("playing");
   } catch (e) {
-    button.innerHTML = `▶ ${icon("mic", "🎙️")} Voice note`;
+    button.innerHTML = voiceLabel();
     playingNote = null;
     toast(`Couldn't play the voice note: ${friendlyError(e)}`);
   }
