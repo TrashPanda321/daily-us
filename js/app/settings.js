@@ -74,7 +74,8 @@ export function lookCard() {
     <div class="lock-arts">${LOOK_STYLES.map((s) => `<button class="lock-art ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}">
       ${big[s.id]}<span>${esc(s.label)}</span></button>`).join("")}</div>
     <h3 class="themes-h">Each part</h3>
-    <div class="look-rows">${LOOK_PARTS.map((p) => `<div class="look-row"><span>${esc(p.label)}</span><span class="look-opts">${LOOK_STYLES.map((s) =>
+    <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>
+      `<button class="look-opt ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}" aria-label="${esc(`Every part: ${s.label}`)}" title="${esc(s.label)}">${s.id === "plain" ? lookPreview("all", "plain") : big[s.id]}</button>`).join("")}</span></div>${LOOK_PARTS.map((p) => `<div class="look-row"><span>${esc(p.label)}</span><span class="look-opts">${LOOK_STYLES.map((s) =>
       `<button class="look-opt ${look(p.id) === s.id ? "on" : ""}" data-action="look" data-part="${p.id}" data-v="${s.id}" aria-pressed="${look(p.id) === s.id}" aria-label="${esc(`${p.label}: ${s.label}`)}" title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).join("")}</span></div>`).join("")}</div>
     <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
 }
