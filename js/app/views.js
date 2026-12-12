@@ -25,9 +25,9 @@ import { icon } from "../features/look.js";
 
 // ---------- views ----------
 
-export function tile(photo, { locked = false, empty = "Nothing yet", big = false, more = 0, fresh = null } = {}) {
+export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon = "", big = false, more = 0, fresh = null } = {}) {
   if (!photo) {
-    return `<div class="tile empty"><div class="empty-inner"><span class="empty-icon">⏳</span><span>${esc(empty)}</span></div>
+    return `<div class="tile empty"><div class="empty-inner">${emptyIcon ? `<span class="empty-icon">${emptyIcon}</span>` : ""}<span>${esc(empty)}</span></div>
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}</div>`;
   }
   const src = imageUrls.get(photo.path) || "";
@@ -112,12 +112,13 @@ export function viewToday() {
     ${questionCard()}
     <section class="pair">
       <figure>
-        ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : tile(mine, { empty: "Your photo goes here" })}
+        ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : `<label class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
+            <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
         <figcaption><div class="fig-head"><b>You ${esc(mine?.mood || "")}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
-        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…` })}
+        ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: "⏳" })}
         <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
