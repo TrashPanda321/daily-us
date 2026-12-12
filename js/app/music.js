@@ -33,7 +33,7 @@ export const canPickMusic = () => state.editEnabled && state.mods;
 export function musicPicker(current, target) {
   if (!canPickMusic()) return "";
   return `<div class="photo-music"><h3 class="clip-h">${icon("music", "🎵")} Add a tune</h3>
-    <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? "🔇 None" : m.label}</button>`).join("")}</div>
+    <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? `${icon("mute", "🔇")} None` : m.label}</button>`).join("")}</div>
     <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;
 }
 
@@ -76,8 +76,8 @@ export function openClipSheet(opts) {
     <div class="sheet-scroll">
       <video class="clip-preview" playsinline controls loop src="${c.url}" ${c.sound ? "" : "muted"}></video>
       <h3 class="clip-h">${icon("music", "🎵")} Background music</h3>
-      <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(c.music || "off") === m.id ? "on" : ""}" data-action="clip-music" data-v="${m.id}">${m.id === "off" ? "🔇 None" : m.label}</button>`).join("")}</div>
-      <label class="switch-row clip-sound"><span>🔊 Keep the clip's own sound</span><input type="checkbox" class="switch" data-clip-sound ${c.sound ? "checked" : ""}></label>
+      <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(c.music || "off") === m.id ? "on" : ""}" data-action="clip-music" data-v="${m.id}">${m.id === "off" ? `${icon("mute", "🔇")} None` : m.label}</button>`).join("")}</div>
+      <label class="switch-row clip-sound"><span>${icon("sound", "🔊")} Keep the clip's own sound</span><input type="checkbox" class="switch" data-clip-sound ${c.sound ? "checked" : ""}></label>
       <p class="muted small">Tap a song to hear it with your clip. It plays for both of you, in the viewer and in slideshows.</p>
     </div>
     <button class="btn primary" data-action="clip-save">${esc(c.saveLabel)}</button>`);

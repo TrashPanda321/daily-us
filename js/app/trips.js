@@ -45,7 +45,7 @@ export function viewTrips() {
         <div class="muted recap-stats">${esc(tripDates(t))} · ${items.length} photo${items.length === 1 ? "" : "s"}${places.length ? ` · ${places.length} place${places.length === 1 ? "" : "s"}` : ""}</div>
         ${cover ? `<div class="trip-strip">${items.slice(0, 4).map((i) => `<div class="mini"><img alt="" data-path="${esc(i.path)}" ${imageUrls.get(i.path) ? `src="${imageUrls.get(i.path)}"` : ""}></div>`).join("")}</div>` : `<p class="muted">No photos in these dates yet.</p>`}
       </button>`;
-    }).join("") : `<div class="empty-state small-empty"><div class="big-emoji">🧳</div><p>Add a trip and every photo from those days becomes its own album, with places and a slideshow.</p></div>`}
+    }).join("") : `<div class="empty-state small-empty"><div class="big-emoji">${icon("suitcase", "🧳")}</div><p>Add a trip and every photo from those days becomes its own album, with places and a slideshow.</p></div>`}
   </section>`;
 }
 

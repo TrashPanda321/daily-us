@@ -21,6 +21,9 @@ export const LOOK_PARTS = [
 // Where each picture sits in the 4 x 4 icon sheets (art/icons-*.webp), read across.
 const ICONS = ["camera", "hearts", "chat", "gear", "mic", "pencil", "letter", "phone",
   "pin", "sparkles", "memo", "plus", "music", "bell", "star", "video"];
+// The second sheet (art/icons2-*.webp), read across the same way.
+const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suitcase", "sound",
+  "mute", "moon", "sun", "clapper", "box", "trash", "auto", "download"];
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
@@ -60,9 +63,11 @@ export function applyLook() {
 
 // A button icon: the picked art, or the emoji when icons are plain (or the name isn't in the sheet).
 export function icon(name, emoji) {
-  const i = ICONS.indexOf(name);
-  if (i < 0 || look("icons") === "plain") return emoji;
-  return `<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
+  if (look("icons") === "plain") return emoji;
+  const i = ICONS.indexOf(name), j = ICONS2.indexOf(name);
+  if (i >= 0) return `<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
+  if (j >= 0) return `<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
+  return emoji;
 }
 
 // A milestone badge's picture, or its emoji when badges are plain.

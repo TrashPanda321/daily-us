@@ -89,7 +89,7 @@ button, input, textarea { font: inherit; color: inherit; }
 :root.dark .chip { background: #3b2412; color: #ffae5c; }
 
 /* ---------- buttons & forms ---------- */
-.actions { display: grid; gap: 10px; margin-top: 22px; }
+.actions { display: grid; gap: 10px; margin: 22px 0 14px; }
 .btn {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 52px; padding: 12px 18px; border: 0; border-radius: 16px;
@@ -1216,6 +1216,8 @@ body.locked { overflow: hidden; }
 .ic { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
 :root[data-look-icons="pink"] .ic, .icons-pink { background-image: url(art/icons-pink.webp); }
 :root[data-look-icons="satin"] .ic, .icons-satin { background-image: url(art/icons-satin.webp); }
+:root[data-look-icons="pink"] .ic.ic2 { background-image: url(art/icons2-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic2 { background-image: url(art/icons2-satin.webp); }
 .tabbar .tab-icon .ic { width: 28px; height: 28px; vertical-align: top; }
 .big-emoji .ic { width: 64px; height: 64px; }
 .mb { width: 58px; height: 58px; }
@@ -1270,3 +1272,9 @@ body.locked { overflow: hidden; }
 .look-opt img.look-env { object-fit: contain; }
 .look-sprite { width: 36px; height: 36px; }
 .look-plain { font-size: 11px; font-weight: 700; }
+
+/* Buttons and links take the colour of the app background's art, over the colour theme. */
+:root[data-look-bg="pink"]  { --accent: #e8457f; --accent-soft: #ffe1ec; }
+:root[data-look-bg="satin"] { --accent: #b8142f; --accent-soft: #f9dfe3; }
+:root[data-look-bg="pink"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"])  { --accent: #ff6fa3; --accent-soft: #45182c; }
+:root[data-look-bg="satin"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"]) { --accent: #e0324d; --accent-soft: #3e1118; }

@@ -2,7 +2,7 @@
 // Settings cards: app lock, privacy, sign out, themes and appearance.
 import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays } from "../features/daily.js";
 import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported } from "../features/lock.js";
-import { LOOK_PARTS, LOOK_STYLES, look, lookAll } from "../features/look.js";
+import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
 import { swRegistration } from "./push.js";
@@ -12,12 +12,12 @@ import { render } from "./views.js";
 export function lockCard() {
   if (!lockSupported()) return "";
   const on = lockEnabled();
-  return `<div class="card notif"><h2>🔒 App lock</h2>
+  return `<div class="card notif"><h2>${icon("lock", "🔒")} App lock</h2>
     <p class="muted small">${on
       ? "On. Daily Us asks for your passcode when you open it, or come back after a minute away."
       : "Ask for a 4-digit passcode when Daily Us opens. It's saved on this phone only, so you each set your own."}</p>
     ${on
-      ? `<button class="btn primary wide" data-action="lock-change">🔑 Change passcode</button>
+      ? `<button class="btn primary wide" data-action="lock-change">${icon("key", "🔑")} Change passcode</button>
          <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : `<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
     <h3 class="themes-h">Lock screen picture</h3>
@@ -69,7 +69,7 @@ export function lookCard() {
   const big = { plain: `<span class="lock-art-drawn look-all-plain">💌📷</span>` };
   LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = `<img src="${a.thumb}" alt="">`; });
   return `<div class="card notif look-card"><h2>✨ Look</h2>
-    <p class="muted small">Pictures to match the lock screen. Pick one for everything, or set each part on its own.</p>
+    <p class="muted small">Pictures to match the lock screen. Pick one for everything, or set each part on its own. Buttons take the colour of the app background you pick.</p>
     <h3 class="themes-h">Everything</h3>
     <div class="lock-arts">${LOOK_STYLES.map((s) => `<button class="lock-art ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}">
       ${big[s.id]}<span>${esc(s.label)}</span></button>`).join("")}</div>
@@ -84,7 +84,7 @@ export const themeSwatch = (t, cur) => `<button class="theme-swatch ${t.id === c
       <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
 // Light or dark: mode.js applies it in the page's head so nothing flashes; this just saves the choice.
 export const MODE_KEY = "daily-us-mode";
-export const MODES = [["auto", "🌗 Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]];
+export const MODES = [["auto", "🌗 Auto", "auto"], ["light", "☀️ Light", "sun"], ["dark", "🌙 Dark", "moon"]];
 export const currentMode = () => { const m = localStorage.getItem(MODE_KEY); return MODES.some(([id]) => id === m) ? m : "auto"; };
 export function setMode(v) {
   if (v === "auto") localStorage.removeItem(MODE_KEY); else localStorage.setItem(MODE_KEY, v);
@@ -102,14 +102,14 @@ export function themeCard() {
   const paused = auto && !active && holidayOn();
   return `<div class="card notif"><h2>Theme</h2>
     <h3 class="themes-h first">Appearance</h3>
-    <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label]) =>
-      `<button class="${mode === id ? "on" : ""}" role="radio" aria-checked="${mode === id}" data-action="mode" data-v="${id}">${label}</button>`).join("")}</div>
+    <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label, ic]) =>
+      `<button class="${mode === id ? "on" : ""}" role="radio" aria-checked="${mode === id}" data-action="mode" data-v="${id}">${icon(ic, label.split(" ")[0])} ${label.split(" ")[1]}</button>`).join("")}</div>
     <p class="muted small mode-note">${mode === "auto" ? "Matches your phone's light or dark setting." : mode === "dark" ? "Dark all the time, easy on the eyes at night." : "Light all the time."}${alwaysDark ? ` ${esc(THEMES.find((t) => t.id === cur)?.label || "This theme")} is always dark.` : ""}</p>
     <h3 class="themes-h">Colors</h3>
     <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
     <h3 class="themes-h">🎉 Holidays</h3>
     <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).join("")}</div>
-    <label class="switch-row holiday-auto"><span><b>🗓️ Switch for holidays</b><span class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
+    <label class="switch-row holiday-auto"><span><b>${icon("calendar", "🗓️")} Switch for holidays</b><span class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
       <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
     ${active ? `<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")} time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one instead.</p>` : ""}
     ${paused ? `<p class="holiday-now">You picked your own theme, so ${esc(themeOf(paused.id)?.label || "this holiday")} is off until next time.</p>` : ""}
