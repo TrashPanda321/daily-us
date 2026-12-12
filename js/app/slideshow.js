@@ -17,7 +17,7 @@ export function slideshowButton(count, attrs) {
 
 export function playSlideshow(items, title) {
   items = items.filter((it) => !blurOn(it)); // blurred photos stay hidden, so they sit slideshows out
-  if (!items.length) { toast("Those photos are all blurred 🙈"); return; }
+  if (!items.length) { toast("Those photos are all blurred 🔒"); return; }
   startSlideshow({
     title,
     items: items.map((it) => ({

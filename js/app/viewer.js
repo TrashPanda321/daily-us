@@ -66,7 +66,7 @@ export function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
         ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
-        ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">💗</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">🙈</b><span class="va-tx">Blur</span>`}</button>` : ""}
+        ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : ""}
