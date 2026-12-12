@@ -5,6 +5,7 @@ import { api, state } from "./state.js";
 import { friendlyError, toast } from "./helpers.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
+import { icon } from "../features/look.js";
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
@@ -47,7 +48,7 @@ export function applyBlur(root) {
 }
 export function blurSwitch(on, target, label = "Blur until tapped") {
   if (!canBlur()) return "";
-  return `<label class="switch-row blur-row"><span><b>🙈 ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
+  return `<label class="switch-row blur-row"><span><b>${icon("lock", "🔒")} ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
     <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
 /** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/blur.sql is set up). */
@@ -64,7 +65,7 @@ export async function toggleBlur(id) {
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? `Blurred 🙈 It stays hidden until it's tapped${mine ? "" : ", for both of you"}.` : mine ? "Unblurred 💗" : "Unblurred for both of you 💗");
+    toast(on ? `Blurred 🔒 It stays hidden until it's tapped${mine ? "" : ", for both of you"}.` : mine ? "Unblurred 💗" : "Unblurred for both of you 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }

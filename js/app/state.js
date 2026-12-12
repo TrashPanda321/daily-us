@@ -43,4 +43,4 @@ export const state = {
 };
 export const imageUrls = new Map(); // path -> object URL
 
-export const APP_VERSION = 90; // keep in step with VERSION in sw.js
+export const APP_VERSION = 91; // keep in step with VERSION in sw.js
