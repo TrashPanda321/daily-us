@@ -142,6 +142,6 @@ export async function savePhoto(path, day, btn) {
   if (how === "blocked") { toast("It's ready. Tap Save again 💗", 3500); return; }
   if (how === "cancelled") return;
   markSaved([path]);
-  if (btn?.isConnected) btn.textContent = "✓ Saved to Photos";
+  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = `<b class="va-ic">✓</b><span class="va-tx">Saved</span>`; else btn.textContent = "✓ Saved to Photos"; }
   refreshSaveButtons();
 }
