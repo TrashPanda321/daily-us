@@ -435,6 +435,7 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .tile-add .empty-icon { font-size: 40px; opacity: 1; }
 .tile-add .empty-inner b { color: var(--accent); font-size: 17px; }
 .tile-add.disabled { opacity: .5; pointer-events: none; }
+.tile-take .empty-inner b { font-size: 16px; }
 
 /* Love notes kept in Memories */
 .day-love-notes { display: grid; gap: 10px; }
@@ -1254,6 +1255,7 @@ body.locked { overflow: hidden; }
 :root[data-look-empty] .tile.empty .empty-inner b { color: #fff; }
 :root[data-look-empty] .tile.empty .empty-inner .muted { color: rgba(255, 255, 255, .8); }
 :root[data-look-empty] .tile.empty .empty-icon { opacity: 1; }
+:root[data-look-empty] .tile-add { border: 0; }
 
 /* ---------- the Look picker in Settings ---------- */
 .look-all-plain { font-size: 20px; }
