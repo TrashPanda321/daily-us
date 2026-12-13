@@ -1288,3 +1288,7 @@ body.locked { overflow: hidden; }
 :root[data-look-bg="satin"] { --accent: #b8142f; --accent-soft: #f9dfe3; }
 :root[data-look-bg="pink"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"])  { --accent: #ff6fa3; --accent-soft: #45182c; }
 :root[data-look-bg="satin"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"]) { --accent: #e0324d; --accent-soft: #3e1118; }
+
+/* a new version loading: fade out, then back in, instead of a jump */
+html.reloading body { opacity: 0; transition: opacity .15s ease-in; }
+html.fade-in body { animation: fade .3s ease-out; }

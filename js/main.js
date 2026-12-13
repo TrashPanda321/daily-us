@@ -6,7 +6,7 @@ import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
 import { startLock } from "./features/lock.js";
-import { api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
+import { APP_VERSION, api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
 import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
@@ -54,6 +54,9 @@ api.onAuthChange(async (event) => {
 applyTheme();
 applyLook();
 
+let swapped = Promise.resolve(); // settles once a new version has decided whether to reload
+if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloaded"); document.documentElement.classList.add("fade-in"); }
+
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed
   startLock({ onForgot: () => signOutNow(), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
@@ -64,20 +67,35 @@ applyLook();
         // New drawings wait for this check (see state.js), so they show in the new version.
         const check = () => reg.update().then(() => {
           if (!reg.installing && !reg.waiting) return;
-          return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }); setTimeout(done, 4000); });
+          return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", () => swapped.then(done), { once: true }); setTimeout(done, 4000); });
         }).catch(() => {});
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setUpdateCheck(check()); });
       })
       .catch(() => {});
-    // When a new version takes over, reload once so it shows straight away.
+    // When a new version takes over, reload once so it shows straight away, but only if this page
+    // is running older files. Opened fresh, the page already has the newest ones, so no second load.
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
+    const busy = () => document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob; // a drawing being watched has nothing to lose
+    const workerVersion = () => new Promise((done) => {
+      const worker = navigator.serviceWorker.controller;
+      if (!worker) return done(null);
+      const ch = new MessageChannel();
+      ch.port1.onmessage = (e) => done(e.data);
+      worker.postMessage("version", [ch.port2]);
+      setTimeout(() => done(null), 1000);
+    });
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      // a drawing being watched doesn't hold it up (nothing to lose); a drawing being made does
-      if (!hadController || reloaded || document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob) return;
-      reloaded = true;
-      markReloading();
-      location.reload();
+      swapped = (async () => {
+        if (!hadController || reloaded || busy()) return;
+        if ((await workerVersion()) === `daily-us-v${APP_VERSION}`) return; // already up to date
+        if (reloaded || busy()) return;
+        reloaded = true;
+        markReloading();
+        sessionStorage.setItem("du-reloaded", "1");
+        document.documentElement.classList.add("reloading"); // fade out, then in, so the swap isn't a jump
+        setTimeout(() => location.reload(), 150);
+      })();
     });
   }
   clearNotifications();
