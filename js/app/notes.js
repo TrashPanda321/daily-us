@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Love notes and drawings: sending, reading, favorites and the full list.
 import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
-import { $overlay, api, state } from "./state.js";
+import { $overlay, afterUpdateCheck, api, isReloading, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { makeSortable } from "./arrange.js";
 import { scrollBox } from "./cards.js";
@@ -185,6 +185,9 @@ export const drawingsSeen = new Set();
 /** Pops up (and plays) any new drawing from your partner when you open the app. */
 export async function showNewDrawings() {
   if (drawingShowing || !state.userId || document.visibilityState !== "visible") return;
+  drawingShowing = true;
+  try { await afterUpdateCheck(); } finally { drawingShowing = false; } // a newer version reloads first
+  if (isReloading() || document.visibilityState !== "visible") return;
   if (document.querySelector(".editor") || $overlay.classList.contains("open")) return; // don't interrupt; next time
   const n = state.notes.find((x) => x.to_user === state.userId && !x.opened_at && isDrawing(x.drawing) && !drawingsSeen.has(x.id));
   if (!n) return;

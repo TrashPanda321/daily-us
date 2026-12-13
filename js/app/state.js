@@ -43,4 +43,12 @@ export const state = {
 };
 export const imageUrls = new Map(); // path -> object URL
 
-export const APP_VERSION = 92; // keep in step with VERSION in sw.js
+// When the app comes back on screen, main.js checks for a newer version. New drawings wait for that
+// check, so they never pop up in yesterday's code just before the new version reloads the page.
+let updateCheck = Promise.resolve(), reloading = false;
+export const setUpdateCheck = (p) => { updateCheck = p; };
+export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r) => setTimeout(r, 4000))]);
+export const markReloading = () => { reloading = true; };
+export const isReloading = () => reloading;
+
+export const APP_VERSION = 93; // keep in step with VERSION in sw.js

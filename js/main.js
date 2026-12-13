@@ -6,7 +6,7 @@ import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
 import { startLock } from "./features/lock.js";
-import { api, imageUrls, state } from "./app/state.js";
+import { api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
 import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
@@ -61,15 +61,22 @@ applyLook();
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then((reg) => {
         // Check for a new version whenever the app comes back on screen.
-        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); });
+        // New drawings wait for this check (see state.js), so they show in the new version.
+        const check = () => reg.update().then(() => {
+          if (!reg.installing && !reg.waiting) return;
+          return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }); setTimeout(done, 4000); });
+        }).catch(() => {});
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setUpdateCheck(check()); });
       })
       .catch(() => {});
     // When a new version takes over, reload once so it shows straight away.
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadController || reloaded || document.querySelector(".editor, .slideshow") || draft || pendingExtras || exportJob) return;
+      // a drawing being watched doesn't hold it up (nothing to lose); a drawing being made does
+      if (!hadController || reloaded || document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob) return;
       reloaded = true;
+      markReloading();
       location.reload();
     });
   }
