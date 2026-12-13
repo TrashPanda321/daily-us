@@ -8,12 +8,21 @@ export const $app = document.getElementById("app");
 export const $overlay = document.getElementById("overlay");
 export const $toast = document.getElementById("toast");
 
+// If the phone closed the app in the background, open it again on the same screen (for a little while).
+function lastTab() {
+  try {
+    const { tab, at } = JSON.parse(localStorage.getItem("du-tab") || "{}");
+    return ["memories", "chat", "settings"].includes(tab) && Date.now() - at < 10 * 60 * 1000 ? tab : "today";
+  } catch { return "today"; }
+}
+export const rememberTab = () => { try { localStorage.setItem("du-tab", JSON.stringify({ tab: state.tab, at: Date.now() })); } catch {} };
+
 export const state = {
   userId: null,
   email: "",
   members: [],
   photos: [],
-  tab: "today",
+  tab: lastTab(),
   authMode: "signin",
   posting: false,
   installPrompt: null,
@@ -51,4 +60,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 94; // keep in step with VERSION in sw.js
+export const APP_VERSION = 95; // keep in step with VERSION in sw.js
