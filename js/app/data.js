@@ -11,29 +11,34 @@ import { render } from "./views.js";
 // ---------- data ----------
 
 export async function loadAll() {
+  // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
+  const has = (on, ask) => (on ? true : ask().catch(() => false)); // what this database supports; asked once
   try {
-    const [members, photos, extras] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras()]);
+    const [members, photos, extras, voice, edit, mods] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
+      has(state.voiceEnabled, () => api.voiceSupported()), has(state.editEnabled, () => api.editSupported()), has(state.mods, () => api.modsSupported())]);
     state.members = members;
     state.photos = photos;
     state.extrasEnabled = extras !== null;
     state.extras = extras || [];
     state.loadError = null;
-    if (!state.voiceEnabled) state.voiceEnabled = await api.voiceSupported().catch(() => false);
-    if (!state.editEnabled) state.editEnabled = await api.editSupported().catch(() => false);
-    if (!state.mods) state.mods = await api.modsSupported().catch(() => false);
-    if (state.mods && !state.drawEnabled) state.drawEnabled = await api.drawingsSupported().catch(() => false);
-    if (state.mods && !state.noteReactions) state.noteReactions = await api.noteReactionsSupported().catch(() => false);
-    if (state.editEnabled && !state.blurShared) state.blurShared = await api.sharedBlurSupported().catch(() => false);
-    if (state.mods && !state.chatEnabled) state.chatEnabled = await api.chatSupported().catch(() => false);
-    if (state.mods && !state.organize) state.organize = await api.organizeSupported().catch(() => false);
-    if (state.chatEnabled) { state.messages = await api.list("messages").catch(() => state.messages); syncChatReads(); }
-    if (state.mods && !state.dayNotesEnabled) state.dayNotesEnabled = await api.dayNotesSupported().catch(() => false);
-    if (state.dayNotesEnabled) state.dayNotes = await api.list("day_notes").catch(() => state.dayNotes);
+    Object.assign(state, { voiceEnabled: voice, editEnabled: edit, mods });
+    if (state.editEnabled && !state.mods) state.blurShared = await has(state.blurShared, () => api.sharedBlurSupported());
+    const lists = ["reactions", "notes", "countdowns", "trips"];
     if (state.mods) {
-      const [reactions, notes, countdowns, trips] = await Promise.all(
-        ["reactions", "notes", "countdowns", "trips"].map((t) => api.list(t).catch(() => [])));
-      Object.assign(state, { reactions, notes, countdowns, trips });
+      const [draw, noteReactions, blurShared, chat, organize, dayNotes, ...rows] = await Promise.all([
+        has(state.drawEnabled, () => api.drawingsSupported()), has(state.noteReactions, () => api.noteReactionsSupported()),
+        state.editEnabled ? has(state.blurShared, () => api.sharedBlurSupported()) : state.blurShared,
+        has(state.chatEnabled, () => api.chatSupported()), has(state.organize, () => api.organizeSupported()),
+        has(state.dayNotesEnabled, () => api.dayNotesSupported()),
+        ...lists.map((t) => api.list(t).catch(() => []))]);
+      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes });
+      lists.forEach((t, i) => { state[t] = rows[i]; });
     }
+    const [messages, dayNotes] = await Promise.all([
+      state.chatEnabled ? api.list("messages").catch(() => state.messages) : state.messages,
+      state.dayNotesEnabled ? api.list("day_notes").catch(() => state.dayNotes) : state.dayNotes]);
+    if (state.chatEnabled) { state.messages = messages; syncChatReads(); }
+    if (state.dayNotesEnabled) state.dayNotes = dayNotes;
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) state.loadError = friendlyError(e);

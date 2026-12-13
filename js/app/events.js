@@ -5,7 +5,7 @@ import { isDrawing } from "../features/draw.js";
 import { saveZip } from "../features/export.js";
 import { changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
 import { setSlidePrefs } from "../features/slideshow.js";
-import { api, state } from "./state.js";
+import { api, rememberTab, state } from "./state.js";
 import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { revealed, toggleBlur } from "./blur.js";
@@ -500,6 +500,7 @@ export async function clearNotifications() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") {
+    rememberTab(); // the phone may close the app while it's away
     if (state.tab === "chat") vanishReadMessages();
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
     return;
