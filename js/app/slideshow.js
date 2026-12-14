@@ -5,6 +5,7 @@ import { api, imageUrls, state } from "./state.js";
 import { dayTitle, isHidden, itemsOf, partner, partnerName, toast } from "./helpers.js";
 import { blurOn } from "./blur.js";
 import { clipMusicOf } from "./music.js";
+import { placeName } from "../features/places.js";
 import { render, timeOf } from "./views.js";
 
 // ---------- slideshow ----------
@@ -29,7 +30,7 @@ export function playSlideshow(items, title) {
       sound: it.video_path ? it.edit?.sound !== false : true,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
-      when: `${dayTitle(it.day)} · ${timeOf(it)}${it.place?.name ? ` · 📍 ${it.place.name}` : ""}`,
+      when: `${dayTitle(it.day)} · ${timeOf(it)}${placeName(it.place) ? ` · ${it.place.lat != null ? "📍 " : ""}${placeName(it.place)}` : ""}`,
     })),
     loadUrl: async (path) => {
       if (imageUrls.has(path)) return imageUrls.get(path);
