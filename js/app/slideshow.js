@@ -30,7 +30,7 @@ export function playSlideshow(items, title) {
       sound: it.video_path ? it.edit?.sound !== false : true,
       caption: it.caption,
       who: it.user_id === state.userId ? "You" : partnerName(),
-      when: `${dayTitle(it.day)} · ${timeOf(it)}${placeName(it.place) ? ` · ${it.place.lat != null ? "📍 " : ""}${placeName(it.place)}` : ""}`,
+      when: `${dayTitle(it.day)} · ${timeOf(it)}${placeName(it.place) ? ` · ${placeName(it.place)}` : ""}`,
     })),
     loadUrl: async (path) => {
       if (imageUrls.has(path)) return imageUrls.get(path);

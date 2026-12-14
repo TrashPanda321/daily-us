@@ -59,11 +59,28 @@ export function townAt(lat, lng) {
 /** A place saved as plain numbers (its town couldn't be found then). */
 export const isCoords = (name) => /^-?\d+(\.\d+)?, ?-?\d+(\.\d+)?$/.test(String(name || "").trim());
 
-/** The name to show for a place: the town, once known, instead of numbers. */
-export function placeName(place) {
-  if (!place?.name) return "";
-  if (place.lat != null && isCoords(place.name)) return towns[`${coarsen(place.lat)},${coarsen(place.lng)}`] || place.name;
-  return place.name;
+// A place is { name, lat?, lng? }. With lat/lng it's a spot from "Use my location"; its name is then
+// either the town or words typed with it (a note), and the town comes from the coordinates.
+const located = (p) => p?.lat != null && p?.lng != null;
+export const cachedTown = (p) => (located(p) ? towns[`${coarsen(p.lat)},${coarsen(p.lng)}`] || null : null);
+
+/** The town to show for a located place (numbers until it's known). */
+export function townText(p) {
+  return cachedTown(p) || (isCoords(p.name) ? p.name : `${p.lat}, ${p.lng}`);
+}
+
+/** The words typed on a place, apart from its town. */
+export function placeNote(p) {
+  if (!p?.name) return "";
+  if (!located(p)) return p.name;
+  return isCoords(p.name) || p.name === cachedTown(p) ? "" : p.name;
+}
+
+/** One line of text for a place (slideshow, downloads). */
+export function placeName(p) {
+  if (!p?.name) return "";
+  if (!located(p)) return p.name;
+  return [`📍 ${townText(p)}`, placeNote(p)].filter(Boolean).join(" · ");
 }
 
 /** Places on screen still showing numbers get their town filled in when it arrives. */
@@ -72,7 +89,12 @@ export function watchTowns() {
     const name = el.querySelector(".pl-name");
     if (!name || !isCoords(name.textContent)) return;
     const [lat, lng] = el.dataset.geo.split(",").map(Number);
-    townAt(lat, lng).then((town) => { if (town && el.isConnected) name.textContent = town; });
+    townAt(lat, lng).then((town) => {
+      if (!town || !el.isConnected) return;
+      name.textContent = town;
+      const note = el.querySelector(".place-note");
+      if (note?.textContent === town) note.remove(); // an older place saved just its town
+    });
   });
   let queued = false;
   new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; fill(); }); } })
