@@ -1,24 +1,26 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Mood and place on a photo.
 import { MOODS } from "../features/daily.js";
-import { currentPlace, mapsLink, placeName } from "../features/places.js";
+import { currentPlace, mapsLink, placeNote, townText } from "../features/places.js";
 import { state } from "./state.js";
 import { esc, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { editing } from "./edit.js";
+import { pendingExtras } from "./extras.js";
 import { icon } from "../features/look.js";
 
 // ---------- mood & place on a photo ----------
-export function metaTarget() { return editing || draft; }
+export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
 
 export function metaBox(target, { mood = true } = {}) {
   if (!state.mods || !target) return "";
   return `<div id="meta-box" class="meta-box">
     ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${m}</button>`).join("")}</div>` : ""}
-    <div class="place-row">${target.place
-      ? `${placeLine(target, "place-tag")}<button class="link" data-action="clear-place">Remove</button>`
-      : `<form class="place-form" data-place-form><input name="p" maxlength="80" placeholder="Add a place" aria-label="Add a place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
-         <button class="link locate" data-action="locate">${icon("pin", "📍")} Use my location</button>`}</div>
+    <div class="place-row">
+      <form class="place-form" data-place-form><input name="p" maxlength="80" value="${esc(placeNote(target.place))}" placeholder="Add a note or place" aria-label="Add a note or place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+      ${target.place?.lat != null
+        ? `<span class="place-at">${placeLine({ place: { ...target.place, name: townText(target.place) } }, "place-tag")}<button class="link" data-action="clear-place">Remove</button></span>`
+        : `<button class="link locate" data-action="locate">${icon("pin", "📍")} Use my location</button>`}</div>
   </div>`;
 }
 
@@ -32,8 +34,33 @@ export async function locate(button) {
   const t = metaTarget();
   if (!t) return;
   button.textContent = "Finding you…";
-  try { t.place = await currentPlace(); refreshMetaBox(); }
+  try {
+    const here = await currentPlace();
+    const note = typedNote() ?? placeNote(t.place); // keep what's typed in the box
+    t.place = { ...here, name: note || here.name };
+    refreshMetaBox();
+  }
   catch (e) { button.innerHTML = `${icon("pin", "📍")} Use my location`; toast(e.message, 5000); }
+}
+
+const typedNote = () => document.querySelector("[data-place-form] input")?.value.trim();
+
+/** The words in the box, saved as they're typed (no need to tap Add). */
+export function setPlaceNote(words) {
+  const t = metaTarget();
+  if (!t) return;
+  const p = t.place;
+  if (p?.lat != null) t.place = { name: words || townText(p), lat: p.lat, lng: p.lng };
+  else t.place = words ? { name: words } : null;
+}
+
+/** "Remove" next to the location: the spot goes, the note stays. */
+export function clearLocation() {
+  const t = metaTarget();
+  if (!t) return;
+  const note = typedNote() ?? placeNote(t.place);
+  t.place = note ? { name: note } : null;
+  refreshMetaBox();
 }
 
 // A spot from "Use my location" shows its town and opens Maps; typed words are a note and stay plain text.
@@ -42,5 +69,6 @@ export function placeLine(item, cls = "place-link") {
   if (!p?.name) return "";
   const link = mapsLink(p);
   if (!link) return `<span class="${cls} place-note">${esc(p.name)}</span>`;
-  return `<a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener" data-geo="${p.lat},${p.lng}">${icon("pin", "📍")} <span class="pl-name">${esc(placeName(p))}</span></a>`;
+  const note = placeNote(p);
+  return `<span class="place-wrap" data-geo="${p.lat},${p.lng}"><a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener">${icon("pin", "📍")} <span class="pl-name">${esc(townText(p))}</span></a>${note ? `<span class="place-note">${esc(note)}</span>` : ""}</span>`;
 }

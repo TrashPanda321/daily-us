@@ -19,7 +19,7 @@ import { exportJob, runExport, startExport } from "./download.js";
 import { cancelEdit, editDecorate, editVoice, editing, openEditItem, saveEdit } from "./edit.js";
 import { addExtras, cancelExtras, decorateExtra, pendingExtras, renderExtrasReview } from "./extras.js";
 import { openTakeChoice, pickedExtras, preparePhoto } from "./media.js";
-import { locate, metaTarget, refreshMetaBox } from "./mood-place.js";
+import { clearLocation, locate, metaTarget, refreshMetaBox, setPlaceNote } from "./mood-place.js";
 import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMusic, playClipWithMusic, setClipSound,
   togglePhotoMusic } from "./music.js";
 import { markSeen, newItems } from "./new-hearts.js";
@@ -196,11 +196,8 @@ document.addEventListener("click", async (ev) => {
       if (t) { t.mood = t.mood === el.dataset.v ? null : el.dataset.v; refreshMetaBox(); }
       break;
     }
-    case "clear-place": {
-      const t = metaTarget();
-      if (t) { t.place = null; refreshMetaBox(); }
-      break;
-    }
+    case "clear-place":
+      clearLocation(); break;
     case "locate":
       locate(el); break;
     case "theme":
@@ -394,6 +391,7 @@ document.addEventListener("change", async (ev) => {
 
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
+  if (ev.target.closest("[data-place-form]")) setPlaceNote(ev.target.value.trim());
 });
 window.addEventListener("pagehide", () => { if (state.tab === "chat") vanishReadMessages(); });
 
@@ -416,9 +414,8 @@ document.addEventListener("submit", async (ev) => {
       return;
     }
     if (form.matches("[data-place-form]")) {
-      const name = (data.p || "").trim();
-      const t = metaTarget();
-      if (name && t) { t.place = { name }; refreshMetaBox(); }
+      setPlaceNote((data.p || "").trim());
+      refreshMetaBox();
       return;
     }
     if (form.matches("[data-note-form]")) {
