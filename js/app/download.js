@@ -6,6 +6,7 @@ import { me, partnerName } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { dayItems } from "./slideshow.js";
 import { icon } from "../features/look.js";
+import { placeName } from "../features/places.js";
 
 export let exportJob = null; // the "Download all our photos" in progress, if any
 export function stopExport() { exportJob = null; }
@@ -24,7 +25,7 @@ export function exportEntries() {
       const k = (n[who] = (n[who] || 0) + 1);
       const when = new Date(it.created_at || `${day}T12:00:00`);
       const ext = (p, d) => (p.match(/\.([a-z0-9]{2,4})$/i)?.[1] || d).toLowerCase();
-      const caption = [it.mood, it.caption, it.place?.name ? `📍 ${it.place.name}` : ""].filter(Boolean).join("  ");
+      const caption = [it.mood, it.caption, placeName(it.place) ? `${it.place.lat != null ? "📍 " : ""}${placeName(it.place)}` : ""].filter(Boolean).join("  ");
       const line = caption ? `${day}  ${who} ${k}${it.kind === "main" ? " (main photo)" : it.video_path ? " (clip)" : ""}: ${caption}` : null;
       const base = { day, when, line };
       if (it.video_path) files.push({ ...base, path: it.video_path, name: `${day}/${who} ${k} clip.${ext(it.video_path, "mp4")}` });

@@ -6,6 +6,7 @@ import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
 import { startLock } from "./features/lock.js";
+import { watchTowns } from "./features/places.js";
 import { APP_VERSION, api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
 import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
@@ -53,6 +54,7 @@ api.onAuthChange(async (event) => {
 
 applyTheme();
 applyLook();
+watchTowns();
 
 let swapped = Promise.resolve(); // settles once a new version has decided whether to reload
 if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloaded"); document.documentElement.classList.add("fade-in"); }

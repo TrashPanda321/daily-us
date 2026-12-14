@@ -2,7 +2,7 @@
 // Trips: grouping days away together.
 import { dayKey } from "../data/backend.js";
 import { daysUntil } from "../features/daily.js";
-import { mapsLink } from "../features/places.js";
+import { placeLine } from "./mood-place.js";
 import { imageUrls, state } from "./state.js";
 import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
@@ -21,7 +21,7 @@ export const tripItemsOf = (trip) => {
 };
 export function shiftDay(day, n) { const d = parseDay(day); d.setDate(d.getDate() + n); return dayKey(d); }
 export const tripDates = (t) => t.start_day === t.end_day ? fmtDay(t.start_day) : `${fmtDay(t.start_day)} – ${fmtDay(t.end_day)}`;
-export const tripPlaces = (items) => [...new Map(items.filter((i) => i.place?.name).map((i) => [i.place.name, i.place])).values()];
+export const tripPlaces = (items) => [...new Map(items.filter((i) => i.place?.name && i.place.lat != null).map((i) => [i.place.name, i.place])).values()];
 
 export function activeTripBanner() {
   if (!state.mods) return "";
@@ -81,7 +81,7 @@ export function openTrip(id) {
         <div class="stat"><b>${items.length}</b><span>photo${items.length === 1 ? "" : "s"}</span></div>
       </div>
       ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">▶ Play trip slideshow</button>` : ""}
-      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((p) => `<a class="place-link" href="${esc(mapsLink(p))}" target="_blank" rel="noopener">${icon("pin", "📍")} ${esc(p.name)}</a>`).join("")}</div></div>` : ""}
+      ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((place) => placeLine({ place })).join("")}</div></div>` : ""}
       ${items.length ? `<div class="extras-grid">${items.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : `<p class="muted">Photos you both take between these dates will show up here.</p>`}
       <div class="detail-actions">
         <button class="btn small" data-action="edit-trip" data-id="${trip.id}">${icon("pencil", "✏️")} Edit trip</button>
