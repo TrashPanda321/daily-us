@@ -20,7 +20,7 @@ export function metaBox(target, { mood = true } = {}) {
       <form class="place-form" data-place-form><input name="p" maxlength="80" value="${esc(placeNote(target.place))}" placeholder="Add a note or place" aria-label="Add a note or place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
       ${target.place?.lat != null
         ? `<span class="place-at">${placeLine({ place: { ...target.place, name: townText(target.place) } }, "place-tag")}<button class="link" data-action="clear-place">Remove</button></span>`
-        : `<button class="link locate" data-action="locate">${icon("pin", "📍")} Use my location</button>`}</div>
+        : `<button class="locate" data-action="locate" aria-label="Use my location" title="Use my location">${icon("pin", "📍")}</button>`}</div>
   </div>`;
 }
 
@@ -33,14 +33,14 @@ export function refreshMetaBox() {
 export async function locate(button) {
   const t = metaTarget();
   if (!t) return;
-  button.textContent = "Finding you…";
+  button.classList.add("finding"); button.disabled = true;
   try {
     const here = await currentPlace();
     const note = typedNote() ?? placeNote(t.place); // keep what's typed in the box
     t.place = { ...here, name: note || here.name };
     refreshMetaBox();
   }
-  catch (e) { button.innerHTML = `${icon("pin", "📍")} Use my location`; toast(e.message, 5000); }
+  catch (e) { button.classList.remove("finding"); button.disabled = false; toast(e.message, 5000); }
 }
 
 const typedNote = () => document.querySelector("[data-place-form] input")?.value.trim();

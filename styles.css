@@ -317,7 +317,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .place-form { display: flex; gap: 6px; flex: 1; min-width: 220px; }
 .place-form input { flex: 1; min-width: 0; padding: 9px 12px; }
 .place-tag { font-weight: 600; }
-.locate { font-size: 14px; font-weight: 600; padding: 4px 0; }
+.locate { font-size: 22px; line-height: 1; padding: 6px; background: none; border: 0; cursor: pointer; }
+.locate.finding { animation: locate-pulse 1s ease-in-out infinite; }
+@keyframes locate-pulse { 50% { opacity: .35; transform: scale(.9); } }
 .place-link { display: inline-block; font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 600; margin-top: 2px; }
 #viewer .place-link { color: #ffb3c6; }
 .place-note { display: block; font-weight: 500; } /* typed words: a note, not a link */
