@@ -26,6 +26,13 @@ import { icon } from "../features/look.js";
 
 // ---------- views ----------
 
+// The cover on a photo that's locked until you post yours: Alex's photo is the dark rose keyhole,
+// Babe's is the steamy glass, on both phones (art made with ElevenLabs).
+function lockArt(uid) {
+  const alex = state.members.find((m) => /alex/i.test(m.display_name || "")) || state.members[0];
+  return uid && alex && uid === alex.user_id ? "art-key" : "art-steam";
+}
+
 export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon = "", big = false, more = 0, fresh = null } = {}) {
   if (!photo) {
     return `<div class="tile empty"><div class="empty-inner">${emptyIcon ? `<span class="empty-icon">${emptyIcon}</span>` : ""}<span>${esc(empty)}</span></div>
@@ -35,7 +42,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
   return `<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? `src="${src}"` : ""}>
       ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
-      ${locked ? `<div class="lock"><span>${icon("lock", "🔒")}</span><b>Post yours to see</b></div>` : ""}
+      ${locked ? `<div class="lock ${lockArt(photo.user_id)}"><span>${icon("lock", "🔒")}</span><b>Post yours to see</b></div>` : ""}
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? `<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
