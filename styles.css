@@ -1369,7 +1369,7 @@ html.fade-in body { animation: fade .3s ease-out; }
 .c-steam { position: relative; display: inline-block; vertical-align: middle; }
 .c-steam > span { user-select: none; -webkit-user-select: none; }
 .c-steam .c-clear { visibility: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-.c-steam.ready .c-clear { visibility: visible; }
+.c-steam.wiping .c-clear, .c-steam.open .c-clear { visibility: visible; }
 .c-steam.open .c-clear { -webkit-mask-image: none !important; mask-image: none !important; }
 .c-steam .c-fog { position: absolute; inset: 0; filter: blur(6px); transition: opacity .4s; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .c-steam .steam-glass { opacity: 0; }
