@@ -12,7 +12,7 @@ import { exportCard } from "./download.js";
 import { applyBlur } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
-import { weatherCard, weatherLine } from "./weather.js";
+import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
@@ -125,7 +125,6 @@ export function viewToday() {
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
-    ${weatherCard()}
     ${newCard()}
     ${notesCard()}
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}

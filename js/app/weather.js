@@ -4,6 +4,7 @@
 import { skyEmoji, weatherAt } from "../features/weather.js";
 import { icon } from "../features/look.js";
 import { api, state } from "./state.js";
+import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 
 const FRESH_MS = 10 * 60 * 1000;
@@ -84,33 +85,34 @@ function side(who, w, ping = false) {
   </div>`;
 }
 
-function line(a, b) {
-  if (!a || !b) return "";
+function lineText(a, b) {
   const n = esc(partnerName());
+  if (!a || !b) return "🌤️ Today's weather";
   const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
   const d = Math.round(Number(b.temp) - Number(a.temp));
-  let t = "";
-  if (wetA && wetB) t = "Rain for both of you today. Cuddle weather 🌧️💕";
-  else if (wetB) t = `Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
-  else if (wetA) t = `Rain's on your side today, ${n} has it drier ☀️`;
-  else if (Math.abs(d) >= 5) t = `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
-  else if (Math.abs(d) <= 2) t = "Same weather, same sky 💕";
-  return t ? `<p class="wx-line">${t}</p>` : "";
+  if (wetA && wetB) return "Rain for both of you today. Cuddle weather 🌧️💕";
+  if (wetB) return `Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
+  if (wetA) return `Rain's on your side today, ${n} has it drier ☀️`;
+  if (Math.abs(d) >= 3) return `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
+  if (Number.isFinite(d)) return "Same weather, same sky 💕";
+  return "🌤️ Today's weather";
 }
 
-/** The line comparing your weather, shown above the photos. */
+/** The line comparing your weather, above the photos. Tap it for the full weather. */
 export function weatherLine() {
   if (!state.weatherEnabled || !partner()) return "";
-  return line(state.weather?.[state.userId], state.weather?.[partner().user_id]);
+  const text = lineText(state.weather?.[state.userId], state.weather?.[partner().user_id]);
+  return `<button class="wx-line" data-action="open-weather">${text}<span class="chev">›</span></button>`;
 }
 
-export function weatherCard() {
-  if (!state.weatherEnabled) return "";
+/** Both of your weather, from NOAA. */
+export function openWeather() {
   const mine = state.weather?.[state.userId];
   const theirs = partner() && state.weather?.[partner().user_id];
-  if (!mine && !theirs && !partner()) return "";
-  return `<section class="card weather" aria-label="Weather">
-    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
-    <p class="wx-src">Weather from NOAA's National Weather Service</p>
-  </section>`;
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>Weather</b><button class="link" data-action="close-overlay">Done</button></div>
+    <section class="card weather" aria-label="Weather">
+      <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
+      <p class="wx-src">Weather from NOAA's National Weather Service</p>
+    </section>`);
 }
