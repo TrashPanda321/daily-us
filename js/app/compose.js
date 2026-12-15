@@ -47,10 +47,11 @@ export function composeBack() {
   if (d) openDay(d); else closeOverlay();
 }
 
-export function openCompose(blob, day = null) {
-  if (draft) URL.revokeObjectURL(draft.url);
+/** keep: a draft that didn't send, opened again just as it was (with its caption). */
+export function openCompose(blob, day = null, keep = null) {
+  if (draft && draft !== keep) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
-  draft = { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false };
+  draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -63,9 +64,9 @@ export function openCompose(blob, day = null) {
       ${voiceButton(draft.audio, `data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}"></textarea>
-    ${musicPicker(null, "draft")}
-    ${blurSwitch(false, "draft")}`);
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
+    ${musicPicker(draft.music, "draft")}
+    ${blurSwitch(draft.blur, "draft")}`);
 }
 
 export function decoratePhrases() {
@@ -98,6 +99,8 @@ export async function post() {
   const caption = document.getElementById("caption")?.value.trim() || "";
   const blob = draft.blob;
   const day = draft.day || today();
+  const sending = draft;
+  let failed = false;
   state.posting = true;
   closeOverlay();
   render();
@@ -116,11 +119,14 @@ export async function post() {
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
     } else toast("Shared 💗");
   } catch (e) {
-    toast(`Couldn't share: ${friendlyError(e)}`, 5000);
+    failed = true;
+    toast(`Couldn't share: ${friendlyError(e)}. Your photo is still here, tap Share to try again.`, 6000);
   } finally {
     state.posting = false;
     draft = null;
     render();
-    if (day !== today()) openDay(day);
+    // a send that failed keeps the photo, its decorations and the caption, ready to try again
+    if (failed) openCompose(sending.blob, sending.day, Object.assign(sending, { caption }));
+    else if (day !== today()) openDay(day);
   }
 }

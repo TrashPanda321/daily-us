@@ -34,7 +34,7 @@ export async function loadAll() {
         has(state.chatEnabled, () => api.chatSupported()), has(state.organize, () => api.organizeSupported()),
         has(state.dayNotesEnabled, () => api.dayNotesSupported()),
         has(state.shadowEnabled, () => api.shadowSupported()),
-        ...lists.map((t) => api.list(t).catch(() => []))]);
+        ...lists.map((t) => api.list(t).catch(() => state[t]))]); // a dropped connection keeps what's showing
       Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow });
       lists.forEach((t, i) => { state[t] = rows[i]; });
     }
@@ -50,6 +50,7 @@ export async function loadAll() {
   }
 }
 
+/** Loads everything again. True if it worked. */
 export async function refresh({ quiet = true } = {}) {
   try {
     await loadAll();
@@ -58,7 +59,9 @@ export async function refresh({ quiet = true } = {}) {
     celebrateMilestones();
     showNewDrawings();
     updateMyWeather(render);
+    return true;
   } catch (e) {
     if (!quiet) toast(friendlyError(e));
+    return false;
   }
 }

@@ -73,8 +73,8 @@ section("modules", async ({ page, t, go }) => {
 // Opening the app: one load, no swap, and it comes back on the same tab.
 section("boot", async ({ ctx, page, t, go, base }) => {
   let loads = 0; page.on("load", () => loads++);
-  await go({ clear: false });
-  await page.waitForTimeout(1500);
+  await go();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise((r) => setTimeout(r, 400)))); // a second load would come right after the worker takes over
   t("one load on open", loads === 1, `loads ${loads}`);
   t("tab bar", !!(await page.$(".tabbar")));
   await page.click("[data-tab=memories]");
@@ -200,7 +200,8 @@ section("draw", async ({ page, t, go, db }) => {
   await page.click(".draw-view canvas"); // tap skips to the end
   await page.click("[data-dv=close]");
   t("marked opened", (await db()).notes.filter((n) => n.drawing && n.to_user === "demo-me").every((n) => n.opened_at));
-  await page.reload(); await page.waitForSelector(".notes-card"); await page.waitForTimeout(1200);
+  await page.reload(); await page.waitForSelector(".notes-card");
+  await page.evaluate(async () => { await (await import("/js/app/state.js")).afterUpdateCheck(); await new Promise((r) => setTimeout(r, 100)); }); // the pop-up waits for this
   t("no pop-up the second time", !(await page.$(".draw-view")));
   await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history");
   t("both drawings in the list", (await page.$$(".notes-history > *")).length === 2);
@@ -255,13 +256,16 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
   t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
+  await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });
+  await page.waitForTimeout(300);
+  t("double tap saves one", (await mine()).filter((r) => r.emoji === "🔥").length === 1);
   await page.click("#viewer [data-action=react-voice]"); await page.waitForSelector(".recorder");
-  await page.click("[data-rec=toggle]"); await page.waitForTimeout(900); await page.click("[data-rec=toggle]");
+  await page.click("[data-rec=toggle]"); await page.waitForTimeout(500); await page.click("[data-rec=toggle]");
   await page.click("[data-rec=save]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.audio_path));
   t("voice reaction", true);
-  await page.click('#viewer [data-action=react][data-emoji="❤️"]'); await page.waitForTimeout(300);
-  t("heart taps off", !(await mine()).some((r) => r.emoji === "❤️"));
+  await page.click('#viewer [data-action=react][data-emoji="❤️"]');
+  t("heart taps off", await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.user_id === "demo-me" && r.emoji === "❤️")).then(() => true, () => false));
 }, { media: true });
 
 section("memories", async ({ page, t, go, db }) => {
@@ -310,6 +314,59 @@ section("settings", async ({ page, t, go }) => {
   t("version shown", (await page.textContent("main")).includes(VERSION));
 });
 
+// A dropped connection never loses anything: the bugs that carried through versions 1–108.
+section("dropped", async ({ page, t, go, img }) => {
+  await go();
+  const app = (fn, arg) => page.evaluate(fn, arg);
+  // a list that can't be read keeps what's showing
+  const kept = await app(async () => {
+    const { api, state } = await import("/js/app/state.js"); const { refresh } = await import("/js/app/data.js");
+    const before = state.notes.length, real = api.list; api.list = async () => { throw new Error("Load failed"); };
+    await refresh(); api.list = real; return [before, state.notes.length, state.countdowns.length];
+  });
+  t("notes and countdowns stay when a refresh drops", kept[0] > 0 && kept[1] === kept[0] && kept[2] > 0, kept.join("/"));
+  // Refresh doesn't say "Up to date" when it failed
+  await page.click("[data-tab=settings]");
+  await app(async () => { const { api } = await import("/js/app/state.js"); window.__members = api.listMembers; api.listMembers = async () => { throw new Error("Load failed"); }; });
+  await page.click("[data-action=refresh]"); await page.waitForTimeout(150);
+  t("failed refresh isn't 'Up to date'", !/Up to date/.test(await page.textContent("#toast")), await page.textContent("#toast"));
+  await app(async () => { const { api } = await import("/js/app/state.js"); api.listMembers = window.__members; });
+  // old milestones never celebrate twice
+  const seen = await app(async () => { localStorage.setItem("daily-us-milestones-seen", '["old-one"]'); (await import("/js/app/cards.js")).celebrateMilestones(); return JSON.parse(localStorage.getItem("daily-us-milestones-seen")); });
+  t("seen milestones stay seen", seen.includes("old-one"), JSON.stringify(seen));
+  // a post that fails keeps the photo and caption
+  await page.click("[data-tab=today]");
+  await app(async () => { const { api } = await import("/js/app/state.js"); const real = api.uploadPhoto.bind(api); api.uploadPhoto = async () => { api.uploadPhoto = real; throw new Error("Load failed"); }; });
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.fill("#caption", "Sunset walk"); await page.check("[data-blur-for=draft]");
+  await page.click("[data-action=post]");
+  await page.waitForFunction(() => document.querySelector("#overlay.open #caption")?.value === "Sunset walk");
+  t("failed post keeps photo, caption, blur", await page.isChecked("[data-blur-for=draft]"));
+  await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
+  t("second try shares it", true);
+  // an edit that fails keeps the changes
+  await app(async () => { const { api } = await import("/js/app/state.js"); const real = api.updateItem.bind(api); api.updateItem = async () => { api.updateItem = real; throw new Error("Load failed"); }; });
+  await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
+  await page.click("#viewer [data-action=edit-item]"); // tapping it to open already shows a blurred photo
+  await page.waitForSelector("#edit-caption"); await page.fill("#edit-caption", "Sunset walk 🌅");
+  await page.click("[data-action=edit-save]");
+  await page.waitForFunction(() => document.querySelector("#overlay.open #edit-caption")?.value === "Sunset walk 🌅");
+  t("failed edit keeps the changes", true);
+  await page.click("[data-action=edit-cancel]");
+  // added photos that fail stay in the review sheet
+  await app(async () => { const { api } = await import("/js/app/state.js"); const real = api.uploadExtra.bind(api); let n = 0; api.uploadExtra = async (x) => { if (++n === 2) { api.uploadExtra = real; throw new Error("Load failed"); } return real(x); }; });
+  await page.setInputFiles("input[data-pick-extra]:not([capture])", [img, img, img]); await page.waitForSelector("#overlay .review-grid");
+  await page.click("#overlay .btn.primary[data-action=extras-add]");
+  await page.waitForFunction(() => /2 photos/.test(document.querySelector("#overlay.open .sheet-head b")?.textContent || ""));
+  t("failed add keeps the rest", true);
+  // a trip delete that fails keeps the trip
+  await app(async () => { const { api } = await import("/js/app/state.js"); const real = api.remove.bind(api); api.remove = async () => { api.remove = real; throw new Error("Load failed"); }; });
+  await page.click("#overlay [data-action=extras-cancel]");
+  await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=trips]"); await page.click(".trip-card");
+  await page.click("#overlay [data-action=delete-trip]");
+  t("failed delete keeps the trip", await app(async () => (await import("/js/app/state.js")).state.trips.length === 1));
+});
+
 // The real NOAA, only with --live.
 section("noaa-live", async ({ page, t, go }) => {
   await go();
@@ -339,7 +396,7 @@ async function run(browser, base, img, name) {
     if (noise) p.removeAllListeners("pageerror"), p.on("pageerror", (e) => !noise.test(e.message) && errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("dialog", (d) => d.accept()); };
   watch(page); ctx.on("page", watch);
   const t = (label, pass, got = "") => checks.push({ label, pass: !!pass, got });
-  const go = async ({ clear = true } = {}) => { await page.goto(`${base}/?demo`); if (clear) { await page.evaluate(() => localStorage.clear()); await page.reload(); } await page.waitForSelector(".tabbar", { timeout: 15000 }); };
+  const go = async () => { await page.goto(`${base}/?demo`); await page.waitForSelector(".tabbar", { timeout: 15000 }); }; // each section has its own fresh phone
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
   const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
   const t0 = Date.now(); let crash = null;
@@ -384,7 +441,7 @@ export default [{ files: ["**/*.js"], languageOptions: { ecmaVersion: "latest", 
     if (r.crash) console.log(`    ✗ stopped after "${r.checks.at(-1)?.label || "start"}": ${r.crash} (picture: ${path.join(SHOTS, r.name + ".png")})`);
     results.push({ ok });
   };
-  await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (queue.length) print(await run(browser, base, img, queue.shift())); }));
+  await Promise.all(Array.from({ length: Math.min(6, os.cpus().length * 2) }, async () => { while (queue.length) print(await run(browser, base, img, queue.shift())); }));
   if (flag("lint")) print(lint());
   await browser.close(); server.close();
   const bad = results.filter((r) => !r.ok).length;

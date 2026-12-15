@@ -188,7 +188,7 @@ document.addEventListener("click", async (ev) => {
       const c = state.countdowns.find((x) => x.id === el.dataset.id);
       if (!c || !confirm(`Delete "${c.title}"?`)) return;
       state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
-      try { await api.remove("countdowns", c); } catch (e) { toast(friendlyError(e)); }
+      try { await api.remove("countdowns", c); } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
       manageCountdowns(); render();
       break;
     }
@@ -220,8 +220,8 @@ document.addEventListener("click", async (ev) => {
     case "delete-trip": {
       const tr = state.trips.find((x) => x.id === el.dataset.id);
       if (!tr || !confirm(`Delete the trip "${tr.name}"? Your photos stay.`)) return;
+      try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); break; }
       state.trips = state.trips.filter((x) => x.id !== tr.id);
-      try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); }
       closeOverlay(); render();
       break;
     }
@@ -312,7 +312,7 @@ document.addEventListener("click", async (ev) => {
     case "retry":
       await refresh({ quiet: false }); break;
     case "refresh":
-      await refresh({ quiet: false }); toast("Up to date"); break;
+      if (await refresh({ quiet: false })) toast("Up to date"); break;
     case "signout":
       await signOutNow(); break;
     case "export-start":

@@ -39,6 +39,17 @@ export async function clearLocalMedia() {
   try { await caches.delete(PHOTO_CACHE); } catch {}
 }
 
+// What a stored file is, from its name: voice notes and clips must not come back labelled as pictures,
+// or iPhone won't play them (files kept before version 109 were all saved as image/jpeg).
+const MEDIA_TYPES = { m4a: "audio/mp4", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", ogg: "audio/ogg", mp3: "audio/mpeg", aac: "audio/aac", wav: "audio/wav" };
+function typeFor(path) {
+  const ext = (path.split(".").pop() || "").toLowerCase();
+  if (/-voice-/.test(path)) return { mp4: "audio/mp4", webm: "audio/webm" }[ext] || MEDIA_TYPES[ext] || "audio/mp4";
+  return MEDIA_TYPES[ext] || "image/jpeg";
+}
+const typed = (path, blob) => (blob && blob.type !== typeFor(path) && (!blob.type || blob.type === "image/jpeg") ? new Blob([blob], { type: typeFor(path) }) : blob);
+const keepResponse = (path, blob) => new Response(blob, { headers: { "Content-Type": blob.type || typeFor(path) } });
+
 async function cachedBlob(path, fetchBlob) {
   if (memBlobs.has(path)) return memBlobs.get(path);
   const key = new Request(`/__photo__/${path}`);
@@ -46,12 +57,12 @@ async function cachedBlob(path, fetchBlob) {
   try {
     cache = await caches.open(PHOTO_CACHE);
     const hit = await cache.match(key);
-    if (hit) { const b = await hit.blob(); memBlobs.set(path, b); return b; }
+    if (hit) { const b = typed(path, await hit.blob()); memBlobs.set(path, b); return b; }
   } catch { /* Cache API unavailable (e.g. private mode) */ }
-  const blob = await fetchBlob();
+  const blob = typed(path, await fetchBlob());
   memBlobs.set(path, blob);
   if (cache) {
-    try { await cache.put(key, new Response(blob, { headers: { "Content-Type": "image/jpeg" } })); } catch {}
+    try { await cache.put(key, keepResponse(path, blob)); } catch {}
   }
   return blob;
 }
@@ -61,7 +72,7 @@ async function peekBlob(path) {
   if (memBlobs.has(path)) return memBlobs.get(path);
   try {
     const hit = await (await caches.open(PHOTO_CACHE)).match(new Request(`/__photo__/${path}`));
-    if (hit) return await hit.blob();
+    if (hit) return typed(path, await hit.blob());
   } catch {}
   return null;
 }
@@ -177,12 +188,26 @@ class SupabaseBackend {
     return !error;
   }
 
-  async uploadJpeg(userId, day, blob, tag) {
-    const path = `${userId}/${day}-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-    const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
-    if (up.error) throw up.error;
-    await cachedBlob(path, async () => blob);
+  /**
+   * Uploads a file, trying again if the connection drops (phones often lose it just after coming back
+   * to the app). Each file has a new name, so if a retry finds it already there, the first try got through.
+   */
+  async putFile(path, blob, contentType, { keep = true } = {}) {
+    for (let attempt = 0; ; attempt++) {
+      let error;
+      try { ({ error } = await this.sb.storage.from("photos").upload(path, blob, { contentType, upsert: false })); }
+      catch (e) { error = e; }
+      if (!error) break;
+      if (attempt > 0 && /already exists|duplicate/i.test(error.message || "")) break;
+      if (!isNetworkError(error) || attempt >= 2) throw error;
+      await wait(1000 * (attempt + 1));
+    }
+    if (keep) await cachedBlob(path, async () => blob);
     return path;
+  }
+
+  async uploadJpeg(userId, day, blob, tag) {
+    return this.putFile(`${userId}/${day}-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`, blob, "image/jpeg");
   }
 
   /**
@@ -229,11 +254,7 @@ class SupabaseBackend {
 
   async uploadAudio(userId, day, audio) {
     if (!audio) return null;
-    const path = `${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`;
-    const up = await this.sb.storage.from("photos").upload(path, audio.blob, { contentType: audio.type, upsert: false });
-    if (up.error) throw up.error;
-    await cachedBlob(path, async () => audio.blob);
-    return path;
+    return this.putFile(`${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`, audio.blob, audio.type);
   }
 
   async removeFiles(paths) {
@@ -245,10 +266,7 @@ class SupabaseBackend {
 
   async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious }) {
     const userId = await this.getUserId();
-    const path = `${userId}/${day}-${Date.now()}.jpg`;
-    const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
-    if (up.error) throw up.error;
-    await cachedBlob(path, async () => blob);
+    const path = await this.putFile(`${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg");
     let audio_path = null;
     try { audio_path = await this.uploadAudio(userId, day, audio); }
     catch (e) { await this.removeFiles([path]); throw e; }
@@ -307,10 +325,7 @@ class SupabaseBackend {
 
   async uploadExtra({ day, blob, caption = "", audio, original, edit, place }) {
     const userId = await this.getUserId();
-    const path = `${userId}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-    const up = await this.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
-    if (up.error) throw up.error;
-    await cachedBlob(path, async () => blob);
+    const path = await this.uploadJpeg(userId, day, blob, "extra");
     let audio_path = null;
     try { audio_path = await this.uploadAudio(userId, day, audio); }
     catch (e) { await this.removeFiles([path]); throw e; }
@@ -353,9 +368,10 @@ class SupabaseBackend {
   async reloadImage(path) {
     const { data, error } = await this.sb.storage.from("photos").download(path);
     if (error) throw error;
-    memBlobs.set(path, data);
-    try { await (await caches.open(PHOTO_CACHE)).put(new Request(`/__photo__/${path}`), new Response(data, { headers: { "Content-Type": "image/jpeg" } })); } catch {}
-    return data;
+    const blob = typed(path, data);
+    memBlobs.set(path, blob);
+    try { await (await caches.open(PHOTO_CACHE)).put(new Request(`/__photo__/${path}`), keepResponse(path, blob)); } catch {}
+    return blob;
   }
 
   /** For "Download all our photos": doesn't fill the phone's cache with every file. */
@@ -521,9 +537,7 @@ class SupabaseBackend {
     const path = await this.uploadJpeg(userId, day, poster, "clip");
     let video_path = null;
     try {
-      video_path = `${userId}/${day}-video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${video.ext}`;
-      const up = await this.sb.storage.from("photos").upload(video_path, video.blob, { contentType: video.type, upsert: false });
-      if (up.error) throw up.error;
+      video_path = await this.putFile(`${userId}/${day}-video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${video.ext}`, video.blob, video.type, { keep: false });
       const row = { user_id: userId, day, caption: "", path, video_path };
       if (place) row.place = place;
       if (edit) row.edit = edit;
