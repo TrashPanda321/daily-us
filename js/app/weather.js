@@ -1,0 +1,89 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Weather on Today: each phone shares its own (town and forecast, never the exact spot), and
+// shows both. Comes from NOAA's National Weather Service (features/weather.js).
+import { skyEmoji, weatherAt } from "../features/weather.js";
+import { icon } from "../features/look.js";
+import { api, state } from "./state.js";
+import { esc, partner, partnerName } from "./helpers.js";
+
+const FRESH_MS = 10 * 60 * 1000;
+let updating = false;
+
+/** Rows from the database → state (null rows: weather isn't set up yet). */
+export function setWeather(rows) {
+  if (rows === null && state.weatherEnabled) return; // a failed read keeps what's showing
+  state.weatherEnabled = rows !== null;
+  state.weather = Object.fromEntries((rows || []).filter((r) => r.weather && typeof r.weather === "object").map((r) => [r.user_id, r.weather]));
+}
+
+/** Share this phone's weather: when the app opens and when it comes back on screen. */
+export async function updateMyWeather(after) {
+  if (!state.weatherEnabled || api.mode === "demo" || updating || !navigator.geolocation || document.visibilityState !== "visible") return;
+  const mine = state.weather?.[state.userId];
+  if (mine?.at && Date.now() - Date.parse(mine.at) < FRESH_MS) return;
+  updating = true;
+  try {
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: FRESH_MS }));
+    const w = await weatherAt(pos.coords.latitude, pos.coords.longitude);
+    if (!w) return;
+    await api.saveWeather(w);
+    state.weather = { ...state.weather, [state.userId]: w };
+    after?.();
+  } catch {
+    // location off or NOAA busy: the card keeps the last weather
+  } finally {
+    updating = false;
+  }
+}
+
+const deg = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n)) : "–");
+
+function localTime(tz) {
+  try { return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tz }); } catch { return ""; }
+}
+
+function age(at) {
+  const mins = Math.round((Date.now() - Date.parse(at)) / 60000);
+  if (!Number.isFinite(mins) || mins < 60) return "";
+  return mins < 60 * 24 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
+}
+
+function side(who, w) {
+  if (!w) return `<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div></div>`;
+  const time = localTime(w.tz), old = age(w.at);
+  const rain = Number(w.rain) || 0;
+  return `<div class="wx">
+    <div class="wx-who"><b>${esc(who)}</b>${time ? `<span>${esc(time)}</span>` : ""}</div>
+    <div class="wx-now"><span class="wx-ic">${skyEmoji(String(w.sky || ""), w.day !== false)}</span><b>${deg(w.temp)}°</b></div>
+    <div class="wx-sky">${esc(w.sky || "")}</div>
+    <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? ` · ☔ ${deg(rain)}%` : ""}</div>
+    ${w.town ? `<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
+    ${old ? `<div class="wx-age">Updated ${old}</div>` : ""}
+  </div>`;
+}
+
+function line(a, b) {
+  if (!a || !b) return "";
+  const n = esc(partnerName());
+  const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
+  const d = Math.round(Number(b.temp) - Number(a.temp));
+  let t = "";
+  if (wetA && wetB) t = "Rain for both of you today. Cuddle weather 🌧️💕";
+  else if (wetB) t = `Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
+  else if (wetA) t = `Rain's on your side today, ${n} has it drier ☀️`;
+  else if (Math.abs(d) >= 5) t = `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
+  else if (Math.abs(d) <= 2) t = "Same weather, same sky 💕";
+  return t ? `<p class="wx-line">${t}</p>` : "";
+}
+
+export function weatherCard() {
+  if (!state.weatherEnabled) return "";
+  const mine = state.weather?.[state.userId];
+  const theirs = partner() && state.weather?.[partner().user_id];
+  if (!mine && !theirs) return "";
+  return `<section class="card weather" aria-label="Weather">
+    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs) : ""}</div>
+    ${line(mine, theirs)}
+    <p class="wx-src">Weather from NOAA's National Weather Service</p>
+  </section>`;
+}
