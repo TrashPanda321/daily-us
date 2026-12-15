@@ -3,7 +3,7 @@
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state } from "./state.js";
 import { dayTitle, esc, partnerName } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, lockArt, revealed } from "./blur.js";
+import { blurCover, blurOn, canToggleBlur, lockArt, revealed, steamFor } from "./blur.js";
 import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -57,7 +57,7 @@ export function renderViewer() {
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${art === "art-steam"
-        ? `<div class="v-cover art-steam"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+        ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: url(${steamFor(item.path)})"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
         : art === "art-key"
         ? `<div class="v-cover art-key"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>

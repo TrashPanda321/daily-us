@@ -38,9 +38,17 @@ export function lockArt(uid) {
   const other = Object.entries(covers).find(([id]) => id !== uid)?.[1]; // only the other one is set: the opposite
   return other ? art(other === "key" ? "steam" : "key") : "";
 }
+// Her blurred photos: the steam says something (sayings made with ElevenLabs), picked at random for
+// each photo, so a day with several shows different ones. The same photo always keeps its own.
+const SAYINGS = ["love", "miss-you", "kiss-me", "only-you", "xoxo", "all-yours", "hey-babe"];
+export function steamFor(path = "") {
+  let h = 2166136261;
+  for (const c of path) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return `art/steam-day-${SAYINGS[h % SAYINGS.length]}.webp`;
+}
 const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
 /** The cover over a blurred picture: its owner's art, or the "Tap to peek" badge when there's none (big: in the viewer). */
-export const blurCover = (big = false, uid = null) => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}" aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}"${path && lockArt(uid) === "art-steam" ? ` style="--steam: url(${steamFor(path)})"` : ""} aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
   `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {
@@ -53,7 +61,7 @@ export function applyBlur(root) {
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
-      img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(img.dataset.path))); // right after the picture, so badges stay on top
+      img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(img.dataset.path), img.dataset.path)); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });
 }
