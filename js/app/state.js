@@ -49,6 +49,7 @@ export const state = {
   notes: [],
   countdowns: [],
   trips: [],
+  covers: {},          // user_id -> "key" | "steam" (supabase/covers.sql)
 };
 export const imageUrls = new Map(); // path -> object URL
 
@@ -60,4 +61,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 110; // keep in step with VERSION in sw.js
+export const APP_VERSION = 112; // keep in step with VERSION in sw.js

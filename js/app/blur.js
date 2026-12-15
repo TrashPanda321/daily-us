@@ -28,15 +28,19 @@ export function blurredPaths() {
   for (const it of state.extras) if (blurOn(it)) s.add(it.path);
   return s;
 }
-// The cover art on a hidden photo (locked until you post, or blurred): Daniel's photos get the dark rose
-// keyhole, Jamie's the steamy glass, on both phones (art made with ElevenLabs).
+// The cover art on a hidden photo (locked until you post, or blurred), the same on both phones:
+// the dark rose keyhole or the steamy glass (art made with ElevenLabs). Which one each person gets is
+// saved on their account (members.cover, supabase/covers.sql), never guessed from names.
 export function lockArt(uid) {
-  const daniel = state.members.find((m) => /daniel/i.test(m.display_name || "")) || state.members[0];
-  return uid && daniel && uid === daniel.user_id ? "art-key" : "art-steam";
+  const covers = state.covers || {};
+  const art = (c) => (c === "key" ? "art-key" : "art-steam");
+  if (covers[uid]) return art(covers[uid]);
+  const other = Object.entries(covers).find(([id]) => id !== uid)?.[1]; // only the other one is set: the opposite
+  return other ? art(other === "key" ? "steam" : "key") : "";
 }
 const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
-/** The "Tap to peek" badge over a blurred picture (big: the one in the viewer). uid: whose photo, for its cover art. */
-export const blurCover = (big = false, uid = null) => `<span class="blur-cover${big ? " big" : ""}${uid ? ` ${lockArt(uid)}` : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+/** The cover over a blurred picture: its owner's art, or the "Tap to peek" badge when there's none (big: in the viewer). */
+export const blurCover = (big = false, uid = null) => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}" aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
   `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {

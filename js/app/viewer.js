@@ -3,7 +3,8 @@
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state } from "./state.js";
 import { dayTitle, esc, partnerName } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, revealed } from "./blur.js";
+import { blurCover, blurOn, canToggleBlur, lockArt, revealed } from "./blur.js";
+import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
@@ -25,13 +26,15 @@ document.body.appendChild($viewer);
 export function openViewer(items, index, reveal = true) {
   viewer = { items, index };
   revealed.clear();
-  if (reveal && items[index]) revealed.add(items[index].id); // you tapped this one to see it
+  if (reveal && items[index] && !lockArt(items[index].user_id)) revealed.add(items[index].id); // you tapped this one to see it (a cover opens by wiping it or with the key)
   renderViewer();
 }
 
 export let removeViewerEffect = () => {};
+let removeCover = () => {};
 export function renderViewer() {
   removeViewerEffect(); removeViewerEffect = () => {};
+  removeCover(); removeCover = () => {};
   stopVoiceNote();
   stopViewerMusic();
   if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
@@ -40,6 +43,8 @@ export function renderViewer() {
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
   const covered = blurOn(item) && !revealed.has(item.id);
+  const art = covered ? lockArt(item.user_id) : "";
+  const src = imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : "";
   $viewer.className = "open";
   $viewer.innerHTML = `
     <div class="v-top">
@@ -49,7 +54,14 @@ export function renderViewer() {
     </div>
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
-      ${covered
+      ${art === "art-steam"
+        ? `<div class="v-cover art-steam"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+             <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
+        : art === "art-key"
+        ? `<div class="v-cover art-key"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+             <span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>
+             <button class="cover-key" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></button></div>`
+        : covered
         ? `<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
              ${blurCover(true, item.user_id)}</button>`
@@ -75,6 +87,7 @@ export function renderViewer() {
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
+  if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), art === "art-key" ? "key" : "steam", () => { revealed.add(item.id); renderViewer(); });
   if (item.edit?.effect && !item.video_path && !covered) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
 }
 
@@ -83,7 +96,7 @@ export function closeViewer() { viewer = null; revealed.clear(); renderViewer();
 export let touchX = null, touchY = null;
 $viewer.addEventListener("touchstart", (e) => {
   // swipes on the reactions, comments or typing box scroll those, not the photos
-  if (e.target.closest(".reactions, .react-row, .comments, .comment-form, input, textarea, select")) { touchX = null; return; }
+  if (e.target.closest(".reactions, .react-row, .comments, .comment-form, .steam-glass, .cover-key, input, textarea, select")) { touchX = null; return; }
   touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
 }, { passive: true });
 $viewer.addEventListener("touchend", (e) => {

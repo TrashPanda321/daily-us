@@ -92,8 +92,11 @@ section("today", async ({ page, t, go, db, img }) => {
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
   t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
   t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
-  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.members.find((m) => m.user_id === "demo-partner").display_name = "Daniel"; (await import("/js/app/views.js")).render(); });
-  t("lock art: keyhole on Daniel's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-key")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.members.forEach((m) => { m.display_name = "Daniel"; }); (await import("/js/app/views.js")).render(); });
+  t("renaming doesn't change the art", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.covers = { "demo-partner": "key" }; (await import("/js/app/views.js")).render(); });
+  t("art follows the account's cover", await page.$eval(".pair .lock", (e) => e.classList.contains("art-key")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.covers = { "demo-me": "key", "demo-partner": "steam" }; });
   // weather line → sheet → ping
   t("weather line", !!(await page.$(".wx-line")));
   await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
@@ -238,11 +241,24 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("blur cover uses the lock art", await page.$eval(".pair .tile .blur-cover", (c) => /art-(key|steam)/.test(c.className) && getComputedStyle(c).backgroundImage.includes("lock-")));
   await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
-  t("covers again when the app is put away", !!(await page.$("#viewer .v-blurred")));
-  t("viewer cover uses the lock art", await page.$eval("#viewer .blur-cover", (c) => /art-(key|steam)/.test(c.className)));
+  t("covers again when the app is put away", !!(await page.$("#viewer .v-cover.art-key .cover-key")));
+  t("no tap-to-peek badge on art", !(await page.$(".pair .tile .blur-badge")));
   await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }));
-  await page.click("#viewer .v-blurred");
-  t("tap to peek", !(await page.$("#viewer .v-blurred")));
+  await page.click("#viewer .key-art", { force: true }); await page.waitForTimeout(100);
+  t("a tap doesn't open the key lock", !!(await page.$("#viewer .v-cover")));
+  const k = await page.$eval("#viewer .cover-key", (b) => { const r = b.getBoundingClientRect(), c = b.closest(".v-cover").getBoundingClientRect(); const s = Math.max(c.width / 960, c.height / 540); return { x: r.x + r.width * .654, y: r.y + r.height * .5, dy: r.height * .483, kx: c.x + c.width / 2, ky: c.y + c.height / 2 + 22 * s }; });
+  await page.mouse.move(k.x, k.y); await page.mouse.down(); await page.mouse.move(k.kx, k.ky + k.dy, { steps: 12 }); await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector("#viewer .v-cover") && document.querySelector("#viewer .v-stage img"), null, { timeout: 8000 });
+  t("key into the keyhole opens it", true);
+  // the partner's: wipe the steam off
+  await page.click("[data-action=viewer-close]");
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me" && y.edit?.blur).day); p.edit = { blur: true }; (await import("/js/app/views.js")).render(); });
+  await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer .v-cover.art-steam.ready");
+  const g = await page.$eval("#viewer .steam-glass", (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  for (let row = 0; row < 8 && await page.$("#viewer .steam-glass"); row++) { const y = g.y + g.h * (row + .5) / 8; await page.mouse.move(g.x + 5, y); await page.mouse.down(); await page.mouse.move(g.x + g.w - 5, y, { steps: 12 }); await page.mouse.up(); }
+  await page.waitForFunction(() => !document.querySelector("#viewer .v-cover"));
+  t("wiping the steam off opens it", true);
+  await page.click("[data-action=viewer-close]"); await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
   await page.click("[data-action=toggle-blur]");
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.blur, mine.id);
   t("blur off from the viewer", true);

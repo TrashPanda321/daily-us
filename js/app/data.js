@@ -15,8 +15,8 @@ export async function loadAll() {
   // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
   const has = (on, ask) => (on ? true : ask().catch(() => false)); // what this database supports; asked once
   try {
-    const [members, photos, extras, weather, voice, edit, mods] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
-      api.listWeather ? api.listWeather().catch(() => null) : null,
+    const [members, photos, extras, weather, covers, voice, edit, mods] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
+      api.listWeather ? api.listWeather().catch(() => null) : null, api.listCovers().catch(() => null),
       has(state.voiceEnabled, () => api.voiceSupported()), has(state.editEnabled, () => api.editSupported()), has(state.mods, () => api.modsSupported())]);
     state.members = members;
     state.photos = photos;
@@ -24,6 +24,7 @@ export async function loadAll() {
     state.extras = extras || [];
     state.loadError = null;
     setWeather(weather);
+    if (covers) state.covers = Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])); // a failed read keeps what's showing
     Object.assign(state, { voiceEnabled: voice, editEnabled: edit, mods });
     if (state.editEnabled && !state.mods) state.blurShared = await has(state.blurShared, () => api.sharedBlurSupported());
     const lists = ["reactions", "notes", "countdowns", "trips"];

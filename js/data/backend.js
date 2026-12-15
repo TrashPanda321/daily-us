@@ -396,6 +396,12 @@ class SupabaseBackend {
     return error ? null : data;
   }
 
+  /** Which cover art each of you gets (supabase/covers.sql); null until that's set up. */
+  async listCovers() {
+    const { data, error } = await this.sb.from("members").select("user_id, cover");
+    return error ? null : data;
+  }
+
   /** Sends the other person a notification asking for their weather. */
   async pingWeather() {
     const { data, error } = await this.sb.rpc("ping_weather");
@@ -721,6 +727,7 @@ class DemoBackend {
     return structuredClone(row);
   }
   async organizeSupported() { return true; }
+  async listCovers() { return [{ user_id: ME, cover: "key" }, { user_id: PARTNER, cover: "steam" }]; }
   async listWeather() {
     const at = new Date().toISOString();
     return [
