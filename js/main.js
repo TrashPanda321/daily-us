@@ -47,7 +47,7 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], messages: [], chatDraft: "", tab: "today", loadError: null });
+    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], messages: [], dayNotes: [], weather: {}, chatDraft: "", tab: "today", loadError: null });
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone
     closeViewer(); closeOverlay(); render();

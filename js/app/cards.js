@@ -97,10 +97,12 @@ export function celebrateMilestones() {
   if (!state.members.length) return;
   const got = milestones(milestoneStats()).filter((m) => m.got);
   const seenRaw = localStorage.getItem(MS_KEY);
-  localStorage.setItem(MS_KEY, JSON.stringify(got.map((m) => m.id)));
+  let seen = [];
+  try { seen = JSON.parse(seenRaw) || []; } catch {}
+  // once seen, always seen: a streak that breaks, or a load that comes back short, doesn't celebrate it again
+  localStorage.setItem(MS_KEY, JSON.stringify([...new Set([...seen, ...got.map((m) => m.id)])]));
   if (seenRaw === null) return; // first time: don't celebrate old ones
-  const seen = new Set(JSON.parse(seenRaw));
-  const fresh = got.filter((m) => !seen.has(m.id));
+  const fresh = got.filter((m) => !seen.includes(m.id));
   if (!fresh.length) return;
   toast(`${fresh[0].icon} New milestone: ${fresh[0].title}!`, 5000);
   confetti();

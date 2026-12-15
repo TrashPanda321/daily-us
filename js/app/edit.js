@@ -44,7 +44,7 @@ export function renderEditItem() {
   const e = editing;
   if (!e) return;
   const audio = e.audio !== undefined ? e.audio : e.existingAudio;
-  const caption = document.getElementById("edit-caption")?.value ?? e.item.caption ?? "";
+  const caption = document.getElementById("edit-caption")?.value ?? e.pendingCaption ?? e.item.caption ?? "";
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="edit-cancel">Cancel</button>
@@ -126,10 +126,13 @@ export async function saveEdit() {
     if (i >= 0) list[i] = updated;
     toast("Saved 💗");
   } catch (err) {
-    toast(`Couldn't save: ${friendlyError(err)}`, 6000);
+    toast(`Couldn't save: ${friendlyError(err)}. Your changes are still here, tap Save to try again.`, 6000);
+    if (changes.caption !== undefined) e.pendingCaption = changes.caption;
+    editing = e; // keep the changes, ready to try again
   } finally {
     state.posting = false;
     render();
-    if (e.returnTo) openDay(e.returnTo);
+    if (editing === e) renderEditItem();
+    else if (e.returnTo) openDay(e.returnTo);
   }
 }

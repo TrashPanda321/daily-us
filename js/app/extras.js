@@ -100,10 +100,12 @@ export async function addExtras() {
     }
     toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");
   } catch (e) {
-    toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}`, 6000);
+    toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}. The rest are still here, tap Add to try again.`, 6000);
+    pendingExtras = { ...p, items: items.slice(done) }; // the ones that didn't go, ready to try again
   } finally {
     state.adding = false;
     render();
-    if (p.returnTo) openDay(p.returnTo);
+    if (pendingExtras) renderExtrasReview();
+    else if (p.returnTo) openDay(p.returnTo);
   }
 }

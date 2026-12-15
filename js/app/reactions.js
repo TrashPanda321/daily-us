@@ -48,7 +48,14 @@ export function reactionsPanel(item, { voice = true } = {}) {
   </div>`;
 }
 
+const reacting = new Set(); // a second tap while the first is still saving would add it twice
 export async function toggleReaction(id, kind, emoji) {
+  const key = `${id} ${emoji}`;
+  if (reacting.has(key)) return;
+  reacting.add(key);
+  try { await toggleReactionNow(id, kind, emoji); } finally { reacting.delete(key); }
+}
+async function toggleReactionNow(id, kind, emoji) {
   const existing = state.reactions.find((r) => r.item_id === id && r.user_id === state.userId && r.emoji === emoji);
   try {
     if (existing) {

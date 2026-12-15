@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v108";
+const VERSION = "daily-us-v109";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js",
@@ -45,8 +45,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request, { cache: "no-cache" }) // always check for a newer version
       .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(event.request, copy));
+        if (res.status === 200) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(event.request, copy)).catch(() => {}); } // never keep an error page as the offline copy
         return res;
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")))
