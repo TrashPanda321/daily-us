@@ -9,7 +9,7 @@ import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
 import { isNew, markSeen } from "./new-hearts.js";
-import { reactionsPanel } from "./reactions.js";
+import { commentsOpen, reactionsPanel } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
@@ -32,13 +32,15 @@ export function openViewer(items, index, reveal = true) {
 
 export let removeViewerEffect = () => {};
 let removeCover = () => {};
+let shownId = null; // hidden comments blur again once you leave the photo they're on
 export function renderViewer() {
   removeViewerEffect(); removeViewerEffect = () => {};
   removeCover(); removeCover = () => {};
   stopVoiceNote();
   stopViewerMusic();
-  if (!viewer) { $viewer.className = ""; $viewer.innerHTML = ""; return; }
+  if (!viewer) { shownId = null; commentsOpen.clear(); $viewer.className = ""; $viewer.innerHTML = ""; return; }
   const item = viewer.items[viewer.index];
+  if (item.id !== shownId) { commentsOpen.clear(); shownId = item.id; }
   if (isNew(item)) setTimeout(() => markSeen([item.id]), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;

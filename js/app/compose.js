@@ -14,6 +14,8 @@ import { canPickMusic, closeClipSheet, musicPicker, withMusic } from "./music.js
 import { hydrateDrawings } from "./notes.js";
 import { forgetDaySave } from "./save-photos.js";
 import { render } from "./views.js";
+import { commentsOpen } from "./reactions.js";
+import { viewer } from "./viewer.js";
 import { voiceButton } from "./voice.js";
 import { icon } from "../features/look.js";
 
@@ -29,6 +31,7 @@ export function openOverlay(html) {
 
 export function closeOverlay() {
   closeClipSheet();
+  if (!viewer) commentsOpen.clear(); // hidden comments on a love note or drawing blur again
   state.openDayKey = null;
   $overlay.classList.remove("open");
   $overlay.innerHTML = "";
