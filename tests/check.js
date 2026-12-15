@@ -284,6 +284,8 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.mouse.move(cs.x + 2, cs.y); await page.mouse.down(); await page.mouse.move(cs.x + cs.w - 2, cs.y, { steps: 10 }); await page.mouse.up();
   await page.waitForFunction(() => !document.querySelector("#viewer .c-steam"));
   t("wiping it clears the blur", true);
+  await page.click("[data-action=viewer-close]"); await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
+  t("locks again after leaving the photo", !!(await page.$("#viewer .c-steam")));
   await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });
   await page.waitForTimeout(300);
   t("double tap saves one", (await mine()).filter((r) => r.emoji === "🔥").length === 1);
