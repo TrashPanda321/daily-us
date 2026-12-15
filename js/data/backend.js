@@ -412,6 +412,12 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Shadow messages need supabase/shadow.sql. */
+  async shadowSupported() {
+    const { error } = await this.sb.from("notes").select("shadow").limit(1);
+    return !error;
+  }
+
   /** Write a day's shared note (an empty one clears it). */
   async saveDayNote(day, body) {
     body = body.trim();
@@ -687,6 +693,7 @@ class DemoBackend {
   }
   async chatSupported() { return true; }
   async dayNotesSupported() { return true; }
+  async shadowSupported() { return true; }
   async saveDayNote(day, body) {
     body = body.trim();
     const list = (this.db.day_notes ||= []);

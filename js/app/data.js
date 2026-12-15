@@ -28,13 +28,14 @@ export async function loadAll() {
     if (state.editEnabled && !state.mods) state.blurShared = await has(state.blurShared, () => api.sharedBlurSupported());
     const lists = ["reactions", "notes", "countdowns", "trips"];
     if (state.mods) {
-      const [draw, noteReactions, blurShared, chat, organize, dayNotes, ...rows] = await Promise.all([
+      const [draw, noteReactions, blurShared, chat, organize, dayNotes, shadow, ...rows] = await Promise.all([
         has(state.drawEnabled, () => api.drawingsSupported()), has(state.noteReactions, () => api.noteReactionsSupported()),
         state.editEnabled ? has(state.blurShared, () => api.sharedBlurSupported()) : state.blurShared,
         has(state.chatEnabled, () => api.chatSupported()), has(state.organize, () => api.organizeSupported()),
         has(state.dayNotesEnabled, () => api.dayNotesSupported()),
+        has(state.shadowEnabled, () => api.shadowSupported()),
         ...lists.map((t) => api.list(t).catch(() => []))]);
-      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes });
+      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow });
       lists.forEach((t, i) => { state[t] = rows[i]; });
     }
     const [messages, dayNotes] = await Promise.all([

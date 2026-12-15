@@ -24,7 +24,7 @@ import { clearLocation, locate, metaTarget, refreshMetaBox, setPlaceNote } from 
 import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMusic, playClipWithMusic, setClipSound,
   togglePhotoMusic } from "./music.js";
 import { markSeen, newItems } from "./new-hearts.js";
-import { allNotes, drawNote, noteSheet, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
+import { allNotes, drawNote, hideShadows, noteSheet, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
 import { disablePush, enablePush, savePrefs } from "./push.js";
 import { addComment, removeReaction, toggleReaction, voiceReaction } from "./reactions.js";
 import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
@@ -426,9 +426,10 @@ document.addEventListener("submit", async (ev) => {
     if (form.matches("[data-note-form]")) {
       const body = (data.body || "").trim();
       if (!body || !partner()) return;
-      const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body });
+      const shadow = !!data.shadow && state.shadowEnabled;
+      const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body, ...(shadow ? { shadow: true } : {}) });
       state.notes.push(note);
-      closeOverlay(); render(); toast("Love note sent 💌");
+      closeOverlay(); render(); toast(shadow ? "Shadow message sent 🌫️" : "Love note sent 💌");
       return;
     }
     if (form.matches("[data-countdown-form]")) {
@@ -505,6 +506,7 @@ document.addEventListener("visibilitychange", () => {
     rememberTab(); // the phone may close the app while it's away
     if (state.tab === "chat") vanishReadMessages();
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
+    if (hideShadows()) render(); // and the smoke comes back over shadow messages
     return;
   }
   if (state.tab === "chat") readThisVisit.clear();
