@@ -4,7 +4,7 @@
 import { skyEmoji, weatherAt } from "../features/weather.js";
 import { icon } from "../features/look.js";
 import { api, state } from "./state.js";
-import { esc, partner, partnerName } from "./helpers.js";
+import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -48,8 +48,29 @@ function age(at) {
   return mins < 60 * 24 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
 }
 
-function side(who, w) {
-  if (!w) return `<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div></div>`;
+const pingBtn = () => `<button class="link wx-ping" data-action="ping-weather">${icon("pin", "📍")} Ping</button>`;
+
+/** Ask the other phone for its weather: it gets a notification that opens the app. */
+export async function pingWeather(button) {
+  const name = partnerName();
+  button.disabled = true;
+  try {
+    const r = await api.pingWeather();
+    toast({
+      sent: `Pinged ${name} 📍 Their weather shows up when they open it`,
+      wait: "Already pinged, give it a few minutes",
+      "no-push": `${name} hasn't turned on Daily Us notifications yet`,
+      muted: `${name} has notifications from you turned off`,
+    }[r] || "Couldn't ping right now", 4000);
+  } catch (e) {
+    toast(/ping_weather|function/i.test(e?.message || "") ? "Run the new weather SQL first" : friendlyError(e), 5000);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function side(who, w, ping = false) {
+  if (!w) return `<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
   const time = localTime(w.tz), old = age(w.at);
   const rain = Number(w.rain) || 0;
   return `<div class="wx">
@@ -59,6 +80,7 @@ function side(who, w) {
     <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? ` · ☔ ${deg(rain)}%` : ""}</div>
     ${w.town ? `<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
     ${old ? `<div class="wx-age">Updated ${old}</div>` : ""}
+    ${ping && old ? pingBtn() : ""}
   </div>`;
 }
 
@@ -80,9 +102,9 @@ export function weatherCard() {
   if (!state.weatherEnabled) return "";
   const mine = state.weather?.[state.userId];
   const theirs = partner() && state.weather?.[partner().user_id];
-  if (!mine && !theirs) return "";
+  if (!mine && !theirs && !partner()) return "";
   return `<section class="card weather" aria-label="Weather">
-    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs) : ""}</div>
+    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
     ${line(mine, theirs)}
     <p class="wx-src">Weather from NOAA's National Weather Service</p>
   </section>`;

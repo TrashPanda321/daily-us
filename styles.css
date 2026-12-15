@@ -1315,3 +1315,4 @@ html.fade-in body { animation: fade .3s ease-out; }
 .wx-none { margin-top: 8px; }
 .wx-line { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--accent); }
 .wx-src { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+.wx-ping { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; margin-top: 6px; padding: 0; }

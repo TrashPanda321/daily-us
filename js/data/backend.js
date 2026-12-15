@@ -380,6 +380,13 @@ class SupabaseBackend {
     return error ? null : data;
   }
 
+  /** Sends the other person a notification asking for their weather. */
+  async pingWeather() {
+    const { data, error } = await this.sb.rpc("ping_weather");
+    if (error) throw error;
+    return data;
+  }
+
   async saveWeather(weather) {
     const userId = await this.getUserId();
     const { error } = await this.sb.from("members").update({ weather }).eq("user_id", userId);
@@ -701,6 +708,7 @@ class DemoBackend {
     ];
   }
   async saveWeather() {}
+  async pingWeather() { return "sent"; }
   async makeMain(extra) {
     const e = (this.db.extras || []).find((x) => x.id === extra.id);
     const p = e && this.db.photos.find((x) => x.user_id === e.user_id && x.day === e.day);

@@ -19,6 +19,7 @@ import { exportJob, runExport, startExport } from "./download.js";
 import { cancelEdit, editDecorate, editVoice, editing, openEditItem, saveEdit } from "./edit.js";
 import { addExtras, cancelExtras, decorateExtra, pendingExtras, renderExtrasReview } from "./extras.js";
 import { openTakeChoice, pickedExtras, preparePhoto } from "./media.js";
+import { pingWeather } from "./weather.js";
 import { clearLocation, locate, metaTarget, refreshMetaBox, setPlaceNote } from "./mood-place.js";
 import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMusic, playClipWithMusic, setClipSound,
   togglePhotoMusic } from "./music.js";
@@ -200,6 +201,8 @@ document.addEventListener("click", async (ev) => {
       clearLocation(); break;
     case "locate":
       locate(el); break;
+    case "ping-weather":
+      pingWeather(el); break;
     case "theme":
       localStorage.setItem(THEME_KEY, el.dataset.v); pauseHoliday(); applyTheme(); render(); break;
     case "holiday-skip":
