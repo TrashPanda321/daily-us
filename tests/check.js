@@ -271,9 +271,13 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
   const mine = async () => (await db()).reactions.filter((r) => r.user_id === "demo-me");
   await page.click('#viewer [data-action=react][data-emoji="❤️"]');
-  await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button");
+  await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
   t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
+  await page.click("#viewer [data-action=comment-hide]"); await page.fill("#viewer .comment-form input", "Secret 🤫"); await page.click("#viewer .comment-form button[type=submit]");
+  await page.waitForSelector("#viewer .c-hidden");
+  t("hidden comment saved blurred", (await db()).reactions.some((r) => r.comment === "Secret 🤫" && r.blur));
+  await page.click("#viewer .c-hidden"); t("tap shows it", !(await page.$("#viewer .c-hidden")));
   await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });
   await page.waitForTimeout(300);
   t("double tap saves one", (await mine()).filter((r) => r.emoji === "🔥").length === 1);

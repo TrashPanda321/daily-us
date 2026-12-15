@@ -530,11 +530,11 @@ class SupabaseBackend {
     await this.removeFiles([row.audio_path, row.video_path]).catch(() => {});
   }
 
-  async addReaction({ item, emoji = null, comment = null, audio = null }) {
+  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false }) {
     const userId = await this.getUserId();
     const audio_path = await this.uploadAudio(userId, item.day, audio);
     try {
-      return await this.insert("reactions", { user_id: userId, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path });
+      return await this.insert("reactions", { user_id: userId, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) }); // blur needs supabase/comment-blur.sql
     } catch (e) { await this.removeFiles([audio_path]); throw e; }
   }
 
@@ -773,9 +773,9 @@ class DemoBackend {
     if (table === "extras") forgetBlob(row.path);
     this.save();
   }
-  async addReaction({ item, emoji = null, comment = null, audio = null }) {
+  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false }) {
     const audio_path = await this.demoAudio(item.day, audio);
-    return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path });
+    return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) });
   }
   async uploadVideoExtra({ day, poster, video, place = null, edit = null }) {
     const path = `${ME}/${day}-clip-${Date.now()}.jpg`;

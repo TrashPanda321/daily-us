@@ -1361,3 +1361,9 @@ html.fade-in body { animation: fade .3s ease-out; }
 .v-cover.open .cover-key { opacity: 0; }
 @keyframes key-bob { 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { .v-cover .cover-key img { animation: none; } .key-art, .steam-glass { transition-duration: .15s; } }
+
+/* hidden comments: the lock beside the comment box hides it until it's tapped */
+.c-hide { flex: none; width: 42px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; opacity: .55; cursor: pointer; }
+.comment-form.hiding .c-hide { background: var(--accent); opacity: 1; }
+.c-hidden { border: 0; padding: 0 2px; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.c-hidden span { filter: blur(6px); user-select: none; -webkit-user-select: none; }

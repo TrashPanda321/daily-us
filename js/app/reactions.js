@@ -11,6 +11,11 @@ import { icon } from "../features/look.js";
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 export const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === id);
 
+// Hidden comments: blurred until tapped, like a blurred photo. Hidden again when the app is put away.
+export const commentsOpen = new Set();
+const hiding = new Set(); // comment boxes with Hide switched on, by photo
+export const toggleCommentHide = (id) => { hiding.has(id) ? hiding.delete(id) : hiding.add(id); };
+
 export function reactionSummary(item) {
   if (!state.mods || !item) return "";
   const rs = reactionsFor(item.id);
@@ -37,12 +42,13 @@ export function reactionsPanel(item, { voice = true } = {}) {
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
-        ${r.comment ? `<span>${esc(r.comment)}</span>` : ""}
+        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? `<button class="c-hidden" data-action="reveal-comment" data-rid="${r.id}" aria-label="Hidden comment. Tap to see it"><span>${esc(r.comment)}</span></button>` : `<span>${esc(r.comment)}</span>`) : ""}
         ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ ${icon("mic", "🎙️")} Voice note</button>` : ""}
         ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
       </div>`).join("")}</div>` : ""}
-    <form class="comment-form" data-comment-form ${attrs}>
-      <input name="c" maxlength="500" placeholder="Add a comment…" autocomplete="off">
+    <form class="comment-form${hiding.has(item.id) ? " hiding" : ""}" data-comment-form ${attrs}>
+      <button type="button" class="c-hide" data-action="comment-hide" data-id="${item.id}" aria-pressed="${hiding.has(item.id)}" aria-label="Hide it until tapped">${icon("lock", "🔒")}</button>
+      <input name="c" maxlength="500" placeholder="${hiding.has(item.id) ? "Hidden comment…" : "Add a comment…"}" autocomplete="off">
       <button class="btn small" type="submit">Send</button>
     </form>
   </div>`;
@@ -75,7 +81,8 @@ async function toggleReactionNow(id, kind, emoji) {
 export async function addComment(id, kind, text) {
   const item = findItem(id, kind);
   if (!item || !text) return;
-  const r = await api.addReaction({ item, comment: text });
+  const r = await api.addReaction({ item, comment: text, blur: hiding.has(id) })
+    .catch((e) => { throw /blur/.test(e?.message || "") ? new Error("Run the comment hide SQL first.") : e; });
   state.reactions.push(r);
   refreshOpenViews();
 }

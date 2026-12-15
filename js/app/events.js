@@ -6,7 +6,7 @@ import { saveZip } from "../features/export.js";
 import { changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
 import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
-import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today } from "./helpers.js";
+import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { revealed, toggleBlur } from "./blur.js";
 import { manageCountdowns } from "./cards.js";
@@ -26,7 +26,7 @@ import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMu
 import { markSeen, newItems } from "./new-hearts.js";
 import { allNotes, drawNote, hideShadows, noteSheet, revealShadow, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
 import { disablePush, enablePush, savePrefs } from "./push.js";
-import { addComment, removeReaction, toggleReaction, voiceReaction } from "./reactions.js";
+import { addComment, commentsOpen, removeReaction, toggleCommentHide, toggleReaction, voiceReaction } from "./reactions.js";
 import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
 import { clearPlaces, setMode, signOutNow } from "./settings.js";
 import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
@@ -164,6 +164,10 @@ document.addEventListener("click", async (ev) => {
     }
     case "unblur":
       revealed.add(el.dataset.id); renderViewer(); break;
+    case "comment-hide":
+      toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true }); break;
+    case "reveal-comment":
+      commentsOpen.add(el.dataset.rid); refreshOpenViews(); break;
     case "toggle-blur":
       toggleBlur(el.dataset.id); break;
     case "star-note":
@@ -508,6 +512,7 @@ document.addEventListener("visibilitychange", () => {
     rememberTab(); // the phone may close the app while it's away
     if (state.tab === "chat") vanishReadMessages();
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
+    if (commentsOpen.size) { commentsOpen.clear(); refreshOpenViews(); } // hidden comments blur again
     if (hideShadows()) render(); // and the smoke comes back over shadow messages
     return;
   }
