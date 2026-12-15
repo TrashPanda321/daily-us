@@ -24,7 +24,7 @@ import { clearLocation, locate, metaTarget, refreshMetaBox, setPlaceNote } from 
 import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMusic, playClipWithMusic, setClipSound,
   togglePhotoMusic } from "./music.js";
 import { markSeen, newItems } from "./new-hearts.js";
-import { allNotes, drawNote, hideShadows, noteSheet, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
+import { allNotes, drawNote, hideShadows, noteSheet, revealShadow, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
 import { disablePush, enablePush, savePrefs } from "./push.js";
 import { addComment, removeReaction, toggleReaction, voiceReaction } from "./reactions.js";
 import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
@@ -201,6 +201,8 @@ document.addEventListener("click", async (ev) => {
       clearLocation(); break;
     case "locate":
       locate(el); break;
+    case "reveal-shadow":
+      revealShadow(el.dataset.shadow); break;
     case "ping-weather":
       pingWeather(el); break;
     case "open-weather":
