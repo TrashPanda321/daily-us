@@ -276,6 +276,8 @@ section("reactions", async ({ page, t, go, db, img }) => {
   t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
   await page.click("#viewer [data-action=comment-hide]"); await page.fill("#viewer .comment-form input", "Secret 🤫"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForSelector("#viewer .c-hidden");
+  t("box empty after sending", (await page.inputValue("#viewer .comment-form input")) === "");
+  t("sent once", (await db()).reactions.filter((r) => r.comment === "Secret 🤫").length === 1);
   t("hidden comment saved blurred", (await db()).reactions.some((r) => r.comment === "Secret 🤫" && r.blur));
   await page.click("#viewer .c-hidden"); t("tap shows it", !(await page.$("#viewer .c-hidden")));
   await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });

@@ -406,6 +406,7 @@ document.addEventListener("input", (ev) => {
 });
 window.addEventListener("pagehide", () => { if (state.tab === "chat") vanishReadMessages(); });
 
+const sendingComment = new Set(); // one send per comment box at a time (a second tap would post it twice)
 document.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const form = ev.target;
@@ -421,7 +422,13 @@ document.addEventListener("submit", async (ev) => {
     }
     if (form.matches("[data-comment-form]")) {
       const text = (data.c || "").trim();
-      if (text) { await addComment(form.dataset.id, form.dataset.kind, text); }
+      const id = form.dataset.id, box = () => document.querySelector(`form[data-comment-form][data-id="${CSS.escape(id)}"] input[name=c]`);
+      if (!text || sendingComment.has(id)) return;
+      sendingComment.add(id);
+      form.querySelector("input[name=c]").value = ""; // gone from the box the moment it's sent (a redraw would bring it back)
+      try { await addComment(id, form.dataset.kind, text); if (box()?.value === text) box().value = ""; }
+      catch (e) { if (box() && !box().value) box().value = text; throw e; } // didn't send: keep it to try again
+      finally { sendingComment.delete(id); }
       return;
     }
     if (form.matches("[data-place-form]")) {
