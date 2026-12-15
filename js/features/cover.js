@@ -18,12 +18,16 @@ function steamCover(el, open) {
   const fog = el.querySelector(".c-fog");
   let frame = 0;
   const clear = el.querySelector(".c-clear"), inv = fog && document.createElement("canvas");
-  const setMask = (node, c) => { const u = `url(${c.toDataURL()})`; node.style.webkitMaskImage = node.style.maskImage = u; };
-  const mask = () => { // the blur where it's not wiped yet, the words where it is
-    frame = 0; setMask(fog, canvas);
+  const loaded = (c) => { const i = new Image(); i.src = c.toDataURL(); return i.decode().then(() => `url(${i.src})`, () => null); };
+  const mask = async () => { // the blur where it's not wiped yet, the words where it is
     inv.width = canvas.width; inv.height = canvas.height;
     const x = inv.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, inv.width, inv.height);
-    x.globalCompositeOperation = "destination-out"; x.drawImage(canvas, 0, 0); setMask(clear, inv);
+    x.globalCompositeOperation = "destination-out"; x.drawImage(canvas, 0, 0);
+    const [f, c] = await Promise.all([loaded(canvas), loaded(inv)]); // both ready first, so the words never flash
+    frame = 0;
+    if (!f || !c || done) return;
+    fog.style.webkitMaskImage = fog.style.maskImage = f; clear.style.webkitMaskImage = clear.style.maskImage = c;
+    el.classList.add("wiping");
   };
   const ctx = canvas.getContext("2d");
   const cols = 14, seen = new Set(), strokes = new Map();
@@ -34,7 +38,7 @@ function steamCover(el, open) {
     brush = Math.min(34, Math.max(12, H * 0.6)); // a finger on a photo, smaller on a one-line comment
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); rows = Math.max(1, Math.round(cols * H / W)); seen.clear();
     ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#e9a8a4"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (fog) { mask(); el.classList.add("ready"); return; }
+    if (fog) { el.classList.add("ready"); return; } // fully blurred until the first wipe
     if (steamArt.naturalWidth) {
       const s = Math.max(canvas.width / steamArt.naturalWidth, canvas.height / steamArt.naturalHeight), w = steamArt.naturalWidth * s, h = steamArt.naturalHeight * s;
       ctx.drawImage(steamArt, (canvas.width - w) * 0.3, (canvas.height - h) / 2, w, h);
@@ -58,7 +62,7 @@ function steamCover(el, open) {
     if (last) { const n = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / (brush / 3)); for (let i = 1; i <= n; i++) dab(last.x + (p.x - last.x) * i / n, last.y + (p.y - last.y) * i / n); }
     else dab(p.x, p.y);
     strokes.set(id, p);
-    if (fog && !frame) frame = requestAnimationFrame(mask);
+    if (fog && !frame) frame = requestAnimationFrame(() => { mask(); });
     if (!done && seen.size >= cols * rows * 0.45) finish();
   };
   const finish = () => { done = true; el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 500); };
