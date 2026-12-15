@@ -239,7 +239,17 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("saved blurred", !!mine);
   t("covered on Today", await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
   t("blur cover uses the lock art", await page.$eval(".pair .tile .blur-cover", (c) => /art-(key|steam)/.test(c.className) && getComputedStyle(c).backgroundImage.includes("lock-")));
-  await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
+  const openTile = (n) => page.evaluate((i) => document.querySelectorAll(".pair .tile-btn")[i].click(), n); // past the cover, straight to the viewer
+  // the front page: the same key, right on the tile; a peek only
+  await page.click(".pair .tile .key-art", { force: true }); await page.waitForTimeout(100);
+  t("a tap on a covered tile doesn't open it", !(await page.$("#viewer.open")) && !!(await page.$(".pair .tile .t-cover")));
+  const fk = await page.$eval(".pair .tile .cover-key", (b) => { const r = b.getBoundingClientRect(), c = b.closest(".t-cover").getBoundingClientRect(); const s = Math.max(c.width / 960, c.height / 540); return { x: r.x + r.width * .654, y: r.y + r.height * .5, dy: r.height * .483, kx: c.x + c.width / 2, ky: c.y + c.height / 2 + 22 * s }; });
+  await page.mouse.move(fk.x, fk.y); await page.mouse.down(); await page.mouse.move(fk.kx, fk.ky + fk.dy, { steps: 12 }); await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector(".pair .tile .blur-cover") && !document.querySelector(".pair .tile img.blurred"), null, { timeout: 8000 });
+  t("key on the front page peeks", !(await page.$("#viewer.open")));
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); });
+  t("front page peek blurs again when the app is put away", !!(await page.$(".pair .tile .t-cover.art-key")) && await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
+  await openTile(0); await page.waitForSelector("#viewer.open");
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   t("covers again when the app is put away", !!(await page.$("#viewer .v-cover.art-key .cover-key")));
   t("no tap-to-peek badge on art", !(await page.$(".pair .tile .blur-badge")));
@@ -253,12 +263,12 @@ section("blur", async ({ page, t, go, db, img }) => {
   // the partner's: wipe the steam off
   await page.click("[data-action=viewer-close]");
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me" && y.edit?.blur).day); p.edit = { blur: true }; (await import("/js/app/views.js")).render(); });
-  await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer .v-cover.art-steam.ready");
+  await openTile(1); await page.waitForSelector("#viewer .v-cover.art-steam.ready");
   const g = await page.$eval("#viewer .steam-glass", (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   for (let row = 0; row < 8 && await page.$("#viewer .steam-glass"); row++) { const y = g.y + g.h * (row + .5) / 8; await page.mouse.move(g.x + 5, y); await page.mouse.down(); await page.mouse.move(g.x + g.w - 5, y, { steps: 12 }); await page.mouse.up(); }
   await page.waitForFunction(() => !document.querySelector("#viewer .v-cover"));
   t("wiping the steam off opens it", true);
-  await page.click("[data-action=viewer-close]"); await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
+  await page.click("[data-action=viewer-close]"); await openTile(0); await page.waitForSelector("#viewer.open");
   await page.click("[data-action=toggle-blur]");
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.blur, mine.id);
   t("blur off from the viewer", true);
@@ -376,7 +386,7 @@ section("dropped", async ({ page, t, go, img }) => {
   t("second try shares it", true);
   // an edit that fails keeps the changes
   await app(async () => { const { api } = await import("/js/app/state.js"); const real = api.updateItem.bind(api); api.updateItem = async () => { api.updateItem = real; throw new Error("Load failed"); }; });
-  await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
+  await page.evaluate(() => document.querySelector(".pair .tile-btn").click()); await page.waitForSelector("#viewer.open");
   await page.click("#viewer [data-action=edit-item]"); // tapping it to open already shows a blurred photo
   await page.waitForSelector("#edit-caption"); await page.fill("#edit-caption", "Sunset walk 🌅");
   await page.click("[data-action=edit-save]");

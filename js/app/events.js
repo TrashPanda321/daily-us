@@ -8,7 +8,7 @@ import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
 import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
-import { revealed, toggleBlur } from "./blur.js";
+import { clearPeeks, revealed, toggleBlur } from "./blur.js";
 import { manageCountdowns } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
 import { openRecap, saveRecap } from "./collage.js";
@@ -45,6 +45,7 @@ document.addEventListener("click", async (ev) => {
       stopPreview();
       if (state.tab === "chat" && el.dataset.tab !== "chat") vanishReadMessages();
       if (el.dataset.tab === "chat" && state.tab !== "chat") enterChat();
+      if (el.dataset.tab !== "today") clearPeeks(); // photos peeked at on the front page blur again
       state.tab = el.dataset.tab; render(); window.scrollTo(0, state.tab === "chat" ? document.body.scrollHeight : 0); break;
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
@@ -518,7 +519,8 @@ document.addEventListener("visibilitychange", () => {
     if (state.tab === "chat") vanishReadMessages();
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
     if (commentsOpen.size) { commentsOpen.clear(); refreshOpenViews(); } // hidden comments blur again
-    if (hideShadows()) render(); // and the smoke comes back over shadow messages
+    const smoke = hideShadows(), peeks = clearPeeks();
+    if (smoke || peeks) render(); // the smoke comes back over shadow messages, and peeked photos blur again
     return;
   }
   if (state.tab === "chat") readThisVisit.clear();

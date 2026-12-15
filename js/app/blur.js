@@ -6,6 +6,7 @@ import { friendlyError, toast } from "./helpers.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
+import { mountCover } from "../features/cover.js";
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
@@ -50,18 +51,39 @@ const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under th
 /** The cover over a blurred picture: its owner's art, or the "Tap to peek" badge when there's none (big: in the viewer). */
 export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}"${path && lockArt(uid) === "art-steam" ? ` style="--steam: url(${steamFor(path)})"` : ""} aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
   `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
+// Peeked at on the front page (the key or the steam, right on the tile): showing until you leave Today or put the app away.
+const peeked = new Set();
+const frontCovers = new Map(); // a mounted front-page cover → its cleanup
+/** Blurs the peeked photos again. True when there were any. */
+export function clearPeeks() { const had = peeked.size > 0; peeked.clear(); return had; }
+export const peekedAt = (path) => peeked.has(path);
+/** The key or steam cover on a Today tile, the same as in the viewer. */
+function frontCover(art, path) {
+  return art === "art-steam"
+    ? `<span class="blur-cover v-cover t-cover art-steam" data-art="${steamFor(path)}" style="--steam: url(${steamFor(path)})"><canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></span>`
+    : `<span class="blur-cover v-cover t-cover art-key"><span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>` +
+      `<span class="cover-key" role="button" tabindex="0" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></span></span>`;
+}
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {
   const blurred = blurredPaths();
+  for (const [el, stop] of frontCovers) if (!el.isConnected) { stop(); frontCovers.delete(el); }
   root.querySelectorAll("img[data-path]").forEach((img) => {
     if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
-    const on = blurred.has(img.dataset.path) && !img.closest(".locked"); // a locked tile is already hidden
+    const path = img.dataset.path;
+    const on = blurred.has(path) && !peeked.has(path) && !img.closest(".locked"); // a locked tile is already hidden
     img.classList.toggle("blurred", on);
     const host = img.parentElement;
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
-      img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(img.dataset.path), img.dataset.path)); // right after the picture, so badges stay on top
+      const art = img.closest(".pair .tile-btn") && lockArt(ownerOf(path));
+      if (art) {
+        img.insertAdjacentHTML("afterend", frontCover(art, path));
+        const el = img.nextElementSibling;
+        el.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); }); // working the cover doesn't open the photo
+        frontCovers.set(el, mountCover(el, art === "art-key" ? "key" : "steam", () => { peeked.add(path); applyBlur(document); }));
+      } else img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(path), path)); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });
 }

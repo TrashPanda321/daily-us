@@ -1373,3 +1373,6 @@ html.fade-in body { animation: fade .3s ease-out; }
 .c-steam:not(.ready) .steam-glass { background: #e9a8a4 url(art/steam-love.webp) center / cover no-repeat; }
 .c-steam.open .steam-glass { opacity: 0; }
 .comment:has(.c-steam) { touch-action: none; }
+/* the same covers on a Today tile: peek right there */
+.blur-cover.t-cover { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; display: block; pointer-events: auto; cursor: default; }
+.blur-cover.t-cover.open { background: none; pointer-events: none; }

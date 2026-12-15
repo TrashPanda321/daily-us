@@ -3,7 +3,7 @@
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state } from "./state.js";
 import { dayTitle, esc, partnerName } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, lockArt, revealed, steamFor } from "./blur.js";
+import { blurCover, blurOn, canToggleBlur, lockArt, peekedAt, revealed, steamFor } from "./blur.js";
 import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -27,6 +27,7 @@ export function openViewer(items, index, reveal = true) {
   viewer = { items, index };
   revealed.clear();
   if (reveal && items[index] && !lockArt(items[index].user_id)) revealed.add(items[index].id); // you tapped this one to see it (a cover opens by wiping it or with the key)
+  if (items[index] && peekedAt(items[index].path)) revealed.add(items[index].id); // already opened on the front page
   renderViewer();
 }
 
