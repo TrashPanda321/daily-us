@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — tagging a place on a photo.
 import { coarsen } from "./privacy.js";
+import { pointAt } from "./weather.js";
 
 /** Asks the phone for its location, then looks up a readable place name. */
 export async function currentPlace() {
@@ -15,45 +16,17 @@ export async function currentPlace() {
 }
 
 // ---------- coordinates → town name ----------
-// Free lookups made for apps like this; only the rounded coordinates are sent (no account, no key).
-// Tried in turn, so one being down or busy doesn't leave a place showing as numbers.
-const timed = (url, opts = {}) => fetch(url, { ...opts, signal: AbortSignal.timeout?.(6000) }).then((r) => (r.ok ? r.json() : null));
-const join = (...parts) => parts.filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || null;
-const STATES = { Alabama: "AL", Alaska: "AK", Arizona: "AZ", Arkansas: "AR", California: "CA", Colorado: "CO", Connecticut: "CT", Delaware: "DE", Florida: "FL", Georgia: "GA", Hawaii: "HI", Idaho: "ID", Illinois: "IL", Indiana: "IN", Iowa: "IA", Kansas: "KS", Kentucky: "KY", Louisiana: "LA", Maine: "ME", Maryland: "MD", Massachusetts: "MA", Michigan: "MI", Minnesota: "MN", Mississippi: "MS", Missouri: "MO", Montana: "MT", Nebraska: "NE", Nevada: "NV", "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY", "North Carolina": "NC", "North Dakota": "ND", Ohio: "OH", Oklahoma: "OK", Oregon: "OR", Pennsylvania: "PA", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", Tennessee: "TN", Texas: "TX", Utah: "UT", Vermont: "VT", Virginia: "VA", Washington: "WA", "West Virginia": "WV", Wisconsin: "WI", Wyoming: "WY", "District of Columbia": "DC" };
-const area = (state, country, us) => (us ? STATES[state] || state : country);
-const LOOKUPS = [
-  async (lat, lng) => {
-    const j = await timed(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
-    return j && join(j.city || j.locality, area(j.principalSubdivision, j.countryName, j.countryCode === "US"));
-  },
-  async (lat, lng) => {
-    // OpenStreetMap asks apps to say where requests come from: just the site's address, nothing else.
-    const j = await timed(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=10&accept-language=en`, { referrerPolicy: "origin" });
-    const a = j?.address;
-    return a && join(a.city || a.town || a.village || a.hamlet || a.suburb || a.county, area(a.state, a.country, a.country_code === "us"));
-  },
-  async (lat, lng) => {
-    const p = (await timed(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&lang=en`))?.features?.[0]?.properties;
-    return p && join(p.city || p.town || p.village || p.district || p.county || p.name, area(p.state, p.country, p.countrycode === "US"));
-  },
-];
-const CITY_KEY = "du-towns";
+// From NOAA's National Weather Service (see weather.js): the town it names for that spot.
+const CITY_KEY = "du-towns-nws";
 const towns = (() => { try { return JSON.parse(localStorage.getItem(CITY_KEY) || "{}"); } catch { return {}; } })();
-const asking = new Map();
 
 /** The town at these coordinates, from this phone's memory or looked up (null if nothing answers). */
-export function townAt(lat, lng) {
+export async function townAt(lat, lng) {
   const k = `${coarsen(lat)},${coarsen(lng)}`;
-  if (towns[k]) return Promise.resolve(towns[k]);
-  if (!asking.has(k)) {
-    asking.set(k, (async () => {
-      for (const look of LOOKUPS) {
-        try { const name = await look(coarsen(lat), coarsen(lng)); if (name) { towns[k] = name; try { localStorage.setItem(CITY_KEY, JSON.stringify(towns)); } catch {} return name; } } catch {}
-      }
-      return null;
-    })().finally(() => setTimeout(() => asking.delete(k), 60000))); // don't ask again straight away if all were down
-  }
-  return asking.get(k);
+  if (towns[k]) return towns[k];
+  const town = (await pointAt(lat, lng).catch(() => null))?.town || null;
+  if (town) { towns[k] = town; try { localStorage.setItem(CITY_KEY, JSON.stringify(towns)); } catch {} }
+  return town;
 }
 
 /** A place saved as plain numbers (its town couldn't be found then). */
@@ -66,14 +39,16 @@ export const cachedTown = (p) => (located(p) ? towns[`${coarsen(p.lat)},${coarse
 
 /** The town to show for a located place (numbers until it's known). */
 export function townText(p) {
-  return cachedTown(p) || (isCoords(p.name) ? p.name : `${p.lat}, ${p.lng}`);
+  return cachedTown(p) || (isCoords(p.name) || townLike(p.name) ? p.name : `${p.lat}, ${p.lng}`);
 }
+// "Maple Grove, FL": how a town name was saved with a location (as opposed to words typed with it).
+const townLike = (s) => /^[^,]{2,40}, [A-Z]{2}$/.test(s || "");
 
 /** The words typed on a place, apart from its town. */
 export function placeNote(p) {
   if (!p?.name) return "";
   if (!located(p)) return p.name;
-  return isCoords(p.name) || p.name === cachedTown(p) ? "" : p.name;
+  return isCoords(p.name) || townLike(p.name) || p.name === cachedTown(p) ? "" : p.name;
 }
 
 /** One line of text for a place (slideshow, downloads). */
@@ -87,10 +62,11 @@ export function placeName(p) {
 export function watchTowns() {
   const fill = () => document.querySelectorAll("[data-geo]").forEach((el) => {
     const name = el.querySelector(".pl-name");
-    if (!name || !isCoords(name.textContent)) return;
+    if (!name || el.dataset.filled) return;
+    el.dataset.filled = "1";
     const [lat, lng] = el.dataset.geo.split(",").map(Number);
     townAt(lat, lng).then((town) => {
-      if (!town || !el.isConnected) return;
+      if (!town || !el.isConnected || name.textContent === town) return;
       name.textContent = town;
       const note = el.querySelector(".place-note");
       if (note?.textContent === town) note.remove(); // an older place saved just its town

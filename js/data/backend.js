@@ -374,6 +374,18 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** Each person's weather, shared with the other (supabase/weather.sql); null until that's set up. */
+  async listWeather() {
+    const { data, error } = await this.sb.from("members").select("user_id, weather");
+    return error ? null : data;
+  }
+
+  async saveWeather(weather) {
+    const userId = await this.getUserId();
+    const { error } = await this.sb.from("members").update({ weather }).eq("user_id", userId);
+    if (error) throw error;
+  }
+
   /** Favorites, reordering and "make main" need supabase/organize.sql. */
   async organizeSupported() {
     const [a, b] = await Promise.all([
@@ -681,6 +693,14 @@ class DemoBackend {
     return structuredClone(row);
   }
   async organizeSupported() { return true; }
+  async listWeather() {
+    const at = new Date().toISOString();
+    return [
+      { user_id: ME, weather: { town: "Maple Grove, FL", temp: 74, sky: "Showers & T-storms", day: true, hi: 76, lo: 67, rain: 80, tz: "America/New_York", at } },
+      { user_id: PARTNER, weather: { town: "Tampa, FL", temp: 81, sky: "Mostly Sunny", day: true, hi: 84, lo: 70, rain: 10, tz: "America/New_York", at } },
+    ];
+  }
+  async saveWeather() {}
   async makeMain(extra) {
     const e = (this.db.extras || []).find((x) => x.id === extra.id);
     const p = e && this.db.photos.find((x) => x.user_id === e.user_id && x.day === e.day);

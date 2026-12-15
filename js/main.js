@@ -16,6 +16,7 @@ import { exportJob } from "./app/download.js";
 import { clearNotifications } from "./app/events.js";
 import { pendingExtras } from "./app/extras.js";
 import { showNewDrawings } from "./app/notes.js";
+import { updateMyWeather } from "./app/weather.js";
 import { checkPush } from "./app/push.js";
 import { signOutNow } from "./app/settings.js";
 import { closeViewer } from "./app/viewer.js";
@@ -34,6 +35,7 @@ async function onSignedIn() {
   render();
   celebrateMilestones();
   showNewDrawings();
+  updateMyWeather(render);
   api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : [])]);
   checkPush().then(render);
 }

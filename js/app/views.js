@@ -12,6 +12,7 @@ import { exportCard } from "./download.js";
 import { applyBlur } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
+import { weatherCard } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
@@ -108,6 +109,7 @@ export function viewToday() {
       <div><div class="eyebrow">${esc(dateLabel)}</div><h1>Today</h1></div>
       ${s > 0 ? `<div class="chip">${icon("fire", "🔥")} ${s} day${s === 1 ? "" : "s"}</div>` : ""}
     </header>
+    ${weatherCard()}
     ${activeTripBanner()}
     ${questionCard()}
     <section class="pair">

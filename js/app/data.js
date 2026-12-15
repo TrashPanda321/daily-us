@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Loading everything from the server and refreshing it.
 import { api, state } from "./state.js";
+import { setWeather, updateMyWeather } from "./weather.js";
 import { friendlyError, toast } from "./helpers.js";
 import { celebrateMilestones } from "./cards.js";
 import { syncChatReads } from "./chat.js";
@@ -14,13 +15,15 @@ export async function loadAll() {
   // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
   const has = (on, ask) => (on ? true : ask().catch(() => false)); // what this database supports; asked once
   try {
-    const [members, photos, extras, voice, edit, mods] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
+    const [members, photos, extras, weather, voice, edit, mods] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
+      api.listWeather ? api.listWeather().catch(() => null) : null,
       has(state.voiceEnabled, () => api.voiceSupported()), has(state.editEnabled, () => api.editSupported()), has(state.mods, () => api.modsSupported())]);
     state.members = members;
     state.photos = photos;
     state.extrasEnabled = extras !== null;
     state.extras = extras || [];
     state.loadError = null;
+    setWeather(weather);
     Object.assign(state, { voiceEnabled: voice, editEnabled: edit, mods });
     if (state.editEnabled && !state.mods) state.blurShared = await has(state.blurShared, () => api.sharedBlurSupported());
     const lists = ["reactions", "notes", "countdowns", "trips"];
@@ -53,6 +56,7 @@ export async function refresh({ quiet = true } = {}) {
     refreshDayNote();
     celebrateMilestones();
     showNewDrawings();
+    updateMyWeather(render);
   } catch (e) {
     if (!quiet) toast(friendlyError(e));
   }
