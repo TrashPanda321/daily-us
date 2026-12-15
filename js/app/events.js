@@ -166,8 +166,6 @@ document.addEventListener("click", async (ev) => {
       revealed.add(el.dataset.id); renderViewer(); break;
     case "comment-hide":
       toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true }); break;
-    case "reveal-comment":
-      commentsOpen.add(el.dataset.rid); refreshOpenViews(); break;
     case "toggle-blur":
       toggleBlur(el.dataset.id); break;
     case "star-note":
