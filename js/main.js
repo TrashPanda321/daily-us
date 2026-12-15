@@ -15,7 +15,8 @@ import { loadAll, refresh } from "./app/data.js";
 import { exportJob } from "./app/download.js";
 import { clearNotifications } from "./app/events.js";
 import { pendingExtras } from "./app/extras.js";
-import { showNewDrawings } from "./app/notes.js";
+import { revealShadow, showNewDrawings } from "./app/notes.js";
+import { watchShadows } from "./features/shadow.js";
 import { updateMyWeather } from "./app/weather.js";
 import { checkPush } from "./app/push.js";
 import { signOutNow } from "./app/settings.js";
@@ -57,6 +58,7 @@ api.onAuthChange(async (event) => {
 applyTheme();
 applyLook();
 watchTowns();
+watchShadows(revealShadow);
 
 let swapped = Promise.resolve(); // settles once a new version has decided whether to reload
 if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloaded"); document.documentElement.classList.add("fade-in"); }

@@ -11,6 +11,20 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 
 // ---------- love notes ----------
+// ---------- shadow messages ----------
+// A note sent as a shadow message comes covered in smoke; the reader rubs it away (features/shadow.js).
+// The smoke comes back when the app is left, like blurred photos.
+const shadowsOpen = new Set();
+export const revealShadow = (id) => { shadowsOpen.add(id); };
+export const hideShadows = () => { const had = shadowsOpen.size; shadowsOpen.clear(); return had > 0; };
+
+function noteText(n, tag = "span") {
+  const covered = n.shadow && n.to_user === state.userId && !shadowsOpen.has(n.id);
+  return covered
+    ? `<${tag} class="note-text shadowed" data-shadow="${esc(n.id)}">${esc(n.body)}</${tag}>`
+    : `<${tag} class="note-text">${n.shadow && n.from_user === state.userId ? `<span class="shadow-tag">🌫️</span> ` : ""}${esc(n.body)}</${tag}>`;
+}
+
 export function notesCard() {
   if (!state.mods || !partner()) return "";
   const t = today();
@@ -27,7 +41,7 @@ export function notesCard() {
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
     const tap = state.noteReactions || state.organize;
     return `<button class="note open ${tap ? "tappable" : ""}" ${tap ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
-      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred && state.organize ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred && state.organize ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const history = noteHistory();
@@ -122,7 +136,7 @@ export function allNotes(show = notesView.show, reorder = false) {
         <span><span class="note-from">${icon("pencil", "✏️")} ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>
       </button>`
     : `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
-        <span class="note-from">${icon("letter", "💌")} ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+        <span class="note-from">${icon("letter", "💌")} ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span>${noteText(n)}${noteReactLine(n)}</button>`;
   const row = (n) => state.organize ? `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
       ${item(n)}
       <div class="hist-side">
@@ -241,6 +255,7 @@ export function writeNote() {
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
     <form class="form note-form" data-note-form>
       <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
+      ${state.shadowEnabled ? `<label class="shadow-toggle"><input type="checkbox" name="shadow"><span><b>🌫️ Shadow message</b><span class="muted">${esc(partnerName())} rubs away the smoke to read it</span></span></label>` : ""}
       <button class="btn primary" type="submit">${icon("letter", "💌")} Send note</button>
       ${state.drawEnabled ? `<button class="btn" type="button" data-action="draw-note">${icon("pencil", "✏️")} Draw something instead</button>` : ""}
     </form>`);
@@ -265,7 +280,7 @@ export function noteSheet(id, fromDay = null) {
   openOverlay(`
     <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
     <div class="sheet-scroll">
-      <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div><p>${esc(n.body)}</p></div>
+      <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div>${noteText(n, "p")}</div>
       ${state.noteReactions ? `<div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>` : ""}
     </div>`);
 }
@@ -283,11 +298,11 @@ export function dayLoveNotes(day) {
       if (day === today() && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
       if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
       return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
-        <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}</span><span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+        <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}</span>${noteText(n)}${noteReactLine(n)}</button>`;
     }
     return `<button class="note open mine tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
       <span class="note-from">${icon("letter", "💌")} To ${esc(partnerName())} <span class="muted small">· ${n.opened_at ? "opened 💕" : "not opened yet"}</span></span>
-      <span class="note-text">${esc(n.body)}</span>${noteReactLine(n)}</button>`;
+      ${noteText(n)}${noteReactLine(n)}</button>`;
   };
   return `<section class="card day-love-notes"><div class="day-note-head"><b>${icon("letter", "💌")} Love notes</b><span class="muted small-text">${list.length}</span></div>
     ${scrollBox(list.map(item).join(""), list.length, "notes")}</section>`;
