@@ -12,8 +12,16 @@ export async function currentPlace() {
       : "Couldn't find your location. Try typing the place instead.")), { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }));
   // Rounded to about 1 km before it leaves the phone: enough for the town, not the street.
   const lat = coarsen(pos.coords.latitude), lng = coarsen(pos.coords.longitude);
+  rememberSpot(lat, lng);
   return { name: (await townAt(lat, lng)) || `${lat}, ${lng}`, lat, lng };
 }
+
+// ---------- the last spot (rounded) this phone shared ----------
+// iPhone home-screen apps forget the location "Allow" every launch, so opening the app reuses this
+// instead of asking again. It's refreshed whenever you tap the pin (or the phone says it's allowed).
+const SPOT_KEY = "du-last-spot";
+export function rememberSpot(lat, lng) { try { localStorage.setItem(SPOT_KEY, JSON.stringify({ lat: coarsen(lat), lng: coarsen(lng) })); } catch {} }
+export function lastSpot() { try { return JSON.parse(localStorage.getItem(SPOT_KEY)); } catch { return null; } }
 
 // ---------- coordinates → town name ----------
 // From NOAA's National Weather Service (see weather.js): the town it names for that spot.
