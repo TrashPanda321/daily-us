@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+// Daily Us checks: the whole app in guest (demo) mode, one section per part, run side by side.
+//   node tests/check.js                 every section
+//   node tests/check.js notes chat      just those sections
+//   --android  as a Pixel (default iPhone)   --live  real NOAA instead of the saved answers
+//   --shots    a picture per section (saved outside the repo)   --lint  eslint too   --list  section names
+// It serves the repo itself, so no other server is needed. Exit code 1 if anything fails.
+const http = require("http"), fs = require("fs"), path = require("path"), os = require("os");
+const { chromium, devices } = require("playwright");
+
+const ROOT = path.resolve(__dirname, "..");
+const args = process.argv.slice(2);
+const flag = (f) => args.includes(`--${f}`);
+const only = args.filter((a) => !a.startsWith("--"));
+const DEVICE = flag("android") ? devices["Pixel 7"] : devices["iPhone 14"];
+const SHOTS = path.join(os.tmpdir(), "daily-us-shots");
+const UNION_PARK = { latitude: 28.5812, longitude: -81.2511 };
+const VERSION = fs.readFileSync(path.join(ROOT, "js/app/state.js"), "utf8").match(/APP_VERSION\s*=\s*"?(\d+)/)[1];
+
+// ---------- serving the app ----------
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" };
+function serve() {
+  return new Promise((ok) => {
+    const s = http.createServer((q, r) => {
+      let p = decodeURIComponent(new URL(q.url, "http://x").pathname);
+      if (p.endsWith("/")) p += "index.html";
+      const f = path.join(ROOT, p);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+      r.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+      fs.createReadStream(f).pipe(r);
+    });
+    s.listen(0, "127.0.0.1", () => ok(s));
+  });
+}
+
+// ---------- NOAA's answers, saved (so runs are quick and the same every time) ----------
+function noaa(ctx) {
+  return ctx.route("https://api.weather.gov/**", (route) => {
+    const u = route.request().url();
+    const json = (properties) => route.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ properties }) });
+    if (u.includes("/points/")) {
+      const [lat] = u.split("/points/")[1].split(",").map(Number);
+      if (lat < 20) return route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "{}" }); // outside the US
+      return json({ relativeLocation: { properties: { city: "Union Park", state: "FL" } }, forecast: "https://api.weather.gov/gridpoints/MLB/30,74/forecast",
+        forecastHourly: "https://api.weather.gov/gridpoints/MLB/30,74/forecast/hourly", timeZone: "America/New_York" });
+    }
+    const at = (h) => new Date(Date.now() + h * 3600e3).toISOString().slice(0, 19) + "-05:00";
+    if (u.endsWith("/hourly")) return json({ periods: Array.from({ length: 24 }, (_, h) => ({ startTime: at(h), isDaytime: true, temperature: 70 + (h % 8), shortForecast: "Partly Sunny", probabilityOfPrecipitation: { value: h * 2 } })) });
+    return json({ periods: [{ startTime: at(0), isDaytime: true, temperature: 79 }, { startTime: at(10), isDaytime: false, temperature: 61 }] });
+  });
+}
+
+// ---------- the sections ----------
+const sections = {};
+const section = (name, fn, opts = {}) => (sections[name] = { fn, opts });
+
+// Every module loads and links (catches syntax errors and broken imports in files no screen opened yet).
+section("modules", async ({ page, t, go }) => {
+  await go();
+  const files = [];
+  (function walk(d) { for (const f of fs.readdirSync(path.join(ROOT, d))) { const p = `${d}/${f}`; if (f === "vendor") continue; fs.statSync(path.join(ROOT, p)).isDirectory() ? walk(p) : f.endsWith(".js") && files.push(p); } })("js");
+  const bad = await page.evaluate(async (fs_) => { const out = []; for (const f of fs_) await import(`/${f}`).catch((e) => out.push(`${f}: ${e.message}`)); return out; }, files);
+  t(`${files.length} modules load`, !bad.length, bad.join("; "));
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  t("sw.js VERSION matches APP_VERSION", sw.includes(`daily-us-v${VERSION}"`), `APP_VERSION ${VERSION}`);
+  const shell = [...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !fs.existsSync(path.join(ROOT, f)));
+  t("every SHELL file exists", !shell.length, shell.join(", "));
+  const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
+  t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
+});
+
+// Opening the app: one load, no swap, and it comes back on the same tab.
+section("boot", async ({ ctx, page, t, go, base }) => {
+  let loads = 0; page.on("load", () => loads++);
+  await go({ clear: false });
+  await page.waitForTimeout(1500);
+  t("one load on open", loads === 1, `loads ${loads}`);
+  t("tab bar", !!(await page.$(".tabbar")));
+  await page.click("[data-tab=memories]");
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  const p2 = await ctx.newPage(); await page.close();
+  await p2.goto(`${base}/?demo`); await p2.waitForSelector(".tabbar");
+  t("reopens on the same tab", (await p2.$eval("[data-tab].active", (e) => e.dataset.tab).catch(() => "")) === "memories");
+  await p2.close();
+}, { sw: true });
+
+section("today", async ({ page, t, go, db, img }) => {
+  await go();
+  t("question of the day", !!(await page.$(".question b")));
+  t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
+  t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
+  t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
+  t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.members.find((m) => m.user_id === "demo-partner").display_name = "Daniel"; (await import("/js/app/views.js")).render(); });
+  t("lock art: keyhole on Daniel's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-key")).catch(() => false));
+  // weather line → sheet → ping
+  t("weather line", !!(await page.$(".wx-line")));
+  await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
+  t("weather sheet shows both", (await page.$$("#overlay .wx-pair > *")).length === 2);
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); delete state.weather["demo-partner"]; (await import("/js/app/weather.js")).openWeather(); });
+  await page.waitForSelector("#overlay.open [data-action=ping-weather]");
+  t("weather sheet credits NOAA", /National Weather Service/.test(await page.textContent("#overlay")));
+  await page.click("#overlay [data-action=ping-weather]");
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent.trim());
+  t("ping toast", true);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  // post today's photo with a mood
+  await page.setInputFiles("input[data-pick]:not([capture])", img);
+  await page.waitForSelector(".preview");
+  await page.click('[data-action=set-mood][data-v="🥰"]');
+  await page.click("[data-action=post]");
+  await page.waitForSelector(".pair .tile-btn");
+  const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === (new Date()).toLocaleDateString("en-CA"));
+  t("photo saved with mood", mine?.mood === "🥰", JSON.stringify(mine && { mood: mine.mood }));
+  t("Sam's photo unlocked", !(await page.$(".pair .tile.locked")));
+});
+
+section("places", async ({ page, t, go, db, img }) => {
+  await go();
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  t("pin button", !!(await page.$("[data-action=locate]")));
+  await page.fill("[data-place-form] input", "Movie night");
+  await page.click("[data-action=locate]"); await page.waitForSelector(".place-at");
+  const tag = await page.$eval(".place-at .place-tag", (e) => [e.textContent.trim(), e.getAttribute("href") || ""]);
+  t("town from NOAA", /Union Park, FL/.test(tag[0]), tag[0]);
+  t("town opens Maps", /maps/.test(tag[1]), tag[1]);
+  t("typed note kept", (await page.inputValue("[data-place-form] input")) === "Movie night");
+  await page.click("[data-action=clear-place]");
+  t("Remove keeps the note", (await page.inputValue("[data-place-form] input")) === "Movie night" && !!(await page.$("[data-action=locate]")));
+  await page.click("[data-action=locate]"); await page.waitForSelector(".place-at");
+  await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
+  const p = (await db()).photos.find((x) => x.user_id === "demo-me" && x.place?.lat != null);
+  t("saved: note + spot", p?.place?.name === "Movie night" && p.place.lat != null, JSON.stringify(p?.place));
+  t("Today shows town + note", /Union Park, FL/.test(await page.textContent(".pair")) && /Movie night/.test(await page.textContent(".pair")));
+  // extras share one place row
+  await page.setInputFiles("input[data-pick-extra]:not([capture])", [img]); await page.waitForSelector("#overlay [data-place-form]");
+  t("place row on Add screen", !!(await page.$("#overlay [data-action=locate]")));
+  await page.click("#overlay [data-action=locate]"); await page.waitForSelector("#overlay .place-at");
+  await page.click("#overlay .btn.primary[data-action=extras-add]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).extras.some((e) => e.user_id === "demo-me" && e.place?.lat != null));
+  t("extra saved with spot", true);
+});
+
+section("editor", async ({ page, t, go, db, img }) => {
+  await go();
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.click("[data-action=decorate]"); await page.waitForSelector(".editor canvas");
+  await page.click("[data-ed-tab=filters]"); await page.click("[data-ed-filter=vintage]");
+  await page.click("[data-ed-tab=frame]"); await page.click("[data-ed-frame=polaroid]"); await page.click("[data-ed-frame=polaroid]");
+  t("frame taps off again", !(await page.$("[data-ed-frame=polaroid].on")) && !!(await page.$("[data-ed-frame=none].on")));
+  await page.click("[data-ed=done]"); await page.waitForSelector(".editor", { state: "detached" });
+  await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
+  const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.edit);
+  t("filter saved", mine?.edit?.filter === "vintage", JSON.stringify(mine?.edit));
+});
+
+section("notes", async ({ page, t, go, db, img }) => {
+  await go();
+  t("note locked until you post", !!(await page.$(".note.locked")));
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.click("[data-action=post]"); await page.waitForSelector(".note.sealed");
+  await page.click(".note.sealed"); await page.waitForSelector(".note.open .note-text, #overlay .note-text");
+  t("Sam's note opens", /Can't wait/.test(await page.textContent("body")));
+  if (await page.$("#overlay.open")) await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  await page.click(".notes-card [data-action=write-note]");
+  await page.fill("[data-note-form] textarea", "You are my favorite person <b>x</b>");
+  await page.click("[data-note-form] button[type=submit]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.from_user === "demo-me"));
+  t("note sent", true);
+  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history");
+  t("no HTML from text", !(await page.$(".notes-history b:text('x')")));
+  await page.click(".notes-history .hist-row:has(.note-text) .note-text"); await page.waitForSelector("#overlay .head-star");
+  await page.click("#overlay .head-star");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.starred));
+  t("star from the note", (await page.textContent("#overlay .head-star")).includes("⭐"));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history .note-star");
+  await page.click(".notes-history .note-star >> nth=0");
+  t("unstar from the list, list stays open", !!(await page.$("#overlay.open .notes-history")) && !(await db()).notes.some((n) => n.starred));
+});
+
+section("draw", async ({ page, t, go, db }) => {
+  await go();
+  await page.click(".notes-card [data-action=draw-note]"); await page.waitForSelector(".draw-pad canvas");
+  t("send off before drawing", await page.$eval("[data-dp=send]", (b) => b.disabled));
+  const box = await (await page.$(".draw-pad canvas")).boundingBox();
+  const stroke = async (pts) => { await page.mouse.move(box.x + pts[0][0] * box.width, box.y + pts[0][1] * box.height); await page.mouse.down(); for (const [x, y] of pts.slice(1)) await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 6 }); await page.mouse.up(); };
+  await page.click('[data-dp-color="#e23d69"]');
+  await stroke([[0.5, 0.35], [0.2, 0.3], [0.5, 0.72], [0.8, 0.3], [0.5, 0.35]]);
+  await stroke([[0.1, 0.1], [0.2, 0.2]]); await page.click("[data-dp=undo]");
+  await page.click("[data-dp-bg=blush]");
+  await page.click("[data-dp=send]"); await page.waitForSelector(".draw-pad", { state: "detached" });
+  const saved = (await db()).notes.find((n) => n.drawing);
+  t("drawing saved (undo dropped a stroke)", saved?.drawing.s.length === 1 && saved.drawing.bg === "blush", JSON.stringify({ strokes: saved?.drawing.s.length, bg: saved?.drawing.bg }));
+  // Sam sends one back: it pops up and plays
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); const m = d.notes.find((n) => n.drawing); d.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
+  await page.reload(); await page.waitForSelector(".draw-view canvas", { timeout: 15000 });
+  t("Sam's drawing pops up", true);
+  await page.click(".draw-view canvas"); // tap skips to the end
+  await page.click("[data-dv=close]");
+  t("marked opened", (await db()).notes.filter((n) => n.drawing && n.to_user === "demo-me").every((n) => n.opened_at));
+  await page.reload(); await page.waitForSelector(".notes-card"); await page.waitForTimeout(1200);
+  t("no pop-up the second time", !(await page.$(".draw-view")));
+  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history");
+  t("both drawings in the list", (await page.$$(".notes-history > *")).length === 2);
+  await page.click(".notes-history [data-action=view-drawing] >> nth=0"); await page.waitForSelector(".draw-view");
+  t("list opens the drawing", true);
+});
+
+section("chat", async ({ page, t, go, db, put }) => {
+  await go();
+  await put((d) => (d.messages ||= []).push({ id: "m1", from_user: "demo-partner", to_user: "demo-me", body: "Goodnight <b>x</b>", read_at: null, created_at: new Date().toISOString() }));
+  await page.reload(); await page.waitForSelector(".tabbar");
+  t("unread badge", !!(await page.$(".tab-badge")));
+  await page.click("[data-tab=chat]"); await page.waitForSelector(".bubble.theirs");
+  t("their message, as text", (await page.textContent(".bubble.theirs .bubble-text")) === "Goodnight <b>x</b>");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).messages.find((m) => m.id === "m1").read_at);
+  t("marked read", true);
+  await page.fill("#chat-input", "Night babe 🌙"); await page.press("#chat-input", "Enter"); await page.waitForSelector(".bubble.mine");
+  await page.fill("#chat-input", "half typed");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(400);
+  t("draft kept through refresh", (await page.inputValue("#chat-input")) === "half typed");
+  await page.click("[data-tab=today]");
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).messages.some((m) => m.id === "m1"));
+  t("read message gone after leaving", (await db()).messages.some((m) => m.body === "Night babe 🌙"));
+});
+
+section("blur", async ({ page, t, go, db, img }) => {
+  await go();
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.check("[data-blur-for=draft]");
+  await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
+  const mine = (await db()).photos.find((p) => p.edit?.blur);
+  t("saved blurred", !!mine);
+  t("covered on Today", await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
+  await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  t("covers again when the app is put away", !!(await page.$("#viewer .v-blurred")));
+  await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }));
+  await page.click("#viewer .v-blurred");
+  t("tap to peek", !(await page.$("#viewer .v-blurred")));
+  await page.click("[data-action=toggle-blur]");
+  await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.blur, mine.id);
+  t("blur off from the viewer", true);
+});
+
+section("reactions", async ({ page, t, go, db, img }) => {
+  await go();
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
+  await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
+  const mine = async () => (await db()).reactions.filter((r) => r.user_id === "demo-me");
+  await page.click('#viewer [data-action=react][data-emoji="❤️"]');
+  await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
+  t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
+  await page.click("#viewer [data-action=react-voice]"); await page.waitForSelector(".recorder");
+  await page.click("[data-rec=toggle]"); await page.waitForTimeout(900); await page.click("[data-rec=toggle]");
+  await page.click("[data-rec=save]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.audio_path));
+  t("voice reaction", true);
+  await page.click('#viewer [data-action=react][data-emoji="❤️"]'); await page.waitForTimeout(300);
+  t("heart taps off", !(await mine()).some((r) => r.emoji === "❤️"));
+}, { media: true });
+
+section("memories", async ({ page, t, go, db }) => {
+  await go();
+  await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
+  t("milestones", !!(await page.$(".ms-head")));
+  // month → mood calendar → day note
+  await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
+  await page.waitForSelector(".sheet .mood-grid");
+  await page.click(".sheet button.mood-cell >> nth=2"); await page.waitForSelector("[data-action=day-note-edit]");
+  await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Ramen at our spot 🍜");
+  await page.click("[data-action=day-note-save]");
+  await page.waitForFunction(() => /Ramen/.test(document.getElementById("day-note")?.textContent));
+  t("day note saved", true);
+  await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
+  t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
+  await page.click(".sheet-head [data-action=close-overlay]");
+  // trips
+  await page.click("[data-action=mem-view][data-view=trips]"); await page.waitForSelector(".trip-card");
+  t("Portugal trip", /Portugal/.test(await page.textContent(".trip-card")));
+  await page.click("[data-action=new-trip]");
+  const day = new Date().toLocaleDateString("en-CA");
+  await page.fill("[data-trip-form] input[name=name]", "Weekend away");
+  await page.fill("[data-trip-form] input[name=start_day]", day); await page.fill("[data-trip-form] input[name=end_day]", day);
+  await page.click("[data-trip-form] button[type=submit]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).trips.some((x) => x.name === "Weekend away"));
+  t("new trip", true);
+  await page.click(".sheet-head [data-action=close-overlay]").catch(() => {});
+  // day sheet opens the viewer
+  await page.click("[data-action=mem-view][data-view=days]"); await page.click("[data-action=open-day] >> nth=1");
+  await page.waitForSelector("#overlay.open .tile-btn, #overlay.open .thumb");
+  await page.click("#overlay.open .tile-btn, #overlay.open .thumb >> nth=0"); await page.waitForSelector("#viewer.open");
+  t("day opens the viewer", true);
+});
+
+section("settings", async ({ page, t, go }) => {
+  await go();
+  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-action=theme]");
+  await page.click("[data-action=theme][data-v=snowy]");
+  t("snowy theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "snowy" && !!(await page.$("#snow")));
+  await page.click("[data-action=theme][data-v=midnight]");
+  t("midnight theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "midnight");
+  await page.evaluate(() => localStorage.setItem("daily-us-milestones-seen", "[]"));
+  await page.click("[data-action=refresh]"); await page.waitForSelector(".confetti", { timeout: 5000 }).catch(() => {});
+  t("milestone celebration", !!(await page.$(".confetti")));
+  t("version shown", (await page.textContent("main")).includes(VERSION));
+});
+
+// The real NOAA, only with --live.
+section("noaa-live", async ({ page, t, go }) => {
+  await go();
+  const r = await page.evaluate(async ([lat, lng]) => { const w = await import("/js/features/weather.js"); return w.weatherAt(lat, lng); }, [UNION_PARK.latitude, UNION_PARK.longitude]);
+  t("NOAA answers", !!r, "no answer");
+  t("town is Union Park, FL", r?.town === "Union Park, FL", r?.town);
+  t("has temp, hi/lo, rain", [r?.temp, r?.hi, r?.lo, r?.rain].every((n) => typeof n === "number"), JSON.stringify(r));
+}, { live: true });
+
+// ---------- running ----------
+async function testImage(browser) {
+  const p = await browser.newPage();
+  const data = await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 900; c.height = 1200; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 0, 900, 1200); gr.addColorStop(0, "#ffb3c6"); gr.addColorStop(1, "#7b2cbf"); g.fillStyle = gr; g.fillRect(0, 0, 900, 1200); g.font = "300px serif"; g.fillText("💗", 280, 700); return c.toDataURL("image/jpeg", 0.85).split(",")[1]; });
+  await p.close();
+  return { name: "test.jpg", mimeType: "image/jpeg", buffer: Buffer.from(data, "base64") };
+}
+
+async function run(browser, base, img, name) {
+  const { fn, opts } = sections[name];
+  const ctx = await browser.newContext({ ...DEVICE, deviceScaleFactor: 1, serviceWorkers: opts.sw ? "allow" : "block", geolocation: UNION_PARK });
+  await ctx.grantPermissions(["geolocation", ...(opts.media ? ["microphone"] : [])], { origin: base });
+  if (!flag("live") && !opts.live) await noaa(ctx);
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  const errors = [], checks = [];
+  const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do
+  const watch = (p) => { p.on("pageerror", (e) => errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    if (noise) p.removeAllListeners("pageerror"), p.on("pageerror", (e) => !noise.test(e.message) && errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("dialog", (d) => d.accept()); };
+  watch(page); ctx.on("page", watch);
+  const t = (label, pass, got = "") => checks.push({ label, pass: !!pass, got });
+  const go = async ({ clear = true } = {}) => { await page.goto(`${base}/?demo`); if (clear) { await page.evaluate(() => localStorage.clear()); await page.reload(); } await page.waitForSelector(".tabbar", { timeout: 15000 }); };
+  const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
+  const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
+  const t0 = Date.now(); let crash = null;
+  try { await fn({ ctx, page, t, go, db, put, img, base }); }
+  catch (e) { crash = e.message.split("\n")[0]; }
+  if ((flag("shots") || crash) && !page.isClosed()) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}); }
+  await ctx.close();
+  if (errors.length) checks.push({ label: "no page errors", pass: false, got: [...new Set(errors)].slice(0, 3).join(" | ") });
+  return { name, checks, crash, ms: Date.now() - t0 };
+}
+
+function lint() {
+  const { execSync } = require("child_process");
+  const dir = path.join(os.homedir(), ".cache", "daily-us-lint");
+  if (!fs.existsSync(path.join(dir, "node_modules", "eslint"))) {
+    fs.mkdirSync(dir, { recursive: true });
+    execSync("npm init -y >/dev/null && npm i -s eslint@9 globals >/dev/null", { cwd: dir, stdio: "inherit" });
+  }
+  fs.writeFileSync(path.join(dir, "eslint.config.mjs"), `import globals from "globals";
+export default [{ files: ["**/*.js"], languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.browser } },
+  rules: { "no-undef": "error", "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }], "no-redeclare": "error", "no-dupe-keys": "error", "no-import-assign": "error" } }];`);
+  fs.rmSync(path.join(dir, "src"), { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "js"), path.join(dir, "src"), { recursive: true, filter: (f) => !f.includes(`${path.sep}vendor`) }); // eslint only lints under its own folder
+  try { execSync("npx eslint src", { cwd: dir, stdio: "pipe" }); return { name: "lint", checks: [{ label: "eslint", pass: true }], ms: 0 }; }
+  catch (e) { return { name: "lint", checks: [{ label: "eslint", pass: false, got: String(e.stdout).trim().split("\n").filter((l) => /error|warning/.test(l)).slice(0, 5).join(" | ") }], ms: 0 }; }
+}
+
+(async () => {
+  if (flag("list")) return console.log(Object.keys(sections).join(" "));
+  const names = (only.length ? only : Object.keys(sections)).filter((n) => sections[n] && (!sections[n].opts.live || flag("live") || only.includes(n)));
+  const unknown = only.filter((n) => !sections[n]); if (unknown.length) console.log(`unknown: ${unknown.join(", ")} (try --list)`);
+  const server = await serve(); const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  const img = await testImage(browser);
+  console.log(`Daily Us checks · v${VERSION} · ${flag("android") ? "Pixel 7" : "iPhone 14"} · ${flag("live") ? "live NOAA" : "saved NOAA"}`);
+  const T = Date.now(), results = [], queue = [...names];
+  const pad = Math.max(...names.map((n) => n.length), 4);
+  const print = (r) => {
+    const passed = r.checks.filter((c) => c.pass).length, ok = !r.crash && passed === r.checks.length;
+    console.log(`${ok ? "✓" : "✗"} ${r.name.padEnd(pad)} ${String(passed).padStart(2)}/${r.checks.length + (r.crash ? 1 : 0)}  ${(r.ms / 1000).toFixed(1)}s`);
+    for (const c of r.checks.filter((c) => !c.pass)) console.log(`    ✗ ${c.label}${c.got ? ` — ${c.got}` : ""}`);
+    if (r.crash) console.log(`    ✗ stopped after "${r.checks.at(-1)?.label || "start"}": ${r.crash} (picture: ${path.join(SHOTS, r.name + ".png")})`);
+    results.push({ ok });
+  };
+  await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (queue.length) print(await run(browser, base, img, queue.shift())); }));
+  if (flag("lint")) print(lint());
+  await browser.close(); server.close();
+  const bad = results.filter((r) => !r.ok).length;
+  console.log(`${bad ? `✗ ${bad} of ${results.length} sections failed` : `✓ all ${results.length} sections pass`} · ${((Date.now() - T) / 1000).toFixed(1)}s${flag("shots") ? ` · pictures in ${SHOTS}` : ""}`);
+  process.exit(bad ? 1 : 0);
+})();
