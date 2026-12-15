@@ -6,6 +6,7 @@ import { esc, findItem, friendlyError, kindOf, nameOf, refreshOpenViews, toast }
 import { refresh } from "./data.js";
 import { voiceAvailable } from "./voice.js";
 import { icon } from "../features/look.js";
+import { mountCover } from "../features/cover.js";
 
 // ---------- reactions, comments, voice reactions ----------
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -14,6 +15,11 @@ export const reactionsFor = (id) => state.reactions.filter((r) => r.item_id === 
 // Hidden comments: blurred until tapped, like a blurred photo. Hidden again when the app is put away.
 export const commentsOpen = new Set();
 const hiding = new Set(); // comment boxes with Hide switched on, by photo
+// Each one that shows up gets its steam (whatever drew it: the viewer, a love note, a drawing).
+new MutationObserver(() => document.querySelectorAll(".c-steam:not(.mounted)").forEach((el) => {
+  el.classList.add("mounted");
+  mountCover(el, "steam", () => { commentsOpen.add(el.dataset.rid); refreshOpenViews(); });
+})).observe(document.body, { childList: true, subtree: true });
 export const toggleCommentHide = (id) => { hiding.has(id) ? hiding.delete(id) : hiding.add(id); };
 
 export function reactionSummary(item) {
@@ -42,7 +48,7 @@ export function reactionsPanel(item, { voice = true } = {}) {
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
-        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? `<button class="c-hidden" data-action="reveal-comment" data-rid="${r.id}" aria-label="Hidden comment. Tap to see it"><span>${esc(r.comment)}</span></button>` : `<span>${esc(r.comment)}</span>`) : ""}
+        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? `<span class="c-steam" data-rid="${r.id}"><span class="c-clear">${esc(r.comment)}</span><span class="c-fog" aria-hidden="true">${esc(r.comment)}</span><canvas class="steam-glass" tabindex="0" role="button" aria-label="Hidden comment. Wipe it to see it"></canvas></span>` : `<span>${esc(r.comment)}</span>`) : ""}
         ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ ${icon("mic", "🎙️")} Voice note</button>` : ""}
         ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
       </div>`).join("")}</div>` : ""}

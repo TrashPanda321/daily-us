@@ -14,14 +14,27 @@ export function mountCover(el, kind, open) {
 
 function steamCover(el, open) {
   const canvas = el.querySelector(".steam-glass"), photo = el.querySelector(":scope > img");
+  // A hidden comment: its blurred copy (.c-fog) shows only where the canvas is still painted, so wiping clears the blur.
+  const fog = el.querySelector(".c-fog");
+  let frame = 0;
+  const clear = el.querySelector(".c-clear"), inv = fog && document.createElement("canvas");
+  const setMask = (node, c) => { const u = `url(${c.toDataURL()})`; node.style.webkitMaskImage = node.style.maskImage = u; };
+  const mask = () => { // the blur where it's not wiped yet, the words where it is
+    frame = 0; setMask(fog, canvas);
+    inv.width = canvas.width; inv.height = canvas.height;
+    const x = inv.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, inv.width, inv.height);
+    x.globalCompositeOperation = "destination-out"; x.drawImage(canvas, 0, 0); setMask(clear, inv);
+  };
   const ctx = canvas.getContext("2d");
   const cols = 14, seen = new Set(), strokes = new Map();
   let W = 0, H = 0, dpr = 1, rows = 1, done = false, timer = 0;
-  const brush = 34;
+  let brush = 34;
   const paint = () => {
     const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    brush = Math.min(34, Math.max(12, H * 0.6)); // a finger on a photo, smaller on a one-line comment
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); rows = Math.max(1, Math.round(cols * H / W)); seen.clear();
     ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#e9a8a4"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (fog) { mask(); el.classList.add("ready"); return; }
     if (steamArt.naturalWidth) {
       const s = Math.max(canvas.width / steamArt.naturalWidth, canvas.height / steamArt.naturalHeight), w = steamArt.naturalWidth * s, h = steamArt.naturalHeight * s;
       ctx.drawImage(steamArt, (canvas.width - w) * 0.3, (canvas.height - h) / 2, w, h);
@@ -45,6 +58,7 @@ function steamCover(el, open) {
     if (last) { const n = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / (brush / 3)); for (let i = 1; i <= n; i++) dab(last.x + (p.x - last.x) * i / n, last.y + (p.y - last.y) * i / n); }
     else dab(p.x, p.y);
     strokes.set(id, p);
+    if (fog && !frame) frame = requestAnimationFrame(mask);
     if (!done && seen.size >= cols * rows * 0.45) finish();
   };
   const finish = () => { done = true; el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 500); };
@@ -53,7 +67,7 @@ function steamCover(el, open) {
   const up = (e) => strokes.delete(e.pointerId);
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("keydown", (e) => { if (!done && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); finish(); } });
-  return () => clearTimeout(timer);
+  return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
 }
 
 function keyCover(el, open) {

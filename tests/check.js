@@ -275,11 +275,15 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
   t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
   await page.click("#viewer [data-action=comment-hide]"); await page.fill("#viewer .comment-form input", "Secret 🤫"); await page.click("#viewer .comment-form button[type=submit]");
-  await page.waitForSelector("#viewer .c-hidden");
+  await page.waitForSelector("#viewer .c-steam.ready");
   t("box empty after sending", (await page.inputValue("#viewer .comment-form input")) === "");
   t("sent once", (await db()).reactions.filter((r) => r.comment === "Secret 🤫").length === 1);
   t("hidden comment saved blurred", (await db()).reactions.some((r) => r.comment === "Secret 🤫" && r.blur));
-  await page.click("#viewer .c-hidden"); t("tap shows it", !(await page.$("#viewer .c-hidden")));
+  await page.click("#viewer .c-steam canvas"); t("a tap doesn't show it", !!(await page.$("#viewer .c-steam")));
+  const cs = await page.$eval("#viewer .c-steam", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
+  await page.mouse.move(cs.x + 2, cs.y); await page.mouse.down(); await page.mouse.move(cs.x + cs.w - 2, cs.y, { steps: 10 }); await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector("#viewer .c-steam"));
+  t("wiping it clears the blur", true);
   await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });
   await page.waitForTimeout(300);
   t("double tap saves one", (await mine()).filter((r) => r.emoji === "🔥").length === 1);
