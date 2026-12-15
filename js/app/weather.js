@@ -104,8 +104,8 @@ export function weatherCard() {
   const theirs = partner() && state.weather?.[partner().user_id];
   if (!mine && !theirs && !partner()) return "";
   return `<section class="card weather" aria-label="Weather">
-    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
     ${line(mine, theirs)}
+    <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
     <p class="wx-src">Weather from NOAA's National Weather Service</p>
   </section>`;
 }
