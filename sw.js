@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v110";
+const VERSION = "daily-us-v112";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js",
@@ -12,7 +12,7 @@ const SHELL = [
   "./js/app/reactions.js", "./js/app/save-photos.js", "./js/app/settings.js", "./js/app/slideshow.js",
   "./js/app/state.js", "./js/app/trips.js", "./js/app/viewer.js", "./js/app/views.js", "./js/app/voice.js",
   "./js/data/backend.js",
-  "./js/features/daily.js", "./js/features/draw.js", "./js/features/editor.js", "./js/features/effects.js",
+  "./js/features/cover.js", "./js/features/daily.js", "./js/features/draw.js", "./js/features/editor.js", "./js/features/effects.js",
   "./js/features/export.js", "./js/features/filters.js", "./js/features/frames.js", "./js/features/lock.js",
   "./js/features/look.js", "./js/features/places.js", "./js/features/privacy.js", "./js/features/recaps.js", "./js/features/recorder.js",
   "./js/features/slideshow.js", "./js/features/weather.js", "./js/app/weather.js",
@@ -23,7 +23,7 @@ const SHELL = [
   "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
   "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
   "./art/bg-pink-thumb.webp", "./art/bg-satin-thumb.webp", "./art/chat-pink-thumb.webp", "./art/chat-satin-thumb.webp",
-  "./art/empty-pink-thumb.webp", "./art/lock-key.webp", "./art/lock-steam.webp", "./art/empty-satin-thumb.webp",
+  "./art/empty-pink-thumb.webp", "./art/lock-key.webp", "./art/lock-steam.webp", "./art/key.webp", "./art/empty-satin-thumb.webp",
 ];
 
 self.addEventListener("install", (event) => {

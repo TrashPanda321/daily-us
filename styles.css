@@ -1331,3 +1331,33 @@ html.fade-in body { animation: fade .3s ease-out; }
 /* the same art covers a blurred photo, under its "Tap to peek" badge */
 .blur-cover.art-key { background: #2a0c16 url(art/lock-key.webp) center / cover no-repeat; }
 .blur-cover.art-steam { background: #e9a8a4 url(art/lock-steam.webp) 30% center / cover no-repeat; }
+
+/* the viewer's covers: wipe the steam off, or drag the key into the keyhole (js/features/cover.js) */
+.v-cover { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; touch-action: none; }
+.v-cover > img { width: 100%; height: 100%; object-fit: contain; transition: filter .6s, transform .6s; }
+.v-cover > img.blurred { filter: blur(48px) brightness(.8); transform: scale(1.3); }
+.steam-glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity .5s; }
+.v-cover:not(.ready) .steam-glass { background: #e9a8a4 url(art/lock-steam.webp) 30% center / cover no-repeat; }
+.v-cover.open .steam-glass { opacity: 0; }
+.key-art { position: absolute; inset: 0; background: #2a0c16 url(art/lock-key.webp) center / cover no-repeat;
+  transform-origin: var(--kx, 50%) var(--ky, 45%); transition: transform .7s cubic-bezier(.5,0,.8,.4), opacity .6s .1s; }
+.key-turn { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.v-cover.playing .key-turn { opacity: 1; }
+.v-cover.playing .cover-key { opacity: 0; }
+.key-glow { position: absolute; left: var(--kx, 50%); top: var(--ky, 45%); width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,235,242,.95), rgba(255,120,160,.55) 35%, transparent 70%); opacity: 0; transform: scale(.3);
+  pointer-events: none; transition: opacity .35s, transform .5s ease-out; }
+.v-cover.turn .key-glow { opacity: 1; transform: scale(1.4); }
+.v-cover.open .key-glow { opacity: 0; transform: scale(8); transition: opacity .7s, transform .7s; }
+.v-cover.open .key-art, .v-cover.open .key-turn { transform: scale(5); opacity: 0; }
+.v-cover.open .key-turn { transform: none; transition: opacity .5s; }
+.cover-key { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; perspective: 400px;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.55)); -webkit-tap-highlight-color: transparent; transition: transform .25s cubic-bezier(.3,1.3,.6,1), opacity .2s; }
+.cover-key.held { transition: none; cursor: grabbing; }
+.v-cover .cover-key img { width: 100%; height: 100%; max-width: none; max-height: none; display: block; pointer-events: none;
+  -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; transform-origin: 65.4% 50%; animation: key-bob 2.6s ease-in-out infinite; }
+.cover-key.held img, .cover-key.docked img { animation: none; }
+.v-cover.turn .cover-key img { transform: rotateY(70deg); transition: transform .35s cubic-bezier(.3,1.4,.6,1); }
+.v-cover.open .cover-key { opacity: 0; }
+@keyframes key-bob { 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .v-cover .cover-key img { animation: none; } .key-art, .steam-glass { transition-duration: .15s; } }
