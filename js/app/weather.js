@@ -2,6 +2,7 @@
 // Weather on Today: each phone shares its own (town and forecast, never the exact spot), and
 // shows both. Comes from NOAA's National Weather Service (features/weather.js).
 import { skyEmoji, weatherAt } from "../features/weather.js";
+import { lastSpot, rememberSpot } from "../features/places.js";
 import { icon } from "../features/look.js";
 import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
@@ -24,8 +25,15 @@ export async function updateMyWeather(after) {
   if (mine?.at && Date.now() - Date.parse(mine.at) < FRESH_MS) return;
   updating = true;
   try {
-    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: FRESH_MS }));
-    const w = await weatherAt(pos.coords.latitude, pos.coords.longitude);
+    // Ask the phone only if it already allows it (or it's never been asked): no popup every time it opens.
+    const allowed = await navigator.permissions?.query({ name: "geolocation" }).then((p) => p.state === "granted", () => false);
+    let spot = lastSpot();
+    if (allowed || !spot) {
+      const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: FRESH_MS }));
+      spot = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      rememberSpot(spot.lat, spot.lng);
+    }
+    const w = await weatherAt(spot.lat, spot.lng);
     if (!w) return;
     await api.saveWeather(w);
     state.weather = { ...state.weather, [state.userId]: w };
