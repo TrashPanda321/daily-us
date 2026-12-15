@@ -1324,3 +1324,7 @@ html.fade-in body { animation: fade .3s ease-out; }
 .shadowed .shadow-words { display: block; filter: blur(7px); user-select: none; -webkit-user-select: none; }
 .shadow-tag { font-size: 13px; }
 .form .blur-row { display: flex; color: var(--text); font-weight: 400; } /* the switch sits beside its words, like everywhere else */
+
+/* the "Post yours to see" lock: a picture per person, filling any size of tile */
+.lock.art-key { background: #2a0c16 url(art/lock-key.webp) center / cover no-repeat; }
+.lock.art-steam { background: #e9a8a4 url(art/lock-steam.webp) 30% center / cover no-repeat; }
