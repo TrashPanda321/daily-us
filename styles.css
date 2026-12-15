@@ -1328,3 +1328,6 @@ html.fade-in body { animation: fade .3s ease-out; }
 /* the "Post yours to see" lock: a picture per person, filling any size of tile */
 .lock.art-key { background: #2a0c16 url(art/lock-key.webp) center / cover no-repeat; }
 .lock.art-steam { background: #e9a8a4 url(art/lock-steam.webp) 30% center / cover no-repeat; }
+/* the same art covers a blurred photo, under its "Tap to peek" badge */
+.blur-cover.art-key { background: #2a0c16 url(art/lock-key.webp) center / cover no-repeat; }
+.blur-cover.art-steam { background: #e9a8a4 url(art/lock-steam.webp) 30% center / cover no-repeat; }

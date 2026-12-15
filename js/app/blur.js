@@ -28,8 +28,15 @@ export function blurredPaths() {
   for (const it of state.extras) if (blurOn(it)) s.add(it.path);
   return s;
 }
-/** The "Tap to peek" badge over a blurred picture (big: the one in the viewer). */
-export const blurCover = (big = false) => `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+// The cover art on a hidden photo (locked until you post, or blurred): Alex's photos get the dark rose
+// keyhole, Babe's the steamy glass, on both phones (art made with ElevenLabs).
+export function lockArt(uid) {
+  const alex = state.members.find((m) => /alex/i.test(m.display_name || "")) || state.members[0];
+  return uid && alex && uid === alex.user_id ? "art-key" : "art-steam";
+}
+const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
+/** The "Tap to peek" badge over a blurred picture (big: the one in the viewer). uid: whose photo, for its cover art. */
+export const blurCover = (big = false, uid = null) => `<span class="blur-cover${big ? " big" : ""}${uid ? ` ${lockArt(uid)}` : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
   `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {
@@ -42,7 +49,7 @@ export function applyBlur(root) {
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
-      img.insertAdjacentHTML("afterend", blurCover()); // right after the picture, so badges stay on top
+      img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(img.dataset.path))); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });
 }
