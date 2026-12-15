@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Love notes and drawings: sending, reading, favorites and the full list.
+import { blurCover } from "./blur.js";
 import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
 import { $overlay, afterUpdateCheck, api, isReloading, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
@@ -12,16 +13,22 @@ import { icon } from "../features/look.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
-// A note sent as a shadow message comes covered in smoke; the reader rubs it away (features/shadow.js).
-// The smoke comes back when the app is left, like blurred photos.
+// A note sent as a shadow message is blurred like a blurred photo until it's tapped,
+// and blurs again when the app is left.
 const shadowsOpen = new Set();
-export const revealShadow = (id) => { shadowsOpen.add(id); };
+export function revealShadow(id) {
+  shadowsOpen.add(id);
+  document.querySelectorAll(`[data-shadow="${CSS.escape(id)}"]`).forEach((el) => {
+    el.classList.remove("shadowed"); el.removeAttribute("data-action");
+    el.querySelector(".blur-cover")?.remove();
+  });
+}
 export const hideShadows = () => { const had = shadowsOpen.size; shadowsOpen.clear(); return had > 0; };
 
 function noteText(n, tag = "span") {
   const covered = n.shadow && n.to_user === state.userId && !shadowsOpen.has(n.id);
   return covered
-    ? `<${tag} class="note-text shadowed" data-shadow="${esc(n.id)}">${esc(n.body)}</${tag}>`
+    ? `<${tag} class="note-text shadowed" data-action="reveal-shadow" data-shadow="${esc(n.id)}"><span class="shadow-words">${esc(n.body)}</span>${blurCover()}</${tag}>`
     : `<${tag} class="note-text">${n.shadow && n.from_user === state.userId ? `<span class="shadow-tag">🌫️</span> ` : ""}${esc(n.body)}</${tag}>`;
 }
 
@@ -255,7 +262,8 @@ export function writeNote() {
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
     <form class="form note-form" data-note-form>
       <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
-      ${state.shadowEnabled ? `<label class="shadow-toggle"><input type="checkbox" name="shadow"><span><b>🌫️ Shadow message</b><span class="muted">${esc(partnerName())} rubs away the smoke to read it</span></span></label>` : ""}
+      ${state.shadowEnabled ? `<label class="switch-row blur-row"><span><b>🌫️ Shadow message</b><span class="muted small">Stays blurred until ${esc(partnerName())} taps it, like a blurred photo.</span></span>
+        <input type="checkbox" class="switch" name="shadow"></label>` : ""}
       <button class="btn primary" type="submit">${icon("letter", "💌")} Send note</button>
       ${state.drawEnabled ? `<button class="btn" type="button" data-action="draw-note">${icon("pencil", "✏️")} Draw something instead</button>` : ""}
     </form>`);
