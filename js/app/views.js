@@ -109,7 +109,6 @@ export function viewToday() {
       <div><div class="eyebrow">${esc(dateLabel)}</div><h1>Today</h1></div>
       ${s > 0 ? `<div class="chip">${icon("fire", "🔥")} ${s} day${s === 1 ? "" : "s"}</div>` : ""}
     </header>
-    ${weatherCard()}
     ${activeTripBanner()}
     ${questionCard()}
     <section class="pair">
@@ -125,6 +124,7 @@ export function viewToday() {
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
+    ${weatherCard()}
     ${newCard()}
     ${notesCard()}
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
