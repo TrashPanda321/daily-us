@@ -3,7 +3,8 @@
 //   steam: wipe the steamy glass off with your finger;
 //   key:   drag the key into the heart keyhole (then the unlock clip, made with ElevenLabs, plays).
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const steamArt = new Image();
+const arts = {}; // the steam pictures, loaded once each
+const artFor = (src) => { if (!arts[src]) { arts[src] = new Image(); arts[src].src = src; } return arts[src]; };
 let clip = null; // the unlock clip, fetched once
 const clipUrl = () => (clip ||= fetch("art/key-turn.mp4").then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => (clip = null)));
 
@@ -13,22 +14,8 @@ export function mountCover(el, kind, open) {
 }
 
 function steamCover(el, open) {
+  const steamArt = artFor(el.dataset.art || "art/lock-steam.webp"), at30 = el.dataset.art ? 0.5 : 0.3;
   const canvas = el.querySelector(".steam-glass"), photo = el.querySelector(":scope > img");
-  // A hidden comment: its blurred copy (.c-fog) shows only where the canvas is still painted, so wiping clears the blur.
-  const fog = el.querySelector(".c-fog");
-  let frame = 0;
-  const clear = el.querySelector(".c-clear"), inv = fog && document.createElement("canvas");
-  const loaded = (c) => { const i = new Image(); i.src = c.toDataURL(); return i.decode().then(() => `url(${i.src})`, () => null); };
-  const mask = async () => { // the blur where it's not wiped yet, the words where it is
-    inv.width = canvas.width; inv.height = canvas.height;
-    const x = inv.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, inv.width, inv.height);
-    x.globalCompositeOperation = "destination-out"; x.drawImage(canvas, 0, 0);
-    const [f, c] = await Promise.all([loaded(canvas), loaded(inv)]); // both ready first, so the words never flash
-    frame = 0;
-    if (!f || !c || done) return;
-    fog.style.webkitMaskImage = fog.style.maskImage = f; clear.style.webkitMaskImage = clear.style.maskImage = c;
-    el.classList.add("wiping");
-  };
   const ctx = canvas.getContext("2d");
   const cols = 14, seen = new Set(), strokes = new Map();
   let W = 0, H = 0, dpr = 1, rows = 1, done = false, timer = 0;
@@ -38,14 +25,12 @@ function steamCover(el, open) {
     brush = Math.min(34, Math.max(12, H * 0.6)); // a finger on a photo, smaller on a one-line comment
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); rows = Math.max(1, Math.round(cols * H / W)); seen.clear();
     ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#e9a8a4"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (fog) { el.classList.add("ready"); return; } // fully blurred until the first wipe
     if (steamArt.naturalWidth) {
       const s = Math.max(canvas.width / steamArt.naturalWidth, canvas.height / steamArt.naturalHeight), w = steamArt.naturalWidth * s, h = steamArt.naturalHeight * s;
-      ctx.drawImage(steamArt, (canvas.width - w) * 0.3, (canvas.height - h) / 2, w, h);
+      ctx.drawImage(steamArt, (canvas.width - w) * at30, (canvas.height - h) / 2, w, h);
     }
     el.classList.add("ready"); photo?.classList.remove("blurred"); // the glass hides it now
   };
-  if (!steamArt.src) steamArt.src = "art/lock-steam.webp";
   (steamArt.complete ? Promise.resolve() : steamArt.decode()).catch(() => {}).then(() => { if (!done && el.isConnected) paint(); });
   const dab = (x, y) => {
     const r = brush * dpr, px = x * dpr, py = y * dpr, g = ctx.createRadialGradient(px, py, r * 0.35, px, py, r);
@@ -62,16 +47,16 @@ function steamCover(el, open) {
     if (last) { const n = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / (brush / 3)); for (let i = 1; i <= n; i++) dab(last.x + (p.x - last.x) * i / n, last.y + (p.y - last.y) * i / n); }
     else dab(p.x, p.y);
     strokes.set(id, p);
-    if (fog && !frame) frame = requestAnimationFrame(() => { mask(); });
     if (!done && seen.size >= cols * rows * 0.45) finish();
   };
   const finish = () => { done = true; el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 500); };
-  canvas.addEventListener("pointerdown", (e) => { if (done) return; canvas.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
-  canvas.addEventListener("pointermove", (e) => { if (!done && strokes.has(e.pointerId)) wipe(e.pointerId, at(e)); });
+  const pad = el.closest(".comment") || canvas; // a comment wipes from anywhere on its row, not just the words
+  pad.addEventListener("pointerdown", (e) => { if (done || e.target.closest("button:not(.steam-glass)")) return; pad.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
+  pad.addEventListener("pointermove", (e) => { if (!done && strokes.has(e.pointerId)) wipe(e.pointerId, at(e)); });
   const up = (e) => strokes.delete(e.pointerId);
-  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
   canvas.addEventListener("keydown", (e) => { if (!done && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); finish(); } });
-  return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+  return () => clearTimeout(timer);
 }
 
 function keyCover(el, open) {
