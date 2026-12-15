@@ -9,7 +9,7 @@ import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./c
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
 import { dayNote } from "./day.js";
 import { exportCard } from "./download.js";
-import { applyBlur } from "./blur.js";
+import { applyBlur, lockArt } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { weatherLine } from "./weather.js";
@@ -25,13 +25,6 @@ import { activeTripBanner, viewTrips } from "./trips.js";
 import { icon } from "../features/look.js";
 
 // ---------- views ----------
-
-// The cover on a photo that's locked until you post yours: Daniel's photo is the dark rose keyhole,
-// Jamie's is the steamy glass, on both phones (art made with ElevenLabs).
-function lockArt(uid) {
-  const daniel = state.members.find((m) => /daniel/i.test(m.display_name || "")) || state.members[0];
-  return uid && daniel && uid === daniel.user_id ? "art-key" : "art-steam";
-}
 
 export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon = "", big = false, more = 0, fresh = null } = {}) {
   if (!photo) {

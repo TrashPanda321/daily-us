@@ -235,9 +235,11 @@ section("blur", async ({ page, t, go, db, img }) => {
   const mine = (await db()).photos.find((p) => p.edit?.blur);
   t("saved blurred", !!mine);
   t("covered on Today", await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
+  t("blur cover uses the lock art", await page.$eval(".pair .tile .blur-cover", (c) => /art-(key|steam)/.test(c.className) && getComputedStyle(c).backgroundImage.includes("lock-")));
   await page.click(".pair .tile-btn >> nth=0"); await page.waitForSelector("#viewer.open");
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   t("covers again when the app is put away", !!(await page.$("#viewer .v-blurred")));
+  t("viewer cover uses the lock art", await page.$eval("#viewer .blur-cover", (c) => /art-(key|steam)/.test(c.className)));
   await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }));
   await page.click("#viewer .v-blurred");
   t("tap to peek", !(await page.$("#viewer .v-blurred")));
