@@ -1365,12 +1365,11 @@ html.fade-in body { animation: fade .3s ease-out; }
 /* hidden comments: the lock beside the comment box hides it until it's tapped */
 .c-hide { flex: none; width: 42px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; opacity: .55; cursor: pointer; }
 .comment-form.hiding .c-hide { background: var(--accent); opacity: 1; }
-/* a hidden comment: blurred, and wiping it with a finger clears the blur where you wipe */
-.c-steam { position: relative; display: inline-block; vertical-align: middle; }
-.c-steam > span { user-select: none; -webkit-user-select: none; }
-.c-steam .c-clear { visibility: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-.c-steam.wiping .c-clear, .c-steam.open .c-clear { visibility: visible; }
-.c-steam.open .c-clear { -webkit-mask-image: none !important; mask-image: none !important; }
-.c-steam .c-fog { position: absolute; inset: 0; filter: blur(6px); transition: opacity .4s; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-.c-steam .steam-glass { opacity: 0; }
-.c-steam.open .c-fog { opacity: 0; }
+/* a hidden comment: steam that says "my love" (ElevenLabs) over the words; wipe anywhere on the comment to clear it */
+.c-steam { position: relative; flex: 1; min-width: 0; border-radius: 6px; overflow: hidden; }
+.c-steam .c-words { display: block; visibility: hidden; user-select: none; -webkit-user-select: none; }
+.c-steam.ready .c-words, .c-steam.open .c-words { visibility: visible; }
+.c-steam .steam-glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.c-steam:not(.ready) .steam-glass { background: #e9a8a4 url(art/steam-love.webp) center / cover no-repeat; }
+.c-steam.open .steam-glass { opacity: 0; }
+.comment:has(.c-steam) { touch-action: none; }

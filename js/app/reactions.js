@@ -48,7 +48,7 @@ export function reactionsPanel(item, { voice = true } = {}) {
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
-        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? `<span class="c-steam" data-rid="${r.id}"><span class="c-clear">${esc(r.comment)}</span><span class="c-fog" aria-hidden="true">${esc(r.comment)}</span><canvas class="steam-glass" tabindex="0" role="button" aria-label="Hidden comment. Wipe it to see it"></canvas></span>` : `<span>${esc(r.comment)}</span>`) : ""}
+        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? `<span class="c-steam" data-rid="${r.id}" data-art="art/steam-love.webp"><span class="c-words">${esc(r.comment)}</span><canvas class="steam-glass" tabindex="0" role="button" aria-label="Hidden comment. Wipe the steam off to see it"></canvas></span>` : `<span>${esc(r.comment)}</span>`) : ""}
         ${r.audio_path ? `<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">▶ ${icon("mic", "🎙️")} Voice note</button>` : ""}
         ${r.user_id === state.userId ? `<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">✕</button>` : ""}
       </div>`).join("")}</div>` : ""}

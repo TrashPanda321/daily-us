@@ -280,10 +280,10 @@ section("reactions", async ({ page, t, go, db, img }) => {
   t("sent once", (await db()).reactions.filter((r) => r.comment === "Secret 🤫").length === 1);
   t("hidden comment saved blurred", (await db()).reactions.some((r) => r.comment === "Secret 🤫" && r.blur));
   await page.click("#viewer .c-steam canvas"); t("a tap doesn't show it", !!(await page.$("#viewer .c-steam")));
-  const cs = await page.$eval("#viewer .c-steam", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
-  await page.mouse.move(cs.x + 2, cs.y); await page.mouse.down(); await page.mouse.move(cs.x + cs.w - 2, cs.y, { steps: 10 }); await page.mouse.up();
+  const cs = await page.$eval("#viewer .c-steam", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  for (const f of [.2, .5, .8]) { await page.mouse.move(cs.x + 2, cs.y + cs.h * f); await page.mouse.down(); await page.mouse.move(cs.x + cs.w - 2, cs.y + cs.h * f, { steps: 10 }); await page.mouse.up(); }
   await page.waitForFunction(() => !document.querySelector("#viewer .c-steam"));
-  t("wiping it clears the blur", true);
+  t("wiping the steam shows it", true);
   await page.click("[data-action=viewer-close]"); await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
   t("locks again after leaving the photo", !!(await page.$("#viewer .c-steam")));
   await page.evaluate(() => { const b = document.querySelector('#viewer [data-action=react][data-emoji="🔥"]'); b.click(); b.click(); });
