@@ -98,13 +98,18 @@ function line(a, b) {
   return t ? `<p class="wx-line">${t}</p>` : "";
 }
 
+/** The line comparing your weather, shown above the photos. */
+export function weatherLine() {
+  if (!state.weatherEnabled || !partner()) return "";
+  return line(state.weather?.[state.userId], state.weather?.[partner().user_id]);
+}
+
 export function weatherCard() {
   if (!state.weatherEnabled) return "";
   const mine = state.weather?.[state.userId];
   const theirs = partner() && state.weather?.[partner().user_id];
   if (!mine && !theirs && !partner()) return "";
   return `<section class="card weather" aria-label="Weather">
-    ${line(mine, theirs)}
     <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
     <p class="wx-src">Weather from NOAA's National Weather Service</p>
   </section>`;

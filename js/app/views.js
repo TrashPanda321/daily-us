@@ -12,7 +12,7 @@ import { exportCard } from "./download.js";
 import { applyBlur } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
-import { weatherCard } from "./weather.js";
+import { weatherCard, weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
@@ -111,6 +111,7 @@ export function viewToday() {
     </header>
     ${activeTripBanner()}
     ${questionCard()}
+    ${weatherLine()}
     <section class="pair">
       <figure>
         ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : `<label class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
