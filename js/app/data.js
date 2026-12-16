@@ -48,6 +48,7 @@ export async function loadAll() {
         ...lists.map((t) => api.list(t).catch(() => state[t]))]); // a dropped connection keeps what's showing
       Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, puzzleShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow, cdTime, cdSecret });
       lists.forEach((t, i) => { state[t] = rows[i]; });
+      if (state.cdSecret) [state.cdSecrets, state.cdSurprises] = await Promise.all([api.listSecrets().catch(() => state.cdSecrets), api.surpriseOwners().catch(() => state.cdSurprises)]);
     }
     const [messages, dayNotes] = await Promise.all([
       state.chatEnabled ? api.list("messages").catch(() => state.messages) : state.messages,

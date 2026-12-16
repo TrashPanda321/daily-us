@@ -39,7 +39,9 @@ export const state = {
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
   puzzleShared: false, // each other's puzzle locks: "off" once supabase/puzzle.sql is run (turn them off), "both" with puzzle-lock.sql
-  cdSecret: false, // true once supabase/countdown-secret.sql has been run: a hidden message that opens at zero
+  cdSecret: false, // true once supabase/countdown-secrets.sql has been run: each of you can hide a surprise that opens at zero
+  cdSecrets: [], // the surprises you can see: yours, and your partner's once their day has come
+  cdSurprises: [], // { countdown_id, user_id }: who has hidden one where
   marksEnabled: false, // true once supabase/marks.sql has been run: what you've opened and solved is kept on your account
   blurShared: false, // true once supabase/blur.sql has been run: either of you can blur/unblur any photo
   chatEnabled: false,  // true once supabase/chat.sql has been run
@@ -65,4 +67,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 161; // keep in step with VERSION in sw.js
+export const APP_VERSION = 162; // keep in step with VERSION in sw.js

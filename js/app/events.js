@@ -10,7 +10,7 @@ import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partn
 import { arrangeDay, makeMain } from "./arrange.js";
 import { clearPeeks, revealed, toggleBlur } from "./blur.js";
 import { startPuzzle, togglePuzzle } from "./puzzles.js";
-import { closeParty, manageCountdowns, openSurprise, openMilestone } from "./cards.js";
+import { closeParty, manageCountdowns, mySecret, openSurprise, openMilestone } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
 import { openRecap, saveRecap } from "./collage.js";
 import { closeOverlay, composeBack, decorate, draft, openCompose, post } from "./compose.js";
@@ -209,7 +209,12 @@ document.addEventListener("click", async (ev) => {
       const c = state.countdowns.find((x) => x.id === el.dataset.id);
       if (!c || !confirm(`Delete "${c.title}"?`)) return;
       state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
-      try { await api.remove("countdowns", c); if (c.secret_path) api.removeFiles?.([c.secret_path])?.catch(() => {}); } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
+      try {
+        await api.remove("countdowns", c);
+        const mine = mySecret(c);
+        if (mine?.path) api.removeFiles?.([mine.path])?.catch(() => {});
+        state.cdSecrets = state.cdSecrets.filter((s) => s.countdown_id !== c.id);
+      } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
       manageCountdowns(); render();
       break;
     }
@@ -475,30 +480,34 @@ document.addEventListener("submit", async (ev) => {
       const row = { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" };
       if (state.cdTime) row.at_time = data.at_time || null;
       const old = state.countdowns.find((x) => x.id === form.dataset.id);
-      let added = null, dropped = null;
-      if (state.cdSecret && "secret" in data) { // only whoever hid it can see and change its surprise
-        row.secret = data.secret.trim() || null;
-        row.secret_by = state.userId;
-        const file = data.secret_photo;
-        if (file && file.size) {
-          toast("Hiding your photo…", 60000);
-          added = row.secret_path = await api.uploadSecretPhoto(await preparePhoto(file));
-          dropped = old?.secret_path || null;
-        } else if (data.secret_remove) { row.secret_path = null; dropped = old?.secret_path || null; }
-        if (!form.dataset.id) { if (!row.secret) delete row.secret; if (!row.secret_path) delete row.secret_path; }
-        if (!row.secret && !(row.secret_path ?? old?.secret_path)) row.secret_by = null; // nothing hidden any more
-      }
       if (form.dataset.id) {
-        const c = await api.update("countdowns", form.dataset.id, row).catch((e) => { if (added) api.removeFiles?.([added])?.catch(() => {}); throw e; });
-        if (dropped) api.removeFiles?.([dropped])?.catch(() => {});
+        const c = await api.update("countdowns", form.dataset.id, row);
         state.countdowns = state.countdowns.map((x) => (x.id === c.id ? c : x));
-        manageCountdowns(); render(); toast("Countdown saved ⏳");
       } else {
         if (!row.at_time) delete row.at_time;
-        const c = await api.insert("countdowns", row).catch((e) => { if (added) api.removeFiles?.([added])?.catch(() => {}); throw e; });
-        state.countdowns.push(c);
-        manageCountdowns(); render(); toast("Countdown added ⏳");
+        state.countdowns.push(await api.insert("countdowns", row));
       }
+      const id = form.dataset.id || state.countdowns[state.countdowns.length - 1].id;
+      // Your own surprise in it: only you see it until it hits zero.
+      if (state.cdSecret && "secret" in data) {
+        const mine = mySecret(old), body = data.secret.trim() || null, file = data.secret_photo;
+        let path = mine?.path || null, added = null;
+        if (file && file.size) { toast("Hiding your photo…", 60000); added = path = await api.uploadSecretPhoto(await preparePhoto(file)); }
+        else if (data.secret_remove) path = null;
+        if (body !== (mine?.body || null) || path !== (mine?.path || null)) {
+          try {
+            const saved = await api.saveSecret(id, body, path);
+            state.cdSecrets = state.cdSecrets.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [saved] : []);
+            state.cdSurprises = state.cdSurprises.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [{ countdown_id: id, user_id: state.userId }] : []);
+            if (mine?.path && mine.path !== path) api.removeFiles?.([mine.path])?.catch(() => {});
+          } catch (e) {
+            if (added) api.removeFiles?.([added])?.catch(() => {});
+            manageCountdowns(id); render(); toast(`Saved the countdown, but not your surprise: ${friendlyError(e)}`, 5000);
+            return;
+          }
+        }
+      }
+      manageCountdowns(); render(); toast(form.dataset.id ? "Countdown saved ⏳" : "Countdown added ⏳");
       return;
     }
     if (form.matches("[data-trip-form]")) {

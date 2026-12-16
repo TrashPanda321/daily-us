@@ -131,14 +131,19 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
-    state.countdowns.push({ id: "now", title: "Christmas", emoji: "🎄", day: today(), at_time: "00:00:00", created_by: "demo-partner", secret: "Merry Christmas my love" });
+    state.countdowns.push({ id: "now", title: "Christmas", emoji: "🎄", day: today(), at_time: "00:00:00", created_by: "demo-partner" });
+    const { api } = await import("/js/app/state.js");
+    api.db.countdown_secrets = [{ countdown_id: "now", user_id: "demo-partner", body: "Merry Christmas my love" }, { countdown_id: "now", user_id: "demo-me", body: "Love you more" }];
+    state.cdSurprises = await api.surpriseOwners();
     state.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
+    (await import("/js/app/state.js")).api.db.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
     (await import("/js/app/views.js")).render();
   });
   await page.waitForSelector(".cd-party", { timeout: 4000 }).catch(() => {});
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
-  t("its hidden message opens", /Merry Christmas my love/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
+  await page.waitForSelector(".cd-surprise");
+  t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
@@ -146,6 +151,11 @@ section("today", async ({ page, t, go, db, img }) => {
   t("tapping a countdown on Today opens it to edit", !!(await page.$("[data-countdown-form][data-id]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("you can hide a message in a countdown your partner made", await page.evaluate(async () => { (await import("/js/app/cards.js")).manageCountdowns("theirs"); return !!document.querySelector("[data-countdown-form] textarea[name=secret]"); }));
+  await page.fill("[data-countdown-form] textarea[name=secret]", "See you soon 💕");
+  await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).countdown_secrets?.some((x) => x.countdown_id === "theirs" && x.body === "See you soon 💕"), null, { timeout: 5000 }).catch(() => {});
+  t("your surprise is saved as yours", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")).countdown_secrets?.some((x) => x.countdown_id === "theirs" && x.user_id === "demo-me")));
+  t("it shows as a surprise from you", /surprise from you/.test(await page.textContent(".countdowns").catch(() => "")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now" && x.id !== "theirs"); (await import("/js/app/views.js")).render(); });
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
