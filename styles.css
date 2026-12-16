@@ -1411,3 +1411,4 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .row.hint-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; text-align: left; }
 .row.hint-row > span { flex: 1; }
 .scroll-more .ic { width: 1.8em; height: 1.8em; vertical-align: -0.55em; }
+.cd-n .cd-hms { font-size: 12px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }

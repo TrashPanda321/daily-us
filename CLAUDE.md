@@ -42,3 +42,4 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
 - The love-note "Shadow message" switch (v107, `notes.js` + `supabase/shadow.sql`) was not what he asked for. He hasn't decided whether to remove it.
 - It's unknown whether `supabase/weather.sql`'s `ping_weather()` part was run. If not, Ping shows "Run the new weather SQL first".
 - Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names. He needs to run that SQL.
+- Countdown times (v137, `supabase/countdown-time.sql`): until he runs it, the Time box is hidden and countdowns count to midnight.

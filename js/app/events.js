@@ -447,7 +447,8 @@ document.addEventListener("submit", async (ev) => {
       return;
     }
     if (form.matches("[data-countdown-form]")) {
-      const c = await api.insert("countdowns", { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" });
+      const c = await api.insert("countdowns", { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅",
+        ...(state.cdTime && data.at_time ? { at_time: data.at_time } : {}) });
       state.countdowns.push(c);
       manageCountdowns(); render(); toast("Countdown added ⏳");
       return;
