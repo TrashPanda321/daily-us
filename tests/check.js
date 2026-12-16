@@ -318,6 +318,7 @@ section("memories", async ({ page, t, go, db }) => {
   await go();
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
+  t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 16 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
   await page.waitForSelector(".sheet .mood-grid");
