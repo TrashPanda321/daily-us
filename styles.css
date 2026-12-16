@@ -1422,3 +1422,12 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .note, .notes-card .btn { position: relative; }
 .note .new-heart, .btn .new-heart { top: -6px; right: -6px; width: 18px; height: 16px; }
 .btn .new-heart { top: 3px; right: 5px; width: 14px; height: 13px; }
+button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items: center; gap: 4px; text-align: center; cursor: pointer; }
+.ms-page { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 24px 18px; }
+.ms-page .ms-big { width: 120px; height: 120px; font-size: 64px; display: grid; place-items: center; }
+.ms-page .ms-big .mb { width: 120px; height: 120px; }
+.ms-page:not(.got) .ms-big { filter: grayscale(1); opacity: .6; }
+.ms-page h2 { margin: 0; }
+.ms-status { margin: 0; font-weight: 700; color: var(--accent); }
+.ms-bar { width: 100%; max-width: 280px; height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.ms-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }

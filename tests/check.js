@@ -339,6 +339,7 @@ section("reactions", async ({ page, t, go, db, img }) => {
   t("box empty after sending", (await page.inputValue("#viewer .comment-form input")) === "");
   t("sent once", (await db()).reactions.filter((r) => r.comment === "Secret 🤫").length === 1);
   t("hidden comment saved blurred", (await db()).reactions.some((r) => r.comment === "Secret 🤫" && r.blur));
+  t("🔒 turns off after sending", (await page.getAttribute("#viewer [data-action=comment-hide]", "aria-pressed")) === "false");
   await page.click("#viewer .c-steam canvas"); t("a tap doesn't show it", !!(await page.$("#viewer .c-steam")));
   const cs = await page.$eval("#viewer .c-steam", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   for (const f of [.2, .5, .8]) { await page.mouse.move(cs.x + 2, cs.y + cs.h * f); await page.mouse.down(); await page.mouse.move(cs.x + cs.w - 2, cs.y + cs.h * f, { steps: 10 }); await page.mouse.up(); }
@@ -363,6 +364,9 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
   t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 16 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
+  await page.evaluate(() => document.querySelector(".ms-row .badge.next").click());
+  t("tapping a badge shows how close you are", /of \d/.test(await page.$eval(".ms-page", (e) => e.innerText).catch(() => "")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
   await page.waitForSelector(".sheet .mood-grid");

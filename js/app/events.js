@@ -9,7 +9,7 @@ import { api, rememberTab, state } from "./state.js";
 import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { clearPeeks, revealed, toggleBlur } from "./blur.js";
-import { manageCountdowns } from "./cards.js";
+import { manageCountdowns, openMilestone } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
 import { openRecap, saveRecap } from "./collage.js";
 import { closeOverlay, composeBack, decorate, draft, openCompose, post } from "./compose.js";
@@ -185,6 +185,8 @@ document.addEventListener("click", async (ev) => {
     case "all-notes":
       // tabs inside the list keep "Reorder" on; the buttons on Today always open it fresh
       allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show && !el.closest(".notes-card")); break;
+    case "milestone":
+      openMilestone(el.dataset.id); break;
     case "manage-countdowns":
       manageCountdowns(); break;
     case "edit-countdown":
