@@ -58,7 +58,7 @@ export function milestones({ streak, best, together, photos, voice, trips, react
   // what each kind counts, for the badge's page
   const how = { best: "Most days in a row you've both posted", together: "Days you've both posted", photos: "Photos and extras between you",
     voice: "Voice notes on your photos", trips: "Trips saved in Places", reactions: "Reactions and comments" };
-  const m = (id, icon, title, kind, goal) => ({ id, icon, title, have: counts[kind], goal, got: counts[kind] >= goal, how: how[kind] });
+  const m = (id, icon, title, kind, goal) => ({ id, icon, title, kind, have: counts[kind], goal, got: counts[kind] >= goal, how: how[kind] });
   return [
     m("first", "🌱", "First day together", "together", 1),
     m("s3", "🔥", "3-day streak", "best", 3),

@@ -2,7 +2,7 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, partnerName, streak, toast, today } from "./helpers.js";
+import { entries, esc, fmtDay, parseDay, partnerName, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
@@ -206,16 +206,42 @@ export function milestonesCard() {
 }
 
 /** A badge's own page: what it is, and how close you are. */
+// the day a milestone was reached: the goal-th day, photo, reaction… in order
+function earnedOn(m) {
+  const byDay = {};
+  for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
+  const both = Object.keys(byDay).filter((d) => byDay[d].size >= 2).sort();
+  const nth = (list, key) => list.map(key).filter(Boolean).sort()[m.goal - 1];
+  const at = (x) => x.created_at || (x.day ? `${x.day}T12:00` : "");
+  let when;
+  if (m.kind === "best") {
+    let run = 0, prev = null;
+    for (const d of both) {
+      const n = Math.round(parseDay(d) / 864e5);
+      run = prev !== null && n === prev + 1 ? run + 1 : 1; prev = n;
+      if (run >= m.goal) { when = d; break; }
+    }
+  } else if (m.kind === "together") when = both[m.goal - 1];
+  else if (m.kind === "photos") when = nth([...state.photos, ...state.extras], at);
+  else if (m.kind === "voice") when = nth([...state.photos, ...state.extras].filter((x) => x.audio_path), at);
+  else if (m.kind === "trips") when = nth(state.trips, at);
+  else if (m.kind === "reactions") when = nth(state.reactions, at);
+  if (!when) return "";
+  const d = /^\d{4}-\d\d-\d\d$/.test(when) ? parseDay(when) : new Date(when);
+  return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
 export function openMilestone(id) {
   const m = milestones(milestoneStats()).find((x) => x.id === id);
   if (!m) return;
   const have = Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
+  const on = m.got ? earnedOn(m) : "";
   openOverlay(`
     <div class="sheet-head"><span></span><b>Milestone</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll"><div class="card ms-page ${m.got ? "got" : ""}">
       <span class="ms-big">${badgeArt(m.id, m.icon)}</span>
       <h2>${esc(m.title)}</h2>
-      <p class="ms-status">${m.got ? "Earned 🎉" : "Not yet"}</p>
+      <p class="ms-status">${m.got ? `Earned 🎉${on ? ` on ${esc(on)}` : ""}` : "Not yet"}</p>
       <div class="ms-bar"><i style="width:${pct}%"></i></div>
       <p class="muted">${esc(m.how)}: <b>${m.have.toLocaleString()}</b> of ${m.goal.toLocaleString()}</p>
     </div></div>`);
