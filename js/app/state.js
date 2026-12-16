@@ -38,7 +38,8 @@ export const state = {
   mods: false,         // true once supabase/mods.sql has been run
   drawEnabled: false,  // true once supabase/drawings.sql has been run
   noteReactions: false, // true once supabase/note-reactions.sql has been run
-  puzzleShared: false, // true once supabase/puzzle.sql has been run: either of you can turn off any puzzle lock
+  puzzleShared: false, // each other's puzzle locks: "off" once supabase/puzzle.sql is run (turn them off), "both" with puzzle-lock.sql
+  marksEnabled: false, // true once supabase/marks.sql has been run: what you've opened and solved is kept on your account
   blurShared: false, // true once supabase/blur.sql has been run: either of you can blur/unblur any photo
   chatEnabled: false,  // true once supabase/chat.sql has been run
   dayNotesEnabled: false, // true once supabase/day-notes.sql has been run
@@ -63,4 +64,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 156; // keep in step with VERSION in sw.js
+export const APP_VERSION = 157; // keep in step with VERSION in sw.js

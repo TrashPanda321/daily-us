@@ -478,17 +478,47 @@ class SupabaseBackend {
     return !error && data === true;
   }
 
-  /** Turning off each other's puzzle locks needs supabase/puzzle.sql. */
+  /** Each other's puzzle locks: "both" (on and off, supabase/puzzle-lock.sql), "off" (only off, supabase/puzzle.sql) or false. */
   async puzzleSharedSupported() {
+    const both = await this.sb.rpc("puzzle_lock_enabled");
+    if (!both.error && both.data === true) return "both";
     const { data, error } = await this.sb.rpc("puzzle_shared_enabled");
-    return !error && data === true;
+    return !error && data === true ? "off" : false;
   }
 
-  /** Turn off the puzzle lock on any photo, yours or your partner's (only that setting changes). */
-  async puzzleOff(kind, item) {
-    const { data, error } = await this.sb.rpc("puzzle_off", { item_kind: kind, item_id: item.id });
+  /** Put the puzzle lock on any photo, yours or your partner's, or take it off (only that setting changes). */
+  async setPuzzleFor(kind, item, on, both = true) {
+    const { data, error } = on || both
+      ? await this.sb.rpc("set_puzzle", { item_kind: kind, item_id: item.id, puzzle: on })
+      : await this.sb.rpc("puzzle_off", { item_kind: kind, item_id: item.id });
     if (error) throw error;
     return { ...item, edit: data ?? null };
+  }
+
+  /** What you've opened and solved, kept on your account (supabase/marks.sql). Null until that's set up. */
+  async listMarks() {
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from("marks").select("kind,item_id,at").range(from, from + 999);
+      if (error) {
+        if (["PGRST205", "42P01"].includes(error.code)) return null;
+        throw error;
+      }
+      rows.push(...data);
+      if (data.length < 1000) return rows;
+    }
+  }
+  /** rows: [{ kind, item_id, at? }]. Ones already there are left as they are. */
+  async addMarks(rows) {
+    const userId = await this.getUserId();
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await this.sb.from("marks").upsert(rows.slice(i, i + 500).map((r) => ({ user_id: userId, ...r })), { onConflict: "user_id,kind,item_id", ignoreDuplicates: true });
+      if (error) throw error;
+    }
+  }
+  async removeMark(kind, itemId) {
+    const { error } = await this.sb.from("marks").delete().eq("user_id", await this.getUserId()).eq("kind", kind).eq("item_id", itemId);
+    if (error) throw error;
   }
 
   /** Blur or unblur any photo, yours or your partner's (only the blur setting changes). */
@@ -720,12 +750,19 @@ class DemoBackend {
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
   async sharedBlurSupported() { return true; }
-  async puzzleSharedSupported() { return true; }
-  async puzzleOff(kind, item) {
+  async puzzleSharedSupported() { return "both"; }
+  async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async addMarks(rows) {
+    const have = new Set((this.db.marks ||= []).map((m) => `${m.kind}/${m.item_id}`));
+    for (const r of rows) if (!have.has(`${r.kind}/${r.item_id}`)) this.db.marks.push({ at: new Date().toISOString(), ...r });
+    this.save();
+  }
+  async removeMark(kind, itemId) { this.db.marks = (this.db.marks || []).filter((m) => !(m.kind === kind && m.item_id === itemId)); this.save(); }
+  async setPuzzleFor(kind, item, on) {
     const list = kind === "main" ? this.db.photos : (this.db.extras ||= []);
     const row = list.find((r) => r.id === item.id);
     if (!row) throw new Error("That photo is gone.");
-    const e = { ...(row.edit || {}) }; delete e.puzzle;
+    const e = { ...(row.edit || {}) }; if (on) e.puzzle = true; else delete e.puzzle;
     row.edit = Object.keys(e).length ? e : null;
     this.save();
     return structuredClone(row);
