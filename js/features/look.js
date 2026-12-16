@@ -28,6 +28,9 @@ const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suit
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
 
+// The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
+const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
+
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
@@ -68,6 +71,13 @@ export function icon(name, emoji) {
   if (i >= 0) return `<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
   if (j >= 0) return `<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
   return emoji;
+}
+
+// A reaction button's picture in the icons' style, or its emoji when icons are plain.
+export function reactArt(emoji) {
+  const i = REACTS.indexOf(emoji);
+  if (i < 0 || look("icons") === "plain") return emoji;
+  return `<i class="rx sprite" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
 }
 
 // A milestone badge's picture, or its emoji when badges are plain.
