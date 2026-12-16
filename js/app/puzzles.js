@@ -41,20 +41,23 @@ export function startPuzzle(item, done = () => {}) {
   openPuzzle(src, { onSolved: () => { if (locked) { markSolved(item.id); done(); } } });
 }
 export const puzzleButton = (item) => `<button class="va" data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">Puzzle</span></button>`;
-/** Your own photo: the lock button under it, to send it as a puzzle (or not) after it's posted. */
+/** Lock or unlock your own photos; turn off your partner's lock too, once supabase/puzzle.sql is set up. */
+export const canTogglePuzzle = (item) => state.editEnabled && !!item && !item.video_path && (item.user_id === state.userId || (puzzleOn(item) && state.puzzleShared));
+/** The lock button under a photo, to send it as a puzzle (or not) after it's posted. */
 export const puzzleLockButton = (item) => `<button class="va" data-action="toggle-puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">${puzzleOn(item) ? "Unlock" : "Lock"}</span></button>`;
 export async function togglePuzzle(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);
-  if (!item || state.posting || item.user_id !== state.userId || !state.editEnabled) return;
-  const on = !puzzleOn(item);
+  const mine = item?.user_id === state.userId;
+  if (!item || state.posting || !canTogglePuzzle(item)) return;
+  const on = !puzzleOn(item), kind = list === state.photos ? "main" : "extra";
   try {
-    const updated = await api.updateItem(list === state.photos ? "main" : "extra", item, { edit: setPuzzle(item.edit, on) });
+    const updated = mine ? await api.updateItem(kind, item, { edit: setPuzzle(item.edit, on) }) : await api.puzzleOff(kind, item);
     const i = list.findIndex((x) => x.id === id);
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.` : "Puzzle lock off 💗");
+    toast(on ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.` : mine ? "Puzzle lock off 💗" : "Puzzle lock off for both of you 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }

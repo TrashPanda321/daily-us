@@ -14,7 +14,7 @@ import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { icon } from "../features/look.js";
-import { puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn } from "./puzzles.js";
+import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn } from "./puzzles.js";
 
 // ---------- photo viewer ----------
 
@@ -88,7 +88,7 @@ export function renderViewer() {
         ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
         ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
         ${puzzle || item.video_path ? "" : puzzleButton(item)}
-        ${mineItem && !item.video_path && state.editEnabled ? puzzleLockButton(item) : ""}
+        ${canTogglePuzzle(item) ? puzzleLockButton(item) : ""}
         ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}

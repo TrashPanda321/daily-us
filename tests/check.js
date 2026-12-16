@@ -343,6 +343,15 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("your puzzle-locked photo shows the puzzle cover", !!(await page.$(".pair .tile .puzzle-cover")));
   await openTile(0); await page.click("#viewer .v-puzzle");
   t("a tap opens your own", !(await page.$("#viewer .v-puzzle")) && !(await page.$(".puzzle-ov")));
+  await page.click("#viewer [data-action=toggle-puzzle]");
+  await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.puzzle, mine.id);
+  t("you can turn your puzzle lock off", true);
+  await page.click("[data-action=viewer-close]");
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me").day); p.edit = { puzzle: true }; (await import("/js/app/views.js")).render(); });
+  await openTile(1); await page.waitForSelector("#viewer [data-action=toggle-puzzle]"); // already solved on this phone
+  await page.click("#viewer [data-action=toggle-puzzle]");
+  await page.waitForFunction(() => !document.querySelector("#viewer [data-action=toggle-puzzle]"));
+  t("you can turn your partner's puzzle lock off", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return !state.photos.some((p) => p.edit?.puzzle); }));
 });
 
 section("reactions", async ({ page, t, go, db, img }) => {
