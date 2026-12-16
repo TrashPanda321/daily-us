@@ -319,7 +319,7 @@ export function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>For My Love Jamie<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 export function isStandalone() {
