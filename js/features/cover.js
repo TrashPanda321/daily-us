@@ -15,7 +15,7 @@ export function mountCover(el, kind, open) {
 
 function steamCover(el, open) {
   const steamArt = artFor(el.dataset.art || "art/lock-steam.webp"), at30 = el.dataset.art ? 0.5 : 0.3;
-  const canvas = el.querySelector(".steam-glass"), photo = el.querySelector(":scope > img");
+  const canvas = el.querySelector(".steam-glass"), photo = el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img"); // on a Today tile the photo sits next to the cover
   const ctx = canvas.getContext("2d");
   const cols = 14, seen = new Set(), strokes = new Map();
   let W = 0, H = 0, dpr = 1, rows = 1, done = false, timer = 0;
@@ -51,7 +51,7 @@ function steamCover(el, open) {
   };
   const finish = () => { done = true; el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 500); };
   const pad = el.closest(".comment") || canvas; // a comment wipes from anywhere on its row, not just the words
-  pad.addEventListener("pointerdown", (e) => { if (done || e.target.closest("button:not(.steam-glass)")) return; pad.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
+  pad.addEventListener("pointerdown", (e) => { const btn = e.target.closest("button:not(.steam-glass)"); if (done || (btn && pad.contains(btn))) return; pad.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
   pad.addEventListener("pointermove", (e) => { if (!done && strokes.has(e.pointerId)) wipe(e.pointerId, at(e)); });
   const up = (e) => strokes.delete(e.pointerId);
   pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
@@ -60,7 +60,7 @@ function steamCover(el, open) {
 }
 
 function keyCover(el, open) {
-  const key = el.querySelector(".cover-key"), video = el.querySelector(".key-turn"), photo = el.querySelector(":scope > img");
+  const key = el.querySelector(".cover-key"), video = el.querySelector(".key-turn"), photo = el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img");
   const timers = [];
   let geo = null, pos = null, grab = null, done = false;
   // where the heart keyhole is: the art is 960x540, drawn center / cover; its slot ends at (480, 292)

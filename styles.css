@@ -1376,3 +1376,4 @@ html.fade-in body { animation: fade .3s ease-out; }
 /* the same covers on a Today tile: peek right there */
 .blur-cover.t-cover { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; display: block; pointer-events: auto; cursor: default; }
 .blur-cover.t-cover.open { background: none; pointer-events: none; }
+.blur-cover.t-cover.art-steam.ready { background: none; } /* the glass is drawn now: wiping it shows the photo */
