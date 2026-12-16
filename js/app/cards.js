@@ -18,9 +18,9 @@ export function onThisDayCard() {
   return `<section class="card otd"><b>On this day</b>
     <div class="otd-row">${hits.map((h) => {
       const { mine, theirs } = entries(h.day);
-      const ph = mine || theirs;
-      return `<button class="otd-item" data-action="open-day" data-day="${h.day}">
-        <div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}></div>
+      const pics = [mine, theirs].filter(Boolean); // a photo from each of you, side by side
+      return `<button class="otd-item${pics.length > 1 ? " two" : ""}" data-action="open-day" data-day="${h.day}">
+        <div class="otd-pics">${pics.map((ph) => `<div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}></div>`).join("")}</div>
         <span>${h.label}</span></button>`;
     }).join("")}</div></section>`;
 }

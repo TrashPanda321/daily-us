@@ -1415,3 +1415,7 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .cd-acts { display: flex; gap: 14px; flex-shrink: 0; }
 .cd-tap { cursor: pointer; flex: 1; }
 .cd-n b.cd-hms-only { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.otd-pics { display: flex; gap: 4px; }
+.otd-pics .otd-img { flex: 1; min-width: 0; }
+.otd-item.two { width: 180px; }
+.otd-row:has(.two) { gap: 18px; }
