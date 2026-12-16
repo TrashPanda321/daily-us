@@ -53,6 +53,8 @@ body {
   min-height: 100dvh;
 }
 body.no-scroll { overflow: hidden; }
+/* the app's titles: Great Vibes, a romantic script (fonts/OFL.txt) */
+@font-face { font-family: "Great Vibes"; src: url(fonts/great-vibes.woff2) format("woff2"); font-display: swap; }
 h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
 button, input, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
@@ -1388,3 +1390,7 @@ html.fade-in body { animation: fade .3s ease-out; }
 .card.fold.folded > h2:first-child { margin-bottom: 0; }
 /* the lock screen waits for its picture before showing anything on it */
 #lock.lk-wait > * { visibility: hidden; }
+/* titles in the romantic script, set a little bigger since a script runs small */
+h1, h2, .ms-head b, .pair b { font-family: "Great Vibes", cursive; font-weight: 400; letter-spacing: 0; }
+h1 { font-size: 2.85em; }
+h2, .notif h2, .ms-head b { font-size: 1.7em; }

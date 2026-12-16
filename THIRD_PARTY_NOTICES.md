@@ -30,3 +30,9 @@ SOFTWARE.
 
 Lock screen pictures (lock-pink2.webp, lock-satin2.webp and their -thumb versions) were
 made for Daily Us with ElevenLabs image generation (GPT Image model) on the owner's account.
+
+## Great Vibes font (`fonts/great-vibes.woff2`)
+
+SIL Open Font License 1.1. The full license is in `fonts/OFL.txt`.
+
+Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
