@@ -334,11 +334,15 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("all pieces snap in", (await page.$$(".puzzle-ov .pz-piece.in")).length === 12 && /Solved/.test(await page.textContent(".pz-count")));
   await page.click(".pz-done");
   t("Done closes the puzzle", !(await page.$(".puzzle-ov")));
+  t("solving shows the photo", !(await page.$("#viewer .v-puzzle")) && !!(await page.$("#viewer [data-action=puzzle]")) && !(await page.$(".pair .tile .puzzle-cover")));
   await page.click("[data-action=viewer-close]"); await openTile(0); await page.waitForSelector("#viewer.open");
   await page.click("#viewer [data-action=toggle-puzzle]");
   await page.waitForFunction((id) => JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.puzzle, mine.id);
   t("puzzle lock from the viewer", /Unlock/.test(await page.textContent("#viewer [data-action=toggle-puzzle]")));
-  t("solving shows the photo", !(await page.$("#viewer .v-puzzle")) && !!(await page.$("#viewer [data-action=puzzle]")) && !(await page.$(".pair .tile .puzzle-cover")));
+  await page.click("[data-action=viewer-close]");
+  t("your puzzle-locked photo shows the puzzle cover", !!(await page.$(".pair .tile .puzzle-cover")));
+  await openTile(0); await page.click("#viewer .v-puzzle");
+  t("a tap opens your own", !(await page.$("#viewer .v-puzzle")) && !(await page.$(".puzzle-ov")));
 });
 
 section("reactions", async ({ page, t, go, db, img }) => {

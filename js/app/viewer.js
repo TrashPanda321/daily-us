@@ -14,7 +14,7 @@ import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { icon } from "../features/look.js";
-import { puzzleButton, puzzleLockButton, puzzleLocked } from "./puzzles.js";
+import { puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn } from "./puzzles.js";
 
 // ---------- photo viewer ----------
 
@@ -46,7 +46,7 @@ export function renderViewer() {
   if (isNew(item)) setTimeout(() => markItemSeen(item.id), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
-  const puzzle = puzzleLocked(item);
+  const puzzle = puzzleLocked(item) || (mineItem && puzzleOn(item) && !revealed.has(item.id)); // your own: the cover shows it's locked; a tap opens it
   const covered = puzzle || (blurOn(item) && !revealed.has(item.id));
   const art = covered && !puzzle ? lockArt(item.user_id) : "";
   const src = imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : "";
@@ -60,7 +60,7 @@ export function renderViewer() {
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
       ${puzzle
-        ? `<button class="v-blurred v-puzzle" data-action="puzzle" data-id="${item.id}" aria-label="Puzzle photo. Solve it to see it">
+        ? `<button class="v-blurred v-puzzle" data-action="${mineItem ? "unblur" : "puzzle"}" data-id="${item.id}" aria-label="${mineItem ? "Puzzle-locked photo. Tap to see it" : "Puzzle photo. Solve it to see it"}">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="blur-cover puzzle-cover big"></span></button>`
         : art === "art-steam"
