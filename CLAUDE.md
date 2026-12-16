@@ -37,8 +37,6 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
   - Put nothing personal in requests to outside services.
 
 ## Open items
-- `supabase/shadow.sql` was fixed in v109: since v105 it had made drawings notify as a locked love note. He needs to re-run it.
 - In v109, voice notes and clips stopped being cached as `image/jpeg`. This is probably why they wouldn't replay on iPhone, but it can't be tested here (no WebKit).
 - The love-note "Shadow message" switch (v107, `notes.js` + `supabase/shadow.sql`) was not what he asked for. He hasn't decided whether to remove it.
-- It's unknown whether `supabase/weather.sql`'s `ping_weather()` part was run. If not, Ping shows "Run the new weather SQL first".
-- Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names. He needs to run that SQL.
+- Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names.
