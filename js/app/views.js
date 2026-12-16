@@ -14,7 +14,7 @@ import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
-import { HEART_SVG, dayHasNew, isNew, newCard, newHeart, newItems } from "./new-hearts.js";
+import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
 import { notificationsCard, pushNudge } from "./push.js";
 import { reactionSummary } from "./reactions.js";
@@ -39,13 +39,13 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
       ${photo.audio_path && !locked ? `<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? `<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? `<span class="more-badge">+${more}</span>` : ""}
-      ${!locked && (fresh ?? isNew(photo)) ? newHeart(fresh ? `data-new-day="${photo.day}" data-new-user="${photo.user_id}"` : `data-new-id="${photo.id}"`) : ""}
+      ${!locked && (fresh ?? isNew(photo)) ? (fresh ? newHeart(`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : itemHeart(photo)) : ""}
     </div>`;
 }
 
 export function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">${icon("mic", "🎙️")}</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">${icon("music", "🎵")}</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? newHeart(`data-new-id="${item.id}"`) : ""}</button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">${icon("mic", "🎙️")}</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">${icon("music", "🎵")}</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */

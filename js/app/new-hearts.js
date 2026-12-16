@@ -12,10 +12,22 @@ export const seenItems = new Set((() => { try { return JSON.parse(localStorage.g
 export let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
 if (!seenSince) { seenSince = Date.now(); try { localStorage.setItem(SEEN_SINCE_KEY, String(seenSince)); } catch {} }
 
+const unseen = (x) => !seenItems.has(x.id) && Date.parse(x.created_at || 0) > seenSince;
+/** Reactions and comments from your partner on one of your photos or notes that you haven't looked at yet. */
+export const newReacts = (id) => state.reactions.filter((r) => r.item_id === id && r.user_id !== state.userId && unseen(r));
+
+/** Your partner's photo you haven't opened, or your own photo with a reaction or comment you haven't seen. */
 export function isNew(item) {
-  return !!item && !!state.userId && item.user_id !== state.userId && !seenItems.has(item.id)
-    && Date.parse(item.created_at || 0) > seenSince && !isHidden(item);
+  if (!item || !state.userId) return false;
+  if (item.user_id === state.userId) return newReacts(item.id).length > 0;
+  return unseen(item) && !isHidden(item);
 }
+/** The heart for a photo: your partner's new photo, or a new reaction on yours. */
+export const itemHeart = (item) => newHeart(item.user_id === state.userId ? `data-new-react="${item.id}"` : `data-new-id="${item.id}"`);
+/** A heart on a note or drawing you sent once your partner reacts or comments. */
+export const noteHeart = (n) => (n.from_user === state.userId && newReacts(n.id).length ? newHeart(`data-new-react="${n.id}"`) : "");
+/** Mark what's been looked at: the item itself and any new reactions on it. */
+export const markItemSeen = (id) => markSeen([id, ...newReacts(id).map((r) => r.id)]);
 /** Everything new from your partner, newest first. */
 export function newItems() {
   const p = partner();
@@ -39,6 +51,8 @@ export function markSeen(ids) {
 /** Take hearts off things you've now seen, wherever they are on screen. */
 export function refreshHearts() {
   document.querySelectorAll(".new-heart[data-new-id]").forEach((h) => { if (seenItems.has(h.dataset.newId)) h.remove(); });
+  document.querySelectorAll(".new-heart[data-new-react]").forEach((h) => { if (!newReacts(h.dataset.newReact).length) h.remove(); });
+  if (!state.notes.some((n) => n.from_user === state.userId && newReacts(n.id).length)) document.querySelectorAll(".new-heart[data-new-notes]").forEach((h) => h.remove());
   document.querySelectorAll(".new-heart[data-new-day]").forEach((h) => { if (!dayHasNew(h.dataset.newDay, h.dataset.newUser || undefined)) h.remove(); });
   const card = document.getElementById("new-card");
   if (card) { card.outerHTML = newCard(); const fresh = document.getElementById("new-card"); if (fresh) hydrateImages(fresh); } // keeps blurred ones blurred

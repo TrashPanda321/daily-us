@@ -1419,3 +1419,6 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .otd-pics .otd-img { flex: 1; min-width: 0; }
 .otd-item.two { width: 180px; }
 .otd-row:has(.two) { gap: 18px; }
+.note, .notes-card .btn { position: relative; }
+.note .new-heart, .btn .new-heart { top: -6px; right: -6px; width: 18px; height: 16px; }
+.btn .new-heart { top: 3px; right: 5px; width: 14px; height: 13px; }
