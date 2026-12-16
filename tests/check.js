@@ -307,7 +307,13 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
   await page.click(".actions .add-menu > summary");
   t("one Add button holds the photo choices", (await page.$$(".actions .btn")).length === 1 && (await page.$$eval(".actions .add-list .add-item", (a) => a.filter((x) => x.offsetHeight).length)) === 4);
-  await page.click(".actions .add-menu > summary"); await page.click(".notes-menu > summary");
+  t("each choice's file picker stays inside its own row", await page.evaluate(() => [...document.querySelectorAll(".add-item input")].every((i) => {
+    const a = i.getBoundingClientRect(), r = i.closest(".add-item").getBoundingClientRect();
+    return a.top >= r.top - 1 && a.bottom <= r.bottom + 1;
+  })));
+  await page.click(".actions .add-menu > summary");
+  t("tapping Add again closes it", !(await page.$eval(".actions .add-menu", (d) => d.open)));
+  await page.click(".notes-menu > summary");
   t("one Love notes button holds the note choices", (await page.$$eval(".notes-menu .add-item", (a) => a.filter((x) => x.offsetHeight).length)) >= 2);
   await page.click(".notes-menu > summary");
   t("heart on your photo when Sam reacts, gone once you open it", await page.evaluate(async () => {
