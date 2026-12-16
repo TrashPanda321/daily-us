@@ -72,7 +72,6 @@ export function cycleCalendar(key) {
     }).join("")}
     </div>
     <div class="cy-key muted"><span><i class="cy-dot"></i> Period</span><span><i class="cy-swatch"></i> Fertile</span><span>💗 Ovulation</span></div>
-    <p class="muted small-text cy-note">Estimates from the days logged, not medical advice.</p>
   </div>`;
 }
 
