@@ -476,8 +476,9 @@ document.addEventListener("submit", async (ev) => {
       if (state.cdTime) row.at_time = data.at_time || null;
       const old = state.countdowns.find((x) => x.id === form.dataset.id);
       let added = null, dropped = null;
-      if (state.cdSecret && "secret" in data) { // only whoever made it can see and change its surprise
+      if (state.cdSecret && "secret" in data) { // only whoever hid it can see and change its surprise
         row.secret = data.secret.trim() || null;
+        row.secret_by = state.userId;
         const file = data.secret_photo;
         if (file && file.size) {
           toast("Hiding your photo…", 60000);
@@ -485,6 +486,7 @@ document.addEventListener("submit", async (ev) => {
           dropped = old?.secret_path || null;
         } else if (data.secret_remove) { row.secret_path = null; dropped = old?.secret_path || null; }
         if (!form.dataset.id) { if (!row.secret) delete row.secret; if (!row.secret_path) delete row.secret_path; }
+        if (!row.secret && !(row.secret_path ?? old?.secret_path)) row.secret_by = null; // nothing hidden any more
       }
       if (form.dataset.id) {
         const c = await api.update("countdowns", form.dataset.id, row).catch((e) => { if (added) api.removeFiles?.([added])?.catch(() => {}); throw e; });
