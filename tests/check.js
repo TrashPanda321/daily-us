@@ -127,6 +127,12 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
   await page.waitForTimeout(400);
   t("countdown can be edited", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns.length === 1 && state.countdowns[0].title === "Date night" && state.countdowns[0].at_time?.startsWith("19:30"); }));
+  await page.evaluate(() => document.querySelector(".cd-tap").click());
+  await page.fill("[data-countdown-form] input[name=at_time]", "20:15");
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.waitForTimeout(400);
+  t("Done saves a changed countdown", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns[0].at_time?.startsWith("20:15") && !document.querySelector("[data-countdown-form]"); }));
+  await page.evaluate(async () => (await import("/js/app/cards.js")).manageCountdowns());
   t("countdown form has a hidden message", !!(await page.$("[data-countdown-form] textarea[name=secret]")) && !!(await page.$("[data-countdown-form] input[name=secret_photo]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(async () => {
