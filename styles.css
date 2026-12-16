@@ -85,6 +85,8 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .demo-banner + .screen { padding-top: 16px; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 18px; }
+.settings-top { align-items: center; }
+.for-love { font-family: "Great Vibes", cursive; font-size: 25px; line-height: 1.05; color: var(--accent); text-align: center; }
 .eyebrow { color: var(--muted); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
 .chip {
   flex: none; padding: 7px 12px; border-radius: 999px;
