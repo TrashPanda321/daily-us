@@ -8,11 +8,11 @@ import { THEME_KEY, applyTheme } from "../features/daily.js";
 import { applyLook } from "../features/look.js";
 import { MODE_KEY } from "./settings.js";
 import { SLIDE_PREFS_KEY } from "../features/slideshow.js";
-import { MS_KEY } from "./cards.js";
+import { CELEBRATED_KEY, MS_KEY } from "./cards.js";
 import { SAVED_KEY, reloadSaved } from "./save-photos.js";
 
 const KEYS = [THEME_KEY, "daily-us-holiday-auto", "daily-us-holiday-skip", "daily-us-holiday-paused", MODE_KEY, "daily-us-look",
-  "daily-us-lock-art", "daily-us-lock", SLIDE_PREFS_KEY, MS_KEY, SAVED_KEY, "daily-us-push-nudge-dismissed"];
+  "daily-us-lock-art", "daily-us-lock", SLIDE_PREFS_KEY, MS_KEY, CELEBRATED_KEY, SAVED_KEY, "daily-us-push-nudge-dismissed"];
 const NICK = "daily-us-partner-nick-"; // + your partner's id
 const SNAP_KEY = "daily-us-prefs-synced"; // each setting as it last was on the account
 const synced = (k) => KEYS.includes(k) || k.startsWith(NICK);

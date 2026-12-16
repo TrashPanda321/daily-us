@@ -127,7 +127,21 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
   await page.waitForTimeout(400);
   t("countdown can be edited", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns.length === 1 && state.countdowns[0].title === "Date night" && state.countdowns[0].at_time?.startsWith("19:30"); }));
+  t("countdown form has a hidden message", !!(await page.$("[data-countdown-form] textarea[name=secret]")) && !!(await page.$("[data-countdown-form] input[name=secret_photo]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    state.countdowns.push({ id: "now", title: "Christmas", emoji: "🎄", day: today(), at_time: "00:00:00", created_by: "demo-partner", secret: "Merry Christmas my love" });
+    (await import("/js/app/views.js")).render();
+  });
+  await page.waitForSelector(".cd-party", { timeout: 4000 }).catch(() => {});
+  t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
+  await page.click(".cd-party [data-action=cd-surprise]");
+  t("its hidden message opens", /Merry Christmas my love/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
+  t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now"); (await import("/js/app/views.js")).render(); });
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
   t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
   t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));

@@ -39,14 +39,14 @@ export async function loadAll() {
     if (state.editEnabled && !state.mods) [state.blurShared, state.puzzleShared] = await shared();
     const lists = ["reactions", "notes", "countdowns", "trips"];
     if (state.mods) {
-      const [draw, noteReactions, [blurShared, puzzleShared], chat, organize, dayNotes, shadow, cdTime, ...rows] = await Promise.all([
+      const [draw, noteReactions, [blurShared, puzzleShared], chat, organize, dayNotes, shadow, cdTime, cdSecret, ...rows] = await Promise.all([
         has(state.drawEnabled, () => api.drawingsSupported()), has(state.noteReactions, () => api.noteReactionsSupported()),
         state.editEnabled ? shared() : [state.blurShared, state.puzzleShared],
         has(state.chatEnabled, () => api.chatSupported()), has(state.organize, () => api.organizeSupported()),
         has(state.dayNotesEnabled, () => api.dayNotesSupported()),
-        has(state.shadowEnabled, () => api.shadowSupported()), has(state.cdTime, () => api.countdownTimeSupported()),
+        has(state.shadowEnabled, () => api.shadowSupported()), has(state.cdTime, () => api.countdownTimeSupported()), has(state.cdSecret, () => api.countdownSecretSupported()),
         ...lists.map((t) => api.list(t).catch(() => state[t]))]); // a dropped connection keeps what's showing
-      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, puzzleShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow, cdTime });
+      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, puzzleShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow, cdTime, cdSecret });
       lists.forEach((t, i) => { state[t] = rows[i]; });
     }
     const [messages, dayNotes] = await Promise.all([
