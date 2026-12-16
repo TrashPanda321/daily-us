@@ -48,13 +48,15 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
-  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  font: 16px/1.4 "Great Vibes", cursive;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
 }
 body.no-scroll { overflow: hidden; }
 /* the app's titles: Great Vibes, a romantic script (fonts/OFL.txt) */
-@font-face { font-family: "Great Vibes"; src: url(fonts/great-vibes.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Great Vibes"; src: url(fonts/great-vibes.woff2) format("woff2"); font-display: swap; size-adjust: 135%; }
+/* capitals-only labels are unreadable in a script, so labels keep their own case */
+* { text-transform: none !important; }
 h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
 button, input, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
@@ -1392,11 +1394,11 @@ html.fade-in body { animation: fade .3s ease-out; }
 #lock.lk-wait > * { visibility: hidden; }
 /* titles in the romantic script, set a little bigger since a script runs small */
 h1, h2, .ms-head b, .pair b { font-family: "Great Vibes", cursive; font-weight: 400; letter-spacing: 0; }
-h1 { font-size: 2.85em; }
-h2, .notif h2, .ms-head b { font-size: 1.7em; }
+h1 { font-size: 2.1em; }
+h2, .notif h2, .ms-head b { font-size: 1.25em; }
 /* Settings: the two of you at the top */
 .us-head { display: grid; justify-items: center; gap: 6px; padding: 18px 16px 16px; text-align: center; }
-.us-names { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-family: "Great Vibes", cursive; font-size: 2.3em; line-height: 1.15; }
+.us-names { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-family: "Great Vibes", cursive; font-size: 1.7em; line-height: 1.15; }
 .us-heart { display: inline-flex; width: 26px; height: 24px; color: var(--accent); animation: blur-beat 2.4s ease-in-out infinite; }
 .us-heart svg { width: 100%; height: 100%; fill: currentColor; }
 .us-stats { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; color: var(--muted); font-size: 14px; font-weight: 600; }
