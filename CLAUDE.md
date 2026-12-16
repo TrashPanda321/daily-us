@@ -39,4 +39,4 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
 ## Open items
 - The love-note "Shadow message" switch (v107) stays: he chose to keep it.
 - On hold until he says: SQL cleanup, hiding the code (repo private), rotating the Supabase token he pasted earlier.
-- Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names.
+- Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Each photo gets one of 7 key scenes (`art/key-day-*.webp`, `keyFor`), matching the 7 steam sayings (`steamFor`). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names.
