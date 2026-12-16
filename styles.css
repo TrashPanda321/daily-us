@@ -977,8 +977,15 @@ img.blurred { filter: blur(26px) brightness(.85); transform: scale(1.25); }
 .dp-tab .ic { width: 22px; height: 22px; }
 .dp-tab.on { background: var(--card); color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
 .dp-panel { display: grid; gap: 8px; min-height: 118px; align-content: start; }
-.dp-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.dp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dp-gap { flex: 1; }
+.dp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dp-grid.four { grid-template-columns: repeat(4, 1fr); }
+.dp-pick { min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; line-height: 1.1; border-radius: 14px; padding: 5px 2px 3px; display: grid; justify-items: center; gap: 2px; cursor: pointer; }
+.dp-pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-pick .ic { width: 22px; height: 22px; }
+.dp-pick .dp-swatch { width: 22px; height: 22px; }
+.dp-pick.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .draw-pad .ed-chip { background: var(--card); border-color: var(--line); color: var(--text); font: inherit; font-size: 17px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px; }
 .draw-pad .ed-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .draw-pad .ed-chip .ic { width: 20px; height: 20px; }

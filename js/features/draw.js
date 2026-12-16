@@ -374,7 +374,7 @@ export function openDrawPad({ to = "" } = {}) {
       <div class="draw-tools">
         <div class="dp-tabs">${TABS.map(([id, label, i]) => `<button class="dp-tab" data-dp-tab="${id}">${ic(i)}<span>${label}</span></button>`).join("")}</div>
         <div class="dp-panel" data-panel="brush">
-          <div class="dp-row">${BRUSHES.map((x) => `<button class="ed-chip dp-brush" data-dp-brush="${x.id}">${ic(x.ic)} ${x.label}</button>`).join("")}</div>
+          <div class="dp-grid">${BRUSHES.map((x) => `<button class="dp-pick" data-dp-brush="${x.id}">${ic(x.ic)}<span>${x.label}</span></button>`).join("")}</div>
           ${colours}
           <div class="dp-row">${sizes}</div>
         </div>
@@ -389,8 +389,8 @@ export function openDrawPad({ to = "" } = {}) {
           ${colours}
         </div>
         <div class="dp-panel" data-panel="paper">
-          <div class="dp-row">${DRAW_PAPERS.map((p) => `<button class="ed-chip" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i>${p.label}</button>`).join("")}
-            <label class="ed-chip dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i>Custom<input type="color" data-dp-picker value="#cde7ff"></label>
+          <div class="dp-grid four">${DRAW_PAPERS.map((p) => `<button class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i><span>${p.label}</span></button>`).join("")}
+            <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input type="color" data-dp-picker value="#cde7ff"></label>
           </div>
         </div>
       </div>`;
