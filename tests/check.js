@@ -94,6 +94,12 @@ section("today", async ({ page, t, go, db, img }) => {
   t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
   await page.click("[data-action=manage-countdowns]");
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
+  await page.evaluate(() => document.querySelector("[data-action=edit-countdown]").click());
+  await page.fill("[data-countdown-form] input[name=title]", "Date night");
+  await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
+  await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
+  await page.waitForTimeout(400);
+  t("countdown can be edited", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns.length === 1 && state.countdowns[0].title === "Date night" && state.countdowns[0].at_time?.startsWith("19:30"); }));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
   t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));

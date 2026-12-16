@@ -73,8 +73,12 @@ export function countdownsCard() {
 }
 
 export const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];
-export function manageCountdowns() {
+/** The countdowns list and form; with an id, the form edits that countdown instead of adding one. */
+export function manageCountdowns(editId) {
   const t = today();
+  const ed = state.countdowns.find((c) => c.id === editId);
+  const emojis = ed && !CD_EMOJI.includes(ed.emoji) ? [...CD_EMOJI, ed.emoji] : CD_EMOJI;
+  const pick = ed ? ed.emoji : CD_EMOJI[0];
   const all = state.countdowns.slice().sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   openOverlay(`
     <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
@@ -82,14 +86,17 @@ export function manageCountdowns() {
       ${all.length ? `<div class="card list">${all.map((c) => {
         const n = daysUntil(c.day, t);
         return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? ` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
-          <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></div>`;
+          <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
+          <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
       }).join("")}</div>` : ""}
-      <form class="card form" data-countdown-form>
-        <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" required></label>
-        <label>Date<input name="day" type="date" min="${t}" required></label>
-        ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time"></label>` : ""}
-        <div class="emoji-pick">${CD_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
-        <button class="btn primary" type="submit">Add countdown</button>
+      <form class="card form" data-countdown-form ${ed ? `data-id="${ed.id}"` : ""}>
+        ${ed ? `<b>Editing ${esc(ed.title)}</b>` : ""}
+        <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" value="${ed ? esc(ed.title) : ""}" required></label>
+        <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
+        ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>` : ""}
+        <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
+        <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
+        ${ed ? `<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
       </form>
     </div>`);
 }
