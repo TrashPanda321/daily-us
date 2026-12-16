@@ -28,6 +28,9 @@ export const BRUSHES = [
 ];
 export const SHAPES = ["heart", "star", "circle", "square", "sparkle", "flower"];
 const TEXT_MAX = 60;
+export const PAPER_KEY = "daily-us-draw-paper"; // the paper you used last (kept on the account too: app/prefs.js)
+const lastPaper = () => { try { const v = localStorage.getItem(PAPER_KEY); return v && (HEX.test(v) || DRAW_PAPERS.some((p) => p.id === v)) ? v : "paper"; } catch { return "paper"; } };
+const keepPaper = (v) => { try { localStorage.setItem(PAPER_KEY, v); } catch { /* private mode */ } };
 const MAX_POINTS = 12000; // keeps a drawing small enough to send quickly
 const ASPECT = 4 / 3; // height / width
 
@@ -342,7 +345,7 @@ export function showDrawing(d, { title = "", replay = true, below = null, side =
  */
 export function openDrawPad({ to = "" } = {}) {
   return new Promise((resolve) => {
-    const d = { v: 2, bg: "paper", s: [] };
+    const d = { v: 2, bg: lastPaper(), s: [] };
     let color = DRAW_COLORS[1], pen = PENS[1], brush = "pen", tab = "brush", filled = true;
     let sel = null, hinted = false; // sel: the sticker, shape or words being moved
     const ic = (pair) => (pair[0] ? icon(pair[0], pair[1]) : pair[1]);
@@ -390,7 +393,7 @@ export function openDrawPad({ to = "" } = {}) {
         </div>
         <div class="dp-panel" data-panel="paper">
           <div class="dp-grid four">${DRAW_PAPERS.map((p) => `<button class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i><span>${p.label}</span></button>`).join("")}
-            <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input type="color" data-dp-picker value="#cde7ff"></label>
+            <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input type="color" data-dp-picker value="${HEX.test(d.bg) ? d.bg : "#cde7ff"}"></label>
           </div>
         </div>
       </div>`;
@@ -458,7 +461,7 @@ export function openDrawPad({ to = "" } = {}) {
     // a colour or pen size picked while something is chosen changes that one too
     const recolour = () => { if (sel && sel.k !== "st") { sel.c = color; paint(); } };
     const picker = root.querySelector("[data-dp-picker]");
-    const pickBg = () => { if (HEX.test(picker.value)) { d.bg = picker.value.toLowerCase(); paint(); syncTools(); } };
+    const pickBg = () => { if (HEX.test(picker.value)) { d.bg = picker.value.toLowerCase(); keepPaper(d.bg); paint(); syncTools(); } };
     picker.addEventListener("input", pickBg);
     picker.addEventListener("change", pickBg);
     root.querySelectorAll("[data-dp-ink]").forEach((ink) => {
@@ -619,7 +622,7 @@ export function openDrawPad({ to = "" } = {}) {
       else if (ds.dpColor) { color = ds.dpColor; recolour(); }
       else if (ds.dpPen) { pen = +ds.dpPen; if (sel?.k === "sh") { sel.w = pen; paint(); } }
       else if (ds.dpFill) { filled = !!+ds.dpFill; if (sel?.k === "sh") { sel.f = filled ? 1 : 0; paint(); } }
-      else if (ds.dpBg) { d.bg = ds.dpBg; paint(); }
+      else if (ds.dpBg) { d.bg = ds.dpBg; keepPaper(d.bg); paint(); }
       else if (ds.dpSticker) { place({ k: "st", e: ds.dpSticker, z: 160, r: 0 }); return; }
       else if (ds.dpShape) { place({ k: "sh", h: ds.dpShape, f: filled ? 1 : 0, c: color, w: pen, z: 200, r: 0 }); return; }
       else if (ds.dp === "add-text") {
