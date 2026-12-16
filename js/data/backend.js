@@ -495,6 +495,21 @@ class SupabaseBackend {
     return { ...item, edit: data ?? null };
   }
 
+  /** Your settings kept on your account (supabase/prefs.sql): { key: value }. Null until that's set up. */
+  async getPrefs() {
+    const { data, error } = await this.sb.from("prefs").select("data").maybeSingle();
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    return data?.data || {};
+  }
+  /** patch: only the settings that changed; null removes one. */
+  async mergePrefs(patch) {
+    const { error } = await this.sb.rpc("merge_prefs", { patch });
+    if (error) throw error;
+  }
+
   /** What you've opened and solved, kept on your account (supabase/marks.sql). Null until that's set up. */
   async listMarks() {
     const rows = [];
@@ -752,6 +767,9 @@ class DemoBackend {
   async sharedBlurSupported() { return true; }
   async puzzleSharedSupported() { return "both"; }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  // Kept apart from the rest, so sending settings never writes over the demo's photos and notes.
+  async getPrefs() { try { return JSON.parse(localStorage.getItem(DEMO_KEY + "-prefs")) || {}; } catch { return {}; } }
+  async mergePrefs(patch) { localStorage.setItem(DEMO_KEY + "-prefs", JSON.stringify({ ...(await this.getPrefs()), ...patch })); }
   async addMarks(rows) {
     const have = new Set((this.db.marks ||= []).map((m) => `${m.kind}/${m.item_id}`));
     for (const r of rows) if (!have.has(`${r.kind}/${r.item_id}`)) this.db.marks.push({ at: new Date().toISOString(), ...r });

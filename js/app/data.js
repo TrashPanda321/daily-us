@@ -9,6 +9,7 @@ import { refreshDayNote } from "./day.js";
 import { showNewDrawings } from "./notes.js";
 import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
+import { applyPrefs } from "./prefs.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -18,10 +19,12 @@ export async function loadAll() {
   // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
   const has = (on, ask) => (on ? true : ask().catch(() => false)); // what this database supports; asked once
   try {
-    const [members, photos, extras, weather, covers, voice, edit, mods, marks] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
+    const [members, photos, extras, weather, covers, voice, edit, mods, marks, prefs] = await Promise.all([api.listMembers(), api.listPhotos(), api.listExtras(),
       api.listWeather ? api.listWeather().catch(() => null) : null, api.listCovers().catch(() => null),
       has(state.voiceEnabled, () => api.voiceSupported()), has(state.editEnabled, () => api.editSupported()), has(state.mods, () => api.modsSupported()),
-      marksDone ? undefined : api.listMarks().catch(() => undefined)]); // undefined: try again next time
+      marksDone ? undefined : api.listMarks().catch(() => undefined), // undefined: try again next time
+      api.getPrefs().catch(() => undefined)]);
+    if (prefs !== undefined) applyPrefs(prefs); // render() below shows any that changed on another phone
     if (marks !== undefined) { marksDone = true; syncMarks(marks); }
     state.members = members;
     state.photos = photos;
