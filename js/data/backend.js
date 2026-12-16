@@ -440,6 +440,15 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** A countdown's hidden message needs supabase/countdown-secret.sql. */
+  async countdownSecretSupported() {
+    const { error } = await this.sb.from("countdowns").select("secret,secret_path").limit(1);
+    return !error;
+  }
+  async uploadSecretPhoto(blob) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret");
+  }
+
   /** Shadow messages need supabase/shadow.sql. */
   async shadowSupported() {
     const { error } = await this.sb.from("notes").select("shadow").limit(1);
@@ -766,6 +775,12 @@ class DemoBackend {
   async noteReactionsSupported() { return true; }
   async sharedBlurSupported() { return true; }
   async puzzleSharedSupported() { return "both"; }
+  async countdownSecretSupported() { return true; }
+  async uploadSecretPhoto(blob) {
+    const path = `${ME}/secret-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
   // Kept apart from the rest, so sending settings never writes over the demo's photos and notes.
   async getPrefs() { try { return JSON.parse(localStorage.getItem(DEMO_KEY + "-prefs")) || {}; } catch { return {}; } }

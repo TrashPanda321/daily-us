@@ -1471,3 +1471,25 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .puzzle-ov.calm .pz-done { animation: none; }
 @keyframes pz-pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
 .blur-cover.puzzle-cover { background: #2a0c16 url(art/puzzle-cover.webp) center / cover no-repeat; }
+
+/* ---------- a countdown hits zero (app/cards.js) ---------- */
+.cd-party { position: fixed; inset: 0; z-index: 1050; display: grid; place-items: center; background: rgba(30,6,14,.55); overflow: hidden; animation: cd-fade .3s ease-out; }
+@keyframes cd-fade { from { opacity: 0; } }
+.cd-bit { position: absolute; top: -10%; font-size: 28px; animation: cd-fall linear infinite; pointer-events: none; }
+@keyframes cd-fall { to { transform: translateY(120vh) rotate(360deg); } }
+.cd-party-card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(86vw, 340px);
+  padding: 26px 20px 20px; border-radius: 26px; background: var(--card, #fff); color: var(--text, #2a1a20); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); animation: pz-pop-in .5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pz-pop-in { from { transform: scale(.5); opacity: 0; } }
+.cd-party-emoji { font-size: 64px; line-height: 1; animation: cd-bounce 1.2s ease-in-out infinite; }
+@keyframes cd-bounce { 50% { transform: translateY(-8px) scale(1.06); } }
+.cd-party-title { font-size: 1.7em; }
+.cd-party-sub { font-size: 1.25em; color: var(--accent); }
+.cd-party-card .btn { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .cd-party, .cd-party-card, .cd-party-emoji { animation: none; } }
+.cd-open { display: block; padding: 2px 0 0; font-size: .95em; text-align: left; }
+.cd-surprise { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.cd-secret-img { max-width: 100%; max-height: 60vh; border-radius: 16px; object-fit: contain; }
+.cd-secret-text { font-size: 1.35em; white-space: pre-wrap; margin: 0; }
+.cd-secret-pick { position: relative; overflow: hidden; }
+.form .check-row { display: flex; align-items: center; gap: 8px; }
+.form .check-row input { width: auto; }

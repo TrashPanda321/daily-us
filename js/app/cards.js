@@ -2,7 +2,7 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, streak, toast, today } from "./helpers.js";
+import { entries, esc, fmtDay, partnerName, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
@@ -57,6 +57,51 @@ function tickCountdowns() {
   const els = document.querySelectorAll(".cd-n[data-at]");
   if (!els.length) { clearInterval(ticking); ticking = 0; return; }
   for (const el of els) el.innerHTML = cdLeft(Number(el.dataset.at));
+  celebrate();
+}
+
+// ---------- when a countdown hits zero ----------
+// A burst of hearts with its name, once for each of you (kept with your settings, prefs.js);
+// and its hidden message, if one was left, opens now.
+export const CELEBRATED_KEY = "daily-us-cd-celebrated";
+const celebrated = () => { try { return JSON.parse(localStorage.getItem(CELEBRATED_KEY)) || []; } catch { return []; } };
+export const cdReached = (c) => cdTarget(c) <= Date.now();
+const hasSecret = (c) => !!(c.secret || c.secret_path);
+function celebrate() {
+  if (document.querySelector(".cd-party") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode
+  const t = today(), done = celebrated();
+  const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(x.id));
+  if (!c) return;
+  try { localStorage.setItem(CELEBRATED_KEY, JSON.stringify([...done, c.id].slice(-200))); } catch {}
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bits = ["💖", "💕", "🎉", "✨", "💗", c.emoji];
+  const el = document.createElement("div");
+  el.className = "cd-party";
+  el.innerHTML = `${calm ? "" : Array.from({ length: 36 }, (_, i) => `<span class="cd-bit" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.25}s;animation-duration:${3 + (i % 5) * 0.6}s">${esc(bits[i % bits.length])}</span>`).join("")}
+    <div class="cd-party-card" role="dialog" aria-label="${esc(c.title)} is here">
+      <div class="cd-party-emoji">${esc(c.emoji)}</div>
+      <b class="cd-party-title">${esc(c.title)}</b>
+      <span class="cd-party-sub">It's here! 🎉</span>
+      ${hasSecret(c) ? `<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">💌 Open your surprise</button>` : ""}
+      <button class="btn" data-action="cd-party-close">Yay! 💗</button>
+    </div>`;
+  document.body.appendChild(el);
+  navigator.vibrate?.([30, 60, 30]);
+}
+export const closeParty = () => document.querySelector(".cd-party")?.remove();
+/** The hidden message on a countdown that has hit zero. */
+export function openSurprise(id) {
+  const c = state.countdowns.find((x) => x.id === id);
+  if (!c || !cdReached(c)) return;
+  closeParty();
+  const from = c.created_by === state.userId ? "You" : partnerName();
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll cd-surprise">
+      <span class="muted">💌 A surprise from ${esc(from)}</span>
+      ${c.secret_path ? `<img class="cd-secret-img" alt="" data-path="${esc(c.secret_path)}" ${imageUrls.get(c.secret_path) ? `src="${imageUrls.get(c.secret_path)}"` : ""}>` : ""}
+      ${c.secret ? `<p class="cd-secret-text">${esc(c.secret)}</p>` : ""}
+    </div>`);
 }
 
 /** Keep the next countdown on this phone so the lock screen can show it before the app loads. */
@@ -73,11 +118,13 @@ export function countdownsCard() {
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
+  if (up.length) setTimeout(celebrate, 0);
   saveNextCountdown(up);
   const row = (c) => {
     const at = cdTarget(c);
+    const secret = hasSecret(c) ? (cdReached(c) ? `<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">💌 Open the surprise</button>` : `<span class="muted"> · 🔒 surprise</span>`) : "";
     return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
-      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}</span></div>
+      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
   };
   if (!up.length) return `<section class="card countdowns">
@@ -117,6 +164,11 @@ export function manageCountdowns(editId) {
         <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
         ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>` : ""}
         <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
+        ${!state.cdSecret ? "" : ed && ed.created_by !== state.userId
+          ? (hasSecret(ed) ? `<p class="muted small">🔒 ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>` : "")
+          : `<label>💌 Hidden message <span class="muted">(optional, opens when it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${ed?.secret ? esc(ed.secret) : ""}</textarea></label>
+             <label class="cd-secret-pick">📷 ${ed?.secret_path ? "Change the hidden photo" : "Add a hidden photo"} <span class="muted">(optional)</span><input name="secret_photo" type="file" accept="image/*"></label>
+             ${ed?.secret_path ? `<label class="check-row"><input type="checkbox" name="secret_remove"> Remove the hidden photo</label>` : ""}`}
         <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
         ${ed ? `<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
       </form>
