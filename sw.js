@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v150";
+const VERSION = "daily-us-v151";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
@@ -23,7 +23,7 @@ const SHELL = [
   "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
   "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
   "./art/bg-pink-thumb.webp", "./art/bg-satin-thumb.webp", "./art/chat-pink-thumb.webp", "./art/chat-satin-thumb.webp",
-  "./art/empty-pink-thumb.webp", "./art/lock-key.webp", "./art/lock-steam.webp", "./art/key.webp", "./art/steam-love.webp", "./art/steam-day-love.webp", "./art/steam-day-miss-you.webp", "./art/steam-day-kiss-me.webp", "./art/steam-day-only-you.webp", "./art/steam-day-xoxo.webp", "./art/steam-day-all-yours.webp", "./art/steam-day-hey-babe.webp", "./art/empty-satin-thumb.webp",
+  "./art/empty-pink-thumb.webp", "./art/lock-key.webp", "./art/lock-steam.webp", "./art/key.webp", "./art/steam-love.webp", "./art/steam-day-love.webp", "./art/steam-day-miss-you.webp", "./art/steam-day-kiss-me.webp", "./art/steam-day-only-you.webp", "./art/steam-day-xoxo.webp", "./art/steam-day-all-yours.webp", "./art/steam-day-hey-babe.webp", "./art/key-day-love.webp", "./art/key-day-miss-you.webp", "./art/key-day-kiss-me.webp", "./art/key-day-only-you.webp", "./art/key-day-xoxo.webp", "./art/key-day-all-yours.webp", "./art/key-day-hey-babe.webp", "./art/empty-satin-thumb.webp",
 ];
 
 self.addEventListener("install", (event) => {

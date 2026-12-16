@@ -278,7 +278,7 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("saved blurred", !!mine);
   t("covered on Today", await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
   t("still blurred under the passcode screen", await page.evaluate(async () => { document.body.classList.add("locked"); (await import("/js/app/views.js")).render(); const on = document.querySelector(".pair .tile img").classList.contains("blurred"); document.body.classList.remove("locked"); return on; }));
-  t("blur cover uses the lock art", await page.$eval(".pair .tile .blur-cover", (c) => /art-(key|steam)/.test(c.className) && getComputedStyle(c).backgroundImage.includes("lock-")));
+  t("blur cover uses the lock art", await page.$eval(".pair .tile .blur-cover", (c) => /art-(key|steam)/.test(c.className) && /lock-|key-day-|steam-day-/.test(getComputedStyle(c).backgroundImage)));
   const openTile = (n) => page.evaluate((i) => document.querySelectorAll(".pair .tile-btn")[i].click(), n); // past the cover, straight to the viewer
   // the front page: the same key, right on the tile; a peek only
   await page.click(".pair .tile .key-art", { force: true }); await page.waitForTimeout(100);
