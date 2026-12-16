@@ -26,17 +26,18 @@ export async function loadAll() {
     setWeather(weather);
     if (covers) state.covers = Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])); // a failed read keeps what's showing
     Object.assign(state, { voiceEnabled: voice, editEnabled: edit, mods });
-    if (state.editEnabled && !state.mods) state.blurShared = await has(state.blurShared, () => api.sharedBlurSupported());
+    const shared = () => Promise.all([has(state.blurShared, () => api.sharedBlurSupported()), has(state.puzzleShared, () => api.puzzleSharedSupported())]);
+    if (state.editEnabled && !state.mods) [state.blurShared, state.puzzleShared] = await shared();
     const lists = ["reactions", "notes", "countdowns", "trips"];
     if (state.mods) {
-      const [draw, noteReactions, blurShared, chat, organize, dayNotes, shadow, cdTime, ...rows] = await Promise.all([
+      const [draw, noteReactions, [blurShared, puzzleShared], chat, organize, dayNotes, shadow, cdTime, ...rows] = await Promise.all([
         has(state.drawEnabled, () => api.drawingsSupported()), has(state.noteReactions, () => api.noteReactionsSupported()),
-        state.editEnabled ? has(state.blurShared, () => api.sharedBlurSupported()) : state.blurShared,
+        state.editEnabled ? shared() : [state.blurShared, state.puzzleShared],
         has(state.chatEnabled, () => api.chatSupported()), has(state.organize, () => api.organizeSupported()),
         has(state.dayNotesEnabled, () => api.dayNotesSupported()),
         has(state.shadowEnabled, () => api.shadowSupported()), has(state.cdTime, () => api.countdownTimeSupported()),
         ...lists.map((t) => api.list(t).catch(() => state[t]))]); // a dropped connection keeps what's showing
-      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow, cdTime });
+      Object.assign(state, { drawEnabled: draw, noteReactions, blurShared, puzzleShared, chatEnabled: chat, organize, dayNotesEnabled: dayNotes, shadowEnabled: shadow, cdTime });
       lists.forEach((t, i) => { state[t] = rows[i]; });
     }
     const [messages, dayNotes] = await Promise.all([

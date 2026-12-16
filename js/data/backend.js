@@ -478,6 +478,19 @@ class SupabaseBackend {
     return !error && data === true;
   }
 
+  /** Turning off each other's puzzle locks needs supabase/puzzle.sql. */
+  async puzzleSharedSupported() {
+    const { data, error } = await this.sb.rpc("puzzle_shared_enabled");
+    return !error && data === true;
+  }
+
+  /** Turn off the puzzle lock on any photo, yours or your partner's (only that setting changes). */
+  async puzzleOff(kind, item) {
+    const { data, error } = await this.sb.rpc("puzzle_off", { item_kind: kind, item_id: item.id });
+    if (error) throw error;
+    return { ...item, edit: data ?? null };
+  }
+
   /** Blur or unblur any photo, yours or your partner's (only the blur setting changes). */
   async setBlurFor(kind, item, blur) {
     const { data, error } = await this.sb.rpc("set_blur", { item_kind: kind, item_id: item.id, blur });
@@ -707,6 +720,16 @@ class DemoBackend {
   async drawingsSupported() { return true; }
   async noteReactionsSupported() { return true; }
   async sharedBlurSupported() { return true; }
+  async puzzleSharedSupported() { return true; }
+  async puzzleOff(kind, item) {
+    const list = kind === "main" ? this.db.photos : (this.db.extras ||= []);
+    const row = list.find((r) => r.id === item.id);
+    if (!row) throw new Error("That photo is gone.");
+    const e = { ...(row.edit || {}) }; delete e.puzzle;
+    row.edit = Object.keys(e).length ? e : null;
+    this.save();
+    return structuredClone(row);
+  }
   async setBlurFor(kind, item, blur) {
     const list = kind === "main" ? this.db.photos : (this.db.extras ||= []);
     const row = list.find((r) => r.id === item.id);
