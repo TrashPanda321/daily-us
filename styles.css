@@ -1442,3 +1442,6 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .notes-menu > summary { position: relative; }
 .notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
 .add-item { position: relative; overflow: hidden; } /* keeps each item's hidden file picker inside that item */
+.cd-menu { margin-top: 10px; }
+.cd-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
+.add-item.cd-item { display: block; cursor: default; color: inherit; font-weight: inherit; }

@@ -93,7 +93,17 @@ section("today", async ({ page, t, go, db, img }) => {
   const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
   const h1 = await hms(); await page.waitForTimeout(1200);
   t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
-  await page.click("[data-action=manage-countdowns]");
+  t("countdowns: the next one shows, the rest fold into one button", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js");
+    const extra = [{ id: "cd-a", title: "Trip", emoji: "✈️", day: "2099-01-01" }, { id: "cd-b", title: "Party", emoji: "🎉", day: "2099-02-01" }];
+    state.countdowns.push(...extra); render();
+    const card = document.querySelector(".countdowns");
+    const ok = card.querySelectorAll(":scope > .stack-box .cd").length === 1 && /2 more countdowns/.test(card.querySelector(".cd-menu summary").textContent)
+      && card.querySelectorAll(".cd-menu .cd").length === 2 && !card.querySelector(".cd-menu").open;
+    state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
+    return ok;
+  }));
+  await page.evaluate(() => document.querySelector("[data-action=manage-countdowns]").click());
   t("under a day shows no '0 days'", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js"), { today } = await import("/js/app/helpers.js");
     const c = { id: "soon", title: "Soon", emoji: "💕", day: today(), at_time: "23:59:59" }; state.countdowns.push(c); render();
