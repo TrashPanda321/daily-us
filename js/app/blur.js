@@ -7,6 +7,7 @@ import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
+import { puzzlePaths } from "./puzzles.js";
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
@@ -27,6 +28,7 @@ export function blurredPaths() {
   const s = new Set();
   for (const it of state.photos) if (blurOn(it)) s.add(it.path);
   for (const it of state.extras) if (blurOn(it)) s.add(it.path);
+  for (const path of puzzlePaths()) s.add(path); // your partner's puzzles stay hidden until solved
   return s;
 }
 // The cover art on a hidden photo (locked until you post, or blurred), the same on both phones:
@@ -68,19 +70,21 @@ function frontCover(art, path) {
 }
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {
-  const blurred = blurredPaths();
+  const blurred = blurredPaths(), puzzles = puzzlePaths();
   for (const [el, stop] of frontCovers) if (!el.isConnected) { stop(); frontCovers.delete(el); }
   root.querySelectorAll("img[data-path]").forEach((img) => {
     if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
     const path = img.dataset.path;
-    const on = blurred.has(path) && !peeked.has(path) && !img.closest(".tile.locked"); // a locked tile is already hidden (not the passcode screen, which marks the whole page)
+    const on = blurred.has(path) && (!peeked.has(path) || puzzles.has(path)) && !img.closest(".tile.locked"); // a locked tile is already hidden (not the passcode screen, which marks the whole page)
     img.classList.toggle("blurred", on);
     const host = img.parentElement;
-    const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
+    let cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
+    if (cover && cover.classList.contains("puzzle-cover") !== puzzles.has(path)) { cover.remove(); cover = null; } // solved: its own cover (if blurred) takes over
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
       const art = img.closest(".pair .tile-btn") && lockArt(ownerOf(path));
-      if (art) {
+      if (puzzles.has(path)) img.insertAdjacentHTML("afterend", `<span class="blur-cover puzzle-cover" aria-label="Puzzle photo"><span class="blur-badge">🧩<span class="blur-text">Puzzle</span></span></span>`);
+      else if (art) {
         img.insertAdjacentHTML("afterend", frontCover(art, path));
         const el = img.nextElementSibling;
         el.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); }); // working the cover doesn't open the photo

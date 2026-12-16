@@ -4,6 +4,7 @@ import { MUSIC_STYLES, createMusic, slidePrefs, startSlideshow } from "../featur
 import { api, imageUrls, state } from "./state.js";
 import { dayTitle, isHidden, itemsOf, partner, partnerName, toast } from "./helpers.js";
 import { blurOn } from "./blur.js";
+import { puzzleLocked } from "./puzzles.js";
 import { clipMusicOf } from "./music.js";
 import { placeName } from "../features/places.js";
 import { icon } from "../features/look.js";
@@ -18,7 +19,7 @@ export function slideshowButton(count, attrs) {
 }
 
 export function playSlideshow(items, title) {
-  items = items.filter((it) => !blurOn(it)); // blurred photos stay hidden, so they sit slideshows out
+  items = items.filter((it) => !blurOn(it) && !puzzleLocked(it)); // blurred photos stay hidden, so they sit slideshows out
   if (!items.length) { toast("Those photos are all blurred 🔒"); return; }
   startSlideshow({
     title,

@@ -14,6 +14,7 @@ import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { icon } from "../features/look.js";
+import { puzzleButton, puzzleLocked } from "./puzzles.js";
 
 // ---------- photo viewer ----------
 
@@ -45,8 +46,9 @@ export function renderViewer() {
   if (isNew(item)) setTimeout(() => markItemSeen(item.id), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
-  const covered = blurOn(item) && !revealed.has(item.id);
-  const art = covered ? lockArt(item.user_id) : "";
+  const puzzle = puzzleLocked(item);
+  const covered = puzzle || (blurOn(item) && !revealed.has(item.id));
+  const art = covered && !puzzle ? lockArt(item.user_id) : "";
   const src = imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : "";
   $viewer.className = "open";
   $viewer.innerHTML = `
@@ -57,7 +59,11 @@ export function renderViewer() {
     </div>
     <div class="v-stage">
       ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
-      ${art === "art-steam"
+      ${puzzle
+        ? `<button class="v-blurred v-puzzle" data-action="puzzle" data-id="${item.id}" aria-label="Puzzle photo. Solve it to see it">
+             <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+             <span class="blur-cover big"><span class="blur-badge">🧩<span class="blur-text">Solve the puzzle to see it</span></span></span></button>`
+        : art === "art-steam"
         ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: url(${steamFor(item.path)})"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
         : art === "art-key"
@@ -81,6 +87,7 @@ export function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
         ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
+        ${covered || item.video_path ? "" : puzzleButton(item)}
         ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}

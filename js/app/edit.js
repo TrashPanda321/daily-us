@@ -5,6 +5,7 @@ import { openRecorder } from "../features/recorder.js";
 import { $toast, api, imageUrls, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
 import { blurOn, blurSwitch, setBlur } from "./blur.js";
+import { puzzleOn, puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
 import { openDay } from "./day.js";
 import { metaBox } from "./mood-place.js";
@@ -31,7 +32,7 @@ export async function openEditItem(item) {
       item, kind: item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra"),
       original: original || current, edit: original ? decoOf(item.edit) : null, music: photoMusicOf(item),
       blob: null, url: URL.createObjectURL(current), audio: undefined, existingAudio, returnTo,
-      mood: item.mood || null, place: item.place || null, blur: blurOn(item),
+      mood: item.mood || null, place: item.place || null, blur: blurOn(item), puzzle: puzzleOn(item),
     };
     $toast.classList.remove("show");
     renderEditItem();
@@ -60,6 +61,7 @@ export function renderEditItem() {
     ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
     ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
     ${blurSwitch(e.blur, "edit")}
+    ${e.item.video_path ? "" : puzzleSwitch(e.puzzle, "edit")}
     ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
   state.openDayKey = e.returnTo;
 }
@@ -107,6 +109,8 @@ export async function saveEdit() {
   else if (musicChanged) changes.edit = withMusic(decoOf(e.item.edit), e.music);
   if (changes.edit !== undefined) changes.edit = setBlur(changes.edit, e.blur);
   else if (e.blur !== blurOn(e.item)) changes.edit = setBlur(e.item.edit, e.blur);
+  if (changes.edit !== undefined) changes.edit = setPuzzle(changes.edit, e.puzzle);
+  else if (e.puzzle !== puzzleOn(e.item)) changes.edit = setPuzzle(e.item.edit, e.puzzle);
   if (e.audio !== undefined) changes.audio = e.audio;
   if (state.mods) {
     if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;

@@ -6,6 +6,7 @@ import { lockIfDue } from "../features/lock.js";
 import { $overlay, api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
 import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { stopExport } from "./download.js";
 import { hydrateImages } from "./media.js";
@@ -54,7 +55,7 @@ export function composeBack() {
 export function openCompose(blob, day = null, keep = null) {
   if (draft && draft !== keep) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
-  draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false };
+  draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false, puzzle: false };
   openOverlay(`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -69,7 +70,8 @@ export function openCompose(blob, day = null, keep = null) {
     ${metaBox(draft)}
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
-    ${blurSwitch(draft.blur, "draft")}`);
+    ${blurSwitch(draft.blur, "draft")}
+    ${puzzleSwitch(draft.puzzle, "draft")}`);
 }
 
 export function decoratePhrases() {
@@ -113,7 +115,7 @@ export async function post() {
     const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
       ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
-      original: keep ? draft.original : null, edit: setBlur(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canBlur() && draft.blur) });
+      original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canBlur() && draft.blur), canBlur() && draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
