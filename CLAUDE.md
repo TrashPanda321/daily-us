@@ -24,7 +24,7 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
 - Database change: write `supabase/<name>.sql`. The owner runs it himself in the Supabase SQL editor. The app must keep working until he does (see `shadowSupported`, `pingWeather` in `data/backend.js`).
 - Ship: run the checks, commit to `main`, push, then wait for the Pages deploy:
   `gh api "repos/TrashPanda321/daily-us/actions/runs?per_page=1" --jq '.workflow_runs[0] | [.head_sha[0:7], .status, .conclusion] | @tsv'`
-- Branches `v1`…`v16` are saved snapshots. Make the next one (`v17`) only when told "save".
+- Branches `v1`…`v17` are saved snapshots. Make the next one (`v18`) only when told "save".
 
 ## Working with the owner
 - Do exactly what's asked and keep it clean. Add nothing unrequested.
