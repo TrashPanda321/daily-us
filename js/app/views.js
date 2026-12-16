@@ -293,7 +293,7 @@ export function viewMemories() {
 
 export function viewSettings() {
   const photos = state.photos.length + state.extras.length, run = streak();
-  return `<header class="top"><h1>Settings</h1></header>
+  return `<header class="top settings-top"><h1>Settings</h1><span class="for-love">For My Love<br>Jamie</span></header>
     <section class="card us-head">
       <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
       <div class="us-stats">${run ? `<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos} photo${photos === 1 ? "" : "s"}</span></div>
@@ -320,7 +320,7 @@ export function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">For My Love Jamie<br>Signed in as ${esc(state.email)}<br>Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+    <p class="footnote muted">Signed in as ${esc(state.email)}<br>Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 export function isStandalone() {
