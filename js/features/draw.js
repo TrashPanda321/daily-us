@@ -21,10 +21,10 @@ export const DRAW_PAPERS = [
 const PENS = [6, 12, 24, 40]; // in 1000ths of the page width
 export const BRUSHES = [
   { id: "pen", label: "Pen", ic: ["pencil", "✏️"] },
-  { id: "mark", label: "Marker", ic: ["", "🖍️"] },
-  { id: "neon", label: "Neon", ic: ["", "💡"] },
+  { id: "mark", label: "Marker", ic: ["marker", "🖍️"] },
+  { id: "neon", label: "Neon", ic: ["bulb", "💡"] },
   { id: "glit", label: "Glitter", ic: ["sparkles", "✨"] },
-  { id: "erase", label: "Eraser", ic: ["", "🧽"] },
+  { id: "erase", label: "Eraser", ic: ["eraser", "🧽"] },
 ];
 export const SHAPES = ["heart", "star", "circle", "square", "sparkle", "flower"];
 const TEXT_MAX = 60;

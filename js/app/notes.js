@@ -85,8 +85,8 @@ export function sentStatus(sent) {
   }
   if (opened.length) {
     parts.push(opened.length === 1
-      ? `${name} opened your ${isDrawing(opened[0].drawing) ? "drawing" : "note"} 💕`
-      : `${name} opened ${words(opened)} 💕`);
+      ? `${name} opened your ${isDrawing(opened[0].drawing) ? "drawing" : "note"} ${icon("hearts", "💕")}`
+      : `${name} opened ${words(opened)} ${icon("hearts", "💕")}`);
   }
   return parts.join(" ");
 }
