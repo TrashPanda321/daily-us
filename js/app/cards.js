@@ -5,6 +5,7 @@ import { imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, icon } from "../features/look.js";
+import { NEXT_CD_KEY } from "../features/lock.js";
 
 // ---------- question of the day ----------
 export function questionCard() {
@@ -58,11 +59,21 @@ function tickCountdowns() {
   for (const el of els) el.innerHTML = cdLeft(Number(el.dataset.at));
 }
 
+/** Keep the next countdown on this phone so the lock screen can show it before the app loads. */
+function saveNextCountdown(up) {
+  const c = up.find((x) => cdTarget(x) > Date.now());
+  try {
+    if (c) localStorage.setItem(NEXT_CD_KEY, JSON.stringify({ title: c.title, emoji: c.emoji, at: cdTarget(c) }));
+    else localStorage.removeItem(NEXT_CD_KEY);
+  } catch {}
+}
+
 export function countdownsCard() {
   if (!state.mods) return "";
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
+  saveNextCountdown(up);
   const row = (c) => {
     const at = cdTarget(c);
     return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>

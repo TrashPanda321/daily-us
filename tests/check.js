@@ -103,6 +103,15 @@ section("today", async ({ page, t, go, db, img }) => {
     state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
     return ok;
   }));
+  t("lock screen shows the next countdown, ticking", await page.evaluate(async () => {
+    (await import("/js/features/lock.js")).previewLock();
+    await new Promise((r) => setTimeout(r, 300));
+    const cd = document.querySelector("#lock .lk-cd"); const a = cd?.querySelector("b").textContent;
+    await new Promise((r) => setTimeout(r, 1100));
+    const ok = cd && !cd.hidden && /See each other in/.test(cd.textContent) && /^\d+d \d+h \d+m$/.test(a);
+    document.getElementById("lock").remove(); document.body.classList.remove("locked");
+    return ok;
+  }));
   await page.evaluate(() => document.querySelector("[data-action=manage-countdowns]").click());
   t("under a day shows no '0 days'", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js"), { today } = await import("/js/app/helpers.js");
