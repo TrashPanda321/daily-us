@@ -67,6 +67,8 @@ export const CELEBRATED_KEY = "daily-us-cd-celebrated";
 const celebrated = () => { try { return JSON.parse(localStorage.getItem(CELEBRATED_KEY)) || []; } catch { return []; } };
 export const cdReached = (c) => cdTarget(c) <= Date.now();
 const hasSecret = (c) => !!(c.secret || c.secret_path);
+/** Who hid the surprise (older ones: whoever made the countdown). */
+export const secretBy = (c) => c.secret_by || c.created_by;
 function celebrate() {
   if (document.querySelector(".cd-party") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode
   const t = today(), done = celebrated();
@@ -94,7 +96,7 @@ export function openSurprise(id) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
   closeParty();
-  const from = c.created_by === state.userId ? "You" : partnerName();
+  const from = secretBy(c) === state.userId ? "You" : partnerName();
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll cd-surprise">
@@ -164,8 +166,8 @@ export function manageCountdowns(editId) {
         <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
         ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>` : ""}
         <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
-        ${!state.cdSecret ? "" : ed && ed.created_by !== state.userId
-          ? (hasSecret(ed) ? `<p class="muted small">🔒 ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>` : "")
+        ${!state.cdSecret ? "" : ed && hasSecret(ed) && secretBy(ed) !== state.userId
+          ? `<p class="muted small">🔒 ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>`
           : `<label>💌 Hidden message <span class="muted">(optional, opens when it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${ed?.secret ? esc(ed.secret) : ""}</textarea></label>
              <label class="cd-secret-pick">📷 ${ed?.secret_path ? "Change the hidden photo" : "Add a hidden photo"} <span class="muted">(optional)</span><input name="secret_photo" type="file" accept="image/*"></label>
              ${ed?.secret_path ? `<label class="check-row"><input type="checkbox" name="secret_remove"> Remove the hidden photo</label>` : ""}`}

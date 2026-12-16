@@ -442,7 +442,7 @@ class SupabaseBackend {
 
   /** A countdown's hidden message needs supabase/countdown-secret.sql. */
   async countdownSecretSupported() {
-    const { error } = await this.sb.from("countdowns").select("secret,secret_path").limit(1);
+    const { error } = await this.sb.from("countdowns").select("secret,secret_path,secret_by").limit(1);
     return !error;
   }
   async uploadSecretPhoto(blob) {

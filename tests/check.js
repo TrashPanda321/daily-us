@@ -132,6 +132,7 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
     state.countdowns.push({ id: "now", title: "Christmas", emoji: "🎄", day: today(), at_time: "00:00:00", created_by: "demo-partner", secret: "Merry Christmas my love" });
+    state.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
     (await import("/js/app/views.js")).render();
   });
   await page.waitForSelector(".cd-party", { timeout: 4000 }).catch(() => {});
@@ -141,7 +142,9 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
-  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now"); (await import("/js/app/views.js")).render(); });
+  t("you can hide a message in a countdown your partner made", await page.evaluate(async () => { (await import("/js/app/cards.js")).manageCountdowns("theirs"); return !!document.querySelector("[data-countdown-form] textarea[name=secret]"); }));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now" && x.id !== "theirs"); (await import("/js/app/views.js")).render(); });
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
   t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
   t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
