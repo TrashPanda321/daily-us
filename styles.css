@@ -955,25 +955,53 @@ img.blurred { filter: blur(26px) brightness(.85); transform: scale(1.25); }
 .notes-filter { margin-bottom: 12px; }
 .notes-history .note-from .muted { font-weight: 500; }
 .draw-pad .editor-stage canvas, .draw-view .editor-stage canvas { border-radius: 8px; }
-.draw-tools { display: grid; gap: 10px; padding: 4px 12px 8px; }
+/* the drawing pad: the app's own colours, background art and buttons */
+.draw-pad { background: var(--bg); color: var(--text); }
+:root[data-look-bg="pink"] .draw-pad { background: linear-gradient(var(--look-wash), var(--look-wash)), url(art/bg-pink.webp) center / cover; }
+:root[data-look-bg="satin"] .draw-pad { background: linear-gradient(var(--look-wash), var(--look-wash)), url(art/bg-satin.webp) center / cover; }
+.draw-pad .editor-head { font-size: 22px; }
+.draw-pad .editor-head > :first-child { color: var(--text); }
+.draw-pad .editor-head [data-dp=send] { background: var(--accent); color: #fff; border-radius: 999px; padding: 4px 16px; }
+.draw-pad .editor-head button:disabled { opacity: .45; }
+.draw-pad .editor-stage canvas { box-shadow: 0 6px 24px rgba(60, 10, 30, .25); }
+.dp-bar { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 6px; }
+.dp-sel { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dp-sel[hidden], .dp-panel[hidden] { display: none; }
+.dp-mini { flex: none; min-width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 18px; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; padding: 0 8px; }
+.dp-mini.wide { padding: 0 14px; }
+.dp-mini:disabled { opacity: .4; }
+.dp-mini .ic { width: 20px; height: 20px; }
+.draw-tools { display: grid; gap: 8px; margin: 0 10px; padding: 8px 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 4px 18px rgba(60, 10, 30, .12); }
+.dp-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--empty); border-radius: 14px; padding: 4px; }
+.dp-tab { border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; border-radius: 10px; padding: 3px 2px 1px; display: grid; justify-items: center; gap: 1px; cursor: pointer; }
+.dp-tab .ic { width: 22px; height: 22px; }
+.dp-tab.on { background: var(--card); color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.dp-panel { display: grid; gap: 8px; min-height: 118px; align-content: start; }
 .dp-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .dp-gap { flex: 1; }
-.dp-color { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #444; cursor: pointer; padding: 0; }
-.dp-color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
-.dp-pen { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #444; background: #222; display: grid; place-items: center; cursor: pointer; padding: 0; }
-.dp-pen i { display: block; border-radius: 50%; background: #ddd; }
-.dp-pen.on { border-color: var(--accent); background: #3a3a3a; }
-.draw-tools .btn { background: #262626; color: #ddd; border-color: #444; }
-.draw-tools .btn:disabled, .editor-head button:disabled { opacity: .4; }
-.draw-view-actions { display: flex; justify-content: center; padding: 8px 12px 12px; }
-.draw-view-actions .btn { background: #262626; color: #ddd; border-color: #444; }
-.dp-toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
-.dp-custom { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.draw-pad .ed-chip { background: var(--card); border-color: var(--line); color: var(--text); font: inherit; font-size: 17px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px; }
+.draw-pad .ed-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.draw-pad .ed-chip .ic { width: 20px; height: 20px; }
+.dp-color { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(128, 128, 128, .35); cursor: pointer; padding: 0; }
+.dp-color.on { border-color: var(--card); box-shadow: 0 0 0 2.5px var(--accent); }
+.dp-pen { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--empty); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.dp-pen i { display: block; border-radius: 50%; background: var(--text); }
+.dp-pen.on { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.dp-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; max-height: 118px; overflow-y: auto; }
+.dp-stickers button { border: 0; background: var(--empty); border-radius: 10px; font-size: 26px; line-height: 1; padding: 6px 0; cursor: pointer; }
+.dp-stickers button:active, .dp-shape:active { transform: scale(.92); }
+.dp-shape { flex: none; width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--empty); padding: 0; display: grid; place-items: center; cursor: pointer; }
+.dp-shape canvas { width: 32px; height: 32px; }
+.dp-text { flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.dp-custom { position: relative; }
 .dp-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
-.dp-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); flex: none; }
+.dp-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); flex: none; }
 .dp-ink-custom { position: relative; display: block; background: conic-gradient(#ff4d4d, #ffd84d, #4dff88, #4dc3ff, #a64dff, #ff4dc4, #ff4d4d); }
 .dp-ink-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
 .dp-ink-custom:not(.picked)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.draw-view-actions { display: flex; justify-content: center; padding: 8px 12px 12px; }
+.draw-view-actions .btn { background: #262626; color: #ddd; border-color: #444; }
+.dp-toast { position: absolute; left: 50%; top: 60px; white-space: nowrap; z-index: 2; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
 .note .note-text { margin: 0; font-size: 17px; line-height: 1.4; white-space: pre-wrap; display: block; }
 .note.tappable { cursor: pointer; width: 100%; font: inherit; }
 .note-react-line, .note-react-hint { display: block; margin-top: 2px; }

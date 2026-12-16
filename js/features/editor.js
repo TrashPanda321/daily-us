@@ -22,7 +22,7 @@ export const BANNER_STYLES = [
   { id: "spooky", label: "Spooky" },
 ];
 
-const STICKERS = [
+export const STICKERS = [
   "❤️", "💕", "💖", "😘", "🥰", "😍", "😂", "🙈", "😴", "🥺",
   "💋", "👑", "✨", "⭐", "🌙", "☀️", "🌈", "🔥", "🎉", "🎈",
   "🌸", "🌹", "🌻", "💐", "🍀", "☕", "🍕", "🍰", "🍷", "🍿",
