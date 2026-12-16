@@ -88,6 +88,7 @@ section("boot", async ({ ctx, page, t, go, base }) => {
 section("today", async ({ page, t, go, db, img }) => {
   await go();
   t("question of the day", !!(await page.$(".question b")));
+  t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
   const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
   const h1 = await hms(); await page.waitForTimeout(1200);
