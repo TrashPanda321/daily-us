@@ -10,6 +10,7 @@ const MAX_TRIES = 5;
 const WAIT_MS = 30 * 1000;
 
 const supported = () => !!(globalThis.crypto && crypto.subtle);
+export const NEXT_CD_KEY = "daily-us-next-countdown"; // { title, emoji, at }: shown on the lock screen
 const read = (k, store = localStorage) => { try { return JSON.parse(store.getItem(k)); } catch { return null; } };
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -227,6 +228,7 @@ function showScreen(mode, { onForgot } = {}) {
       <div class="lk-wrap">
         <div class="lk-clock" aria-hidden="true"><b></b><span></span></div>
         <div class="lk-stage">${art.src ? photoArt(art) : ART}</div>
+        <div class="lk-cd" aria-live="off" hidden><span></span><b></b></div>
         <p class="lk-hint">${mode === "unlock" ? "Tap the lock 💗" : mode === "preview" ? "Preview · tap the lock to close" : ""}</p>
         <div class="lk-entry">
           <p class="lk-title">${title()}</p>
@@ -248,6 +250,18 @@ function showScreen(mode, { onForgot } = {}) {
     };
     tickClock();
     const clockTimer = setInterval(tickClock, 15000);
+    // your next countdown, ticking under the heart (saved by the app's Today screen: NEXT_CD_KEY)
+    const $cd = root.querySelector(".lk-cd"), next = read(NEXT_CD_KEY);
+    const tickCd = () => {
+      const ms = next?.at ? next.at - Date.now() : 0;
+      if (ms <= 0) { $cd.hidden = true; return; }
+      const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+      $cd.querySelector("span").textContent = `${next.emoji || ""} ${next.title} in`.trim();
+      $cd.querySelector("b").textContent = d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${s % 60}s`;
+      $cd.hidden = false;
+    };
+    tickCd();
+    const cdTimer = setInterval(tickCd, 1000);
     const $dots = root.querySelector(".lk-dots");
     const $msg = root.querySelector(".lk-msg");
     const $title = root.querySelector(".lk-title");
@@ -269,7 +283,7 @@ function showScreen(mode, { onForgot } = {}) {
     if (mode !== "set" && waitLeft() > 0) showWait();
 
     const finish = (ok) => {
-      clearInterval(waitTimer); clearInterval(clockTimer);
+      clearInterval(waitTimer); clearInterval(clockTimer); clearInterval(cdTimer);
       document.removeEventListener("keydown", onKey, true);
       const el = root;
       root = null;
