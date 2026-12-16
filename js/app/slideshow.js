@@ -6,6 +6,7 @@ import { dayTitle, isHidden, itemsOf, partner, partnerName, toast } from "./help
 import { blurOn } from "./blur.js";
 import { clipMusicOf } from "./music.js";
 import { placeName } from "../features/places.js";
+import { icon } from "../features/look.js";
 import { render, timeOf } from "./views.js";
 
 // ---------- slideshow ----------
@@ -68,7 +69,7 @@ export function togglePreview() {
 export function slideshowCard() {
   const p = slidePrefs();
   return `<div class="card notif">
-    <h2>Slideshow</h2>
+    <h2>${icon("clapper", "🎬")} Slideshow</h2>
     <p class="muted small">Days, weeks and months with more than 5 photos get a ▶ Play button.</p>
     <div class="switch-row"><span>Time per photo</span>
       <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
