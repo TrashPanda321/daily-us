@@ -36,7 +36,7 @@ export async function signOutNow() {
 export function privacyCard() {
   const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
   return `<div class="card notif"><h2>${icon("pin", "📍")} Location privacy</h2>
-    <p class="muted small">Places are only added when you tap 📍, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
+    <p class="muted small">Places are only added when you tap ${icon("pin", "📍")}, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
     ${n ? `<button class="btn" data-action="clear-places">Remove my locations (${n})</button>` : `<p class="muted small">None of your photos have a location.</p>`}
   </div>`;
 }
