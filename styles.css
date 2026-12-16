@@ -1380,3 +1380,9 @@ html.fade-in body { animation: fade .3s ease-out; }
 .blur-cover.t-cover { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; display: block; pointer-events: auto; cursor: default; }
 .blur-cover.t-cover.open { background: none; pointer-events: none; }
 .blur-cover.t-cover.art-steam.ready { background: none; } /* the glass is drawn now: wiping it shows the photo */
+/* Settings: each group opens and closes by tapping its title */
+.card.fold > h2:first-child { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.card.fold > h2:first-child::after { content: ""; margin-left: auto; width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; flex: none; }
+.card.fold.folded > h2:first-child::after { transform: rotate(-45deg); }
+.card.fold.folded > :not(h2:first-child) { display: none; }
+.card.fold.folded > h2:first-child { margin-bottom: 0; }

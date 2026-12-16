@@ -19,7 +19,7 @@ import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
 import { notificationsCard, pushNudge } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { saveDayButton, saveSetButton } from "./save-photos.js";
-import { lockCard, lookCard, privacyCard, themeCard } from "./settings.js";
+import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { icon } from "../features/look.js";
@@ -369,6 +369,7 @@ export function render() {
       <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
     document.body.classList.toggle("chat-mode", state.tab === "chat");
     if (state.tab === "chat") afterChatRender(chatFocused);
+    if (state.tab === "settings") foldCards($app);
   }
   hydrateImages($app);
   hydrateDrawings($app);
