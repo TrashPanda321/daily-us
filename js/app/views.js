@@ -292,9 +292,14 @@ export function viewMemories() {
 }
 
 export function viewSettings() {
+  const photos = state.photos.length + state.extras.length, run = streak();
   return `<header class="top"><h1>Settings</h1></header>
+    <section class="card us-head">
+      <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
+      <div class="us-stats">${run ? `<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos} photo${photos === 1 ? "" : "s"}</span></div>
+    </section>
     <form id="name-form" class="card form names-form">
-      <h2>Names</h2>
+      <h2>${icon("pencil", "✏️")} Names</h2>
       <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
       ${partner() ? `<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
       <label>${esc(partnerOwnName())}'s name on this phone<input name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}" value="${esc(partnerNick())}"></label>
@@ -309,31 +314,28 @@ export function viewSettings() {
     ${exportCard()}
     ${state.mods ? privacyCard() : ""}
     <div class="card list">
-      <div class="row"><span>Signed in as</span><span class="muted">${esc(state.email)}</span></div>
-      <div class="row"><span>Partner</span><span class="muted">${partner() ? esc(partnerName()) : "Not joined yet"}</span></div>
-      <div class="row"><span>Photos</span><span class="muted">${state.photos.length + state.extras.length}</span></div>
-    </div>
-    ${installHint(true)}
-    <div class="card list">
+      ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>For My Love Babe<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+    <p class="footnote muted">Signed in as ${esc(state.email)}<br>Daily Us · your photos are private to the two of you.<br>Version ${APP_VERSION}<br>For My Love Babe<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 export function isStandalone() {
   return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 }
 
-export function installHint(always = false) {
+/** row: a row in a list instead of its own card. */
+export function installHint(always = false, row = false) {
   if (isStandalone()) return "";
+  const card = (html) => (row ? html.replace('class="card hint"', 'class="row hint-row"') : html);
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (state.installPrompt) {
-    return `<div class="card hint"><span>${icon("phone", "📲")} Put Daily Us on your home screen.</span><button class="btn small primary" data-action="install">Install</button></div>`;
+    return card(`<div class="card hint"><span>${icon("phone", "📲")} Put Daily Us on your home screen.</span><button class="btn small primary" data-action="install">Install</button></div>`);
   }
-  if (ios) return `<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, tap <b>Share</b> <span class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`;
-  if (always) return `<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`;
+  if (ios) return card(`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, tap <b>Share</b> <span class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`);
+  if (always) return card(`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`);
   return "";
 }
 

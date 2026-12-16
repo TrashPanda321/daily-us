@@ -118,7 +118,7 @@ export function notificationsCard() {
       inner = `<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
         <button class="btn primary" data-action="push-on">${icon("bell", "🔔")} Turn on notifications</button>`;
   }
-  return `<div class="card notif"><h2>Notifications</h2>${inner}</div>`;
+  return `<div class="card notif"><h2>${icon("bell", "🔔")} Notifications</h2>${inner}</div>`;
 }
 
 export function pushNudge() {

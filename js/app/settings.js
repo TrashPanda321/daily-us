@@ -35,7 +35,7 @@ export async function signOutNow() {
 
 export function privacyCard() {
   const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
-  return `<div class="card notif"><h2>Location privacy</h2>
+  return `<div class="card notif"><h2>${icon("pin", "📍")} Location privacy</h2>
     <p class="muted small">Places are only added when you tap 📍, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
     ${n ? `<button class="btn" data-action="clear-places">Remove my locations (${n})</button>` : `<p class="muted small">None of your photos have a location.</p>`}
   </div>`;
@@ -66,7 +66,7 @@ export function lookCard() {
   const all = lookAll();
   const big = {};
   LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = `<img src="${a.thumb}" alt="">`; });
-  return `<div class="card notif look-card"><h2>✨ Look</h2>
+  return `<div class="card notif look-card"><h2>${icon("sparkles", "✨")} Look</h2>
     <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
     ${lockSupported() ? `<h3 class="themes-h">Lock screen</h3>
     <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
@@ -100,7 +100,7 @@ export function themeCard() {
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const usual = themeOf(currentTheme()) || THEMES[0];
   const paused = auto && !active && holidayOn();
-  return `<div class="card notif"><h2>Theme</h2>
+  return `<div class="card notif"><h2>${icon("auto", "🌗")} Theme</h2>
     <h3 class="themes-h first">Appearance</h3>
     <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label, ic]) =>
       `<button class="${mode === id ? "on" : ""}" role="radio" aria-checked="${mode === id}" data-action="mode" data-v="${id}">${icon(ic, label.split(" ")[0])} ${label.split(" ")[1]}</button>`).join("")}</div>
