@@ -187,6 +187,10 @@ document.addEventListener("click", async (ev) => {
       allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show && !el.closest(".notes-card")); break;
     case "manage-countdowns":
       manageCountdowns(); break;
+    case "edit-countdown":
+      manageCountdowns(el.dataset.id);
+      document.querySelector("[data-countdown-form]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      break;
     case "delete-countdown": {
       const c = state.countdowns.find((x) => x.id === el.dataset.id);
       if (!c || !confirm(`Delete "${c.title}"?`)) return;
@@ -447,10 +451,18 @@ document.addEventListener("submit", async (ev) => {
       return;
     }
     if (form.matches("[data-countdown-form]")) {
-      const c = await api.insert("countdowns", { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅",
-        ...(state.cdTime && data.at_time ? { at_time: data.at_time } : {}) });
-      state.countdowns.push(c);
-      manageCountdowns(); render(); toast("Countdown added ⏳");
+      const row = { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" };
+      if (state.cdTime) row.at_time = data.at_time || null;
+      if (form.dataset.id) {
+        const c = await api.update("countdowns", form.dataset.id, row);
+        state.countdowns = state.countdowns.map((x) => (x.id === c.id ? c : x));
+        manageCountdowns(); render(); toast("Countdown saved ⏳");
+      } else {
+        if (!row.at_time) delete row.at_time;
+        const c = await api.insert("countdowns", row);
+        state.countdowns.push(c);
+        manageCountdowns(); render(); toast("Countdown added ⏳");
+      }
       return;
     }
     if (form.matches("[data-trip-form]")) {
