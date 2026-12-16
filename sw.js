@@ -1,18 +1,18 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v151";
+const VERSION = "daily-us-v152";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
-  "./js/app/arrange.js", "./js/app/blur.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js",
+  "./js/app/arrange.js", "./js/app/blur.js", "./js/app/puzzles.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js",
   "./js/app/compose.js", "./js/app/data.js", "./js/app/day.js", "./js/app/download.js", "./js/app/edit.js",
   "./js/app/events.js", "./js/app/extras.js", "./js/app/guard.js", "./js/app/helpers.js", "./js/app/media.js",
   "./js/app/mood-place.js", "./js/app/music.js", "./js/app/new-hearts.js", "./js/app/notes.js", "./js/app/push.js",
   "./js/app/reactions.js", "./js/app/save-photos.js", "./js/app/settings.js", "./js/app/slideshow.js",
   "./js/app/state.js", "./js/app/trips.js", "./js/app/viewer.js", "./js/app/views.js", "./js/app/voice.js",
   "./js/data/backend.js",
-  "./js/features/cover.js", "./js/features/daily.js", "./js/features/draw.js", "./js/features/editor.js", "./js/features/effects.js",
+  "./js/features/cover.js", "./js/features/puzzle.js", "./js/features/daily.js", "./js/features/draw.js", "./js/features/editor.js", "./js/features/effects.js",
   "./js/features/export.js", "./js/features/filters.js", "./js/features/frames.js", "./js/features/lock.js",
   "./js/features/look.js", "./js/features/places.js", "./js/features/privacy.js", "./js/features/recaps.js", "./js/features/recorder.js",
   "./js/features/slideshow.js", "./js/features/weather.js", "./js/app/weather.js",

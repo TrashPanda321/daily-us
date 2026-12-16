@@ -1450,3 +1450,22 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .lk-cd span { display: block; font-size: 17px; opacity: .85; }
 .lk-cd b { display: block; font-size: 40px; line-height: 1.2; color: #ff8fb1; font-variant-numeric: tabular-nums; }
 #lock.lk-asking .lk-cd, #lock.lk-opening .lk-cd { display: none; }
+
+/* ---------- 12-piece puzzle (features/puzzle.js) ---------- */
+.puzzle-ov { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #1a0a10; color: #fff;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); touch-action: none; user-select: none; -webkit-user-select: none; }
+.pz-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.pz-top b { font-size: 1.25em; }
+.pz-count { min-width: 44px; text-align: right; }
+.pz-area { position: relative; flex: 1; overflow: hidden; touch-action: none; }
+.pz-board { position: absolute; border-radius: 6px; background: rgba(255,255,255,.06); outline: 2px dashed rgba(255,255,255,.25); outline-offset: 2px;
+  background-image: linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+  background-size: calc(100% / var(--cols)) calc(100% / var(--rows)); }
+.pz-board.solved { outline: 2px solid var(--accent); box-shadow: 0 0 30px var(--accent); transition: box-shadow .6s; }
+.pz-piece { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); transition: filter .15s; }
+.pz-piece.lift { filter: drop-shadow(0 10px 12px rgba(0,0,0,.6)); }
+.pz-piece.in { filter: none; transition: transform .12s ease-out; }
+.puzzle-ov .pz-done { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; animation: pz-pop .4s ease-out; }
+.puzzle-ov.calm .pz-done { animation: none; }
+@keyframes pz-pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+.blur-cover.puzzle-cover .blur-badge { font-size: 15px; }

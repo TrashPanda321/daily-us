@@ -273,6 +273,7 @@ section("blur", async ({ page, t, go, db, img }) => {
   await go();
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.check("[data-blur-for=draft]");
+  t("send as a puzzle switch", !!(await page.$("[data-puzzle-for=draft]")));
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
   const mine = (await db()).photos.find((p) => p.edit?.blur);
   t("saved blurred", !!mine);
@@ -318,6 +319,22 @@ section("blur", async ({ page, t, go, db, img }) => {
   await page.click("[data-action=toggle-blur]");
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.blur, mine.id);
   t("blur off from the viewer", true);
+  // a puzzle from your partner: hidden until all 12 pieces are in
+  await page.click("[data-action=viewer-close]");
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me").day); p.edit = { puzzle: true }; (await import("/js/app/views.js")).render(); });
+  t("partner's puzzle covered on Today", !!(await page.$(".pair .tile .puzzle-cover")));
+  await openTile(1); await page.waitForSelector("#viewer .v-puzzle");
+  t("no Save on an unsolved puzzle", !(await page.$("#viewer [data-action=save-photo]")));
+  await page.click("#viewer .v-puzzle"); await page.waitForSelector(".puzzle-ov .pz-piece >> nth=11");
+  t("12 jigsaw pieces", (await page.$$(".puzzle-ov .pz-piece")).length === 12);
+  for (let i = 0; i < 12; i++) {
+    const m = await page.evaluate(() => { const c = [...document.querySelectorAll(".puzzle-ov .pz-piece:not(.in)")].sort((a, b) => b.style.zIndex - a.style.zIndex)[0]; const a = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect(), [hx, hy] = c.dataset.home.split(",").map(Number); return { x: r.x + r.width / 2, y: r.y + r.height / 2, tx: a.x + hx + r.width / 2, ty: a.y + hy + r.height / 2 }; });
+    await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(m.tx + 3, m.ty - 2, { steps: 6 }); await page.mouse.up();
+  }
+  t("all pieces snap in", (await page.$$(".puzzle-ov .pz-piece.in")).length === 12 && /Solved/.test(await page.textContent(".pz-count")));
+  await page.click(".pz-done");
+  t("Done closes the puzzle", !(await page.$(".puzzle-ov")));
+  t("solving shows the photo", !(await page.$("#viewer .v-puzzle")) && !!(await page.$("#viewer [data-action=puzzle]")) && !(await page.$(".pair .tile .puzzle-cover")));
 });
 
 section("reactions", async ({ page, t, go, db, img }) => {

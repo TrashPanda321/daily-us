@@ -5,6 +5,7 @@ import { fmt as fmtTime } from "../features/recorder.js";
 import { $overlay, $toast, api, imageUrls, state } from "./state.js";
 import { dayTitle, esc, friendlyError, toast } from "./helpers.js";
 import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
 import { metaBox } from "./mood-place.js";
 import { openDay } from "./day.js";
@@ -57,6 +58,7 @@ export function renderExtrasReview() {
     </div></div>
     ${metaBox(p, { mood: false })}
     ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
+    ${puzzleSwitch(p.puzzle, "extras")}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
   state.openDayKey = p.returnTo;
 }
@@ -93,7 +95,7 @@ export async function addExtras() {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
       const keep = state.editEnabled && it.edit && it.blob !== it.original;
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
-        original: keep ? it.original : null, edit: setBlur(keep ? it.edit : null, canBlur() && p.blur), place: state.mods ? p.place || null : null });
+        original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, canBlur() && p.blur), canBlur() && p.puzzle), place: state.mods ? p.place || null : null });
       imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;

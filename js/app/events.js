@@ -9,6 +9,7 @@ import { api, rememberTab, state } from "./state.js";
 import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { clearPeeks, revealed, toggleBlur } from "./blur.js";
+import { startPuzzle } from "./puzzles.js";
 import { manageCountdowns, openMilestone } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
 import { openRecap, saveRecap } from "./collage.js";
@@ -169,6 +170,11 @@ document.addEventListener("click", async (ev) => {
       toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true }); break;
     case "toggle-blur":
       toggleBlur(el.dataset.id); break;
+    case "puzzle": {
+      const item = viewer?.items.find((x) => x.id === el.dataset.id);
+      startPuzzle(item, () => { revealed.add(item.id); render(); renderViewer(); });
+      break;
+    }
     case "star-note":
       starNote(el.dataset.id); break;
     case "notes-reorder":
@@ -365,6 +371,13 @@ document.addEventListener("change", async (ev) => {
     if (t === "draft" && draft) draft.blur = on;
     if (t === "edit" && editing) editing.blur = on;
     if (t === "extras" && pendingExtras) pendingExtras.blur = on;
+    return;
+  }
+  if (ev.target.matches("[data-puzzle-for]")) {
+    const on = ev.target.checked, t = ev.target.dataset.puzzleFor;
+    if (t === "draft" && draft) draft.puzzle = on;
+    if (t === "edit" && editing) editing.puzzle = on;
+    if (t === "extras" && pendingExtras) pendingExtras.puzzle = on;
     return;
   }
   if (ev.target.matches("[data-holiday-auto]")) {
