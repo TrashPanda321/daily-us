@@ -205,6 +205,13 @@ function showScreen(mode, { onForgot } = {}) {
     root.id = "lock";
     const art = lockArt();
     root.className = `${mode === "unlock" || mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`;
+    if (art.src) { // the screen stays plain until its picture is ready, so it never shows half drawn
+      const shown = root, pic = new Image(), ready = () => shown.classList.remove("lk-wait");
+      shown.classList.add("lk-wait");
+      pic.src = art.src;
+      pic.decode().catch(() => {}).then(ready);
+      setTimeout(ready, 800);
+    }
     document.body.appendChild(root);
     document.body.classList.add("locked");
 

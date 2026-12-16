@@ -1386,3 +1386,5 @@ html.fade-in body { animation: fade .3s ease-out; }
 .card.fold.folded > h2:first-child::after { transform: rotate(-45deg); }
 .card.fold.folded > :not(h2:first-child) { display: none; }
 .card.fold.folded > h2:first-child { margin-bottom: 0; }
+/* the lock screen waits for its picture before showing anything on it */
+#lock.lk-wait > * { visibility: hidden; }
