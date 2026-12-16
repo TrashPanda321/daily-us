@@ -543,6 +543,24 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** The days her period started (supabase/cycle.sql). Null until that's set up. */
+  async listCycle() {
+    const { data, error } = await this.sb.from("cycle_starts").select("user_id,day").order("day");
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    return data;
+  }
+  async addCycleStart(day) {
+    const { error } = await this.sb.from("cycle_starts").upsert({ user_id: await this.getUserId(), day }, { onConflict: "user_id,day", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+  async removeCycleStart(day) {
+    const { error } = await this.sb.from("cycle_starts").delete().eq("user_id", await this.getUserId()).eq("day", day);
+    if (error) throw error;
+  }
+
   /** What you've opened and solved, kept on your account (supabase/marks.sql). Null until that's set up. */
   async listMarks() {
     const rows = [];
@@ -817,6 +835,14 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listCycle() { return structuredClone(this.db.cycle_starts ||= []).sort((a, b) => a.day.localeCompare(b.day)); }
+  async addCycleStart(day) {
+    const list = (this.db.cycle_starts ||= []);
+    if (list.some((r) => r.user_id !== ME)) throw new Error("Only one of you can log the cycle.");
+    if (!list.some((r) => r.day === day)) list.push({ user_id: ME, day });
+    this.save();
+  }
+  async removeCycleStart(day) { this.db.cycle_starts = (this.db.cycle_starts || []).filter((r) => !(r.user_id === ME && r.day === day)); this.save(); }
   // Kept apart from the rest, so sending settings never writes over the demo's photos and notes.
   async getPrefs() { try { return JSON.parse(localStorage.getItem(DEMO_KEY + "-prefs")) || {}; } catch { return {}; } }
   async mergePrefs(patch) { localStorage.setItem(DEMO_KEY + "-prefs", JSON.stringify({ ...(await this.getPrefs()), ...patch })); }
