@@ -1441,3 +1441,4 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .add-item.disabled { opacity: .5; pointer-events: none; }
 .notes-menu > summary { position: relative; }
 .notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
+.add-item { position: relative; overflow: hidden; } /* keeps each item's hidden file picker inside that item */
