@@ -54,25 +54,29 @@ export function daysUntil(day, today) {
 
 // ---------- milestones ----------
 export function milestones({ streak, best, together, photos, voice, trips, reactions }) {
-  const list = [
-    { id: "first", icon: "🌱", title: "First day together", got: together >= 1 },
-    { id: "s3", icon: "🔥", title: "3-day streak", got: best >= 3 },
-    { id: "s7", icon: "🔥", title: "One-week streak", got: best >= 7 },
-    { id: "s14", icon: "⚡", title: "Two-week streak", got: best >= 14 },
-    { id: "s30", icon: "🏅", title: "30-day streak", got: best >= 30 },
-    { id: "s100", icon: "💯", title: "100-day streak", got: best >= 100 },
-    { id: "s365", icon: "👑", title: "A whole year of streak", got: best >= 365 },
-    { id: "d10", icon: "📅", title: "10 days together", got: together >= 10 },
-    { id: "d50", icon: "🗓️", title: "50 days together", got: together >= 50 },
-    { id: "d100", icon: "💞", title: "100 days together", got: together >= 100 },
-    { id: "p100", icon: "📸", title: "100 photos", got: photos >= 100 },
-    { id: "p500", icon: "🖼️", title: "500 photos", got: photos >= 500 },
-    { id: "p1000", icon: "🏆", title: "1,000 photos", got: photos >= 1000 },
-    { id: "voice", icon: "🎙️", title: "First voice note", got: voice >= 1 },
-    { id: "trip", icon: "✈️", title: "First trip", got: trips >= 1 },
-    { id: "react", icon: "😍", title: "10 reactions", got: reactions >= 10 },
+  const counts = { best, together, photos, voice, trips, reactions };
+  // what each kind counts, for the badge's page
+  const how = { best: "Most days in a row you've both posted", together: "Days you've both posted", photos: "Photos and extras between you",
+    voice: "Voice notes on your photos", trips: "Trips saved in Places", reactions: "Reactions and comments" };
+  const m = (id, icon, title, kind, goal) => ({ id, icon, title, have: counts[kind], goal, got: counts[kind] >= goal, how: how[kind] });
+  return [
+    m("first", "🌱", "First day together", "together", 1),
+    m("s3", "🔥", "3-day streak", "best", 3),
+    m("s7", "🔥", "One-week streak", "best", 7),
+    m("s14", "⚡", "Two-week streak", "best", 14),
+    m("s30", "🏅", "30-day streak", "best", 30),
+    m("s100", "💯", "100-day streak", "best", 100),
+    m("s365", "👑", "A whole year of streak", "best", 365),
+    m("d10", "📅", "10 days together", "together", 10),
+    m("d50", "🗓️", "50 days together", "together", 50),
+    m("d100", "💞", "100 days together", "together", 100),
+    m("p100", "📸", "100 photos", "photos", 100),
+    m("p500", "🖼️", "500 photos", "photos", 500),
+    m("p1000", "🏆", "1,000 photos", "photos", 1000),
+    m("voice", "🎙️", "First voice note", "voice", 1),
+    m("trip", "✈️", "First trip", "trips", 1),
+    m("react", "😍", "10 reactions", "reactions", 10),
   ];
-  return list;
 }
 
 export function bestStreak(bothDays) {

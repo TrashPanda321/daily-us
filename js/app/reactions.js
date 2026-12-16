@@ -90,6 +90,7 @@ export async function addComment(id, kind, text) {
   const r = await api.addReaction({ item, comment: text, blur: hiding.has(id) })
     .catch((e) => { throw /blur/.test(e?.message || "") ? new Error("Run the comment hide SQL first.") : e; });
   state.reactions.push(r);
+  hiding.delete(id); // the 🔒 is for one comment: the next one starts unhidden
   refreshOpenViews();
 }
 

@@ -121,8 +121,24 @@ export function milestonesCard() {
   const left = ms.filter((m) => !m.got); // the ones you don't have yet: scroll along to see them all
   if (!got.length && !left.length) return "";
   return `<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
-    <div class="ms-row">${got.map((m) => `<div class="badge" title="${esc(m.title)}"><span>${badgeArt(m.id, m.icon)}</span><small>${esc(m.title)}</small></div>`).join("")}
-    ${left.map((m, i) => `<div class="badge next" title="${esc(m.title)}"><span>${badgeArt(m.id, m.icon)}</span><small>${i ? "" : "Next: "}${esc(m.title)}</small></div>`).join("")}</div></section>`;
+    <div class="ms-row">${got.map((m) => `<button class="badge" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${esc(m.title)}</small></button>`).join("")}
+    ${left.map((m, i) => `<button class="badge next" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${i ? "" : "Next: "}${esc(m.title)}</small></button>`).join("")}</div></section>`;
+}
+
+/** A badge's own page: what it is, and how close you are. */
+export function openMilestone(id) {
+  const m = milestones(milestoneStats()).find((x) => x.id === id);
+  if (!m) return;
+  const have = Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
+  openOverlay(`
+    <div class="sheet-head"><span></span><b>Milestone</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll"><div class="card ms-page ${m.got ? "got" : ""}">
+      <span class="ms-big">${badgeArt(m.id, m.icon)}</span>
+      <h2>${esc(m.title)}</h2>
+      <p class="ms-status">${m.got ? "Earned 🎉" : "Not yet"}</p>
+      <div class="ms-bar"><i style="width:${pct}%"></i></div>
+      <p class="muted">${esc(m.how)}: <b>${m.have.toLocaleString()}</b> of ${m.goal.toLocaleString()}</p>
+    </div></div>`);
 }
 
 export const MS_KEY = "daily-us-milestones-seen";

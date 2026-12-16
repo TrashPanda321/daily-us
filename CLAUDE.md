@@ -24,7 +24,7 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
 - Database change: write `supabase/<name>.sql`. The owner runs it himself in the Supabase SQL editor. The app must keep working until he does (see `shadowSupported`, `pingWeather` in `data/backend.js`).
 - Ship: run the checks, commit to `main`, push, then wait for the Pages deploy:
   `gh api "repos/TrashPanda321/daily-us/actions/runs?per_page=1" --jq '.workflow_runs[0] | [.head_sha[0:7], .status, .conclusion] | @tsv'`
-- Branches `v1`…`v15` are saved snapshots. Make the next one (`v16`) only when told "save".
+- Branches `v1`…`v16` are saved snapshots. Make the next one (`v17`) only when told "save".
 
 ## Working with the owner
 - Do exactly what's asked and keep it clean. Add nothing unrequested.
@@ -37,6 +37,6 @@ A private photo-a-day PWA for two people: Daniel (iPhone) and his partner (Andro
   - Put nothing personal in requests to outside services.
 
 ## Open items
-- In v109, voice notes and clips stopped being cached as `image/jpeg`. This is probably why they wouldn't replay on iPhone, but it can't be tested here (no WebKit).
-- The love-note "Shadow message" switch (v107, `notes.js` + `supabase/shadow.sql`) was not what he asked for. He hasn't decided whether to remove it.
+- The love-note "Shadow message" switch (v107) stays: he chose to keep it.
+- On hold until he says: SQL cleanup, hiding the code (repo private), rotating the Supabase token he pasted earlier.
 - Blurred-photo covers (v112, `features/cover.js`): his photos open by dragging the key into the keyhole, which plays `art/key-turn.mp4` (ElevenLabs). Hers open by wiping the steam off. Who gets which cover is `members.cover` (`supabase/covers.sql`), never names.
