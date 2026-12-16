@@ -6,6 +6,7 @@ import { api, state } from "./state.js";
 import { esc, friendlyError, parseDay, partner, partnerName, toast, today } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
 import { monthGrid, weekdayLetters } from "../features/recaps.js";
+import { icon } from "../features/look.js";
 
 export const CYCLE_KEY = "daily-us-cycle-show"; // "1": show it on the month (kept on the account too: prefs.js)
 const PERIOD_DAYS = 5, LUTEAL = 14, DEFAULT_CYCLE = 28;
@@ -80,7 +81,7 @@ export function cycleSettingsCard() {
   if (!state.cycleEnabled) return "";
   const shown = cycleShown(), s = starts();
   const theirs = keeper() && !mine();
-  return `<div class="card notif cycle-settings"><h2>🌸 Cycle</h2>
+  return `<div class="card notif cycle-settings"><h2>${icon("flower", "🌸")} Cycle</h2>
     <label class="switch-row holiday-auto"><span><b>Show on the month calendar</b><span class="muted small">Period, fertile days and ovulation on each month in Memories. Only changes it for you.</span></span>
       <input type="checkbox" class="switch" data-cycle-show ${shown ? "checked" : ""}></label>
     ${theirs

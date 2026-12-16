@@ -1293,8 +1293,9 @@ body.locked { overflow: hidden; }
 :root[data-look-icons="satin"] .ic, .icons-satin { background-image: url(art/icons-satin.webp); }
 :root[data-look-icons="pink"] .ic.ic2 { background-image: url(art/icons2-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic2 { background-image: url(art/icons2-satin.webp); }
-.ic.ic3 { display: inline-block; background: 0 0 / 200% 100% no-repeat; }
-.ic.ic3[data-i="1"] { background-position: 100% 0; }
+.ic.ic3 { display: inline-block; background: 0 0 / 300% 100% no-repeat; }
+.ic.ic3[data-i="1"] { background-position: 50% 0; }
+.ic.ic3[data-i="2"] { background-position: 100% 0; }
 :root[data-look-icons="pink"] .ic.ic3 { background-image: url(art/icons3-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic3 { background-image: url(art/icons3-satin.webp); }
 .tabbar .tab-icon .ic { width: 28px; height: 28px; vertical-align: top; }
