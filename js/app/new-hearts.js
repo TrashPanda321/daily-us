@@ -12,9 +12,13 @@ export const seenItems = new Set((() => { try { return JSON.parse(localStorage.g
 export let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
 if (!seenSince) { seenSince = Date.now(); try { localStorage.setItem(SEEN_SINCE_KEY, String(seenSince)); } catch {} }
 
-const unseen = (x) => !seenItems.has(x.id) && Date.parse(x.created_at || 0) > seenSince;
+const unseen = (x, since = seenSince) => !seenItems.has(x.id) && Date.parse(x.created_at || 0) > since;
+// Reactions only count from when this phone first had reaction hearts (v143), so old ones don't light up.
+const REACT_SINCE_KEY = "daily-us-react-seen-since";
+let reactSince = Number(localStorage.getItem(REACT_SINCE_KEY)) || 0;
+if (!reactSince) { reactSince = Date.now(); try { localStorage.setItem(REACT_SINCE_KEY, String(reactSince)); } catch {} }
 /** Reactions and comments from your partner on one of your photos or notes that you haven't looked at yet. */
-export const newReacts = (id) => state.reactions.filter((r) => r.item_id === id && r.user_id !== state.userId && unseen(r));
+export const newReacts = (id) => state.reactions.filter((r) => r.item_id === id && r.user_id !== state.userId && unseen(r, reactSince));
 
 /** Your partner's photo you haven't opened, or your own photo with a reaction or comment you haven't seen. */
 export function isNew(item) {
