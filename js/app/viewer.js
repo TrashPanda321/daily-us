@@ -62,7 +62,7 @@ export function renderViewer() {
       ${puzzle
         ? `<button class="v-blurred v-puzzle" data-action="puzzle" data-id="${item.id}" aria-label="Puzzle photo. Solve it to see it">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
-             <span class="blur-cover big"><span class="blur-badge">🧩<span class="blur-text">Solve the puzzle to see it</span></span></span></button>`
+             <span class="blur-cover puzzle-cover big"></span></button>`
         : art === "art-steam"
         ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: url(${steamFor(item.path)})"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`

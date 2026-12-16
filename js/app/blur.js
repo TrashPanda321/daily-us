@@ -83,7 +83,7 @@ export function applyBlur(root) {
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
       const art = img.closest(".pair .tile-btn") && lockArt(ownerOf(path));
-      if (puzzles.has(path)) img.insertAdjacentHTML("afterend", `<span class="blur-cover puzzle-cover" aria-label="Puzzle photo"><span class="blur-badge">🧩<span class="blur-text">Puzzle</span></span></span>`);
+      if (puzzles.has(path)) img.insertAdjacentHTML("afterend", `<span class="blur-cover puzzle-cover" aria-label="Puzzle photo"></span>`);
       else if (art) {
         img.insertAdjacentHTML("afterend", frontCover(art, path));
         const el = img.nextElementSibling;
