@@ -8,7 +8,7 @@ import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
-import { isNew, markSeen } from "./new-hearts.js";
+import { isNew, markItemSeen } from "./new-hearts.js";
 import { commentsOpen, reactionsPanel } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
@@ -42,7 +42,7 @@ export function renderViewer() {
   if (!viewer) { shownId = null; commentsOpen.clear(); $viewer.className = ""; $viewer.innerHTML = ""; return; }
   const item = viewer.items[viewer.index];
   if (item.id !== shownId) { commentsOpen.clear(); shownId = item.id; }
-  if (isNew(item)) setTimeout(() => markSeen([item.id]), 0);
+  if (isNew(item)) setTimeout(() => markItemSeen(item.id), 0);
   const who = item.user_id === state.userId ? "You" : partnerName();
   const mineItem = item.user_id === state.userId;
   const covered = blurOn(item) && !revealed.has(item.id);

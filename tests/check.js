@@ -305,6 +305,18 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await go();
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
+  t("heart on your photo when Sam reacts, gone once you open it", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"); const { render } = await import("/js/app/views.js"); const { today } = await import("/js/app/helpers.js");
+    const p = state.photos.find((x) => x.user_id === state.userId && x.day === today());
+    state.reactions.push({ id: "rx-new", user_id: "demo-partner", item_id: p.id, item_kind: "main", emoji: "😍", created_at: new Date(Date.now() + 1000).toISOString() });
+    render();
+    const before = !!document.querySelector(`.pair .new-heart[data-new-react="${p.id}"]`);
+    document.querySelectorAll(".pair .tile-btn")[0].click();
+    await new Promise((r) => setTimeout(r, 300));
+    const after = !!document.querySelector(`.new-heart[data-new-react="${p.id}"]`);
+    (await import("/js/app/viewer.js")).closeViewer?.();
+    return before && !after;
+  }));
   await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
   const mine = async () => (await db()).reactions.filter((r) => r.user_id === "demo-me");
   t("reaction buttons use their Look style", await page.evaluate(async () => {
