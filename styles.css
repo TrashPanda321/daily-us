@@ -1413,3 +1413,4 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .scroll-more .ic { width: 1.8em; height: 1.8em; vertical-align: -0.55em; }
 .cd-n .cd-hms { font-size: 12px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cd-acts { display: flex; gap: 14px; flex-shrink: 0; }
+.cd-tap { cursor: pointer; flex: 1; }

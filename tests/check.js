@@ -94,7 +94,7 @@ section("today", async ({ page, t, go, db, img }) => {
   t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
   await page.click("[data-action=manage-countdowns]");
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
-  await page.evaluate(() => document.querySelector("[data-action=edit-countdown]").click());
+  await page.evaluate(() => document.querySelector(".cd-tap").click());
   await page.fill("[data-countdown-form] input[name=title]", "Date night");
   await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
   await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
