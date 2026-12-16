@@ -15,6 +15,7 @@ export const LOOK_PARTS = [
   { id: "notes", label: "Love notes" },
   { id: "empty", label: "Empty photo spots" },
   { id: "icons", label: "Icons" },
+  { id: "reacts", label: "Reactions" },
   { id: "badges", label: "Milestone badges" },
 ];
 
@@ -73,10 +74,10 @@ export function icon(name, emoji) {
   return emoji;
 }
 
-// A reaction button's picture in the icons' style, or its emoji when icons are plain.
+// A reaction button's picture, or its emoji when reactions are plain.
 export function reactArt(emoji) {
   const i = REACTS.indexOf(emoji);
-  if (i < 0 || look("icons") === "plain") return emoji;
+  if (i < 0 || look("reacts") === "plain") return emoji;
   return `<i class="rx sprite" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
 }
 

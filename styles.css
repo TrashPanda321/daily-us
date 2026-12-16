@@ -1239,8 +1239,8 @@ body.locked { overflow: hidden; }
 .mb { width: 58px; height: 58px; }
 :root[data-look-badges="pink"] .mb, .badges-pink { background-image: url(art/badges-pink.webp); }
 .rx { width: 1.25em; height: 1.25em; }
-:root[data-look-icons="pink"] .rx { background-image: url(art/reacts-pink.webp); }
-:root[data-look-icons="satin"] .rx { background-image: url(art/reacts-satin.webp); }
+:root[data-look-reacts="pink"] .rx, .reacts-pink { background-image: url(art/reacts-pink.webp); }
+:root[data-look-reacts="satin"] .rx, .reacts-satin { background-image: url(art/reacts-satin.webp); }
 :root[data-look-badges="satin"] .mb, .badges-satin { background-image: url(art/badges-satin.webp); }
 :root[data-look-badges] .badge span { background: none; }
 :root[data-look-badges] .badge.next span { border: 0; }
