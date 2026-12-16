@@ -442,8 +442,32 @@ class SupabaseBackend {
 
   /** A countdown's hidden message needs supabase/countdown-secret.sql. */
   async countdownSecretSupported() {
-    const { error } = await this.sb.from("countdowns").select("secret,secret_path,secret_by").limit(1);
+    const { error } = await this.sb.from("countdown_secrets").select("countdown_id").limit(1);
     return !error;
+  }
+  /** Surprises you can see: your own, and your partner's once their countdown's day has come. */
+  async listSecrets() {
+    const { data, error } = await this.sb.from("countdown_secrets").select("*");
+    if (error) throw error;
+    return data;
+  }
+  /** Who has hidden a surprise where (never what it says). */
+  async surpriseOwners() {
+    const { data, error } = await this.sb.rpc("countdown_surprises");
+    if (error) throw error;
+    return data || [];
+  }
+  /** Hide (or change) your surprise in a countdown; with neither body nor path, take it back. */
+  async saveSecret(countdownId, body, path) {
+    const userId = await this.getUserId();
+    if (!body && !path) {
+      const { error } = await this.sb.from("countdown_secrets").delete().eq("countdown_id", countdownId).eq("user_id", userId);
+      if (error) throw error;
+      return null;
+    }
+    const { data, error } = await this.sb.from("countdown_secrets").upsert({ countdown_id: countdownId, user_id: userId, body, path }, { onConflict: "countdown_id,user_id" }).select().single();
+    if (error) throw error;
+    return data;
   }
   async uploadSecretPhoto(blob) {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret");
@@ -776,6 +800,17 @@ class DemoBackend {
   async sharedBlurSupported() { return true; }
   async puzzleSharedSupported() { return "both"; }
   async countdownSecretSupported() { return true; }
+  async listSecrets() { return structuredClone(this.db.countdown_secrets || []); }
+  async surpriseOwners() { return (this.db.countdown_secrets || []).map(({ countdown_id, user_id }) => ({ countdown_id, user_id })); }
+  async saveSecret(countdownId, body, path) {
+    const list = (this.db.countdown_secrets ||= []);
+    const i = list.findIndex((s) => s.countdown_id === countdownId && s.user_id === ME);
+    if (!body && !path) { if (i >= 0) list.splice(i, 1); this.save(); return null; }
+    const row = { countdown_id: countdownId, user_id: ME, body, path, created_at: new Date().toISOString() };
+    if (i >= 0) list[i] = row; else list.push(row);
+    this.save();
+    return structuredClone(row);
+  }
   async uploadSecretPhoto(blob) {
     const path = `${ME}/secret-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);

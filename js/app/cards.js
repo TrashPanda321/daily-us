@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
-import { imageUrls, state } from "./state.js";
+import { api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, partnerName, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, icon } from "../features/look.js";
@@ -66,9 +66,11 @@ function tickCountdowns() {
 export const CELEBRATED_KEY = "daily-us-cd-celebrated";
 const celebrated = () => { try { return JSON.parse(localStorage.getItem(CELEBRATED_KEY)) || []; } catch { return []; } };
 export const cdReached = (c) => cdTarget(c) <= Date.now();
-const hasSecret = (c) => !!(c.secret || c.secret_path);
-/** Who hid the surprise (older ones: whoever made the countdown). */
-export const secretBy = (c) => c.secret_by || c.created_by;
+/** Who has hidden a surprise in a countdown: [you?, your partner?]. */
+const surpriseFrom = (c) => [...new Set([...state.cdSurprises, ...state.cdSecrets].filter((s) => s.countdown_id === c.id).map((s) => s.user_id))];
+const hasSecret = (c) => surpriseFrom(c).length > 0;
+export const mySecret = (c) => state.cdSecrets.find((s) => s.countdown_id === c?.id && s.user_id === state.userId);
+const fromWho = (ids) => ids.length > 1 ? "you both" : ids[0] === state.userId ? "you" : partnerName();
 function celebrate() {
   if (document.querySelector(".cd-party") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode
   const t = today(), done = celebrated();
@@ -91,18 +93,20 @@ function celebrate() {
   navigator.vibrate?.([30, 60, 30]);
 }
 export const closeParty = () => document.querySelector(".cd-party")?.remove();
-/** The hidden message on a countdown that has hit zero. */
-export function openSurprise(id) {
+/** The surprises on a countdown that has hit zero: yours and your partner's. */
+export async function openSurprise(id) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
   closeParty();
-  const from = secretBy(c) === state.userId ? "You" : partnerName();
+  try { state.cdSecrets = await api.listSecrets(); } catch {} // your partner's comes down once its day has come
+  const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
   openOverlay(`
     <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll cd-surprise">
-      <span class="muted">💌 A surprise from ${esc(from)}</span>
-      ${c.secret_path ? `<img class="cd-secret-img" alt="" data-path="${esc(c.secret_path)}" ${imageUrls.get(c.secret_path) ? `src="${imageUrls.get(c.secret_path)}"` : ""}>` : ""}
-      ${c.secret ? `<p class="cd-secret-text">${esc(c.secret)}</p>` : ""}
+      ${rows.length ? rows.map((s) => `<div class="cd-surprise-one">
+        <span class="muted">💌 ${s.user_id === state.userId ? "Your surprise" : `A surprise from ${esc(partnerName())}`}</span>
+        ${s.path ? `<img class="cd-secret-img" alt="" data-path="${esc(s.path)}" ${imageUrls.get(s.path) ? `src="${imageUrls.get(s.path)}"` : ""}>` : ""}
+        ${s.body ? `<p class="cd-secret-text">${esc(s.body)}</p>` : ""}</div>`).join("") : `<p class="muted">Couldn't open it right now. Try again in a moment.</p>`}
     </div>`);
 }
 
@@ -124,7 +128,7 @@ export function countdownsCard() {
   saveNextCountdown(up);
   const row = (c) => {
     const at = cdTarget(c);
-    const secret = hasSecret(c) ? (cdReached(c) ? `<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">💌 Open the surprise</button>` : `<span class="muted"> · 🔒 surprise</span>`) : "";
+    const secret = hasSecret(c) ? (cdReached(c) ? `<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">💌 Open the surprise</button>` : `<span class="muted"> · 🔒 surprise from ${esc(fromWho(surpriseFrom(c)))}</span>`) : "";
     return `<div class="cd" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span class="cd-emoji">${esc(c.emoji)}</span>
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
@@ -166,11 +170,13 @@ export function manageCountdowns(editId) {
         <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
         ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>` : ""}
         <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
-        ${!state.cdSecret ? "" : ed && hasSecret(ed) && secretBy(ed) !== state.userId
-          ? `<p class="muted small">🔒 ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>`
-          : `<label>💌 Hidden message <span class="muted">(optional, opens when it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${ed?.secret ? esc(ed.secret) : ""}</textarea></label>
-             <label class="cd-secret-pick">📷 ${ed?.secret_path ? "Change the hidden photo" : "Add a hidden photo"} <span class="muted">(optional)</span><input name="secret_photo" type="file" accept="image/*"></label>
-             ${ed?.secret_path ? `<label class="check-row"><input type="checkbox" name="secret_remove"> Remove the hidden photo</label>` : ""}`}
+        ${!state.cdSecret ? "" : (() => {
+          const mine = mySecret(ed), theirs = ed && surpriseFrom(ed).some((u) => u !== state.userId);
+          return `${theirs ? `<p class="muted small">🔒 ${esc(partnerName())} hid a surprise in this one too. It opens when it hits zero.</p>` : ""}
+            <label>💌 Your hidden message <span class="muted">(optional, only you see it until it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${mine?.body ? esc(mine.body) : ""}</textarea></label>
+            <label class="cd-secret-pick">📷 ${mine?.path ? "Change your hidden photo" : "Add a hidden photo"} <span class="muted">(optional)</span><input name="secret_photo" type="file" accept="image/*"></label>
+            ${mine?.path ? `<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;
+        })()}
         <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
         ${ed ? `<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
       </form>
