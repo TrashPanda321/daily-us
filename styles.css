@@ -1377,7 +1377,3 @@ html.fade-in body { animation: fade .3s ease-out; }
 .blur-cover.t-cover { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; display: block; pointer-events: auto; cursor: default; }
 .blur-cover.t-cover.open { background: none; pointer-events: none; }
 .blur-cover.t-cover.art-steam.ready { background: none; } /* the glass is drawn now: wiping it shows the photo */
-/* the cover stays on top of a blurred photo: on iPhone a photo that finishes loading after the screen is drawn
-   (as when the app starts) could be painted over its cover */
-.blur-cover { z-index: 2; }
-.tile > .voice-badge, .tile > .music-badge, .tile > .more-badge { z-index: 3; }

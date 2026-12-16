@@ -71,7 +71,7 @@ export function applyBlur(root) {
   root.querySelectorAll("img[data-path]").forEach((img) => {
     if (img.closest("#viewer")) return; // the viewer covers (and uncovers) its own photo
     const path = img.dataset.path;
-    const on = blurred.has(path) && !peeked.has(path) && !img.closest(".locked"); // a locked tile is already hidden
+    const on = blurred.has(path) && !peeked.has(path) && !img.closest(".tile.locked"); // a locked tile is already hidden (not the passcode screen, which marks the whole page)
     img.classList.toggle("blurred", on);
     const host = img.parentElement;
     const cover = img.nextElementSibling?.classList.contains("blur-cover") ? img.nextElementSibling : null;
