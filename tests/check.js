@@ -89,10 +89,17 @@ section("today", async ({ page, t, go, db, img }) => {
   await go();
   t("question of the day", !!(await page.$(".question b")));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
-  const hms = () => page.$eval(".cd-hms", (e) => e.textContent).catch(() => "");
+  const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
   const h1 = await hms(); await page.waitForTimeout(1200);
   t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
   await page.click("[data-action=manage-countdowns]");
+  t("under a day shows no '0 days'", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js"), { today } = await import("/js/app/helpers.js");
+    const c = { id: "soon", title: "Soon", emoji: "💕", day: today(), at_time: "23:59:59" }; state.countdowns.push(c); render();
+    const txt = [...document.querySelectorAll(".cd")].find((e) => /Soon/.test(e.innerText))?.innerText || "";
+    state.countdowns = state.countdowns.filter((x) => x !== c); render();
+    return /\dh \d\dm/.test(txt) && !/0\s*days/.test(txt);
+  }));
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
   await page.evaluate(() => document.querySelector(".cd-tap").click());
   await page.fill("[data-countdown-form] input[name=title]", "Date night");

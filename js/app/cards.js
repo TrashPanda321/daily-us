@@ -45,7 +45,9 @@ function cdLeft(target) {
   if (ms <= 0) return "<b>Today! 🎉</b>";
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
   const pad = (n) => String(n).padStart(2, "0");
-  return `<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${h}h ${pad(m)}m ${pad(s % 60)}s</span>`;
+  const hms = `${h}h ${pad(m)}m ${pad(s % 60)}s`;
+  if (!d) return `<b class="cd-hms-only">${hms}</b>`; // under a day: just the hours, minutes and seconds
+  return `<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${hms}</span>`;
 }
 
 // Ticks every second while a countdown is on screen; only the numbers change.
