@@ -38,11 +38,16 @@ revoke all on function public.countdown_surprises() from public, anon;
 grant execute on function public.countdown_surprises() to authenticated;
 
 -- Move any surprise saved the earlier way (one per countdown) into this table, then clear the old copy.
-insert into public.countdown_secrets (countdown_id, user_id, body, path)
-  select id, coalesce(secret_by, created_by), secret, secret_path from public.countdowns
-   where secret is not null or secret_path is not null
-on conflict (countdown_id, user_id) do nothing;
-update public.countdowns set secret = null, secret_path = null, secret_by = null
- where secret is not null or secret_path is not null;
+-- (skipped once cleanup.sql has removed the old columns)
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'countdowns' and column_name = 'secret_by') then
+    insert into public.countdown_secrets (countdown_id, user_id, body, path)
+      select id, coalesce(secret_by, created_by), secret, secret_path from public.countdowns
+       where secret is not null or secret_path is not null
+    on conflict (countdown_id, user_id) do nothing;
+    update public.countdowns set secret = null, secret_path = null, secret_by = null
+     where secret is not null or secret_path is not null;
+  end if;
+end $$;
 
 notify pgrst, 'reload schema';
