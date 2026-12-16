@@ -186,26 +186,26 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click(".note.sealed"); await page.waitForSelector(".note.open .note-text, #overlay .note-text");
   t("Sam's note opens", /Can't wait/.test(await page.textContent("body")));
   if (await page.$("#overlay.open")) await page.click("#overlay .sheet-head [data-action=close-overlay]");
-  await page.click(".notes-card [data-action=write-note]");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=write-note]").click());
   await page.fill("[data-note-form] textarea", "You are my favorite person <b>x</b>");
   await page.click("[data-note-form] button[type=submit]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.from_user === "demo-me"));
   t("note sent", true);
-  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history");
   t("no HTML from text", !(await page.$(".notes-history b:text('x')")));
   await page.click(".notes-history .hist-row:has(.note-text) .note-text"); await page.waitForSelector("#overlay .head-star");
   await page.click("#overlay .head-star");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.starred));
   t("star from the note", (await page.textContent("#overlay .head-star")).includes("⭐"));
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
-  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history .note-star");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history .note-star");
   await page.click(".notes-history .note-star >> nth=0");
   t("unstar from the list, list stays open", !!(await page.$("#overlay.open .notes-history")) && !(await db()).notes.some((n) => n.starred));
 });
 
 section("draw", async ({ page, t, go, db }) => {
   await go();
-  await page.click(".notes-card [data-action=draw-note]"); await page.waitForSelector(".draw-pad canvas");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=draw-note]").click()); await page.waitForSelector(".draw-pad canvas");
   t("send off before drawing", await page.$eval("[data-dp=send]", (b) => b.disabled));
   const box = await (await page.$(".draw-pad canvas")).boundingBox();
   const stroke = async (pts) => { await page.mouse.move(box.x + pts[0][0] * box.width, box.y + pts[0][1] * box.height); await page.mouse.down(); for (const [x, y] of pts.slice(1)) await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 6 }); await page.mouse.up(); };
@@ -226,7 +226,7 @@ section("draw", async ({ page, t, go, db }) => {
   await page.reload(); await page.waitForSelector(".notes-card");
   await page.evaluate(async () => { await (await import("/js/app/state.js")).afterUpdateCheck(); await new Promise((r) => setTimeout(r, 100)); }); // the pop-up waits for this
   t("no pop-up the second time", !(await page.$(".draw-view")));
-  await page.click(".notes-card [data-action=all-notes]"); await page.waitForSelector(".notes-history");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history");
   t("both drawings in the list", (await page.$$(".notes-history > *")).length === 2);
   await page.click(".notes-history [data-action=view-drawing] >> nth=0"); await page.waitForSelector(".draw-view");
   t("list opens the drawing", true);
@@ -305,9 +305,11 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await go();
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
-  await page.click(".add-menu > summary");
-  t("one Add button holds the photo choices", (await page.$$(".actions .btn")).length === 1 && (await page.$$eval(".add-list .add-item", (a) => a.filter((x) => x.offsetHeight).length)) === 4);
-  await page.click(".add-menu > summary");
+  await page.click(".actions .add-menu > summary");
+  t("one Add button holds the photo choices", (await page.$$(".actions .btn")).length === 1 && (await page.$$eval(".actions .add-list .add-item", (a) => a.filter((x) => x.offsetHeight).length)) === 4);
+  await page.click(".actions .add-menu > summary"); await page.click(".notes-menu > summary");
+  t("one Love notes button holds the note choices", (await page.$$eval(".notes-menu .add-item", (a) => a.filter((x) => x.offsetHeight).length)) >= 2);
+  await page.click(".notes-menu > summary");
   t("heart on your photo when Sam reacts, gone once you open it", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"); const { render } = await import("/js/app/views.js"); const { today } = await import("/js/app/helpers.js");
     const p = state.photos.find((x) => x.user_id === state.userId && x.day === today());

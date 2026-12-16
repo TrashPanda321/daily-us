@@ -56,15 +56,16 @@ export function notesCard() {
   const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
   const sentText = sentStatus(sent);
   return `<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
-    <div class="note-actions">
-      <button class="btn small" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
-      ${state.drawEnabled ? `<button class="btn small" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>` : ""}
-    </div>
+    <details class="add-menu notes-menu">
+      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}</summary>
+      <div class="add-list">
+        <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
+        ${state.drawEnabled ? `<button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>` : ""}
+        ${moreInHistory ? `<button class="add-item" data-action="all-notes" data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
+        ${state.organize ? `<button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}` : ""}
+      </div>
+    </details>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
-    ${moreInHistory ? `<div class="note-actions">
-      <button class="btn small" data-action="all-notes" data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}</button>
-      ${state.organize ? `<button class="btn small" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}
-    </div>` : ""}
   </section>`;
 }
 
