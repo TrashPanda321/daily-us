@@ -359,11 +359,17 @@ section("memories", async ({ page, t, go, db }) => {
 
 section("settings", async ({ page, t, go }) => {
   await go();
-  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-action=theme]");
+  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-fold=Theme]");
+  t("settings groups start closed", !(await page.isVisible("[data-action=theme]")) && (await page.$$(".card.fold.folded")).length >= 5);
+  await page.click("[data-fold=Theme]");
+  t("tapping a title opens it", await page.isVisible("[data-action=theme][data-v=snowy]"));
   await page.click("[data-action=theme][data-v=snowy]");
   t("snowy theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "snowy" && !!(await page.$("#snow")));
   await page.click("[data-action=theme][data-v=midnight]");
   t("midnight theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "midnight");
+  t("stays open while you change it", await page.isVisible("[data-action=theme][data-v=snowy]"));
+  await page.click("[data-fold=Theme]");
+  t("tapping it again closes it", !(await page.isVisible("[data-action=theme]")));
   await page.evaluate(() => localStorage.setItem("daily-us-milestones-seen", "[]"));
   await page.click("[data-action=refresh]"); await page.waitForSelector(".confetti", { timeout: 5000 }).catch(() => {});
   t("milestone celebration", !!(await page.$(".confetti")));

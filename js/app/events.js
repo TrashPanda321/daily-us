@@ -28,7 +28,7 @@ import { allNotes, drawNote, hideShadows, noteSheet, revealShadow, notesView, op
 import { disablePush, enablePush, savePrefs } from "./push.js";
 import { addComment, commentsOpen, removeReaction, toggleCommentHide, toggleReaction, voiceReaction } from "./reactions.js";
 import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
-import { clearPlaces, setMode, signOutNow } from "./settings.js";
+import { clearPlaces, setMode, signOutNow, toggleFold } from "./settings.js";
 import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
 import { openTrip, tripForm, tripItemsOf } from "./trips.js";
 import { closeViewer, openViewer, renderViewer, viewer } from "./viewer.js";
@@ -210,6 +210,8 @@ document.addEventListener("click", async (ev) => {
       pingWeather(el); break;
     case "open-weather":
       openWeather(); break;
+    case "fold":
+      toggleFold(el); break;
     case "theme":
       localStorage.setItem(THEME_KEY, el.dataset.v); pauseHoliday(); applyTheme(); render(); break;
     case "holiday-skip":
@@ -529,3 +531,9 @@ document.addEventListener("visibilitychange", () => {
   if (state.userId) refresh();
 });
 window.addEventListener("focus", clearNotifications);
+
+// a settings group's title opens and closes from the keyboard too
+document.addEventListener("keydown", (ev) => {
+  const h = ev.target.closest?.("[data-action=fold]");
+  if (h && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggleFold(h); }
+});

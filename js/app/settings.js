@@ -118,3 +118,21 @@ export function themeCard() {
         <span>${themeOf(h.id)?.icon || ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).join("")}</div>` : ""}
     <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
 }
+
+// ---------- folding: each group opens and closes by tapping its title ----------
+const openFolds = new Set(); // the groups open right now, by title; all start closed
+/** Makes every titled card in root foldable. */
+export function foldCards(root) {
+  root.querySelectorAll(".card > h2:first-child").forEach((h) => {
+    const key = h.textContent.trim(), open = openFolds.has(key);
+    h.parentElement.classList.add("fold");
+    h.parentElement.classList.toggle("folded", !open);
+    Object.assign(h.dataset, { action: "fold", fold: key });
+    h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", String(open));
+  });
+}
+export function toggleFold(h) {
+  const key = h.dataset.fold;
+  if (openFolds.has(key)) openFolds.delete(key); else openFolds.add(key);
+  foldCards(h.parentElement.parentElement);
+}
