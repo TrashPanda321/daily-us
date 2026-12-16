@@ -379,12 +379,19 @@ let due = false; // the lock should be on, but something asked it to wait
  * hold(): return true while something mustn't be interrupted (like a download); the lock then waits
  * until lockIfDue() is called.
  */
-export function startLock({ onForgot, hold = () => false } = {}) {
+const hooks = { onForgot: null, hold: () => false }; // filled in by the app once it has loaded
+/** What "Forgot passcode?" does, and what makes the lock wait. */
+export function lockHooks(h) { Object.assign(hooks, h); }
+let started = false;
+export function startLock(h = {}) {
+  lockHooks(h);
+  if (started) return;
+  started = true;
   lockNow = () => {
     if (!lockEnabled() || root) return;
-    if (hold()) { due = true; return; }
+    if (hooks.hold()) { due = true; return; }
     due = false;
-    showScreen("unlock", { onForgot });
+    showScreen("unlock", { onForgot: () => hooks.onForgot?.() });
   };
   if (!recentlySeen()) lockNow();
   document.addEventListener("visibilitychange", () => {

@@ -5,7 +5,7 @@ import "./app/events.js"; // taps, typing and forms all over the app
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
-import { startLock } from "./features/lock.js";
+import { startLock } from "./features/lock.js"; // already on: js/lock-start.js shows it before the rest of the app loads
 import { watchTowns } from "./features/places.js";
 import { APP_VERSION, api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
 import { friendlyError, toast } from "./app/helpers.js";
