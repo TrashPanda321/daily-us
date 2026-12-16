@@ -63,14 +63,23 @@ export function countdownsCard() {
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
+  const row = (c) => {
+    const at = cdTarget(c);
+    return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
+      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}</span></div>
+      <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
+  };
+  if (!up.length) return `<section class="card countdowns">
+    <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…</button></section>`;
+  const more = up.length - 1;
+  // the next one stays out; the rest fold into one button
   return `<section class="card countdowns">
-    ${up.length ? scrollBox(up.map((c) => {
-      const at = cdTarget(c);
-      return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
-        <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}</span></div>
-        <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
-    }).join(""), up.length, "countdowns") : ""}
-    <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : `${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…`}</button>
+    <div class="stack-box">${row(up[0])}</div>
+    <details class="add-menu cd-menu">
+      <summary class="btn">${icon("hourglass", "⏳")} ${more ? `${more} more countdown${more === 1 ? "" : "s"}` : "Countdowns"}</summary>
+      <div class="add-list">${up.slice(1).map((c) => `<div class="add-item cd-item">${row(c)}</div>`).join("")}
+        <button class="add-item" data-action="manage-countdowns">${icon("pencil", "✏️")} Manage countdowns</button></div>
+    </details>
   </section>`;
 }
 
