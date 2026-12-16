@@ -125,7 +125,7 @@ export function countdownsCard() {
   const row = (c) => {
     const at = cdTarget(c);
     const secret = hasSecret(c) ? (cdReached(c) ? `<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">💌 Open the surprise</button>` : `<span class="muted"> · 🔒 surprise</span>`) : "";
-    return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
+    return `<div class="cd" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span class="cd-emoji">${esc(c.emoji)}</span>
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
   };

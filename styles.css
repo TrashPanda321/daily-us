@@ -1493,3 +1493,4 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .cd-secret-pick { position: relative; overflow: hidden; }
 .form .check-row { display: flex; align-items: center; gap: 8px; }
 .form .check-row input { width: auto; }
+.countdowns .cd[data-action] { cursor: pointer; }
