@@ -280,6 +280,9 @@ section("draw", async ({ page, t, go, db }) => {
   const kinds = saved?.drawing.s.map((x) => x.k || x.b || "pen").join(",");
   t("drawing saved (undo dropped a stroke)", kinds === "pen,glit,st,sh,tx" && saved.drawing.bg === "blush", JSON.stringify({ kinds, bg: saved?.drawing.bg }));
   const st = saved?.drawing.s[2], sh = saved?.drawing.s[3];
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=draw-note]").click()); await page.waitForSelector(".draw-pad canvas");
+  t("opens on the paper you used last", await page.$eval("[data-dp-bg=blush]", (b) => b.classList.contains("on")));
+  await page.click("[data-dp=cancel]"); await page.waitForSelector(".draw-pad", { state: "detached" });
   t("sticker moved, shape made bigger, words kept", st?.e === "🥰" && st.p[0] < 400 && sh?.z > 200 && saved.drawing.s[4].t === "Love you", JSON.stringify(saved?.drawing.s.slice(2).map(({ p, ...x }) => ({ ...x, at: p.slice(0, 2) }))));
   // Sam sends one back: it pops up and plays
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); const m = d.notes.find((n) => n.drawing); d.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
