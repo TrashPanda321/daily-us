@@ -1,8 +1,10 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Photos as 12-piece puzzles: play any photo for fun, or send one your partner has to solve to see.
 // Sent as a puzzle: saved as edit.puzzle = true (like blur). Solved ones are remembered on this phone.
-import { imageUrls, state } from "./state.js";
-import { partnerName, toast } from "./helpers.js";
+import { api, imageUrls, state } from "./state.js";
+import { friendlyError, partnerName, toast } from "./helpers.js";
+import { renderViewer, viewer } from "./viewer.js";
+import { render } from "./views.js";
 import { openPuzzle } from "../features/puzzle.js";
 import { icon } from "../features/look.js";
 
@@ -37,3 +39,19 @@ export function startPuzzle(item, done = () => {}) {
   openPuzzle(src, { onSolved: () => { if (locked) { markSolved(item.id); done(); } } });
 }
 export const puzzleButton = (item) => `<button class="va" data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">Puzzle</span></button>`;
+/** Your own photo: the lock button under it, to send it as a puzzle (or not) after it's posted. */
+export const puzzleLockButton = (item) => `<button class="va" data-action="toggle-puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">${puzzleOn(item) ? "Unlock" : "Lock"}</span></button>`;
+export async function togglePuzzle(id) {
+  const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
+  const item = list.find((x) => x.id === id);
+  if (!item || state.posting || item.user_id !== state.userId || !state.editEnabled) return;
+  const on = !puzzleOn(item);
+  try {
+    const updated = await api.updateItem(list === state.photos ? "main" : "extra", item, { edit: setPuzzle(item.edit, on) });
+    const i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list[i] = updated;
+    if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
+    toast(on ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.` : "Puzzle lock off 💗");
+  } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
+  render(); renderViewer();
+}

@@ -9,7 +9,7 @@ import { api, rememberTab, state } from "./state.js";
 import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { clearPeeks, revealed, toggleBlur } from "./blur.js";
-import { startPuzzle } from "./puzzles.js";
+import { startPuzzle, togglePuzzle } from "./puzzles.js";
 import { manageCountdowns, openMilestone } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
 import { openRecap, saveRecap } from "./collage.js";
@@ -170,6 +170,8 @@ document.addEventListener("click", async (ev) => {
       toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true }); break;
     case "toggle-blur":
       toggleBlur(el.dataset.id); break;
+    case "toggle-puzzle":
+      togglePuzzle(el.dataset.id); break;
     case "puzzle": {
       const item = viewer?.items.find((x) => x.id === el.dataset.id);
       startPuzzle(item, () => { revealed.add(item.id); render(); renderViewer(); });
