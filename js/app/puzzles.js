@@ -26,7 +26,7 @@ export function setPuzzle(edit, on) {
 }
 export function puzzleSwitch(on, target) {
   if (!state.editEnabled) return "";
-  return `<label class="switch-row puzzle-row"><span><b>🧩 Send as a puzzle</b><span class="muted small">${partnerName()} has to put a 12-piece puzzle together to see it.</span></span>
+  return `<label class="switch-row puzzle-row"><span><b>${icon("puzzle", "🧩")} Send as a puzzle</b><span class="muted small">${partnerName()} has to put a 12-piece puzzle together to see it.</span></span>
     <input type="checkbox" class="switch" data-puzzle-for="${target}" ${on ? "checked" : ""}></label>`;
 }
 /** done(): after a locked one is solved. */

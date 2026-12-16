@@ -1,6 +1,10 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // A 12-piece jigsaw made from a photo: real jigsaw shapes, dragged into place on the board.
+import { icon } from "./look.js";
+
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let finish = null; // the pieces' linen-satin finish (made with ElevenLabs), loaded once
+const finishArt = () => (finish ||= Object.assign(new Image(), { src: "art/puzzle-finish.webp" }));
 
 /** Traces one jigsaw edge from a to b (on a canvas or a Path2D). s: 1 bump out, -1 slot in, 0 flat. k: the bump's size. */
 function edge(ctx, ax, ay, bx, by, s, k) {
@@ -21,7 +25,7 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
   const img = new Image();
   const ov = document.createElement("div");
   ov.className = "puzzle-ov";
-  ov.innerHTML = `<div class="pz-top"><button class="v-btn pz-close" aria-label="Close">✕</button><b>🧩 ${title}</b><span class="pz-count">0 / 12</span></div>
+  ov.innerHTML = `<div class="pz-top"><button class="v-btn pz-close" aria-label="Close">✕</button><b>${icon("puzzle", "🧩")} ${title}</b><span class="pz-count">0 / 12</span></div>
     <div class="pz-area"><div class="pz-board"></div></div>`;
   document.body.appendChild(ov);
   const area = ov.querySelector(".pz-area"), board = ov.querySelector(".pz-board"), count = ov.querySelector(".pz-count");
@@ -29,7 +33,8 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
   const close = () => { if (closed) return; closed = true; ov.remove(); };
   ov.querySelector(".pz-close").addEventListener("click", close);
   img.onerror = () => { count.textContent = "Couldn't load the photo"; };
-  img.onload = () => { if (!closed) build(); };
+  const tex = finishArt();
+  img.onload = () => (tex.complete ? Promise.resolve() : tex.decode()).catch(() => {}).then(() => { if (!closed) build(); });
   img.src = src;
 
   function build() {
@@ -47,6 +52,7 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
     const right = [...Array(rows)].map(() => [...Array(cols - 1)].map(flip));
     const down = [...Array(rows - 1)].map(() => [...Array(cols)].map(flip));
     const dpr = Math.min(2, devicePixelRatio || 1);
+    const pattern = tex.naturalWidth ? area.ownerDocument.createElement("canvas").getContext("2d").createPattern(tex, "repeat") : null;
     const pieces = [];
     let placed = 0, top = 10;
     const trayTop = by + H + 14, trayH = A.height - trayTop - 8;
@@ -62,8 +68,14 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
       const path = new Path2D(); path.moveTo(0, 0);
       edge(path, 0, 0, w, 0, T, k); edge(path, w, 0, w, h, R, k); edge(path, w, h, 0, h, B, k); edge(path, 0, h, 0, 0, Lf, k);
       path.closePath();
-      ctx.save(); ctx.clip(path); ctx.drawImage(img, -c * w, -r * h, W, H); ctx.restore();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.stroke(path);
+      ctx.save(); ctx.clip(path); ctx.drawImage(img, -c * w, -r * h, W, H);
+      if (pattern) { ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = 0.55; ctx.fillStyle = pattern; ctx.fill(path); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      // A pressed edge: light along the top left, shade along the bottom right, like a real piece.
+      ctx.lineWidth = 3;
+      ctx.translate(1.2, 1.2); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke(path);
+      ctx.translate(-2.4, -2.4); ctx.strokeStyle = "rgba(255,240,245,.45)"; ctx.stroke(path);
+      ctx.restore();
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(60,10,25,.6)"; ctx.stroke(path);
       const home = { x: bx + c * w - pad, y: by + r * h - pad };
       // Scattered under the board (or anywhere, on a short screen), never already in place.
       const x = Math.random() * Math.max(1, A.width - cw);

@@ -25,8 +25,8 @@ const ICONS = ["camera", "hearts", "chat", "gear", "mic", "pencil", "letter", "p
 // The second sheet (art/icons2-*.webp), read across the same way.
 const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suitcase", "sound",
   "mute", "moon", "sun", "clapper", "box", "trash", "auto", "download"];
-// Icons with a picture of their own (art/icons3-*.webp, one each, side by side).
-const ICONS3 = ["scroll"];
+// More icons (art/icons3-*.webp: one row, side by side).
+const ICONS3 = ["scroll", "puzzle"];
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
@@ -73,7 +73,8 @@ export function icon(name, emoji) {
   const i = ICONS.indexOf(name), j = ICONS2.indexOf(name);
   if (i >= 0) return `<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
   if (j >= 0) return `<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
-  if (ICONS3.includes(name)) return `<i class="ic ic3" aria-hidden="true"></i>`;
+  const n = ICONS3.indexOf(name);
+  if (n >= 0) return `<i class="ic ic3" data-i="${n}" aria-hidden="true"></i>`;
   return emoji;
 }
 
