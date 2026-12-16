@@ -1238,6 +1238,9 @@ body.locked { overflow: hidden; }
 :root[data-look-icons="satin"] .ic, .icons-satin { background-image: url(art/icons-satin.webp); }
 :root[data-look-icons="pink"] .ic.ic2 { background-image: url(art/icons2-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic2 { background-image: url(art/icons2-satin.webp); }
+.ic.ic3 { display: inline-block; background: center / contain no-repeat; }
+:root[data-look-icons="pink"] .ic.ic3 { background-image: url(art/icons3-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic3 { background-image: url(art/icons3-satin.webp); }
 .tabbar .tab-icon .ic { width: 28px; height: 28px; vertical-align: top; }
 .big-emoji .ic { width: 64px; height: 64px; }
 .mb { width: 58px; height: 58px; }
@@ -1407,3 +1410,4 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 /* the install tip as the first row of the bottom list */
 .row.hint-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; text-align: left; }
 .row.hint-row > span { flex: 1; }
+.scroll-more .ic { width: 1.8em; height: 1.8em; vertical-align: -0.55em; }

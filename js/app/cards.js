@@ -31,7 +31,7 @@ export function scrollBox(itemsHtml, count, kind) {
   const limit = kind === "notes" ? 2 : 3;
   if (count <= limit) return `<div class="stack-box">${itemsHtml}</div>`;
   return `<div class="stack-box scroll ${kind}" aria-label="${count} ${kind}, scroll for more">${itemsHtml}</div>
-    <div class="scroll-more muted">↕ Scroll for all ${count}</div>`;
+    <div class="scroll-more muted">${icon("scroll", "↕️")} Scroll for all ${count}</div>`;
 }
 
 export function countdownsCard() {
