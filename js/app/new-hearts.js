@@ -4,9 +4,10 @@ import { state } from "./state.js";
 import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
 import { tabBar, thumb } from "./views.js";
 import { hydrateImages } from "./media.js";
+import { onMarks, pushMarks } from "./marks.js";
 
 // ---------- new from your partner: a heart on what you haven't opened yet ----------
-// Kept on this phone. Anything already there the first time this runs counts as seen.
+// Kept on this phone and on your account (marks.js). Anything already there the first time this runs counts as seen.
 export const SEEN_KEY = "daily-us-seen", SEEN_SINCE_KEY = "daily-us-seen-since";
 export const seenItems = new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } })());
 export let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
@@ -48,9 +49,28 @@ export function markSeen(ids) {
   let changed = false;
   for (const id of ids) if (id && !seenItems.has(id)) { seenItems.add(id); changed = true; }
   if (!changed) return;
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); } catch {}
+  saveSeen();
+  pushMarks("seen", ids.filter(Boolean));
   refreshHearts();
 }
+const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); } catch {} };
+
+// From your account: what you opened on another phone counts here too, and the earliest "since" wins,
+// so a new phone shows the same hearts. What's only on this phone goes up.
+onMarks((rows, up) => {
+  const there = new Set();
+  for (const r of rows) if (r.kind === "seen") { there.add(r.item_id); seenItems.add(r.item_id); }
+  for (const id of seenItems) if (!there.has(id)) up({ kind: "seen", item_id: id });
+  saveSeen();
+  const since = (name, local, set) => {
+    const r = rows.find((x) => x.kind === "since" && x.item_id === name);
+    const remote = r ? Date.parse(r.at) : 0;
+    if (remote && remote < local) set(remote);
+    else if (!remote) up({ kind: "since", item_id: name, at: new Date(local).toISOString() });
+  };
+  since("seen", seenSince, (t) => { seenSince = t; try { localStorage.setItem(SEEN_SINCE_KEY, String(t)); } catch {} });
+  since("react", reactSince, (t) => { reactSince = t; try { localStorage.setItem(REACT_SINCE_KEY, String(t)); } catch {} });
+});
 
 /** Take hearts off things you've now seen, wherever they are on screen. */
 export function refreshHearts() {

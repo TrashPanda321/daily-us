@@ -350,8 +350,13 @@ section("blur", async ({ page, t, go, db, img }) => {
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me").day); p.edit = { puzzle: true }; (await import("/js/app/views.js")).render(); });
   await openTile(1); await page.waitForSelector("#viewer [data-action=toggle-puzzle]"); // already solved on this phone
   await page.click("#viewer [data-action=toggle-puzzle]");
-  await page.waitForFunction(() => !document.querySelector("#viewer [data-action=toggle-puzzle]"));
+  await page.waitForFunction(() => /Lock/.test(document.querySelector("#viewer [data-action=toggle-puzzle]")?.textContent));
   t("you can turn your partner's puzzle lock off", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return !state.photos.some((p) => p.edit?.puzzle); }));
+  t("solved puzzles are kept on your account", (await db()).marks?.some((m) => m.kind === "solved"));
+  t("opened photos are kept on your account", (await db()).marks?.some((m) => m.kind === "seen") && (await db()).marks?.some((m) => m.kind === "since"));
+  await page.click("#viewer [data-action=toggle-puzzle]");
+  await page.waitForSelector("#viewer .v-puzzle");
+  t("you can puzzle-lock your partner's photo (then you solve it)", (await db()).photos.find((p) => p.user_id === "demo-partner" && p.edit?.puzzle) && !(await db()).marks.some((m) => m.kind === "solved"));
 });
 
 section("reactions", async ({ page, t, go, db, img }) => {
