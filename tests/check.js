@@ -142,6 +142,9 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
+  await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs], .countdowns .cd").click());
+  t("tapping a countdown on Today opens it to edit", !!(await page.$("[data-countdown-form][data-id]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("you can hide a message in a countdown your partner made", await page.evaluate(async () => { (await import("/js/app/cards.js")).manageCountdowns("theirs"); return !!document.querySelector("[data-countdown-form] textarea[name=secret]"); }));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now" && x.id !== "theirs"); (await import("/js/app/views.js")).render(); });
