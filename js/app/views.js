@@ -126,8 +126,6 @@ export function viewToday() {
       </figure>
     </section>
     ${newCard()}
-    ${notesCard()}
-    ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${mine && state.extrasEnabled ? `
     <section class="actions">
       <details class="add-menu">
@@ -154,6 +152,8 @@ export function viewToday() {
         <input class="file" type="file" accept="image/*" data-pick>
       </label>
     </section>`}
+    ${notesCard()}
+    ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${countdownsCard()}
     ${onThisDayCard()}
     ${pushNudge()}
