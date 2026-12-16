@@ -1,10 +1,10 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v129";
+const VERSION = "daily-us-v130";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
-  "./js/config.js", "./js/main.js", "./js/mode.js",
+  "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
   "./js/app/arrange.js", "./js/app/blur.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js",
   "./js/app/compose.js", "./js/app/data.js", "./js/app/day.js", "./js/app/download.js", "./js/app/edit.js",
   "./js/app/events.js", "./js/app/extras.js", "./js/app/guard.js", "./js/app/helpers.js", "./js/app/media.js",
@@ -27,7 +27,8 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // straight from the server, never an older copy the phone kept, so a new version is all new files
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -41,14 +42,18 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // Network first for the app shell (so updates arrive), cache as fallback offline.
+  // The app's own files open straight from this version's copy on the phone, so it starts at once.
+  // New versions still arrive: the phone checks sw.js on every open, and a new one fetches all new files,
+  // takes over and the page reloads into it (main.js).
+  const navigate = event.request.mode === "navigate";
   event.respondWith(
-    fetch(event.request, { cache: "no-cache" }) // always check for a newer version
-      .then((res) => {
-        if (res.status === 200) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(event.request, copy)).catch(() => {}); } // never keep an error page as the offline copy
-        return res;
-      })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")))
+    caches.open(VERSION).then((c) => c.match(event.request, { ignoreSearch: navigate })).then((hit) => hit ||
+      fetch(event.request, { cache: "no-cache" })
+        .then((res) => {
+          if (res.status === 200) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(event.request, copy)).catch(() => {}); } // never keep an error page as the offline copy
+          return res;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match("./index.html"))))
   );
 });
 
