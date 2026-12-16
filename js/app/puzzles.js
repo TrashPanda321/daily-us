@@ -5,6 +5,7 @@ import { api, imageUrls, state } from "./state.js";
 import { friendlyError, partnerName, toast } from "./helpers.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
+import { revealed } from "./blur.js";
 import { openPuzzle } from "../features/puzzle.js";
 import { icon } from "../features/look.js";
 
@@ -15,9 +16,10 @@ const markSolved = (id) => { solved.add(id); try { localStorage.setItem(SOLVED_K
 export const puzzleOn = (item) => !!item?.edit?.puzzle;
 /** Your partner's puzzle you haven't solved yet: the photo stays hidden until you do. */
 export const puzzleLocked = (item) => puzzleOn(item) && item.user_id !== state.userId && !solved.has(item.id);
+/** The pictures under the puzzle cover: your partner's until solved, and your own puzzle-locked ones (so you can see they're locked). */
 export function puzzlePaths() {
   const s = new Set();
-  for (const it of [...state.photos, ...state.extras]) if (puzzleLocked(it)) s.add(it.path);
+  for (const it of [...state.photos, ...state.extras]) if (puzzleLocked(it) || (puzzleOn(it) && it.user_id === state.userId)) s.add(it.path);
   return s;
 }
 /** The edit with the puzzle turned on or off; null when nothing's left in it. */
@@ -51,6 +53,7 @@ export async function togglePuzzle(id) {
     const i = list.findIndex((x) => x.id === id);
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
+    if (on) revealed.add(id); // you're looking at it: keep it showing until you leave
     toast(on ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.` : "Puzzle lock off 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
