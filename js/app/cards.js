@@ -85,7 +85,7 @@ export function manageCountdowns(editId) {
     <div class="sheet-scroll">
       ${all.length ? `<div class="card list">${all.map((c) => {
         const n = daysUntil(c.day, t);
-        return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? ` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
+        return `<div class="row"><span class="cd-tap" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}">${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? ` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
           <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
           <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
       }).join("")}</div>` : ""}
