@@ -305,6 +305,9 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await go();
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
+  await page.click(".add-menu > summary");
+  t("one Add button holds the photo choices", (await page.$$(".actions .btn")).length === 1 && (await page.$$eval(".add-list .add-item", (a) => a.filter((x) => x.offsetHeight).length)) === 4);
+  await page.click(".add-menu > summary");
   t("heart on your photo when Sam reacts, gone once you open it", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"); const { render } = await import("/js/app/views.js"); const { today } = await import("/js/app/helpers.js");
     const p = state.photos.find((x) => x.user_id === state.userId && x.day === today());

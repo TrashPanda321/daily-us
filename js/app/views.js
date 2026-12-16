@@ -130,20 +130,19 @@ export function viewToday() {
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${mine && state.extrasEnabled ? `
     <section class="actions">
-      <label class="btn primary ${state.adding ? "disabled" : ""}">
-        ${icon("plus", "➕")} Add more ${state.mods ? "photos or videos" : "photos"}
-        <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}">
-      </label>
-      ${askPhotoOrVideo()
-        ? `<button class="btn ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
-        : `<label class="btn ${state.adding ? "disabled" : ""}">
-        ${icon("camera", "📷")} Take another
-        <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}">
-      </label>`}
-      <div class="retake-row muted">Change today's main photo:
-        <label class="link inline ${state.posting ? "disabled" : ""}">Retake<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>·
-        <label class="link inline ${state.posting ? "disabled" : ""}">Library<input class="file" type="file" accept="image/*" data-pick></label>
-      </div>
+      <details class="add-menu">
+        <summary class="btn primary ${state.adding || state.posting ? "disabled" : ""}">${icon("plus", "➕")} Add</summary>
+        <div class="add-list">
+          <label class="add-item ${state.adding ? "disabled" : ""}">${icon("library", "🖼️")} More ${state.mods ? "photos or videos" : "photos"}
+            <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}"></label>
+          ${askPhotoOrVideo()
+            ? `<button class="add-item ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
+            : `<label class="add-item ${state.adding ? "disabled" : ""}">${icon("camera", "📷")} Take another
+            <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}"></label>`}
+          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("camera", "📷")} Retake today's main photo<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>
+          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("library", "🖼️")} Change main photo from library<input class="file" type="file" accept="image/*" data-pick></label>
+        </div>
+      </details>
     </section>` : `
     <section class="actions">
       ${mine ? `<label class="btn ${state.posting ? "disabled" : ""}">
