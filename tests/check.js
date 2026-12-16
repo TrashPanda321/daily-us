@@ -472,6 +472,9 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(() => document.querySelector(".ms-row .badge.next").click());
   t("tapping a badge shows how close you are", /of \d/.test(await page.$eval(".ms-page", (e) => e.innerText).catch(() => "")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.evaluate(() => document.querySelector(".ms-row .badge:not(.next)").click());
+  t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => e.innerText).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
   await page.waitForSelector(".sheet .mood-grid");
