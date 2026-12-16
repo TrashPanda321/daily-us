@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v131";
+const VERSION = "daily-us-v132";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
@@ -17,7 +17,7 @@ const SHELL = [
   "./js/features/look.js", "./js/features/places.js", "./js/features/privacy.js", "./js/features/recaps.js", "./js/features/recorder.js",
   "./js/features/slideshow.js", "./js/features/weather.js", "./js/app/weather.js",
   "./js/vendor/supabase.js",
-  "./icon-192.png", "./apple-touch-icon.png",
+  "./icon-192.png", "./apple-touch-icon.png", "./fonts/great-vibes.woff2",
   "./lock-pink2.webp", "./lock-satin2.webp", "./lock-pink2-thumb.webp", "./lock-satin2-thumb.webp",
   "./art/icons-pink.webp", "./art/icons-satin.webp", "./art/icons2-pink.webp", "./art/icons2-satin.webp", "./art/badges-pink.webp", "./art/badges-satin.webp", "./art/reacts-pink.webp", "./art/reacts-satin.webp",
   "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
