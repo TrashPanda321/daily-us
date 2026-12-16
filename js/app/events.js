@@ -121,7 +121,12 @@ document.addEventListener("click", async (ev) => {
       } catch (e) { toast(friendlyError(e)); }
       break;
     }
-    case "close-overlay":
+    case "close-overlay": {
+      // Done on a countdown you changed saves it, so a new time or message isn't lost
+      const cd = document.querySelector("[data-countdown-form][data-dirty]");
+      if (cd && (cd.dataset.id || cd.elements.title.value.trim())) { cd.dataset.close = "1"; cd.requestSubmit(); break; }
+    }
+    // falls through
       if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false); else closeOverlay();
       break;
     case "post":
@@ -377,6 +382,8 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
+  const cdForm = ev.target.closest?.("[data-countdown-form]");
+  if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;
     if (t === "draft" && draft) draft.blur = on;
@@ -432,6 +439,8 @@ document.addEventListener("change", async (ev) => {
 });
 
 document.addEventListener("input", (ev) => {
+  const cdForm = ev.target.closest?.("[data-countdown-form]");
+  if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
   if (ev.target.closest("[data-place-form]")) setPlaceNote(ev.target.value.trim());
 });
@@ -507,7 +516,8 @@ document.addEventListener("submit", async (ev) => {
           }
         }
       }
-      manageCountdowns(); render(); toast(form.dataset.id ? "Countdown saved ⏳" : "Countdown added ⏳");
+      if (form.dataset.close) closeOverlay(); else manageCountdowns();
+      render(); toast(form.dataset.id ? "Countdown saved ⏳" : "Countdown added ⏳");
       return;
     }
     if (form.matches("[data-trip-form]")) {
