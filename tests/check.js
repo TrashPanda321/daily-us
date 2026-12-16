@@ -89,6 +89,12 @@ section("today", async ({ page, t, go, db, img }) => {
   await go();
   t("question of the day", !!(await page.$(".question b")));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
+  const hms = () => page.$eval(".cd-hms", (e) => e.textContent).catch(() => "");
+  const h1 = await hms(); await page.waitForTimeout(1200);
+  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
+  await page.click("[data-action=manage-countdowns]");
+  t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
   t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
   t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));

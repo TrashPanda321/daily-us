@@ -434,6 +434,12 @@ class SupabaseBackend {
     return !error;
   }
 
+  /** A time on countdowns needs supabase/countdown-time.sql. */
+  async countdownTimeSupported() {
+    const { error } = await this.sb.from("countdowns").select("at_time").limit(1);
+    return !error;
+  }
+
   /** Shadow messages need supabase/shadow.sql. */
   async shadowSupported() {
     const { error } = await this.sb.from("notes").select("shadow").limit(1);
@@ -714,6 +720,7 @@ class DemoBackend {
   async chatSupported() { return true; }
   async dayNotesSupported() { return true; }
   async shadowSupported() { return true; }
+  async countdownTimeSupported() { return true; }
   async saveDayNote(day, body) {
     body = body.trim();
     const list = (this.db.day_notes ||= []);

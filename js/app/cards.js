@@ -34,16 +34,39 @@ export function scrollBox(itemsHtml, count, kind) {
     <div class="scroll-more muted">${icon("scroll", "↕️")} Scroll for all ${count}</div>`;
 }
 
+/** When a countdown ends, on this phone's clock: its day at its time, or midnight with no time. */
+const cdTarget = (c) => new Date(`${c.day}T${(c.at_time || "00:00").slice(0, 5)}:00`).getTime();
+const cdKey = (c) => `${c.day} ${c.at_time || ""}`;
+const fmtTime = (at) => new Date(`2000-01-01T${at.slice(0, 5)}:00`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** The days left, then hours, minutes and seconds, or "Today!" once it's reached. */
+function cdLeft(target) {
+  const ms = target - Date.now();
+  if (ms <= 0) return "<b>Today! 🎉</b>";
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${h}h ${pad(m)}m ${pad(s % 60)}s</span>`;
+}
+
+// Ticks every second while a countdown is on screen; only the numbers change.
+let ticking = 0;
+function tickCountdowns() {
+  const els = document.querySelectorAll(".cd-n[data-at]");
+  if (!els.length) { clearInterval(ticking); ticking = 0; return; }
+  for (const el of els) el.innerHTML = cdLeft(Number(el.dataset.at));
+}
+
 export function countdownsCard() {
   if (!state.mods) return "";
   const t = today();
-  const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => a.day.localeCompare(b.day));
+  const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
+  if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
   return `<section class="card countdowns">
     ${up.length ? scrollBox(up.map((c) => {
-      const n = daysUntil(c.day, t);
+      const at = cdTarget(c);
       return `<div class="cd"><span class="cd-emoji">${esc(c.emoji)}</span>
-        <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}</span></div>
-        <div class="cd-n">${n === 0 ? "<b>Today! 🎉</b>" : `<b>${n}</b><span>day${n === 1 ? "" : "s"}</span>`}</div></div>`;
+        <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}</span></div>
+        <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
     }).join(""), up.length, "countdowns") : ""}
     <button class="link cd-manage" data-action="manage-countdowns">${up.length ? "Manage countdowns" : `${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…`}</button>
   </section>`;
@@ -52,18 +75,19 @@ export function countdownsCard() {
 export const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];
 export function manageCountdowns() {
   const t = today();
-  const all = state.countdowns.slice().sort((a, b) => a.day.localeCompare(b.day));
+  const all = state.countdowns.slice().sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   openOverlay(`
     <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
       ${all.length ? `<div class="card list">${all.map((c) => {
         const n = daysUntil(c.day, t);
-        return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
+        return `<div class="row"><span>${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? ` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
           <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></div>`;
       }).join("")}</div>` : ""}
       <form class="card form" data-countdown-form>
         <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" required></label>
         <label>Date<input name="day" type="date" min="${t}" required></label>
+        ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time"></label>` : ""}
         <div class="emoji-pick">${CD_EMOJI.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
         <button class="btn primary" type="submit">Add countdown</button>
       </form>

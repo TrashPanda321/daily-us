@@ -41,6 +41,7 @@ export const state = {
   blurShared: false, // true once supabase/blur.sql has been run: either of you can blur/unblur any photo
   chatEnabled: false,  // true once supabase/chat.sql has been run
   dayNotesEnabled: false, // true once supabase/day-notes.sql has been run
+  cdTime: false,       // true once supabase/countdown-time.sql has been run: countdowns can have a time
   dayNotes: [],        // "What we did": one shared note per day
   organize: false,     // true once supabase/organize.sql has been run
   messages: [],
@@ -61,4 +62,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 136; // keep in step with VERSION in sw.js
+export const APP_VERSION = 137; // keep in step with VERSION in sw.js
