@@ -56,6 +56,7 @@ export async function clearPlaces() {
 function lookPreview(part, style) {
   if (style === "plain") return `<span class="look-plain">Plain</span>`;
   if (part === "icons") return `<i class="sprite look-sprite icons-${style}" data-i="1"></i>`;
+  if (part === "reacts") return `<i class="sprite look-sprite reacts-${style}" data-i="1"></i>`;
   if (part === "badges") return `<i class="sprite look-sprite badges-${style}" data-i="0"></i>`;
   if (part === "notes") return `<img src="./art/env-${style}.webp" alt="" class="look-env">`;
   return `<img src="./art/${part}-${style}-thumb.webp" alt="">`;
