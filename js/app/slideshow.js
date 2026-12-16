@@ -71,14 +71,14 @@ export function slideshowCard() {
   const p = slidePrefs();
   return `<div class="card notif">
     <h2>${icon("clapper", "🎬")} Slideshow</h2>
-    <p class="muted small">Days, weeks and months with more than 5 photos get a ▶ Play button.</p>
+    <p class="muted small">Days, weeks and months with more than 5 photos get a ${icon("clapper", "▶")} Play slideshow button.</p>
     <div class="switch-row"><span>Time per photo</span>
       <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
     </div>
     <div class="switch-row"><span>Sound</span>
       <span class="sound-pick">
         <select data-slide-music>${MUSIC_STYLES.map((m) => `<option value="${m.id}" ${p.music === m.id ? "selected" : ""}>${m.label}</option>`).join("")}</select>
-        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? "■ Stop" : "▶ Preview"}</button>` : ""}
+        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? "■ Stop" : `${icon("sound", "▶")} Preview`}</button>` : ""}
       </span>
     </div>
   </div>`;

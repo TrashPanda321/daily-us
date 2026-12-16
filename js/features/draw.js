@@ -349,7 +349,7 @@ export function openDrawPad({ to = "" } = {}) {
     let color = DRAW_COLORS[1], pen = PENS[1], brush = "pen", tab = "brush", filled = true;
     let sel = null, hinted = false; // sel: the sticker, shape or words being moved
     const ic = (pair) => (pair[0] ? icon(pair[0], pair[1]) : pair[1]);
-    const TABS = [["brush", "Brush", ["pencil", "✏️"]], ["sticker", "Stickers", ["", "🧸"]], ["shape", "Shapes", ["star", "⭐"]],
+    const TABS = [["brush", "Brush", ["pencil", "✏️"]], ["sticker", "Stickers", ["hearts", "🧸"]], ["shape", "Shapes", ["star", "⭐"]],
       ["text", "Words", ["memo", "📝"]], ["paper", "Paper", ["scroll", "📜"]]];
     const colours = `<div class="dp-row">${DRAW_COLORS.map((c) => `<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).join("")}
           <label class="dp-color dp-ink-custom" aria-label="Pick any colour"><input type="color" data-dp-ink value="#ff69b4"></label></div>`;

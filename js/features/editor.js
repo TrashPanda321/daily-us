@@ -2,6 +2,7 @@
 import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
 import { EFFECTS, HOLIDAY_EFFECTS, effectLabel, overlayEffect } from "./effects.js";
 import { FILTERS, filtered } from "./filters.js";
+import { icon } from "./look.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
 
@@ -462,7 +463,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
           ${editing ? "" : `<div class="phrases">${phrases.map((p) => `<button class="phrase" data-ed-phrase="${esc(p)}">${esc(p)}</button>`).join("")}</div>`}`;
       } else if (tab === "stickers") {
         panel.innerHTML = `
-          <button class="phrase stamp-btn" data-ed="stamp">📅 Date stamp</button>
+          <button class="phrase stamp-btn" data-ed="stamp">${icon("calendar", "📅")} Date stamp</button>
           <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${s}</button>`).join("")}</div>`;
       } else if (tab === "filters") {
         const thumbs = filterThumbs();
