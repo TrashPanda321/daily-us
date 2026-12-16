@@ -476,6 +476,13 @@ section("settings", async ({ page, t, go }) => {
   t("snowy theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "snowy" && !!(await page.$("#snow")));
   await page.click("[data-action=theme][data-v=midnight]");
   t("midnight theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "midnight");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo-prefs") || "{}")["daily-us-theme"] === "midnight", null, { timeout: 8000 });
+  t("theme kept on your account", true);
+  t("a setting changed on another phone comes over", await page.evaluate(async () => {
+    const { applyPrefs } = await import("/js/app/prefs.js");
+    applyPrefs({ "daily-us-theme": "snowy", "daily-us-lock-tries": "x" });
+    return localStorage.getItem("daily-us-theme") === "snowy" && document.documentElement.dataset.theme === "snowy" && localStorage.getItem("daily-us-lock-tries") !== "x";
+  }));
   t("stays open while you change it", await page.isVisible("[data-action=theme][data-v=snowy]"));
   await page.click("[data-fold$=Theme]");
   t("tapping it again closes it", !(await page.isVisible("[data-action=theme]")));

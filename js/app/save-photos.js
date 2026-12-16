@@ -12,6 +12,11 @@ export function forgetDaySave() { daySave = null; }
 export const SAVED_KEY = "daily-us-saved-to-photos";
 export const savedToPhotos = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch { return []; } })());
 export const mediaPath = (it) => it.video_path || it.path;
+/** After the list changed on another phone (prefs.js). */
+export function reloadSaved() {
+  savedToPhotos.clear();
+  try { for (const p of JSON.parse(localStorage.getItem(SAVED_KEY)) || []) savedToPhotos.add(p); } catch {}
+}
 export const isSaved = (path) => savedToPhotos.has(path);
 export function forgetSaved(paths) {
   for (const p of paths) savedToPhotos.delete(p);
@@ -19,7 +24,7 @@ export function forgetSaved(paths) {
 }
 export function markSaved(paths) {
   for (const p of paths) { savedToPhotos.delete(p); savedToPhotos.add(p); }
-  const keep = [...savedToPhotos].slice(-5000);
+  const keep = [...savedToPhotos].slice(-3000); // kept on your account too (prefs.js), so not too many
   try { localStorage.setItem(SAVED_KEY, JSON.stringify(keep)); } catch {}
 }
 export async function saveBlob(blob, name, type = "image/jpeg") {
