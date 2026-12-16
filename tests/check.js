@@ -287,6 +287,14 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn >> nth=1");
   await page.click(".pair .tile-btn >> nth=1"); await page.waitForSelector("#viewer.open");
   const mine = async () => (await db()).reactions.filter((r) => r.user_id === "demo-me");
+  t("reaction buttons use the icons' art", await page.evaluate(async () => {
+    const { setLook } = await import("/js/features/look.js"); const { renderViewer } = await import("/js/app/viewer.js");
+    setLook("icons", "satin"); renderViewer();
+    const rx = document.querySelector('#viewer [data-action=react][data-emoji="😍"] .rx');
+    const ok = !!rx && getComputedStyle(rx).backgroundImage.includes("reacts-satin");
+    setLook("icons", "plain"); renderViewer();
+    return ok && !document.querySelector("#viewer .rx");
+  }));
   await page.click('#viewer [data-action=react][data-emoji="❤️"]');
   await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
