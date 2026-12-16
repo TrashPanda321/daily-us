@@ -263,6 +263,12 @@ section("blur", async ({ page, t, go, db, img }) => {
   // the partner's: wipe the steam off
   await page.click("[data-action=viewer-close]");
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me" && y.edit?.blur).day); p.edit = { blur: true }; (await import("/js/app/views.js")).render(); });
+  await page.waitForSelector(".pair .tile .t-cover.art-steam.ready");
+  const fg = await page.$eval(".pair .tile .t-cover.art-steam .steam-glass", (c) => { c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  for (let row = 0; row < 8 && await page.$(".pair .tile .t-cover.art-steam"); row++) { const y = fg.y + fg.h * (row + .5) / 8; await page.mouse.move(fg.x + 5, y); await page.mouse.down(); await page.mouse.move(fg.x + fg.w - 5, y, { steps: 12 }); await page.mouse.up(); }
+  await page.waitForFunction(() => !document.querySelector(".pair .tile .t-cover.art-steam"), null, { timeout: 8000 });
+  t("wiping the steam on the front page peeks", !(await page.$("#viewer.open")));
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); });
   await openTile(1); await page.waitForSelector("#viewer .v-cover.art-steam.ready");
   const g = await page.$eval("#viewer .steam-glass", (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   for (let row = 0; row < 8 && await page.$("#viewer .steam-glass"); row++) { const y = g.y + g.h * (row + .5) / 8; await page.mouse.move(g.x + 5, y); await page.mouse.down(); await page.mouse.move(g.x + g.w - 5, y, { steps: 12 }); await page.mouse.up(); }
