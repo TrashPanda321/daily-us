@@ -1439,3 +1439,5 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .add-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; color: var(--accent); font-weight: 600; }
 .add-item + .add-item { border-top: 1px solid var(--line); }
 .add-item.disabled { opacity: .5; pointer-events: none; }
+.notes-menu > summary { position: relative; }
+.notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
