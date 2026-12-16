@@ -71,7 +71,7 @@ export function lookCard() {
     ${lockSupported() ? `<h3 class="themes-h">Lock screen</h3>
     <div class="lock-arts">${LOCK_ARTS.map((a) => `<button class="lock-art ${a.id === lockArt().id ? "on" : ""}" data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
       ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).join("")}</div>
-    <button class="btn small lock-preview" data-action="lock-preview">👀 Preview</button>` : ""}
+    <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button>` : ""}
     <h3 class="themes-h">Each part</h3>
     <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>
       `<button class="look-opt ${all === s.id ? "on" : ""}" data-action="look" data-part="all" data-v="${s.id}" aria-pressed="${all === s.id}" aria-label="${esc(`Every part: ${s.label}`)}" title="${esc(s.label)}">${s.id === "plain" ? lookPreview("all", "plain") : big[s.id]}</button>`).join("")}</span></div>${LOOK_PARTS.map((p) => `<div class="look-row"><span>${esc(p.label)}</span><span class="look-opts">${LOOK_STYLES.map((s) =>

@@ -15,7 +15,7 @@ import { render, timeOf } from "./views.js";
 export const SLIDESHOW_MIN = 6; // offered when there are more than 5 photos
 
 export function slideshowButton(count, attrs) {
-  return count >= SLIDESHOW_MIN ? `<button class="btn primary slideshow-btn" ${attrs}>▶ Play slideshow · ${count} photos</button>` : "";
+  return count >= SLIDESHOW_MIN ? `<button class="btn primary slideshow-btn" ${attrs}>${icon("clapper", "▶")} Play slideshow · ${count} photos</button>` : "";
 }
 
 export function playSlideshow(items, title) {

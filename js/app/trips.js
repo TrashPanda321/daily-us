@@ -80,7 +80,7 @@ export function openTrip(id) {
         <div class="stat"><b>${days}</b><span>day${days === 1 ? "" : "s"}</span></div>
         <div class="stat"><b>${items.length}</b><span>photo${items.length === 1 ? "" : "s"}</span></div>
       </div>
-      ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">▶ Play trip slideshow</button>` : ""}
+      ${items.length >= 2 ? `<button class="btn primary slideshow-btn" data-action="play-trip" data-id="${trip.id}">${icon("clapper", "▶")} Play trip slideshow</button>` : ""}
       ${places.length ? `<div class="card"><b>Places</b><div class="places">${places.map((place) => placeLine({ place })).join("")}</div></div>` : ""}
       ${items.length ? `<div class="extras-grid">${items.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : `<p class="muted">Photos you both take between these dates will show up here.</p>`}
       <div class="detail-actions">
