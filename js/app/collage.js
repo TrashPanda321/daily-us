@@ -9,6 +9,7 @@ import { saveBlob, saveSetButton } from "./save-photos.js";
 import { SLIDESHOW_MIN, slideshowButton } from "./slideshow.js";
 import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.js";
 import { icon } from "../features/look.js";
+import { cycleCalendar, cycleMonthsAhead } from "./cycle.js";
 
 // ---------- recaps ----------
 
@@ -32,7 +33,7 @@ export function openRecap(kind, key) {
       </div>
       <div class="card">${kind === "week" ? weekGrid(key, true) : monthCalendar(key, true)}
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
-      ${state.mods && kind === "month" ? moodCalendar(key) : ""}
+      ${state.mods && kind === "month" ? moodCalendar(key) + cycleCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}
@@ -44,7 +45,9 @@ export function openRecap(kind, key) {
 /** ‹ previous · next › for a week or month page. Goes back as far as you like, forward up to now. */
 export function periodNav(kind, key) {
   const prev = shiftPeriod(kind, key, -1), next = shiftPeriod(kind, key, 1);
-  const atNow = key >= periodKeyFor(kind, today());
+  // the month pages go a few months ahead while her cycle shows, so the next ones can be seen
+  const ahead = kind === "month" ? cycleMonthsAhead() : 0;
+  const atNow = key >= (ahead ? shiftPeriod(kind, periodKeyFor(kind, today()), ahead) : periodKeyFor(kind, today()));
   const short = (k) => kind === "month"
     ? parseDay(`${k}-01`).toLocaleDateString(undefined, { month: "short", year: k.slice(0, 4) === today().slice(0, 4) ? undefined : "numeric" })
     : fmtDay(k);

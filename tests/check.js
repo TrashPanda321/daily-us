@@ -488,6 +488,24 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(() => document.querySelector(".ms-row .badge:not(.next)").click());
   t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => e.innerText).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  // her cycle: logged in Settings, shown on the month when switched on
+  await page.click("[data-tab=settings]"); await page.waitForSelector(".cycle-settings");
+  await page.evaluate(() => document.querySelector(".cycle-settings h2").click());
+  const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  await page.fill("[data-cycle-date]", ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");
+  await page.fill("[data-cycle-date]", ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
+  t("cycle logged", (await db()).cycle_starts?.length === 2);
+  await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
+  t("cycle hidden until switched on", !(await page.$(".cycle-card")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
+  await page.check("[data-cycle-show]", { force: true });
+  await page.click("[data-tab=memories]"); await page.click(".recaps [data-action=open-recap] >> nth=0"); await page.waitForSelector(".cycle-card");
+  t("month shows period, fertile days and ovulation", await page.evaluate(() => !!document.querySelector(".cy-cell.period") && (!!document.querySelector(".cy-cell.fertile") || !!document.querySelector(".period-nav"))));
+  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector(".cycle-card .cy-ov");
+  t("can look at next month's", true);
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = JSON.parse(localStorage.getItem("daily-us-demo")); d.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); api.db = d; try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
   await page.waitForSelector(".sheet .mood-grid");

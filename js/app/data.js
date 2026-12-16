@@ -50,9 +50,11 @@ export async function loadAll() {
       lists.forEach((t, i) => { state[t] = rows[i]; });
       if (state.cdSecret) [state.cdSecrets, state.cdSurprises] = await Promise.all([api.listSecrets().catch(() => state.cdSecrets), api.surpriseOwners().catch(() => state.cdSurprises)]);
     }
-    const [messages, dayNotes] = await Promise.all([
+    const [messages, dayNotes, cycle] = await Promise.all([
       state.chatEnabled ? api.list("messages").catch(() => state.messages) : state.messages,
-      state.dayNotesEnabled ? api.list("day_notes").catch(() => state.dayNotes) : state.dayNotes]);
+      state.dayNotesEnabled ? api.list("day_notes").catch(() => state.dayNotes) : state.dayNotes,
+      state.mods ? api.listCycle().catch(() => undefined) : undefined]); // undefined: keep what's showing
+    if (cycle !== undefined) Object.assign(state, { cycleEnabled: cycle !== null, cycle: cycle || [] });
     if (state.chatEnabled) { state.messages = messages; syncChatReads(); }
     if (state.dayNotesEnabled) state.dayNotes = dayNotes;
   } catch (e) {

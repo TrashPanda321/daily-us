@@ -23,6 +23,7 @@ import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./setting
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { icon } from "../features/look.js";
+import { cycleSettingsCard } from "./cycle.js";
 
 // ---------- views ----------
 
@@ -312,6 +313,7 @@ export function viewSettings() {
     ${lockCard()}
     ${exportCard()}
     ${state.mods ? privacyCard() : ""}
+    ${state.mods ? cycleSettingsCard() : ""}
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
