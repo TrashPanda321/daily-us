@@ -86,7 +86,7 @@ function celebrate() {
       <div class="cd-party-emoji">${esc(c.emoji)}</div>
       <b class="cd-party-title">${esc(c.title)}</b>
       <span class="cd-party-sub">It's here! 🎉</span>
-      ${hasSecret(c) ? `<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">💌 Open your surprise</button>` : ""}
+      ${hasSecret(c) ? `<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open your surprise</button>` : ""}
       <button class="btn" data-action="cd-party-close">Yay! 💗</button>
     </div>`;
   document.body.appendChild(el);
