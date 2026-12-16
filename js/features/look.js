@@ -26,7 +26,7 @@ const ICONS = ["camera", "hearts", "chat", "gear", "mic", "pencil", "letter", "p
 const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suitcase", "sound",
   "mute", "moon", "sun", "clapper", "box", "trash", "auto", "download"];
 // More icons (art/icons3-*.webp: one row, side by side).
-const ICONS3 = ["scroll", "puzzle", "flower"];
+const ICONS3 = ["scroll", "puzzle", "flower", "marker", "bulb", "eraser"];
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
