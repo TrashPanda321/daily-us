@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
+import { cycleMarks, cycleStarts } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
 import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
@@ -232,6 +233,7 @@ export function moodCalendar(key) {
 export function monthCalendar(key, tappable = false) {
   const cells = monthGrid(key);
   const t = today();
+  const cy = cycleMarks(), cyStart = cycleStarts(); // her cycle, when it's switched on
   return `<div class="month-grid">
     ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
     ${cells.map((d) => {
@@ -240,8 +242,9 @@ export function monthCalendar(key, tappable = false) {
       const imgs = [p.mine, p.theirs].filter(Boolean);
       const inner = `${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
         <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
-        ${dayHasNew(d) ? newHeart(`data-new-day="${d}"`) : ""}`;
-      const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""}`;
+        ${dayHasNew(d) ? newHeart(`data-new-day="${d}"`) : ""}
+        ${cy[d] === "period" ? `<i class="cy-dot ${cyStart.has(d) ? "start" : ""}"></i>` : cy[d] === "ovulation" ? `<span class="cy-ov">💗</span>` : ""}`;
+      const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""} ${cy[d] ? `cy-${cy[d]}` : ""}`;
       return tappable && d <= t
         ? `<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`
         : `<div class="${cls}">${inner}</div>`;

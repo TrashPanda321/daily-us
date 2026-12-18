@@ -36,7 +36,7 @@ import { closeViewer, openViewer, renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
 import { setLook } from "../features/look.js";
-import { cycleCalendar, logCycleStart, removeCycleStart, setCycleShown, toggleCycleDay } from "./cycle.js";
+import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
@@ -294,11 +294,6 @@ document.addEventListener("click", async (ev) => {
       logCycleStart(document.querySelector("[data-cycle-date]")?.value, render); break;
     case "cycle-remove":
       removeCycleStart(el.dataset.day, render); break;
-    case "cycle-day": { // on a month page: redraw just the cycle card
-      const key = el.dataset.day.slice(0, 7);
-      toggleCycleDay(el.dataset.day, () => { const card = document.querySelector("#overlay .cycle-card"); if (card) card.outerHTML = cycleCalendar(key); });
-      break;
-    }
     case "clip-music":
       pickClipMusic(el.dataset.v); break;
     case "photo-music":

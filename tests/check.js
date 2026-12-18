@@ -543,21 +543,16 @@ section("memories", async ({ page, t, go, db }) => {
   await page.fill("[data-cycle-date]", ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
   t("cycle logged", (await db()).cycle_starts?.length === 2);
   await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
-  t("cycle hidden until switched on", !(await page.$(".cycle-card")));
+  t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
-  await page.click("[data-tab=memories]"); await page.click(".recaps [data-action=open-recap] >> nth=0"); await page.waitForSelector(".cycle-card");
-  t("month shows period, fertile days and ovulation", await page.evaluate(() => !!document.querySelector(".cy-cell.period") && (!!document.querySelector(".cy-cell.fertile") || !!document.querySelector(".period-nav"))));
-  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector(".cycle-card .cy-ov");
-  t("can look at next month's", true);
+  await page.click("[data-tab=memories]"); await page.click(".recaps [data-action=open-recap] >> nth=0"); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
+  t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-dot") && !!document.querySelector("#overlay .cy-key")));
+  t("no separate cycle card", !(await page.$("#overlay .cycle-card")));
+  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-ov");
+  t("next month shows fertile days and ovulation", !!(await page.$("#overlay .month-grid .cal-cell.cy-fertile")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
-  t("switched on with nothing logged, the month still shows it, ready to tap the first day", await page.evaluate(async () => {
-    const { state } = await import("/js/app/state.js"), { cycleCalendar } = await import("/js/app/cycle.js"), { today } = await import("/js/app/helpers.js");
-    const was = state.cycle; state.cycle = [];
-    const html = cycleCalendar(today().slice(0, 7)); state.cycle = was;
-    return /nothing logged yet/.test(html) && /data-action="cycle-day"/.test(html);
-  }));
   t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = JSON.parse(localStorage.getItem("daily-us-demo")); d.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); api.db = d; try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
