@@ -6,7 +6,7 @@ import { saveZip } from "../features/export.js";
 import { changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
 import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
-import { dayTitle, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
+import { dayTitle, entries, friendlyError, isHidden, itemsOf, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { clearPeeks, revealed, toggleBlur } from "./blur.js";
 import { startPuzzle, togglePuzzle } from "./puzzles.js";
@@ -600,6 +600,7 @@ export async function clearNotifications() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") {
     rememberTab(); // the phone may close the app while it's away
+    markUnposted();
     if (state.tab === "chat") vanishReadMessages();
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
     if (commentsOpen.size) { commentsOpen.clear(); refreshOpenViews(); } // hidden comments blur again
@@ -613,6 +614,13 @@ document.addEventListener("visibilitychange", () => {
   if (state.userId) refresh();
 });
 window.addEventListener("focus", clearNotifications);
+window.addEventListener("pagehide", markUnposted);
+
+// Leaving the app without today's photo puts the heart back on the app icon.
+function markUnposted() {
+  if (!state.userId || entries(today()).mine) return;
+  try { navigator.setAppBadge?.(1)?.catch?.(() => {}); } catch {}
+}
 
 // a settings group's title opens and closes from the keyboard too
 document.addEventListener("keydown", (ev) => {

@@ -87,6 +87,16 @@ section("boot", async ({ ctx, page, t, go, base }) => {
 
 section("today", async ({ page, t, go, db, img }) => {
   await go();
+  t("leaving without today's photo puts the heart on the app icon; with it, not", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    let set = 0; navigator.setAppBadge = async () => { set++; };
+    const hide = () => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); };
+    const mine = state.photos.filter((p) => p.day === today() && p.user_id === state.userId);
+    state.photos = state.photos.filter((p) => !mine.includes(p)); hide(); const without = set;
+    state.photos.push(...mine, ...(mine.length ? [] : [{ id: "x", day: today(), user_id: state.userId, path: "x" }])); set = 0; hide();
+    state.photos = state.photos.filter((p) => p.id !== "x");
+    return without === 1 && set === 0;
+  }));
   t("question of the day", !!(await page.$(".question b")));
   t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
