@@ -4,12 +4,18 @@ import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../fe
 import { api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, parseDay, partnerName, streak, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
-import { badgeArt, icon } from "../features/look.js";
+import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 
 // ---------- question of the day ----------
+/** A question with its emoji at the end shown as art. */
+function questionArt(q) {
+  const m = /^(.*\S)\s+(\S+)$/.exec(q);
+  return m ? `${esc(m[1])} ${emojiArt(m[2])}` : esc(q);
+}
+
 export function questionCard() {
-  return `<section class="card question"><div class="eyebrow">Today's question</div><b>${esc(questionFor(today()))}</b></section>`;
+  return `<section class="card question"><div class="eyebrow">Today's question</div><b>${questionArt(questionFor(today()))}</b></section>`;
 }
 
 // ---------- on this day ----------

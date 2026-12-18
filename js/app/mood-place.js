@@ -7,7 +7,7 @@ import { esc, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { editing } from "./edit.js";
 import { pendingExtras } from "./extras.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 
 // ---------- mood & place on a photo ----------
 export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
@@ -15,7 +15,7 @@ export function metaTarget() { return editing || draft || pendingExtras; } // ad
 export function metaBox(target, { mood = true } = {}) {
   if (!state.mods || !target) return "";
   return `<div id="meta-box" class="meta-box">
-    ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${m}</button>`).join("")}</div>` : ""}
+    ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${emojiArt(m)}</button>`).join("")}</div>` : ""}
     <div class="place-row">
       <form class="place-form" data-place-form><input name="p" maxlength="80" value="${esc(placeNote(target.place))}" placeholder="Add a note or place" aria-label="Add a note or place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
       ${target.place?.lat != null

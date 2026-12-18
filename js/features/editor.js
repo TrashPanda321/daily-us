@@ -2,7 +2,7 @@
 import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./frames.js";
 import { EFFECTS, HOLIDAY_EFFECTS, effectLabel, overlayEffect } from "./effects.js";
 import { FILTERS, filtered } from "./filters.js";
-import { icon } from "./look.js";
+import { emojiArt, emojiArtReady, emojiImage, icon } from "./look.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
 
@@ -80,7 +80,9 @@ function drawLayer(ctx, layer, W, H) {
     ctx.globalCompositeOperation = "source-over";
     ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     if ("filter" in ctx) ctx.filter = "none";
-    ctx.fillText(text, 0, ty);
+    const art = emojiImage(text); // the Look's picture of it, when there is one
+    if (art) ctx.drawImage(art.img, art.sx, art.sy, art.sw, art.sh, -px * 0.55, -px * 0.55, px * 1.1, px * 1.1);
+    else ctx.fillText(text, 0, ty);
     ctx.restore();
     return;
   }
@@ -192,7 +194,10 @@ function drawScene(ctx, img, edit) {
 }
 
 /** Renders the decorated photo to a JPEG blob. */
+const emojiOf = (edit) => (edit?.layers || []).filter((l) => l.kind === "emoji").map((l) => l.text);
+
 export async function renderEdit(source, edit) {
+  await emojiArtReady(emojiOf(edit));
   const img = await createImageBitmap(source);
   const f = frameBox(edit.frame, img.width, img.height);
   const canvas = document.createElement("canvas");
@@ -210,6 +215,7 @@ export async function renderEdit(source, edit) {
  */
 export function openEditor(source, { edit: initial, phrases = [] } = {}) {
   return new Promise(async (resolve) => {
+    await emojiArtReady([...STICKERS, ...emojiOf(initial)]);
     const img = await createImageBitmap(source);
     const edit = initial ? structuredClone(initial) : { frame: "none", layers: [] };
     let selected = -1;
@@ -464,7 +470,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       } else if (tab === "stickers") {
         panel.innerHTML = `
           <button class="phrase stamp-btn" data-ed="stamp">${icon("calendar", "📅")} Date stamp</button>
-          <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${s}</button>`).join("")}</div>`;
+          <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${emojiArt(s)}</button>`).join("")}</div>`;
       } else if (tab === "filters") {
         const thumbs = filterThumbs();
         panel.innerHTML = `<div class="filter-grid">${FILTERS.map((fl) => `

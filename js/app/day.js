@@ -10,7 +10,7 @@ import { reactionSummary } from "./reactions.js";
 import { isSaved, saveDayButton } from "./save-photos.js";
 import { dayItems, slideshowButton } from "./slideshow.js";
 import { thumb, tile, timeOf } from "./views.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotesEnabled ? state.dayNotes.find((n) => n.day === day) || null : null;
@@ -81,7 +81,7 @@ export function openDay(day, back) {
         ? `<button class="tile-btn" ${hidden ? "disabled" : `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
         : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
-      ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${esc(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
+      ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${emojiArt(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
           <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved to Photos" : `${icon("phone", "📲")} Save to Photos`}</button>
           ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">${icon("pencil", "✏️")} Edit</button>` : ""}

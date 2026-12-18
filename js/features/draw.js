@@ -10,7 +10,9 @@
 // x and y are 0–1000 across and down the page; ms is the time since the previous point.
 // Stickers, shapes and words are one point each, centred on x, y, so they play back in turn.
 import { STICKERS } from "./editor.js";
-import { icon } from "./look.js";
+import { emojiArt, emojiArtReady, emojiImage, icon } from "./look.js";
+
+emojiArtReady(STICKERS); // so drawings show their stickers as art straight away
 
 export const DRAW_COLORS = ["#1d1d1f", "#e23d69", "#ff8a3d", "#f6c443", "#3bb273", "#3b82f6", "#8b5cf6", "#ffffff"];
 export const DRAW_PAPERS = [
@@ -183,8 +185,12 @@ function itemPaint(ctx, st, scale) {
   ctx.translate(st.p[0] * scale, st.p[1] * scale);
   ctx.rotate((clamp(st.r, -720, 720, 0) * Math.PI) / 180);
   if (st.k === "st") {
-    ctx.font = `${z * 0.85}px ${EMOJI_FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(String(st.e || "").slice(0, 16), 0, z * 0.05);
+    const art = emojiImage(st.e); // the Look's picture of it, when there is one
+    if (art) ctx.drawImage(art.img, art.sx, art.sy, art.sw, art.sh, -z * 0.45, -z * 0.45, z * 0.9, z * 0.9);
+    else {
+      ctx.font = `${z * 0.85}px ${EMOJI_FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(st.e || "").slice(0, 16), 0, z * 0.05);
+    }
   } else if (st.k === "sh") {
     if (SHAPES.includes(st.h)) {
       const path = shapePath(st.h);
@@ -381,7 +387,7 @@ export function openDrawPad({ to = "" } = {}) {
           ${colours}
           <div class="dp-row">${sizes}</div>
         </div>
-        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => `<button data-dp-sticker="${e}">${e}</button>`).join("")}</div></div>
+        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => `<button data-dp-sticker="${e}">${emojiArt(e)}</button>`).join("")}</div></div>
         <div class="dp-panel" data-panel="shape">
           <div class="dp-row">${SHAPES.map((h) => `<button class="dp-shape" data-dp-shape="${h}" aria-label="${h}"><canvas width="64" height="64"></canvas></button>`).join("")}</div>
           ${colours}
