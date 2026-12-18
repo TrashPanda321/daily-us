@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v178";
+const VERSION = "daily-us-v179";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
@@ -88,11 +88,12 @@ self.addEventListener("push", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
+  if (event.notification.tag !== "reminder") event.notification.close();
   const url = new URL(event.notification.data?.url || "./", self.registration.scope).href;
   event.waitUntil((async () => {
     // Opening the app clears every Daily Us notification and the icon badge
-    (await self.registration.getNotifications()).forEach((n) => n.close());
+    // (except the daily reminder: the app closes that once today's photo is in)
+    (await self.registration.getNotifications()).forEach((n) => { if (n.tag !== "reminder") n.close(); });
     try { await self.navigator.clearAppBadge?.(); } catch {}
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const w of windows) {

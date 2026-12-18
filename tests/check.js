@@ -97,6 +97,17 @@ section("today", async ({ page, t, go, db, img }) => {
     state.photos = state.photos.filter((p) => p.id !== "x");
     return without === 1 && set === 0;
   }));
+  t("opening the app keeps the reminder until today's photo is in", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), { clearNotifications } = await import("/js/app/events.js");
+    const closed = []; const fake = (tag) => ({ tag, close: () => closed.push(tag) });
+    const reg = { getNotifications: async (o) => [fake("reminder"), fake("posted")].filter((n) => !o?.tag || n.tag === o.tag) };
+    Object.defineProperty(navigator, "serviceWorker", { value: { getRegistration: async () => reg, addEventListener() {} }, configurable: true });
+    const mine = state.photos.filter((p) => p.day === today() && p.user_id === state.userId);
+    state.photos = state.photos.filter((p) => !mine.includes(p)); await clearNotifications(); const before = closed.join();
+    state.photos.push(...mine, ...(mine.length ? [] : [{ id: "x", day: today(), user_id: state.userId, path: "x" }])); closed.length = 0; await clearNotifications();
+    state.photos = state.photos.filter((p) => p.id !== "x");
+    return before === "posted" && closed.includes("reminder");
+  }));
   t("question of the day", !!(await page.$(".question b")));
   t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
