@@ -477,6 +477,20 @@ section("reactions", async ({ page, t, go, db, img }) => {
     setLook("reacts", "plain"); renderViewer();
     return ok && !document.querySelector("#viewer .rx");
   }));
+  t("your partner's reactions show in the style they picked; yours in yours, and yours is saved for them", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { setLook } = await import("/js/features/look.js");
+    const { renderViewer, viewer } = await import("/js/app/viewer.js"), { shareReactLook } = await import("/js/app/reactions.js");
+    const item = viewer.items[viewer.index], added = [{ id: "rl1", item_id: item.id, user_id: "demo-partner", emoji: "😍" }, { id: "rl2", item_id: item.id, user_id: "demo-me", emoji: "😂" }];
+    state.reactions.push(...added); state.reactLooks = { "demo-partner": "pink", "demo-me": "pink" };
+    setLook("reacts", "satin"); shareReactLook(); renderViewer();
+    const spans = [...document.querySelectorAll("#viewer .who-reacted > span")];
+    const theirs = spans.find((x) => !/You/.test(x.querySelector("b").textContent)), ours = spans.find((x) => /You/.test(x.querySelector("b").textContent));
+    const ok = theirs?.querySelector(".rx.rx-pink") && getComputedStyle(theirs.querySelector(".rx")).backgroundImage.includes("reacts-pink")
+      && ours?.querySelector(".rx:not(.rx-pink)") && getComputedStyle(ours.querySelector(".rx")).backgroundImage.includes("reacts-satin")
+      && JSON.parse(localStorage.getItem("daily-us-demo")).members.find((m) => m.user_id === "demo-me").reacts_look === "satin";
+    state.reactions = state.reactions.filter((r) => !added.includes(r)); setLook("reacts", "plain"); renderViewer();
+    return !!ok;
+  }));
   await page.click('#viewer [data-action=react][data-emoji="❤️"]');
   await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));

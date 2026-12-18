@@ -27,7 +27,7 @@ import { changeClipMusic, clipSheet, finishClipSheet, pickClipMusic, pickPhotoMu
 import { markSeen, newItems } from "./new-hearts.js";
 import { allNotes, drawNote, hideShadows, noteSheet, revealShadow, notesView, openNote, starNote, watchDrawing, writeNote } from "./notes.js";
 import { disablePush, enablePush, savePrefs } from "./push.js";
-import { addComment, commentsOpen, removeReaction, toggleCommentHide, toggleReaction, voiceReaction } from "./reactions.js";
+import { addComment, commentsOpen, removeReaction, shareReactLook, toggleCommentHide, toggleReaction, voiceReaction } from "./reactions.js";
 import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.js";
 import { clearPlaces, setMode, signOutNow, toggleFold } from "./settings.js";
 import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
@@ -381,7 +381,7 @@ document.addEventListener("click", async (ev) => {
     case "lock-art":
       setLockArt(el.dataset.v); render(); break;
     case "look":
-      setLook(el.dataset.part, el.dataset.v); render(); break;
+      setLook(el.dataset.part, el.dataset.v); shareReactLook(); render(); break;
     case "lock-preview":
       previewLock(); break;
     case "reset-demo":
