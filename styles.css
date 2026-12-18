@@ -1314,6 +1314,7 @@ body.locked { overflow: hidden; }
 .rx { width: 1.25em; height: 1.25em; }
 :root[data-look-reacts="pink"] .rx, .reacts-pink { background-image: url(art/reacts-pink.webp); }
 :root[data-look-reacts="satin"] .rx, .reacts-satin { background-image: url(art/reacts-satin.webp); }
+.em { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; background-repeat: no-repeat; }
 :root[data-look-badges="satin"] .mb, .badges-satin { background-image: url(art/badges-satin.webp); }
 :root[data-look-badges] .badge span { background: none; }
 :root[data-look-badges] .badge.next span { border: 0; }

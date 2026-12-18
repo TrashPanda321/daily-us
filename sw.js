@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v180";
+const VERSION = "daily-us-v181";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
@@ -19,7 +19,7 @@ const SHELL = [
   "./js/vendor/supabase.js",
   "./icon-192.png", "./apple-touch-icon.png", "./fonts/great-vibes.woff2",
   "./lock-pink2.webp", "./lock-satin2.webp", "./lock-pink2-thumb.webp", "./lock-satin2-thumb.webp",
-  "./art/icons-pink.webp", "./art/icons-satin.webp", "./art/icons2-pink.webp", "./art/icons2-satin.webp", "./art/icons3-pink.webp", "./art/icons3-satin.webp", "./art/puzzle-bg.webp", "./art/puzzle-finish.webp", "./art/puzzle-cover.webp", "./art/badges-pink.webp", "./art/badges-satin.webp", "./art/reacts-pink.webp", "./art/reacts-satin.webp",
+  "./art/icons-pink.webp", "./art/icons-satin.webp", "./art/icons2-pink.webp", "./art/icons2-satin.webp", "./art/icons3-pink.webp", "./art/icons3-satin.webp", "./art/emoji-pink.webp", "./art/emoji-satin.webp", "./art/puzzle-bg.webp", "./art/puzzle-finish.webp", "./art/puzzle-cover.webp", "./art/badges-pink.webp", "./art/badges-satin.webp", "./art/reacts-pink.webp", "./art/reacts-satin.webp",
   "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
   "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
   "./art/bg-pink-thumb.webp", "./art/bg-satin-thumb.webp", "./art/chat-pink-thumb.webp", "./art/chat-satin-thumb.webp",

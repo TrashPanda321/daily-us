@@ -109,6 +109,14 @@ section("today", async ({ page, t, go, db, img }) => {
     return before === "posted" && closed.includes("reminder");
   }));
   t("question of the day", !!(await page.$(".question b")));
+  t("question, mood and sticker emoji use the Look's art; other text stays text", await page.evaluate(async () => {
+    const { emojiArt, setLook, look } = await import("/js/features/look.js"), { render } = await import("/js/app/views.js");
+    const was = look("icons"); setLook("icons", "satin"); render();
+    const ok = !!document.querySelector(".question b .em") && /emoji-satin/.test(emojiArt("😊")) && /icons-satin/.test(emojiArt("📸"))
+      && emojiArt("<b>") === "&#60;b&#62;";
+    setLook("icons", was); render();
+    return ok;
+  }));
   t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
   const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");

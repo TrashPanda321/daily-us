@@ -22,7 +22,7 @@ import { saveDayButton, saveSetButton } from "./save-photos.js";
 import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { cycleSettingsCard } from "./cycle.js";
 
 // ---------- views ----------
@@ -117,12 +117,12 @@ export function viewToday() {
       <figure>
         ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : `<label class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${esc(mine?.mood || "")}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
         ${theirs && mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: icon("hourglass", "⏳") })}
-        <figcaption><b>${esc(partnerName())} ${mine ? esc(theirs?.mood || "") : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
+        <figcaption><b>${esc(partnerName())} ${mine ? emojiArt(theirs?.mood) : ""}</b>${mine && theirs?.caption ? `<span>${esc(theirs.caption)}</span>` : ""}${mine ? placeLine(theirs) + reactionSummary(theirs) : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
@@ -202,7 +202,7 @@ export function weekGrid(key, tappable = false) {
 // Both moods side by side; a faint dot only stands in for a missing one when the other is there.
 export function moodPair(a, b, two) {
   if (!a && !b) return "";
-  const one = (m) => m ? esc(m) : `<span class="mood-none">·</span>`;
+  const one = (m) => m ? emojiArt(m) : `<span class="mood-none">·</span>`;
   return two ? one(a) + one(b) : one(a);
 }
 

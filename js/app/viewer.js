@@ -13,7 +13,7 @@ import { commentsOpen, reactionsPanel } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn } from "./puzzles.js";
 
 // ---------- photo viewer ----------
@@ -81,7 +81,7 @@ export function renderViewer() {
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
     <div class="v-bottom">
-      <div><b>${esc(who)} ${esc(item.mood || "")}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
+      <div><b>${esc(who)} ${emojiArt(item.mood)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
       ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
       <div class="v-actions">

@@ -27,6 +27,19 @@ const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suit
   "mute", "moon", "sun", "clapper", "box", "trash", "auto", "download"];
 // More icons (art/icons3-*.webp: one row, side by side).
 const ICONS3 = ["scroll", "puzzle", "flower", "marker", "bulb", "eraser"];
+// Emoji art for the daily questions, moods and stickers (art/emoji-*.webp: 10 across, 8 down, read across).
+const EMOJI = [
+  "😊", "🤩", "😌", "😴", "🥲", "😤", "🤒", "🥳", "😎", "🤯",
+  "👀", "🍽️", "💭", "👕", "🪑", "🏠", "💙", "🤪", "💞", "🌤️",
+  "🎁", "🎭", "⬅️", "🧸", "🌹", "🏝️", "☕", "🔍", "🌅", "🎨",
+  "🌗", "☁️", "🌸", "🍝", "🪞", "👟", "🌿", "🏡", "🪧", "🛏️",
+  "🍬", "💑", "😁", "💗", "🍿", "🤭", "💇", "🙃", "🛍️", "🦶",
+  "🐶", "🌃", "🎀", "💻", "🌈", "🌼", "🛋️", "🤳", "💖", "🙈",
+  "🥺", "💋", "👑", "🎉", "🎈", "🌻", "💐", "🍀", "🍕", "🍰",
+  "🍷", "🐱", "🦋", "🐻", "✈️",
+];
+// Emoji that already have art in the icon and reaction sheets.
+const EMOJI_ICONS = { "📸": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "⭐": "star", "🌙": "moon", "☀️": "sun", "🔥": "fire" };
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
@@ -90,4 +103,49 @@ export function badgeArt(id, emoji) {
   const i = BADGES.indexOf(id);
   if (i < 0 || look("badges") === "plain") return emoji;
   return `<i class="mb sprite" data-i="${i}" aria-hidden="true"></i>`;
+}
+
+// Where an emoji's picture sits: which sheet, its column and row, and the sheet's size. Null when it has none or icons are plain.
+function emojiCell(e) {
+  const style = look("icons");
+  if (style === "plain" || !e) return null;
+  const at = (src, n, cols, rows) => ({ src: `art/${src}-${style}.webp`, i: n % cols, j: Math.floor(n / cols), cols, rows });
+  const n = EMOJI.indexOf(e);
+  if (n >= 0) return at("emoji", n, 10, 8);
+  const name = EMOJI_ICONS[e];
+  if (name) return ICONS.includes(name) ? at("icons", ICONS.indexOf(name), 4, 4) : at("icons2", ICONS2.indexOf(name), 4, 4);
+  const r = REACTS.indexOf(e);
+  return r >= 0 ? at("reacts", r, 4, 4) : null;
+}
+
+const escText = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** An emoji (a mood, a sticker, a question's) as the picked art; anything else comes back as escaped text. */
+export function emojiArt(e) {
+  const c = emojiCell(e);
+  if (!c) return escText(e || "");
+  const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
+  return `<i class="em" role="img" aria-label="${escText(e)}" style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
+}
+
+// The sheets, loaded once, for drawing stickers on a canvas.
+const sheets = new Map(), loaded = new Map();
+function sheet(src) {
+  if (!sheets.has(src)) sheets.set(src, new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; }));
+  return sheets.get(src);
+}
+
+/** Loads the sheets for these emoji, so emojiImage can draw them straight away. */
+export function emojiArtReady(list) {
+  return Promise.all([...new Set(list.map(emojiCell).filter(Boolean).map((c) => c.src))].map((src) => sheet(src).then((i) => i && loaded.set(src, i))));
+}
+
+/** What to draw for an emoji on a canvas: the sheet and the part of it, or null to draw the emoji itself. */
+export function emojiImage(e) {
+  const c = emojiCell(e);
+  if (!c) return null;
+  const img = loaded.get(c.src);
+  if (!img) { sheet(c.src).then((i) => i && loaded.set(c.src, i)); return null; }
+  const sw = img.naturalWidth / c.cols, sh = img.naturalHeight / c.rows;
+  return { img, sx: c.i * sw, sy: c.j * sh, sw, sh };
 }
