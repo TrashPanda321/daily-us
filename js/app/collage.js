@@ -9,7 +9,7 @@ import { saveBlob, saveSetButton } from "./save-photos.js";
 import { SLIDESHOW_MIN, slideshowButton } from "./slideshow.js";
 import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.js";
 import { icon } from "../features/look.js";
-import { cycleCalendar, cycleMonthsAhead } from "./cycle.js";
+import { cycleKey, cycleMarks, cycleMonthsAhead } from "./cycle.js";
 
 // ---------- recaps ----------
 
@@ -32,8 +32,9 @@ export function openRecap(kind, key) {
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
       <div class="card">${kind === "week" ? weekGrid(key, true) : monthCalendar(key, true)}
+        ${kind === "month" && Object.keys(cycleMarks()).some((d) => d.startsWith(key)) ? cycleKey() : ""}
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
-      ${state.mods && kind === "month" ? moodCalendar(key) + cycleCalendar(key) : ""}
+      ${state.mods && kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}

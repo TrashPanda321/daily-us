@@ -53,29 +53,13 @@ export function cycleDays() {
 export const cycleMonthsAhead = () => (cycleShown() && state.cycleEnabled && state.cycle.length ? 3 : 0);
 
 // ---------- the month page ----------
-export function cycleCalendar(key) {
-  if (!cycleShown() || !state.cycleEnabled) return "";
-  const marks = cycleDays(), cells = monthGrid(key), t = today(), edit = canLogCycle(), logged = state.cycle.length > 0;
-  const who = !keeper() ? "Cycle" : mine() ? "Your cycle" : `${esc(partnerName())}'s cycle`;
-  const isStart = new Set(starts());
-  // shows before anything is logged too, so the first period can be tapped in right here
-  return `<div class="card cycle-card"><div class="ms-head"><b>${who}</b><span class="muted">${logged ? `about ${usualCycle()} days` : "nothing logged yet"}</span></div>
-    ${edit ? `<p class="muted small-text mood-hint">${logged ? "Tap the day a period started to mark it, or tap it again to take it off." : "Tap the day the last period started. The app works out the rest."}</p>` : ""}
-    <div class="month-grid cycle-grid">
-    ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
-    ${cells.map((d) => {
-      if (!d) return `<div></div>`;
-      const m = marks[d] || "";
-      const inner = `<span class="cal-num">${Number(d.slice(8))}</span>${m === "ovulation" ? `<span class="cy-ov">💗</span>` : ""}${m === "period" ? `<i class="cy-dot ${isStart.has(d) ? "start" : ""}"></i>` : ""}`;
-      const cls = `cy-cell ${m} ${d > t ? "future" : ""} ${d === t ? "today" : ""}`;
-      return edit && d <= t
-        ? `<button class="${cls}" data-action="cycle-day" data-day="${d}" aria-label="${esc(d)}">${inner}</button>`
-        : `<div class="${cls}">${inner}</div>`;
-    }).join("")}
-    </div>
-    <div class="cy-key muted"><span><i class="cy-dot"></i> Period</span><span><i class="cy-swatch"></i> Fertile</span><span>💗 Ovulation</span></div>
-  </div>`;
-}
+/** day -> "period" | "fertile" | "ovulation" for the photo month calendar, while it's switched on. */
+export const cycleMarks = () => (cycleShown() && state.cycleEnabled ? cycleDays() : {});
+/** The days a period started (they get a bigger dot). */
+export const cycleStarts = () => new Set(starts());
+
+/** What the marks on the month mean, under the month when any show. */
+export const cycleKey = () => `<div class="cy-key muted"><span><i class="cy-dot"></i> Period</span><span><i class="cy-swatch"></i> Fertile</span><span>💗 Ovulation</span></div>`;
 
 // ---------- Settings ----------
 export function cycleSettingsCard() {
@@ -115,7 +99,3 @@ export async function removeCycleStart(day, render) {
 }
 
 /** Tapping a day on the month: mark a period start there, or take it off. */
-export function toggleCycleDay(day, render) {
-  if (starts().includes(day)) return removeCycleStart(day, render);
-  return logCycleStart(day, render);
-}
