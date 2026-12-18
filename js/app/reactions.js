@@ -31,7 +31,17 @@ export function reactionSummary(item) {
   return `<span class="react-sum">${esc(emojis)}${talk ? ` 💬 ${talk}` : ""}</span>`;
 }
 
-export function reactionsPanel(item, { voice = true } = {}) {
+/** Who reacted with what, as the reaction art, e.g. "Jamie ❤️😍" (the photo viewer shows it above the photo's line). */
+export function whoReacted(item) {
+  if (!state.mods || !item) return "";
+  const by = new Map();
+  for (const r of reactionsFor(item.id)) if (r.emoji) by.set(r.user_id, [...(by.get(r.user_id) || []), r.emoji]);
+  if (!by.size) return "";
+  const art = (e) => (QUICK.includes(e) ? reactArt(e) : esc(e));
+  return `<div class="who-reacted">${[...by].map(([uid, es]) => `<span><b>${esc(nameOf(uid))}</b> ${es.map(art).join("")}</span>`).join("")}</div>`;
+}
+
+export function reactionsPanel(item, { voice = true, counts: showCounts = true } = {}) {
   if (!state.mods) return "";
   const kind = kindOf(item);
   const rs = reactionsFor(item.id);
@@ -44,7 +54,7 @@ export function reactionsPanel(item, { voice = true } = {}) {
   return `<div class="reactions">
     <div class="react-row">
       ${voice && voiceAvailable() ? `<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">${icon("mic", "🎙️")}</button>` : ""}
-      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : esc(e)}${counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
+      ${[...QUICK, ...extra].map((e) => `<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : esc(e)}${showCounts && counts[e] ? `<small>${counts[e]}</small>` : ""}</button>`).join("")}
     </div>
     ${talk.length ? `<div class="comments">${talk.map((r) => `
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>

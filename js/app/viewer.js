@@ -9,7 +9,7 @@ import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
 import { isNew, markItemSeen } from "./new-hearts.js";
-import { commentsOpen, reactionsPanel } from "./reactions.js";
+import { commentsOpen, reactionsPanel, whoReacted } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
 import { timeOf } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
@@ -81,6 +81,7 @@ export function renderViewer() {
       ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
     </div>
     <div class="v-bottom">
+      ${covered ? "" : whoReacted(item)}
       <div><b>${esc(who)} ${emojiArt(item.mood)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
       ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
@@ -94,7 +95,7 @@ export function renderViewer() {
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
         ${mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : ""}
       </div>
-      ${reactionsPanel(item)}
+      ${reactionsPanel(item, { counts: false })}
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
