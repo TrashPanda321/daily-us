@@ -243,7 +243,7 @@ export function monthCalendar(key, tappable = false) {
       const inner = `${imgs.map((ph) => `<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}>`).join("")}
         <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
         ${dayHasNew(d) ? newHeart(`data-new-day="${d}"`) : ""}
-        ${cy[d] === "period" ? `<i class="cy-dot ${cyStart.has(d) ? "start" : ""}"></i>` : cy[d] === "ovulation" ? `<span class="cy-ov">💗</span>` : ""}`;
+        ${cy[d] === "period" ? `<span class="cy-mark${cyStart.has(d) ? " start" : ""}">${icon("flower", "🌸")}</span>` : cy[d] === "ovulation" ? `<span class="cy-mark">${emojiArt("💗")}</span>` : ""}`;
       const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""} ${cy[d] ? `cy-${cy[d]}` : ""}`;
       return tappable && d <= t
         ? `<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`

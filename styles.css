@@ -429,13 +429,15 @@ button.mood-cell { border: 0; padding: 0; cursor: pointer; font: inherit; color:
 button.mood-cell:active { transform: scale(.94); }
 /* her cycle on the month page: soft and small */
 /* her cycle on the photo month: fertile days get a pink ring, ovulation a heart, period days a dot */
-.cal-cell.cy-fertile::after, .cal-cell.cy-ovulation::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px #ff7eb0; background: color-mix(in srgb, #ff7eb0 14%, transparent); pointer-events: none; }
-.cal-cell .cy-ov { position: absolute; bottom: 2px; right: 3px; font-size: 13px; margin: 0; z-index: 1; }
-.cal-cell .cy-dot { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 1; box-shadow: 0 0 0 1.5px #fff; }
-.cy-ov { font-size: 15px; margin-top: 8px; }
-.cy-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e0507a; opacity: .75; }
-.cy-dot.start { width: 9px; height: 9px; opacity: 1; }
-.cy-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: color-mix(in srgb, #ff7eb0 30%, var(--empty)); vertical-align: -1px; }
+/* her cycle on the photo month, in the app's art: fertile days glow in the accent colour, period days get the flower, ovulation the heart */
+.cal-cell.cy-fertile::after, .cal-cell.cy-ovulation::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--accent) 40%, transparent), transparent 65%); }
+.cal-cell.cy-ovulation::after { box-shadow: inset 0 0 0 2px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
+.cal-cell .cy-mark { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); z-index: 1; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.cal-cell .cy-mark .ic, .cal-cell .cy-mark .em { width: 15px; height: 15px; vertical-align: 0; }
+.cal-cell .cy-mark.start .ic { width: 19px; height: 19px; }
+.cy-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--accent) 40%, transparent), transparent 65%); }
 .cy-key { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 15px; margin-top: 10px; }
 .cycle-settings .switch-row { margin-bottom: 12px; }
 .cy-log { display: flex; gap: 8px; align-items: center; margin: 8px 0; }

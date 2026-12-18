@@ -548,9 +548,9 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
   await page.click("[data-tab=memories]"); await page.click(".recaps [data-action=open-recap] >> nth=0"); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
-  t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-dot") && !!document.querySelector("#overlay .cy-key")));
+  t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-mark") && !!document.querySelector("#overlay .cy-key")));
   t("no separate cycle card", !(await page.$("#overlay .cycle-card")));
-  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-ov");
+  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark");
   t("next month shows fertile days and ovulation", !!(await page.$("#overlay .month-grid .cal-cell.cy-fertile")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = JSON.parse(localStorage.getItem("daily-us-demo")); d.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); api.db = d; try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));

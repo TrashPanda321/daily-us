@@ -6,7 +6,7 @@ import { api, state } from "./state.js";
 import { esc, friendlyError, parseDay, partner, partnerName, toast, today } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
 import { monthGrid, weekdayLetters } from "../features/recaps.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 
 export const CYCLE_KEY = "daily-us-cycle-show"; // "1": show it on the month (kept on the account too: prefs.js)
 const PERIOD_DAYS = 5, LUTEAL = 14, DEFAULT_CYCLE = 28;
@@ -59,7 +59,7 @@ export const cycleMarks = () => (cycleShown() && state.cycleEnabled ? cycleDays(
 export const cycleStarts = () => new Set(starts());
 
 /** What the marks on the month mean, under the month when any show. */
-export const cycleKey = () => `<div class="cy-key muted"><span><i class="cy-dot"></i> Period</span><span><i class="cy-swatch"></i> Fertile</span><span>💗 Ovulation</span></div>`;
+export const cycleKey = () => `<div class="cy-key muted"><span>${icon("flower", "🌸")} Period</span><span><i class="cy-swatch"></i> Fertile</span><span>${emojiArt("💗")} Ovulation</span></div>`;
 
 // ---------- Settings ----------
 export function cycleSettingsCard() {
