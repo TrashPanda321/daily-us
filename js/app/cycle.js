@@ -54,12 +54,13 @@ export const cycleMonthsAhead = () => (cycleShown() && state.cycleEnabled && sta
 
 // ---------- the month page ----------
 export function cycleCalendar(key) {
-  if (!cycleShown() || !state.cycleEnabled || !state.cycle.length) return "";
-  const marks = cycleDays(), cells = monthGrid(key), t = today(), edit = mine();
-  const who = mine() ? "Your cycle" : `${esc(partnerName())}'s cycle`;
+  if (!cycleShown() || !state.cycleEnabled) return "";
+  const marks = cycleDays(), cells = monthGrid(key), t = today(), edit = canLogCycle(), logged = state.cycle.length > 0;
+  const who = !keeper() ? "Cycle" : mine() ? "Your cycle" : `${esc(partnerName())}'s cycle`;
   const isStart = new Set(starts());
-  return `<div class="card cycle-card"><div class="ms-head"><b>${who}</b><span class="muted">about ${usualCycle()} days</span></div>
-    ${edit ? `<p class="muted small-text mood-hint">Tap the day a period started to mark it, or tap it again to take it off.</p>` : ""}
+  // shows before anything is logged too, so the first period can be tapped in right here
+  return `<div class="card cycle-card"><div class="ms-head"><b>${who}</b><span class="muted">${logged ? `about ${usualCycle()} days` : "nothing logged yet"}</span></div>
+    ${edit ? `<p class="muted small-text mood-hint">${logged ? "Tap the day a period started to mark it, or tap it again to take it off." : "Tap the day the last period started. The app works out the rest."}</p>` : ""}
     <div class="month-grid cycle-grid">
     ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
     ${cells.map((d) => {
