@@ -54,6 +54,11 @@ export function entries(day) {
   return { mine: ps.find((p) => p.user_id === state.userId), theirs: ps.find((p) => p.user_id !== state.userId) };
 }
 
+/** Closes the daily reminder notification (on Android it keeps the dot on the app icon until today's photo is in). */
+export async function closeReminders() {
+  try { (await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.({ tag: "reminder" }))?.forEach((n) => n.close()); } catch {}
+}
+
 /** Your partner's photos for today stay hidden until you've posted yours. */
 export function isHidden(item) {
   return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;

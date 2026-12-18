@@ -593,7 +593,9 @@ export async function clearNotifications() {
   try { await navigator.clearAppBadge?.(); } catch {}
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    (await reg?.getNotifications?.())?.forEach((n) => n.close());
+    // the reminder stays until today's photo is in, so Android keeps its dot
+    const posted = !!entries(today()).mine;
+    (await reg?.getNotifications?.())?.forEach((n) => { if (posted || n.tag !== "reminder") n.close(); });
   } catch {}
 }
 

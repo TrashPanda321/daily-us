@@ -4,7 +4,7 @@ import { questionFor } from "../features/daily.js";
 import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
 import { $overlay, api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
+import { closeReminders, entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
 import { blurSwitch, canBlur, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
@@ -119,6 +119,7 @@ export async function post() {
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
+    if (day === today()) closeReminders();
     if (previous && state.extrasEnabled) {
       state.extras = (await api.listExtras().catch(() => null)) || state.extras;
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
