@@ -91,11 +91,11 @@ export function icon(name, emoji) {
   return emoji;
 }
 
-// A reaction button's picture, or its emoji when reactions are plain.
-export function reactArt(emoji) {
-  const i = REACTS.indexOf(emoji);
-  if (i < 0 || look("reacts") === "plain") return emoji;
-  return `<i class="rx sprite" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
+// A reaction's picture, or its emoji when reactions are plain. Pass a style to show someone else's pick.
+export function reactArt(emoji, style = null) {
+  const i = REACTS.indexOf(emoji), st = style || look("reacts");
+  if (i < 0 || st === "plain" || !LOOK_STYLES.some((x) => x.id === st)) return emoji;
+  return `<i class="rx sprite${style ? ` rx-${st}` : ""}" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
 }
 
 // A milestone badge's picture, or its emoji when badges are plain.

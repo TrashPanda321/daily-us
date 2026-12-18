@@ -144,6 +144,22 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** Each of your reaction styles (supabase/reacts-look.sql): { user_id: "pink" | "satin" | "plain" | null }. Null until that's set up. */
+  async listReactLooks() {
+    const { data, error } = await this.sb.from("members").select("user_id, reacts_look");
+    if (error) {
+      if (["PGRST204", "42703"].includes(error.code)) return null;
+      throw error;
+    }
+    return Object.fromEntries(data.map((m) => [m.user_id, m.reacts_look]));
+  }
+
+  async setReactLook(style) {
+    const userId = await this.getUserId();
+    const { error } = await this.sb.from("members").update({ reacts_look: style }).eq("user_id", userId);
+    if (error) throw error;
+  }
+
   async savePushSubscription(subscription) {
     const { endpoint, keys } = subscription.toJSON();
     const { error } = await this.sb.from("push_subscriptions").upsert(
@@ -799,6 +815,8 @@ class DemoBackend {
   async listMembers() { return structuredClone(this.db.members); }
   async updateName(name) { this.db.members[0].display_name = name; this.save(); }
   async updatePrefs(prefs) { Object.assign(this.db.members[0], prefs); this.save(); }
+  async listReactLooks() { return Object.fromEntries(this.db.members.map((m) => [m.user_id, m.reacts_look ?? null])); }
+  async setReactLook(style) { this.db.members[0].reacts_look = style; this.save(); }
   async savePushSubscription() {}
   async removePushSubscription() {}
   async sendTestPush() {

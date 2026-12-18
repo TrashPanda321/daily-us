@@ -5,7 +5,7 @@ import { api, state } from "./state.js";
 import { esc, findItem, friendlyError, kindOf, nameOf, refreshOpenViews, toast } from "./helpers.js";
 import { refresh } from "./data.js";
 import { voiceAvailable } from "./voice.js";
-import { icon, reactArt } from "../features/look.js";
+import { icon, look, reactArt } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 
 // ---------- reactions, comments, voice reactions ----------
@@ -37,8 +37,18 @@ export function whoReacted(item) {
   const by = new Map();
   for (const r of reactionsFor(item.id)) if (r.emoji) by.set(r.user_id, [...(by.get(r.user_id) || []), r.emoji]);
   if (!by.size) return "";
-  const art = (e) => (QUICK.includes(e) ? reactArt(e) : esc(e));
-  return `<div class="who-reacted">${[...by].map(([uid, es]) => `<span><b>${esc(nameOf(uid))}</b> ${es.map(art).join("")}</span>`).join("")}</div>`;
+  // each in the style its sender picked (once supabase/reacts-look.sql has been run)
+  const art = (e, uid) => (QUICK.includes(e) ? reactArt(e, uid === state.userId ? null : state.reactLooks?.[uid] || null) : esc(e));
+  return `<div class="who-reacted">${[...by].map(([uid, es]) => `<span><b>${esc(nameOf(uid))}</b> ${es.map((e) => art(e, uid)).join("")}</span>`).join("")}</div>`;
+}
+
+/** Saves which reaction style you picked on your account, so your reactions show in it on your partner's phone. */
+export function shareReactLook() {
+  if (!state.reactLooks || !state.userId) return;
+  const v = look("reacts");
+  if (state.reactLooks[state.userId] === v) return;
+  state.reactLooks[state.userId] = v;
+  api.setReactLook(v).catch(() => { delete state.reactLooks[state.userId]; }); // tried again next time
 }
 
 export function reactionsPanel(item, { voice = true, counts: showCounts = true } = {}) {
