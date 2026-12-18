@@ -87,6 +87,12 @@ section("boot", async ({ ctx, page, t, go, base }) => {
 
 section("today", async ({ page, t, go, db, img }) => {
   await go();
+  t("question of the day", !!(await page.$(".question b")));
+  t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
+  t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
+  const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
+  const h1 = await hms(); await page.waitForTimeout(1200);
+  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
   t("leaving without today's photo puts the heart on the app icon; with it, not", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
     let set = 0; navigator.setAppBadge = async () => { set++; };
@@ -108,7 +114,6 @@ section("today", async ({ page, t, go, db, img }) => {
     state.photos = state.photos.filter((p) => p.id !== "x");
     return before === "posted" && closed.includes("reminder");
   }));
-  t("question of the day", !!(await page.$(".question b")));
   t("question, mood and sticker emoji use the Look's art; other text stays text", await page.evaluate(async () => {
     const { emojiArt, setLook, look } = await import("/js/features/look.js"), { render } = await import("/js/app/views.js");
     const was = look("icons"); setLook("icons", "satin"); render();
@@ -117,11 +122,6 @@ section("today", async ({ page, t, go, db, img }) => {
     setLook("icons", was); render();
     return ok;
   }));
-  t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
-  t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
-  const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
-  const h1 = await hms(); await page.waitForTimeout(1200);
-  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
   t("countdowns: the next one shows, the rest fold into one button", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js");
     const extra = [{ id: "cd-a", title: "Trip", emoji: "✈️", day: "2099-01-01" }, { id: "cd-b", title: "Party", emoji: "🎉", day: "2099-02-01" }];
