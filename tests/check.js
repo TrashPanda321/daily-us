@@ -481,6 +481,10 @@ section("reactions", async ({ page, t, go, db, img }) => {
   await page.fill("#viewer .comment-form input", "Gorgeous 😍"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "Gorgeous 😍"));
   t("heart + comment", (await mine()).some((r) => r.emoji === "❤️"));
+  t("the viewer shows who reacted above the photo's line, with no counts on the buttons", await page.evaluate(() => {
+    const w = document.querySelector("#viewer .v-bottom > .who-reacted");
+    return !!w && /You/.test(w.textContent) && w.nextElementSibling?.querySelector("b") && !document.querySelector("#viewer .react-btn small");
+  }));
   await page.click("#viewer [data-action=comment-hide]"); await page.fill("#viewer .comment-form input", "Secret 🤫"); await page.click("#viewer .comment-form button[type=submit]");
   await page.waitForSelector("#viewer .c-steam.ready");
   t("box empty after sending", (await page.inputValue("#viewer .comment-form input")) === "");
