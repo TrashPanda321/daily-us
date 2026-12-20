@@ -173,14 +173,20 @@ function rain(count = 16, symbol = "lk-mini") {
 const ART_KEY = "daily-us-lock-art";
 export const LOCK_ARTS = [
   { id: "drawn", label: "Drawn" },
-  { id: "pink", label: "Pink heart", src: "./lock-pink2.webp", thumb: "./lock-pink2-thumb.webp" },
-  { id: "satin", label: "Red satin", src: "./lock-satin2.webp", thumb: "./lock-satin2-thumb.webp", rain: "lk-petal" },
+  { id: "pink", label: "Pink heart", src: "./lock-pink2.webp", thumb: "./lock-pink2-thumb.webp", clip: "art/lock-pink-open.mp4" },
+  { id: "satin", label: "Red satin", src: "./lock-satin2.webp", thumb: "./lock-satin2-thumb.webp", rain: "lk-petal", clip: "art/lock-satin-open.mp4" },
 ];
 export const lockArt = () => LOCK_ARTS.find((a) => a.id === localStorage.getItem(ART_KEY)) || LOCK_ARTS[0];
 export function setLockArt(id) { localStorage.setItem(ART_KEY, id); }
 const photoArt = (a) => `<div class="lk-photo" data-lk="open" role="button" tabindex="0" aria-label="Unlock">
   <img src="${a.src}" alt="A heart with an arrow through it, chained shut with a heart-shaped padlock" draggable="false">
+  ${a.clip ? `<video class="lk-clip" muted playsinline preload="auto" aria-hidden="true"></video>` : ""}
   <span class="lk-flash"></span></div>`;
+
+// The unlocking clip (ElevenLabs): the padlock opens and the chains fall. Loaded whole, as the key clip is,
+// so it plays from memory; until it's there the picture opens the old way.
+const clips = {};
+const clipFor = (a) => (clips[a.id] ||= fetch(a.clip).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => { delete clips[a.id]; return null; }));
 
 // ---------- the screen ----------
 let root = null;
@@ -241,6 +247,8 @@ function showScreen(mode, { onForgot } = {}) {
           </div>
         </div>
       </div>`;
+    const clip = root.querySelector(".lk-clip");
+    if (clip) clipFor(art).then((url) => { if (url) clip.src = url; });
 
     const $clock = root.querySelector(".lk-clock");
     const tickClock = () => {
@@ -290,6 +298,8 @@ function showScreen(mode, { onForgot } = {}) {
       if (ok && (mode === "unlock" || mode === "preview")) {
         // keypad clears, heart grows back, padlock springs open and drops, chains fall away
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const clip = el.querySelector(".lk-clip");
+        if (!reduce && clip?.src && clip.readyState >= 2) { playClip(el, clip); markSeen(); resolve(ok); return; }
         const steps = reduce
           ? [[0, "lk-gone"], [450, "done"]]
           : [[0, "lk-opening"], [280, "lk-big"], [800, "lk-unlocked"], [1150, "lk-falling"], [2500, "lk-gone"], [3000, "done"]];
@@ -373,6 +383,27 @@ function showScreen(mode, { onForgot } = {}) {
 }
 
 // little hearts floating up as the lock comes off
+/** The painted picture's unlock: the keypad clears, the picture grows, then the clip plays and the screen fades. */
+function playClip(el, clip) {
+  el.classList.add("lk-opening");
+  let gone = false;
+  const go = () => {
+    if (gone) return;
+    gone = true;
+    el.classList.add("lk-gone");
+    document.body.classList.remove("locked");
+    setTimeout(() => el.remove(), 500);
+  };
+  setTimeout(() => el.classList.add("lk-big"), 280);
+  setTimeout(() => {
+    clip.play().then(() => {
+      el.classList.add("lk-playing");
+      clip.addEventListener("ended", go, { once: true });
+      setTimeout(go, (clip.duration || 5) * 1000 + 800); // in case "ended" never comes
+    }).catch(go);
+  }, 750);
+}
+
 function burst(el) {
   const stage = el.querySelector(".lk-stage");
   if (!stage) return;

@@ -132,6 +132,18 @@ section("today", async ({ page, t, go, db, img }) => {
     state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
     return ok;
   }));
+  t("painted lock loads its unlock clip and still opens", await page.evaluate(async () => {
+    const lock = await import("/js/features/lock.js"), was = localStorage.getItem("daily-us-lock-art");
+    lock.setLockArt("satin"); lock.previewLock();
+    let clip = null;
+    for (let i = 0; i < 40 && !(clip = document.querySelector("#lock .lk-clip"))?.src; i++) await new Promise((r) => setTimeout(r, 100));
+    const loaded = /^blob:/.test(clip?.src || "");
+    document.querySelector("#lock .lk-photo").click();
+    for (let i = 0; i < 80 && document.getElementById("lock"); i++) await new Promise((r) => setTimeout(r, 100));
+    const gone = !document.getElementById("lock") && !document.body.classList.contains("locked");
+    if (was) localStorage.setItem("daily-us-lock-art", was); else localStorage.removeItem("daily-us-lock-art");
+    return loaded && gone;
+  }));
   t("lock screen shows the next countdown, ticking", await page.evaluate(async () => {
     (await import("/js/features/lock.js")).previewLock();
     await new Promise((r) => setTimeout(r, 300));
