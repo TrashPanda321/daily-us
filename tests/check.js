@@ -542,26 +542,39 @@ section("memories", async ({ page, t, go, db }) => {
   await page.fill("[data-cycle-date]", ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");
   await page.fill("[data-cycle-date]", ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
   t("cycle logged", (await db()).cycle_starts?.length === 2);
-  await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
+  const thisMonth = () => page.evaluate(() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`).click(); }); // later months show while the cycle does
+  await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await thisMonth();
   t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
-  await page.click("[data-tab=memories]"); await page.click(".recaps [data-action=open-recap] >> nth=0"); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
+  await page.click("[data-tab=memories]"); await thisMonth(); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
   t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-mark") && !!document.querySelector("#overlay .cy-key")));
   t("no separate cycle card", !(await page.$("#overlay .cycle-card")));
-  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark");
+  await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark", { state: "attached" });
   t("next month shows fertile days and ovulation", !!(await page.$("#overlay .month-grid .cal-cell.cy-fertile")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = JSON.parse(localStorage.getItem("daily-us-demo")); d.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); api.db = d; try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));
   // month → mood calendar → day note
-  await page.click("[data-action=mem-view][data-view=months]"); await page.click(".recaps [data-action=open-recap] >> nth=0");
+  await page.click("[data-action=mem-view][data-view=months]");
+  await thisMonth();
   await page.waitForSelector(".sheet .mood-grid");
   await page.click(".sheet button.mood-cell >> nth=2"); await page.waitForSelector("[data-action=day-note-edit]");
   await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Ramen at our spot 🍜");
+  await page.click("[data-action=day-note-draw]"); await page.waitForSelector(".draw-pad canvas");
+  t("pad says Done", (await page.textContent("[data-dp=send]")).trim() === "Done");
+  { const box = await (await page.$(".draw-pad canvas")).boundingBox();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3); await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, { steps: 8 }); await page.mouse.up(); }
+  await page.click("[data-dp=send]"); await page.waitForSelector("#day-note.editing .day-note-drawing canvas");
+  t("typing kept after drawing", (await page.inputValue("#day-note-text")) === "Ramen at our spot 🍜");
   await page.click("[data-action=day-note-save]");
   await page.waitForFunction(() => /Ramen/.test(document.getElementById("day-note")?.textContent));
   t("day note saved", true);
+  await page.waitForSelector("#day-note:not(.editing) .day-note-drawing canvas");
+  t("drawing on the day note", true);
+  await page.click("#day-note [data-action=day-note-view-drawing]"); await page.waitForSelector(".draw-view canvas");
+  t("drawing opens", true); await page.click("[data-dv=close]"); await page.waitForSelector(".draw-view", { state: "detached" });
   await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
   t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
   await page.click(".sheet-head [data-action=close-overlay]");

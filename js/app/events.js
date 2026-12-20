@@ -15,7 +15,7 @@ import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.j
 import { openRecap, saveRecap } from "./collage.js";
 import { closeOverlay, composeBack, decorate, draft, openCompose, post } from "./compose.js";
 import { loadAll, refresh } from "./data.js";
-import { dayNoteCard, openDay, saveDayNote } from "./day.js";
+import { dayNoteCard, drawDayNote, forgetDayNoteDraft, openDay, saveDayNote, undrawDayNote, viewDayNoteDrawing } from "./day.js";
 import { exportJob, runExport, startExport } from "./download.js";
 import { cancelEdit, editDecorate, editVoice, editing, openEditItem, saveEdit } from "./edit.js";
 import { addExtras, cancelExtras, decorateExtra, pendingExtras, renderExtrasReview } from "./extras.js";
@@ -66,12 +66,20 @@ document.addEventListener("click", async (ev) => {
       openRecap(kind, key);
       break;
     }
+    case "day-note-draw":
+      drawDayNote(el.dataset.day); break;
+    case "day-note-undraw":
+      undrawDayNote(el.dataset.day); break;
+    case "day-note-view-drawing":
+      viewDayNoteDrawing(el.dataset.day, !!el.closest(".day-note.editing")); break;
     case "day-note-edit": {
+      forgetDayNoteDraft();
       const card = document.getElementById("day-note");
       if (card) { card.outerHTML = dayNoteCard(el.dataset.day, true); const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
       break;
     }
     case "day-note-cancel": {
+      forgetDayNoteDraft();
       const card = document.getElementById("day-note");
       if (card) card.outerHTML = dayNoteCard(el.dataset.day);
       break;

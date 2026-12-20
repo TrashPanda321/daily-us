@@ -11,33 +11,72 @@ import { isSaved, saveDayButton } from "./save-photos.js";
 import { dayItems, slideshowButton } from "./slideshow.js";
 import { thumb, tile, timeOf } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
+import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotesEnabled ? state.dayNotes.find((n) => n.day === day) || null : null;
+
+// While writing: the drawing you've added or taken off (undefined: the note's own), kept across opening the drawing pad.
+let draft = { day: null, drawing: undefined };
+const draftDrawing = (day) => (draft.day === day && draft.drawing !== undefined ? draft.drawing : dayNote(day)?.drawing || null);
+const drawingBox = (day, editing) => `<button class="day-note-drawing" data-action="day-note-view-drawing" data-day="${day}" aria-label="Open the drawing"><span data-dnthumb="${day}" data-editing="${editing ? 1 : ""}"></span></button>`;
 
 export function dayNoteCard(day, editing = false) {
   if (!state.dayNotesEnabled || day > today()) return "";
   const n = dayNote(day);
   if (editing) {
+    const d = draftDrawing(day);
     return `<div class="card day-note editing" id="day-note" data-day="${day}">
       <div class="day-note-head"><b>${icon("memo", "📝")} What we did</b></div>
-      <textarea id="day-note-text" rows="5" maxlength="2000" placeholder="Dinner at our spot, a walk, a movie…">${esc(n?.body || "")}</textarea>
+      <textarea id="day-note-text" rows="5" maxlength="2000" placeholder="Dinner at our spot, a walk, a movie…">${esc(draft.day === day && draft.text !== undefined ? draft.text : n?.body || "")}</textarea>
+      ${isDrawing(d) ? `<div class="day-note-drawing-row">${drawingBox(day, true)}<button class="link small" data-action="day-note-undraw" data-day="${day}">✕ Take the drawing off</button></div>` : ""}
       <div class="row-btns">
+        <button class="btn small" data-action="day-note-draw" data-day="${day}">${icon("pencil", "✏️")} ${isDrawing(d) ? "Redraw" : "Draw"}</button>
+        <span class="row-gap"></span>
         <button class="btn small" data-action="day-note-cancel" data-day="${day}">Cancel</button>
         <button class="btn small primary" data-action="day-note-save" data-day="${day}">Save</button>
       </div></div>`;
   }
   if (!n) {
     return `<div class="card day-note" id="day-note" data-day="${day}">
-      <button class="day-note-add" data-action="day-note-edit" data-day="${day}">${icon("memo", "📝")} <span>Write what we did this day</span></button></div>`;
+      <button class="day-note-add" data-action="day-note-edit" data-day="${day}">${icon("memo", "📝")} <span>Write or draw what we did this day</span></button></div>`;
   }
   const by = n.updated_by === state.userId ? "You" : partnerName();
   const when = new Date(n.updated_at || n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   return `<div class="card day-note" id="day-note" data-day="${day}">
     <div class="day-note-head"><b>${icon("memo", "📝")} What we did</b><button class="link small" data-action="day-note-edit" data-day="${day}">${icon("pencil", "✏️")} Edit</button></div>
-    <p class="day-note-body">${esc(n.body)}</p>
+    ${n.body ? `<p class="day-note-body">${esc(n.body)}</p>` : ""}
+    ${isDrawing(n.drawing) ? drawingBox(day, false) : ""}
     <div class="muted small-text">${esc(by)} · ${esc(when)}</div></div>`;
 }
+
+// the drawing's little picture, wherever the card is put on screen
+new MutationObserver(() => document.querySelectorAll("[data-dnthumb]:empty").forEach((el) => {
+  const day = el.dataset.dnthumb, d = el.dataset.editing ? draftDrawing(day) : dayNote(day)?.drawing;
+  if (isDrawing(d)) el.appendChild(drawingThumb(upright(d), 120));
+})).observe(document.body, { childList: true, subtree: true });
+
+function redrawEditing(day) {
+  const el = document.getElementById("day-note");
+  if (el) el.outerHTML = dayNoteCard(day, true);
+}
+/** Opens the drawing pad for the day's note; what's typed stays. */
+export async function drawDayNote(day) {
+  draft = { day, drawing: draftDrawing(day), text: document.getElementById("day-note-text")?.value };
+  const d = await openDrawPad({ done: "Done" });
+  if (d && isDrawing(d)) draft.drawing = d;
+  redrawEditing(day);
+}
+export function undrawDayNote(day) {
+  draft = { day, drawing: null, text: document.getElementById("day-note-text")?.value };
+  redrawEditing(day);
+}
+export function viewDayNoteDrawing(day, editing) {
+  const d = editing ? draftDrawing(day) : dayNote(day)?.drawing;
+  if (isDrawing(d)) showDrawing(upright(d), { title: "What we did" });
+}
+/** Leaving the note without saving forgets the drawing you added. */
+export const forgetDayNoteDraft = () => { draft = { day: null, drawing: undefined }; };
 
 /** Show the other person's change to the open day's note, unless you're in the middle of writing one. */
 export function refreshDayNote() {
@@ -50,7 +89,8 @@ export async function saveDayNote(day, btn) {
   const text = document.getElementById("day-note-text")?.value || "";
   btn.disabled = true; btn.textContent = "Saving…";
   try {
-    const row = await api.saveDayNote(day, text);
+    const row = await api.saveDayNote(day, text, draft.day === day ? draft.drawing : undefined);
+    forgetDayNoteDraft();
     state.dayNotes = state.dayNotes.filter((n) => n.day !== day);
     if (row) state.dayNotes.push(row);
     const el = document.getElementById("day-note");

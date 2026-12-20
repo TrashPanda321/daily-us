@@ -495,23 +495,26 @@ class SupabaseBackend {
     return !error;
   }
 
-  /** Write a day's shared note (an empty one clears it). */
-  async saveDayNote(day, body) {
+  /** Write a day's shared note and its drawing (undefined: leave the drawing as it is). An empty note with no drawing clears it. */
+  async saveDayNote(day, body, drawing) {
     body = body.trim();
-    if (!body) {
+    const keep = drawing === undefined ? (await this.sb.from("day_notes").select("drawing").eq("day", day).maybeSingle()).data?.drawing : drawing;
+    if (!body && !keep) {
       const { error } = await this.sb.from("day_notes").delete().eq("day", day);
       if (error) throw error;
       return null;
     }
-    const upd = await this.sb.from("day_notes").update({ body }).eq("day", day).select();
-    if (upd.error) throw upd.error;
+    const patch = drawing === undefined ? { body } : { body, drawing };
+    const missing = (e) => (["PGRST204", "42703"].includes(e?.code) ? new Error("Drawings on this need a quick database update (supabase/day-note-drawing.sql)") : e);
+    const upd = await this.sb.from("day_notes").update(patch).eq("day", day).select();
+    if (upd.error) throw missing(upd.error);
     if (upd.data.length) return upd.data[0];
-    const ins = await this.sb.from("day_notes").insert({ day, body }).select().single();
+    const ins = await this.sb.from("day_notes").insert({ day, ...patch }).select().single();
     if (!ins.error) return ins.data;
-    if (ins.error.code !== "23505") throw ins.error;
+    if (ins.error.code !== "23505") throw missing(ins.error);
     // The other person saved one at the same moment: write over it.
-    const again = await this.sb.from("day_notes").update({ body }).eq("day", day).select().single();
-    if (again.error) throw again.error;
+    const again = await this.sb.from("day_notes").update(patch).eq("day", day).select().single();
+    if (again.error) throw missing(again.error);
     return again.data;
   }
 
@@ -753,6 +756,7 @@ class DemoBackend {
         const blob = await sceneImage(s[0], s[1], s[2]);
         await cachedBlob(path, async () => blob);
         const t = new Date(d); t.setHours(uid === ME ? 9 : 18, 12 + i, 0, 0);
+        if (i === 0) t.setTime(Date.now() + 1000); // today's from your partner is always new
         this.db.photos.push({ id: crypto.randomUUID(), user_id: uid, day, caption: s[3], path, created_at: t.toISOString() });
         // A few extra photos on some days
         if ((i === 1 && uid === PARTNER) || (i === 2 && uid === ME) || (i === 6)) {
@@ -893,14 +897,15 @@ class DemoBackend {
   async dayNotesSupported() { return true; }
   async shadowSupported() { return true; }
   async countdownTimeSupported() { return true; }
-  async saveDayNote(day, body) {
+  async saveDayNote(day, body, drawing) {
     body = body.trim();
     const list = (this.db.day_notes ||= []);
     const at = list.findIndex((n) => n.day === day);
-    if (!body) { if (at >= 0) list.splice(at, 1); this.save(); return null; }
+    const keep = drawing === undefined ? list[at]?.drawing || null : drawing;
+    if (!body && !keep) { if (at >= 0) list.splice(at, 1); this.save(); return null; }
     const now = new Date().toISOString();
-    const row = at >= 0 ? Object.assign(list[at], { body, updated_by: ME, updated_at: now })
-      : { id: crypto.randomUUID(), day, body, updated_by: ME, created_at: now, updated_at: now };
+    const row = at >= 0 ? Object.assign(list[at], { body, drawing: keep, updated_by: ME, updated_at: now })
+      : { id: crypto.randomUUID(), day, body, drawing: keep, updated_by: ME, created_at: now, updated_at: now };
     if (at < 0) list.push(row);
     this.save();
     return structuredClone(row);

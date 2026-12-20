@@ -349,7 +349,7 @@ export function showDrawing(d, { title = "", replay = true, below = null, side =
 /**
  * Full-screen drawing pad. Resolves with the drawing, or null if cancelled.
  */
-export function openDrawPad({ to = "" } = {}) {
+export function openDrawPad({ to = "", done = "Send" } = {}) {
   return new Promise((resolve) => {
     const d = { v: 2, bg: lastPaper(), s: [] };
     let color = DRAW_COLORS[1], pen = PENS[1], brush = "pen", tab = "brush", filled = true;
@@ -366,7 +366,7 @@ export function openDrawPad({ to = "" } = {}) {
       <div class="editor-head">
         <button class="link" data-dp="cancel">Cancel</button>
         <b>Draw${to ? " for " : ""}<span class="dp-to"></span></b>
-        <button class="link strong" data-dp="send">Send</button>
+        <button class="link strong" data-dp="send">${done}</button>
       </div>
       <div class="editor-stage"><canvas></canvas></div>
       <div class="dp-bar">

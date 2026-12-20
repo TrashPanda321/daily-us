@@ -1561,3 +1561,8 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .form .check-row { display: flex; align-items: center; gap: 8px; }
 .form .check-row input { width: auto; }
 .countdowns .cd[data-action] { cursor: pointer; }
+.day-note-drawing { display: block; padding: 0; margin: 0 0 8px; background: none; border: 0; cursor: pointer; }
+.day-note-drawing canvas { display: block; width: 120px; height: auto; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.12); border: 2px solid var(--line); }
+.day-note-drawing-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.day-note-drawing-row .day-note-drawing { margin: 0; }
+.day-note .row-gap { flex: 1; }
