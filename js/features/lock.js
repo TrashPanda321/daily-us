@@ -248,7 +248,7 @@ function showScreen(mode, { onForgot } = {}) {
         </div>
       </div>`;
     const clip = root.querySelector(".lk-clip");
-    if (clip) clipFor(art).then((url) => { if (url) clip.src = url; });
+    if (clip) clipFor(art).then((url) => { if (url) { clip.src = url; clip.load(); } });
 
     const $clock = root.querySelector(".lk-clock");
     const tickClock = () => {
@@ -299,16 +299,9 @@ function showScreen(mode, { onForgot } = {}) {
         // keypad clears, heart grows back, padlock springs open and drops, chains fall away
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const clip = el.querySelector(".lk-clip");
-        if (!reduce && clip?.src && clip.readyState >= 2) { playClip(el, clip); markSeen(); resolve(ok); return; }
-        const steps = reduce
-          ? [[0, "lk-gone"], [450, "done"]]
-          : [[0, "lk-opening"], [280, "lk-big"], [800, "lk-unlocked"], [1150, "lk-falling"], [2500, "lk-gone"], [3000, "done"]];
-        for (const [t, step] of steps) setTimeout(() => {
-          if (step === "done") { el.remove(); return; }
-          el.classList.add(step);
-          if (step === "lk-falling") burst(el);
-          if (step === "lk-gone") document.body.classList.remove("locked");
-        }, t);
+        if (!reduce && clip?.src) playClip(el, clip);
+        else animate(el, reduce ? [[0, "lk-gone"], [450, "done"]]
+          : [[0, "lk-opening"], [280, "lk-big"], [800, "lk-unlocked"], [1150, "lk-falling"], [2500, "lk-gone"], [3000, "done"]]);
       } else {
         document.body.classList.remove("locked");
         el.remove();
@@ -383,7 +376,17 @@ function showScreen(mode, { onForgot } = {}) {
 }
 
 // little hearts floating up as the lock comes off
-/** The painted picture's unlock: the keypad clears, the picture grows, then the clip plays and the screen fades. */
+function animate(el, steps) {
+  for (const [t, step] of steps) setTimeout(() => {
+    if (step === "done") { el.remove(); return; }
+    el.classList.add(step);
+    if (step === "lk-falling") burst(el);
+    if (step === "lk-gone") document.body.classList.remove("locked");
+  }, t);
+}
+
+/** The painted picture's unlock: the keypad clears, the picture grows, then the clip plays and the screen fades.
+ *  If the phone won't play it, the picture opens the old way. */
 function playClip(el, clip) {
   el.classList.add("lk-opening");
   let gone = false;
@@ -400,7 +403,7 @@ function playClip(el, clip) {
       el.classList.add("lk-playing");
       clip.addEventListener("ended", go, { once: true });
       setTimeout(go, (clip.duration || 5) * 1000 + 800); // in case "ended" never comes
-    }).catch(go);
+    }).catch(() => animate(el, [[0, "lk-unlocked"], [350, "lk-falling"], [1700, "lk-gone"], [2200, "done"]]));
   }, 750);
 }
 
