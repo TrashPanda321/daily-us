@@ -88,6 +88,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .settings-top { align-items: center; }
 .for-love { flex: 1; font-family: "Great Vibes", cursive; font-size: 25px; line-height: 1.05; color: var(--accent); text-align: center; }
 .eyebrow { color: var(--muted); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.top .eyebrow { margin-bottom: 12px; } /* the script title's tall capitals reach up past its line */
 .chip {
   flex: none; padding: 7px 12px; border-radius: 999px;
   background: #ffedd9; color: #c35a00; font-weight: 700; font-size: 14px;
