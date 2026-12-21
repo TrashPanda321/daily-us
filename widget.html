@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Only this site's own code runs; data goes only to Supabase and the place-name lookup. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.weather.gov; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Daily Us widget</title>
+  <meta name="theme-color" content="#f4577e">
+  <link rel="stylesheet" href="css/01-base.css">
+  <link rel="stylesheet" href="css/07-themes.css">
+  <script src="js/trusted.js"></script>
+  <script src="js/mode.js"></script>
+</head>
+<body>
+  <!-- Opened unseen by the Android app to redraw its home-screen widgets: reads, draws, hands the pictures over, and closes. -->
+  <div id="app"></div>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+  <script src="js/config.js"></script>
+  <script defer src="js/vendor/supabase.js"></script>
+  <script type="module" src="js/widget-main.js"></script>
+</body>
+</html>

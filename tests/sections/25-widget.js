@@ -86,3 +86,22 @@ section("widget", async ({ ctx, page, t, go }) => {
     return globalThis.__toApp.map((m) => m.type); });
   t("sharing a file saves it through the app, in pieces", parts.join() === "file-start,file-part,file-part,file-end", parts.join());
 });
+
+section("widget-refresh", async ({ ctx, page, t, go, base }) => {
+  await go(); // signs the demo in
+  await ctx.addInitScript(fakeApp);
+  const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "du-tab").sort()));
+  const hidden = await ctx.newPage();
+  await hidden.goto(`${base}/widget.html?demo`);
+  await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
+  const msgs = await hidden.evaluate(() => globalThis.__toApp.map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type));
+  t("the unseen page draws the widgets and says it's done", msgs.join() === "widgets,done:ok", msgs.join());
+  const after = await hidden.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "du-tab").sort()));
+  t("it changes nothing on the phone or the account", before === after);
+  t("nothing shows on it", await hidden.evaluate(() => !document.querySelector("#app").children.length && !document.querySelector("#lock, .lock-screen")));
+  // signed out: it says so and draws nothing
+  await hidden.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
+  await hidden.reload();
+  await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
+  t("signed out: no widgets, just 'signed out'", (await hidden.evaluate(() => globalThis.__toApp.map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type).join())) === "done:signed-out");
+});
