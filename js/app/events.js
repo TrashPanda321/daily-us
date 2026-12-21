@@ -39,6 +39,8 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 
+const tabScroll = new Map(); // tab -> how far down it was
+
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
   if (!el) return;
@@ -49,7 +51,13 @@ document.addEventListener("click", async (ev) => {
       if (state.tab === "chat" && el.dataset.tab !== "chat") vanishReadMessages();
       if (el.dataset.tab === "chat" && state.tab !== "chat") enterChat();
       if (el.dataset.tab !== "today") clearPeeks(); // photos peeked at on the front page blur again
-      state.tab = el.dataset.tab; render(); window.scrollTo(0, state.tab === "chat" ? document.body.scrollHeight : 0); break;
+      { // each tab comes back where you left it (tapping the tab you're on goes to the top; chat opens at the newest)
+        const from = state.tab, to = el.dataset.tab;
+        tabScroll.set(from, window.scrollY);
+        state.tab = to; render();
+        window.scrollTo(0, to === "chat" ? document.body.scrollHeight : to === from ? 0 : tabScroll.get(to) || 0);
+      }
+      break;
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
     case "open-day":
