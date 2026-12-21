@@ -44,12 +44,7 @@ export async function planRestore() {
 export async function openRestore() {
   toast("Checking what's missing…");
   try { plan = await planRestore(); }
-  catch (e) {
-    const notReady = /deleted_items|relation|schema cache|does not exist/i.test(e?.message || "");
-    toast(notReady ? "Restore needs a database update first." : friendlyError(e), 5000);
-    if (!notReady) logFailure("restore: check")(e);
-    return;
-  }
+  catch (e) { toast(friendlyError(e), 5000); logFailure("restore: check")(e); return; }
   if (!plan.mine.length && !plan.theirs.length) { toast("Nothing is missing. Everything in the backup is still here.", 4000); return; }
   const when = new Date(plan.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   openOverlay(html`<div id="restore-sheet"><div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Restore</b><span></span></div>
@@ -113,7 +108,7 @@ export async function checkHandovers() {
   if (!state.userId || offered) return;
   let all;
   try { all = await api.listHandovers(); }
-  catch { return; } // the database update for restore isn't run yet
+  catch (e) { logFailure("restore: handovers")(e); return; }
   tidyGiven(all);
   const mine = all.filter((h) => h.to_user === state.userId && KINDS.some((k) => k.table === h.kind));
   if (!mine.length || document.getElementById("handover-sheet")) return;

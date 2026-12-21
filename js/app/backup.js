@@ -127,9 +127,7 @@ const PRUNED_KEY = "daily-us-backup-pruned"; // { [account id]: time of the last
 export async function pruneBackup() {
   if (!state.userId || !globalThis.caches || !backupInfo()) return;
   const userId = state.userId, seen = readJSON(PRUNED_KEY, {});
-  let gone;
-  try { gone = await api.listDeleted(seen[userId] || null); }
-  catch { return; } // the database update for restore isn't run yet: nothing to go by
+  const gone = await api.listDeleted(seen[userId] || null);
   if (!gone.length || state.userId !== userId) return;
   const data = await readBackup();
   if (data) {
