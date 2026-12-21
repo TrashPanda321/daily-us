@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
+import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
 import { gamesButton } from "./games.js";
@@ -369,21 +370,26 @@ export function tabBar() {
       <span class="tab-icon">${icon}${badge(id)}</span><span>${label}</span></button>`).join("")}</nav>`;
 }
 
-export function render() {
+let drawnTab = null; // the tab now on screen (another tab is always drawn fresh)
+
+/** Draw the app. quiet: a background update (new data, the weather), so only what changed is redrawn. */
+export function render({ quiet = false } = {}) {
   if (!state.userId) {
-    $app.innerHTML = viewAuth();
+    setHTML($app, viewAuth()); drawnTab = null;
   } else if (state.loadError) {
-    $app.innerHTML = viewLoadError();
+    setHTML($app, viewLoadError()); drawnTab = null;
   } else if (!isMember()) {
-    $app.innerHTML = viewNotMember();
+    setHTML($app, viewNotMember()); drawnTab = null;
   } else {
     if (state.tab === "chat" && !(state.chatEnabled && partner())) state.tab = "today";
     const chatFocused = document.activeElement?.id === "chat-input";
     const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
-    $app.innerHTML = `${api.mode === "demo" ? `<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
+    const html = `${api.mode === "demo" ? `<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
       <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
+    if (quiet && drawnTab === state.tab) patchHTML($app, html); else setHTML($app, html);
+    drawnTab = state.tab;
     document.body.classList.toggle("chat-mode", state.tab === "chat");
-    if (state.tab === "chat") afterChatRender(chatFocused);
+    if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input"); // put the cursor back only if it was lost
     if (state.tab === "settings") foldCards($app);
   }
   hydrateImages($app);

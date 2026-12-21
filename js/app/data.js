@@ -82,11 +82,11 @@ export async function loadAll() {
 export async function refresh({ quiet = true } = {}) {
   try {
     await loadAll();
-    render();
+    render({ quiet: true }); // only what changed: a tap halfway through isn't lost
     refreshDayNote();
     celebrateMilestones();
     showNewDrawings();
-    updateMyWeather(render);
+    updateMyWeather(() => render({ quiet: true }));
     return true;
   } catch (e) {
     if (!quiet) toast(friendlyError(e));

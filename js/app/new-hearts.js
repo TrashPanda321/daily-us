@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The little hearts on things from your partner you haven't opened yet.
+import { patchElement } from "./patch.js";
 import { state } from "./state.js";
 import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
 import { tabBar, thumb } from "./views.js";
@@ -80,7 +81,8 @@ export function refreshHearts() {
   document.querySelectorAll(".new-heart[data-new-day]").forEach((h) => { if (!dayHasNew(h.dataset.newDay, h.dataset.newUser || undefined)) h.remove(); });
   const card = document.getElementById("new-card");
   if (card) { card.outerHTML = newCard(); const fresh = document.getElementById("new-card"); if (fresh) hydrateImages(fresh); } // keeps blurred ones blurred
-  document.querySelector("nav.tabbar")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: tabBar() }).firstElementChild);
+  const nav = document.querySelector("nav.tabbar");
+  if (nav) patchElement(nav, tabBar()); // only the parts that changed, so a tap on a tab isn't lost
 }
 
 export function newCard() {
