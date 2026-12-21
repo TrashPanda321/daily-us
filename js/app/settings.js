@@ -105,7 +105,7 @@ export function lookCard() {
         ? html`<img src="${a.thumb}" alt="">`
         : html`<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).joinHtml("")}</div>
     <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button></div>` : ""}
-    <div class="card"><h2>${icon("sparkles", "✨")} Each part</h2>
+    <div class="card"><h2>${icon("sparkles", "✨")} Backgrounds &amp; icons</h2>
     <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
     <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>
       html`<button class="look-opt ${all === s.id ? "on" : ""}"
