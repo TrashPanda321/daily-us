@@ -6,6 +6,7 @@ import { friendlyError, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { setHTML } from "./patch.js";
 
 // ---------- voice notes ----------
 
@@ -42,20 +43,20 @@ export async function toggleVoiceNote(path, button) {
   if (playingNote) {
     const same = playingNote.path === path;
     playingNote.audio.pause();
-    playingNote.button.innerHTML = voiceLabel();
+    setHTML(playingNote.button, voiceLabel());
     playingNote = null;
     if (same) return;
   }
-  button.innerHTML = html`<b class="va-ic">…</b><span class="va-tx">Loading</span>`;
+  setHTML(button, html`<b class="va-ic">…</b><span class="va-tx">Loading</span>`);
   try {
     if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
     const audio = new Audio(imageUrls.get(path));
     playingNote = { audio, button, path };
-    audio.onended = () => { if (playingNote?.audio === audio) { button.innerHTML = voiceLabel(); playingNote = null; } };
+    audio.onended = () => { if (playingNote?.audio === audio) { setHTML(button, voiceLabel()); playingNote = null; } };
     await audio.play();
-    button.innerHTML = voiceLabel("playing");
+    setHTML(button, voiceLabel("playing"));
   } catch (e) {
-    button.innerHTML = voiceLabel();
+    setHTML(button, voiceLabel());
     playingNote = null;
     toast(`Couldn't play the voice note: ${friendlyError(e)}`);
   }

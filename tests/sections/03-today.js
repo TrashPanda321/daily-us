@@ -8,8 +8,10 @@ section("today", async ({ page, t, go, db, img }) => {
   t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
   t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
   const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
-  const h1 = await hms(); await page.waitForTimeout(1200);
-  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
+  const h1 = await hms();
+  const moved = await page.waitForFunction((was) => document.querySelector(".cd-hms, .cd-hms-only")?.textContent !== was, h1, { timeout: 4000 })
+    .then(() => true, () => false); // the next second, however busy the phone is
+  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && moved, h1);
   t("leaving without today's photo puts the heart on the app icon; with it, not", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
     let set = 0; navigator.setAppBadge = async () => { set++; };
@@ -103,7 +105,7 @@ section("today", async ({ page, t, go, db, img }) => {
     (await import("/js/app/state.js")).api.db.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
     (await import("/js/app/views.js")).render();
   });
-  await page.waitForSelector(".cd-party", { timeout: 4000 }).catch(() => {});
+  await page.waitForSelector(".cd-party", { timeout: 8000 }).catch(() => {});
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");

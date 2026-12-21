@@ -17,6 +17,7 @@ import { openDay } from "./day.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
 import { addRow, updateRow } from "./store.js";
+import { setHTML } from "./patch.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
@@ -193,7 +194,7 @@ export const starBtn = (n, cls = "") => html`<button class="note-star ${cls} ${n
   aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${emojiArt(n.starred ? "⭐" : "☆")}</button>`;
 export function showStar(n) {
   document.querySelectorAll(`[data-star-for="${n.id}"]`).forEach((b) => {
-    b.classList.toggle("on", !!n.starred); b.innerHTML = String(emojiArt(n.starred ? "⭐" : "☆")); // a picture made here, or the plain star
+    b.classList.toggle("on", !!n.starred); setHTML(b, String(emojiArt(n.starred ? "⭐" : "☆"))); // a picture made here, or the plain star
     b.setAttribute("aria-pressed", String(!!n.starred)); b.setAttribute("aria-label", n.starred ? "Remove from favorites" : "Add to favorites");
   });
   if ($overlay.querySelector(".notes-history")) allNotes(notesView.show, notesView.reorder); // re-sort the list
@@ -255,7 +256,7 @@ export async function watchDrawing(n) {
   below.className = "draw-reactions";
   below.dataset.noteReact = n.id;
   below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
-  below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
+  setHTML(below, reactionsPanel({ ...n, kind: "note" }, { voice: false }));
   let side = null;
   if (canStar(n)) { side = document.createElement("span"); side.className = "dv-side"; side.innerHTML = starBtn(n, "head-star"); }
   const done = showDrawing(upright(n.drawing), { title: `✏️ From ${from}`, below, side });

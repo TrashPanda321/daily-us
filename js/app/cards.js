@@ -10,6 +10,7 @@ import { render } from "./views.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
+import { setHTML } from "./patch.js";
 import { addRow, keepRows, setRows } from "./store.js";
 
 // ---------- question of the day ----------
@@ -63,13 +64,17 @@ function cdLeft(target) {
   return html`<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${hms}</span>`;
 }
 
-// Ticks every second while a countdown is on screen; only the numbers change.
+// Ticks every second while a countdown is on screen; only the numbers change. Each tick is timed for just
+// after the clock's next second (not every 1000 ms from whenever it started), so a busy moment can't make
+// a second show twice or get skipped.
 let ticking = 0;
+const nextTick = () => { ticking = setTimeout(tickCountdowns, 1020 - (Date.now() % 1000)); };
 function tickCountdowns() {
   const els = document.querySelectorAll(".cd-n[data-at]");
-  if (!els.length) { clearInterval(ticking); ticking = 0; return; }
-  for (const el of els) el.innerHTML = cdLeft(Number(el.dataset.at));
+  if (!els.length) { ticking = 0; return; }
+  for (const el of els) setHTML(el, cdLeft(Number(el.dataset.at))); // through patch, so a background redraw knows these numbers are ours
   celebrate();
+  nextTick();
 }
 
 // ---------- when a countdown hits zero ----------
@@ -142,7 +147,7 @@ function saveNextCountdown(up) {
 export function countdownsCard() {
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
-  if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
+  if (up.length && !ticking) nextTick();
   if (up.length) setTimeout(celebrate, 0);
   saveNextCountdown(up);
   const row = (c) => {

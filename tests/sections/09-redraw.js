@@ -15,11 +15,22 @@ section("redraw", async ({ page, t, go }) => {
     const { state } = await import(s), { render } = await import(v);
     state.members.find((m) => m.user_id !== state.userId).display_name = "Sammy";
     render({ quiet: true });
-    const quiet = document.querySelector("main").innerText;
+    const text = () => document.querySelector("main").innerText.replace(/\d+h \d\dm \d\ds|\d\dm \d\ds/g, "⏱"); // a ticking countdown can move on in between
+    const quiet = text();
     render();
-    return quiet === document.querySelector("main").innerText && /Sammy/.test(quiet);
+    return quiet === text() && /Sammy/.test(quiet);
   }, [views, st]);
   t("a change shows, and the page matches a full redraw", same);
+  // a countdown has ticked (its numbers redrawn), then a background update arrives: each number shows once
+  const first = await page.$eval(".cd-n[data-at]", (e) => e.textContent).catch(() => "");
+  await page.waitForFunction((was) => document.querySelector(".cd-n[data-at]")?.textContent !== was, first, { timeout: 4000 }).catch(() => {});
+  const once = await page.evaluate(async ([v, s]) => {
+    const { state } = await import(s), { render } = await import(v);
+    state.members.find((m) => m.user_id !== state.userId).display_name = "Sam";
+    render({ quiet: true });
+    return [...document.querySelectorAll(".cd-n[data-at]")].every((n) => n.querySelectorAll(".cd-hms, .cd-hms-only, b").length <= 2 && !/days[\s\S]*days/.test(n.textContent));
+  }, [views, st]);
+  t("a ticking countdown and a background update don't double its numbers", once);
   await page.evaluate(() => document.querySelectorAll("main > *").forEach((n) => { n.__mark = 1; }));
   await page.evaluate(async ([v, s]) => { const { state } = await import(s); state.weather = { ...state.weather }; (await import(v)).render({ quiet: true }); }, [views, st]);
   t("a background update with nothing new keeps every part", (await kept()) === all);

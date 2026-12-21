@@ -8,6 +8,7 @@ import { dayItems } from "./slideshow.js";
 import { icon } from "../features/look.js";
 import { placeName } from "../features/places.js";
 import { html } from "../features/html.js";
+import { setHTML } from "./patch.js";
 
 export let exportJob = null; // the "Download all our photos" in progress, if any
 export function stopExport() { exportJob = null; }
@@ -89,7 +90,7 @@ export function exportSheet() {
       data-action="export-cancel">${done ? "Close" : "Cancel"}</button><b>Download</b><span></span></div>
     <div class="sheet-scroll exp-body">${body}</div>`;
   const open = document.getElementById("export-sheet");
-  if (open) open.innerHTML = inner; // update in place, no slide-in again
+  if (open) setHTML(open, inner); // update in place, no slide-in again
   else openOverlay(html`<div id="export-sheet">${inner}</div>`);
 }
 export function exportProgress() {

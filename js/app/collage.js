@@ -12,6 +12,7 @@ import { icon } from "../features/look.js";
 import { cycleKey, cycleMarks, cycleMonthsAhead } from "./cycle.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
+import { setHTML } from "./patch.js";
 
 // ---------- recaps ----------
 
@@ -71,7 +72,7 @@ export async function saveRecap(kind, key, button) {
   const name = `daily-us-${kind}-${key}.jpg`;
   if (readyCollage?.name === name) {
     const how = await saveBlob(readyCollage.blob, name);
-    if (how !== "blocked") { readyCollage = null; button.innerHTML = html`${icon("phone", "📲")} Save collage to Photos`; }
+    if (how !== "blocked") { readyCollage = null; setHTML(button, html`${icon("phone", "📲")} Save collage to Photos`); }
     return;
   }
   button.disabled = true;
@@ -101,14 +102,14 @@ export async function saveRecap(kind, key, button) {
     if (await saveBlob(blob, name) === "blocked") {
       readyCollage = { name, blob };
       button.disabled = false;
-      button.innerHTML = html`${icon("phone", "📲")} Tap to save collage`;
+      setHTML(button, html`${icon("phone", "📲")} Tap to save collage`);
       return;
     }
   } catch (e) {
     toast(`Couldn't make the collage: ${friendlyError(e)}`, 5000);
   }
   button.disabled = false;
-  button.innerHTML = label;
+  setHTML(button, label);
 }
 
 // ---------- taps (data-action) ----------

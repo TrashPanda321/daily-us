@@ -14,6 +14,7 @@ import { isDrawing } from "../features/draw.js";
 import { hydrateImages } from "./media.js";
 import { html, joinHtml, raw } from "../features/html.js";
 import { setScreen } from "./store.js";
+import { setHTML } from "./patch.js";
 
 // Words for the moods, so "tired" finds 😴.
 const MOOD_WORDS = {
@@ -110,7 +111,7 @@ export function runSearch(q) {
   if (!box) return;
   const words = norm(q).split(/\s+/).filter(Boolean).map(want);
   const hit = (e) => words.includes(bare(e)) || (isHeart(e) && words.includes("heart"));
-  if (!words.length) { box.innerHTML = html`<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
+  if (!words.length) { setHTML(box, html`<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`); return; }
   const hits = rows.filter((r) => words.every((w) => r.words.includes(w)));
   const markText = (text) => { let s = esc(text);
     for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>"));
@@ -119,7 +120,7 @@ export function runSearch(q) {
   const art = (e) => (hit(e) ? html`<mark>${emojiArt(e)}</mark>` : emojiArt(e));
   const mark = (text) => joinHtml(text.split(new RegExp(`(${EMOJI_RE.source})`, "u")).map((part, i) => (i % 2 ? art(part) : markText(part))), "");
   const short = (t) => (t.length > 110 ? `${t.slice(0, 110)}…` : t);
-  box.innerHTML = hits.length ? html`${hits.slice(0, LIMIT).map((r) => {
+  setHTML(box, hits.length ? html`${hits.slice(0, LIMIT).map((r) => {
     if (r.kind === "day") {
       const { mine, theirs } = entries(r.day);
       const pics = [mine, theirs].filter((p) => p && !isHidden(p));
@@ -145,6 +146,6 @@ export function runSearch(q) {
     }[r.kind];
     return html`<button class="search-hit" ${action}><span class="sh-text"><b>${label}</b><small>${mark(short(r.text))}</small></span></button>`;
   }).joinHtml("")}${hits.length > LIMIT ? html`<p class="muted small search-hint">${hits.length - LIMIT} more: add another word</p>` : ""}`
-    : html`<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`;
+    : html`<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`);
   hydrateImages(box); // blurred ones stay covered
 }

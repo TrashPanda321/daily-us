@@ -14,6 +14,7 @@ import { icon } from "../features/look.js";
 import { editing } from "./edit.js";
 import { html } from "../features/html.js";
 import { putRow, setScreen } from "./store.js";
+import { setHTML } from "./patch.js";
 
 // ---------- background music on clips ----------
 // Saved as extras.edit = { music, sound }: a music style from the slideshow list,
@@ -59,10 +60,10 @@ export function pickPhotoMusic(id, target) {
 // short, so it fits on the row under the photo: play or stop, the instrument, then the word
 export const tuneButtonText = (id, playing) => html`${playing ? icon("stop", "■") : icon("play", "▶")} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
 export function togglePhotoMusic(btn) {
-  if (viewerMusic) { stopViewerMusic(); btn.innerHTML = tuneButtonText(btn.dataset.music, false); return; }
+  if (viewerMusic) { stopViewerMusic(); setHTML(btn, tuneButtonText(btn.dataset.music, false)); return; }
   viewerMusic = createMusic(btn.dataset.music);
   viewerMusic?.start();
-  btn.innerHTML = tuneButtonText(btn.dataset.music, true);
+  setHTML(btn, tuneButtonText(btn.dataset.music, true));
 }
 
 export function stopClipPreview() { clipPreview?.stop(); clipPreview = null; }

@@ -7,6 +7,7 @@ import { reactionsPanel } from "./reactions.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { reportError } from "./errors.js";
+import { setHTML } from "./patch.js";
 export { esc } from "../features/html.js"; // text shown as text (see features/html.js)
 
 // ---------- helpers ----------
@@ -118,7 +119,7 @@ export function refreshOpenViews() {
   // reactions shown on an open love note or drawing
   document.querySelectorAll("[data-note-react]").forEach((host) => {
     const n = state.notes.find((x) => x.id === host.dataset.noteReact);
-    if (n) host.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: host.dataset.voice !== "no" });
+    if (n) setHTML(host, reactionsPanel({ ...n, kind: "note" }, { voice: host.dataset.voice !== "no" }));
   });
   for (const t of typed) {
     const input = document.querySelector(`form[data-comment-form][data-id="${CSS.escape(t.id)}"] input[name=c]`);

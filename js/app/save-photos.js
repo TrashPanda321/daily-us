@@ -7,6 +7,7 @@ import { dayItems } from "./slideshow.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
+import { setHTML } from "./patch.js";
 
 export let daySave = null; // a day's photos fetched and waiting for a tap to save them
 export function forgetDaySave() { daySave = null; }
@@ -153,8 +154,8 @@ export async function savePhoto(path, day, btn) {
   if (how === "blocked") { toast("It's ready. Tap Save again 💗", 3500); return; }
   if (how === "cancelled") return;
   markSaved([path]);
-  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = html`<b
-      class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`; else btn.innerHTML = html`${icon("check", "✓")} Saved to Photos`; }
+  if (btn?.isConnected) { if (btn.classList.contains("va")) setHTML(btn, html`<b
+      class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`); else setHTML(btn, html`${icon("check", "✓")} Saved to Photos`); }
   refreshSaveButtons();
 }
 

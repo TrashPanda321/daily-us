@@ -12,6 +12,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { render } from "./views.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setScreen } from "./store.js";
+import { setHTML } from "./patch.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -85,7 +86,7 @@ export function momentForm() {
 
 export function pupPicPicked(input) {
   const label = document.querySelector("[data-pup-pic-label]");
-  if (label) label.innerHTML = input.files?.[0] ? html`Photo added ${icon("check", "✓")}` : "Add a photo";
+  if (label) setHTML(label, input.files?.[0] ? html`Photo added ${icon("check", "✓")}` : "Add a photo");
 }
 
 export async function saveMoment(btn, rerender) {
