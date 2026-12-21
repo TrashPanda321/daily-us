@@ -12,6 +12,7 @@ import { showNewDrawings } from "./notes.js";
 import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
+import { setRows } from "./store.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -33,28 +34,28 @@ export async function loadAll() {
       ...lists.map((t) => keep(api.list(t)))]);
     if (prefs !== undefined) applyPrefs(prefs); // render() below shows any that changed on another phone
     if (marks !== undefined) { marksDone = true; syncMarks(marks); }
-    state.members = members;
-    state.photos = photos;
-    state.extras = extras;
+    setRows("members", members);
+    setRows("photos", photos);
+    setRows("extras", extras);
     state.loadError = null;
     setWeather(weather);
-    if (covers) state.covers = Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])); // a failed read keeps what's showing
+    if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover]))); // a failed read keeps what's showing
     const [reactions, notes, countdowns, trips, messages, dayNotes] = rows;
-    if (reactions) state.reactions = reactions;
-    if (notes) state.notes = notes;
-    if (countdowns) state.countdowns = countdowns;
-    if (trips) state.trips = trips;
-    if (secrets) state.cdSecrets = secrets;
-    if (surprises) state.cdSurprises = surprises;
-    if (rounds) { state.rounds = rounds; refreshOpenRound(); }
+    if (reactions) setRows("reactions", reactions);
+    if (notes) setRows("notes", notes);
+    if (countdowns) setRows("countdowns", countdowns);
+    if (trips) setRows("trips", trips);
+    if (secrets) setRows("cdSecrets", secrets);
+    if (surprises) setRows("cdSurprises", surprises);
+    if (rounds) { setRows("rounds", rounds); refreshOpenRound(); }
     if (games) Object.assign(state, { gameAnswers: games.answers, gamesWaiting: games.waiting });
     if (pups) Object.assign(state, { pupTags: pups.tags, pupMoments: pups.moments });
-    if (bucket) state.bucket = bucket;
-    if (letters) state.letters = letters;
-    if (reactLooks) { state.reactLooks = reactLooks; shareReactLook(); }
-    if (cycle) state.cycle = cycle;
-    if (messages) { state.messages = messages; syncChatReads(); }
-    if (dayNotes) state.dayNotes = dayNotes;
+    if (bucket) setRows("bucket", bucket);
+    if (letters) setRows("letters", letters);
+    if (reactLooks) { setRows("reactLooks", reactLooks); shareReactLook(); }
+    if (cycle) setRows("cycle", cycle);
+    if (messages) { setRows("messages", messages); syncChatReads(); }
+    if (dayNotes) setRows("dayNotes", dayNotes);
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) state.loadError = friendlyError(e);

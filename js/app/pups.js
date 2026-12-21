@@ -11,6 +11,7 @@ import { openViewer, renderViewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
 import { render } from "./views.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows } from "./store.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -30,8 +31,8 @@ export function pupButton(item) {
 export async function togglePup(id, rerender) {
   const on = isPup(id);
   try {
-    if (on) { await api.untagPup(id); state.pupTags = state.pupTags.filter((t) => t.item_id !== id); }
-    else { await api.tagPup(id); state.pupTags.push({ item_id: id, tagged_by: state.userId, created_at: new Date().toISOString() }); }
+    if (on) { await api.untagPup(id); keepRows("pupTags", (t) => t.item_id !== id); }
+    else { await api.tagPup(id); addRow("pupTags", { item_id: id, tagged_by: state.userId, created_at: new Date().toISOString() }); }
     toast(on ? "Taken out of the pups album" : "Added to the pups album 🐶");
     rerender();
   } catch (e) { toast(friendlyError(e)); }
@@ -89,7 +90,7 @@ export async function saveMoment(btn, rerender) {
     const path = file ? await api.uploadPupPhoto(day, await preparePhoto(file)) : null;
     const row = { id: crypto.randomUUID(), day, body, path };
     await api.addPupMoment(row);
-    state.pupMoments.push({ ...row, user_id: state.userId, created_at: new Date().toISOString() });
+    addRow("pupMoments", { ...row, user_id: state.userId, created_at: new Date().toISOString() });
     closeOverlay();
     toast("Saved 🐶");
     rerender();
@@ -100,7 +101,7 @@ export async function deleteMoment(id, rerender) {
   if (!confirm("Delete this moment?")) return;
   try {
     await api.deletePupMoment(id);
-    state.pupMoments = state.pupMoments.filter((m) => m.id !== id);
+    keepRows("pupMoments", (m) => m.id !== id);
     rerender();
   } catch (e) { toast(friendlyError(e)); }
 }

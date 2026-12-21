@@ -10,6 +10,7 @@ import { thumb, render } from "./views.js";
 import { icon } from "../features/look.js";
 import { playSlideshow } from "./slideshow.js";
 import { html } from "../features/html.js";
+import { keepRows, setRows } from "./store.js";
 
 // ---------- trips ----------
 export const TRIP_EMOJI = ["✈️", "🏖️", "🏔️", "🚗", "🏕️", "🗺️", "🌴", "🏙️", "🚢", "🎢", "❄️", "🌸"];
@@ -72,7 +73,7 @@ export function openTrip(id) {
   const items = tripItemsOf(trip);
   const places = tripPlaces(items);
   const days = daysUntil(trip.end_day, trip.start_day) + 1;
-  state.recapItems = items;
+  setRows("recapItems", items);
   openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(trip.emoji)} ${esc(trip.name)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
@@ -100,7 +101,7 @@ export const actions = {
     const tr = state.trips.find((x) => x.id === el.dataset.id);
     if (!tr || !confirm(`Delete the trip "${tr.name}"? Your photos stay.`)) return;
     try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); return; }
-    state.trips = state.trips.filter((x) => x.id !== tr.id);
+    keepRows("trips", (x) => x.id !== tr.id);
     closeOverlay(); render();
   },
   "play-trip": (el) => {

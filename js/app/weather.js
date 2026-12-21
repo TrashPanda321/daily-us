@@ -8,6 +8,7 @@ import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { html } from "../features/html.js";
+import { setKey, setRows } from "./store.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -16,7 +17,7 @@ let updating = false;
 export function setWeather(rows) {
   if (rows === null && state.weatherEnabled) return; // a failed read keeps what's showing
   state.weatherEnabled = rows !== null;
-  state.weather = Object.fromEntries((rows || []).filter((r) => r.weather && typeof r.weather === "object").map((r) => [r.user_id, r.weather]));
+  setRows("weather", Object.fromEntries((rows || []).filter((r) => r.weather && typeof r.weather === "object").map((r) => [r.user_id, r.weather])));
 }
 
 /** Share this phone's weather: when the app opens and when it comes back on screen. */
@@ -37,7 +38,7 @@ export async function updateMyWeather(after) {
     const w = await weatherAt(spot.lat, spot.lng);
     if (!w) return;
     await api.saveWeather(w);
-    state.weather = { ...state.weather, [state.userId]: w };
+    setKey("weather", state.userId, w);
     after?.();
   } catch {
     // location off or NOAA busy: the card keeps the last weather

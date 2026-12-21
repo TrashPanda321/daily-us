@@ -10,6 +10,7 @@ import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { addRow } from "./store.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -121,7 +122,7 @@ export async function addVideo(file, day, edit = null) {
     toast("Uploading your clip… keep the app open", 300000);
     const extra = await api.uploadVideoExtra({ day, poster, video, edit });
     imageUrls.set(extra.path, URL.createObjectURL(poster));
-    state.extras.push(extra);
+    addRow("extras", extra);
     toast("Clip added 🎬");
   } catch (e) {
     toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000);

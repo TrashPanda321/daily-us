@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v230";
+const VERSION = "daily-us-v231";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/01-base.css", "./css/02-layout.css", "./css/03-today.css", "./css/04-memories.css", "./css/05-photos.css", "./css/06-viewer.css", "./css/07-themes.css", "./css/08-effects.css", "./css/09-notes.css", "./css/10-chat.css", "./css/11-settings.css", "./css/12-look.css", "./css/13-surprises.css", "./css/14-lists.css", "./css/15-games.css", "./css/16-log-search.css",
@@ -11,7 +11,7 @@ const SHELL = [
   "./js/app/events.js", "./js/app/extras.js", "./js/app/guard.js", "./js/app/helpers.js", "./js/app/media.js",
   "./js/app/mood-place.js", "./js/app/music.js", "./js/app/new-hearts.js", "./js/app/notes.js", "./js/app/push.js",
   "./js/app/reactions.js", "./js/app/save-photos.js", "./js/app/settings.js", "./js/app/slideshow.js",
-  "./js/app/state.js", "./js/app/trips.js", "./js/app/viewer.js", "./js/app/views.js", "./js/app/voice.js",
+  "./js/app/state.js", "./js/app/store.js", "./js/app/trips.js", "./js/app/viewer.js", "./js/app/views.js", "./js/app/voice.js",
   "./js/data/backend.js",
   "./js/data/shared.js",
   "./js/data/supabase-backend.js",

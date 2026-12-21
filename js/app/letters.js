@@ -6,6 +6,7 @@ import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows } from "./store.js";
 
 const IDEAS = ["you miss me", "you can't sleep", "you're sad", "you need a laugh", "we just had a fight", "you're proud of yourself", "you're stressed", "you need a hug"];
 const forMe = () => state.letters.filter((l) => l.to_user === state.userId);
@@ -74,7 +75,7 @@ export async function saveLetter(btn) {
     } else {
       const row = { id: crypto.randomUUID(), to_user: partner().user_id, label, body };
       await api.writeLetter(row);
-      state.letters.push({ ...row, from_user: state.userId, opened_at: null, created_at: new Date().toISOString() });
+      addRow("letters", { ...row, from_user: state.userId, opened_at: null, created_at: new Date().toISOString() });
     }
     toast(id ? "Saved 💌" : `Sealed for ${partnerName()} 💌`);
     showLetters();
@@ -88,7 +89,7 @@ export async function deleteLetter(id) {
   if (!confirm("Delete this letter?")) return;
   try {
     await api.deleteLetter(id);
-    state.letters = state.letters.filter((x) => x.id !== id);
+    keepRows("letters", (x) => x.id !== id);
     showLetters();
   } catch (e) { toast(friendlyError(e)); }
 }

@@ -12,6 +12,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { editing } from "./edit.js";
 import { html } from "../features/html.js";
+import { putRow } from "./store.js";
 
 // ---------- background music on clips ----------
 // Saved as extras.edit = { music, sound }: a music style from the slideshow list,
@@ -136,8 +137,7 @@ export async function changeClipMusic(id) {
         toast("Saving…", 30000);
         try {
           const updated = await api.updateItem("extra", item, { edit });
-          const i = state.extras.findIndex((x) => x.id === updated.id);
-          if (i >= 0) state.extras[i] = updated;
+          putRow("extras", updated);
           toast("Saved 💗");
         } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 6000); }
         render();

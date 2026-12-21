@@ -20,6 +20,7 @@ import { viewer } from "./viewer.js";
 import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows, setRows } from "./store.js";
 
 // ---------- overlays ----------
 
@@ -118,11 +119,11 @@ export async function post() {
       mood: draft.mood, place: draft.place,
       original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, draft.music), draft.blur), draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
-    state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
-    state.photos.unshift(photo);
+    keepRows("photos", (p) => !(p.user_id === photo.user_id && p.day === photo.day));
+    addRow("photos", photo, { first: true });
     if (day === today()) closeReminders();
     if (previous) {
-      state.extras = (await api.listExtras().catch(() => null)) || state.extras;
+      setRows("extras", (await api.listExtras().catch(() => null)) || state.extras);
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
     } else toast("Shared 💗");
   } catch (e) {

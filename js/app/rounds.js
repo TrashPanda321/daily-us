@@ -8,6 +8,7 @@ import { openOverlay } from "./compose.js";
 import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { setRows } from "./store.js";
 
 export const ROUND_GAMES = [
   ["sentence", "Finish my sentence", "💌"], ["thisthat", "This or that", "🤪"], ["hunt", "Photo hunt", "📸"],
@@ -57,7 +58,7 @@ const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice
 
 async function reload() {
   const got = await api.listRounds().catch(() => null);
-  if (got) state.rounds = got;
+  if (got) setRows("rounds", got);
 }
 
 async function step(fn, btn) {

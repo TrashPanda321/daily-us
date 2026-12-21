@@ -17,6 +17,7 @@ import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
 import { html } from "../features/html.js";
 import { logFailure, showProblemLog } from "./errors.js";
+import { updateRow } from "./store.js";
 
 // ---------- app lock and privacy cards ----------
 export function lockCard() {
@@ -55,7 +56,7 @@ export async function clearPlaces() {
   if (!confirm("Remove the location from all of your photos and clips? This can't be undone.")) return;
   try {
     await api.clearMyPlaces();
-    for (const x of [...state.photos, ...state.extras]) if (x.user_id === state.userId) x.place = null;
+    for (const x of [...state.photos, ...state.extras]) if (x.user_id === state.userId) updateRow(x, { place: null });
     toast("Locations removed 🔒");
   } catch (e) { toast(`Couldn't remove them: ${friendlyError(e)}`, 6000); }
   render();

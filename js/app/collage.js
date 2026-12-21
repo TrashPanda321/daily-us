@@ -11,6 +11,7 @@ import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.j
 import { icon } from "../features/look.js";
 import { cycleKey, cycleMarks, cycleMonthsAhead } from "./cycle.js";
 import { html } from "../features/html.js";
+import { setRows } from "./store.js";
 
 // ---------- recaps ----------
 
@@ -21,7 +22,7 @@ export function openRecap(kind, key) {
   const all = ds.flatMap((d) => [...itemsOf(d, state.userId), ...(p ? itemsOf(d, p.user_id) : [])])
     .filter((i) => !isHidden(i))
     .sort((a, b) => a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at));
-  state.recapItems = all;
+  setRows("recapItems", all);
   openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(periodTitle(kind, key))}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">

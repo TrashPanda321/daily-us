@@ -8,6 +8,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows } from "./store.js";
 
 export const STARTERS = [
   ["🌅", "Watch the sunrise together"], ["⭐", "Stargaze somewhere dark"], ["🚗", "Take a road trip with no plan"],
@@ -86,7 +87,7 @@ export function pickBucketEmoji(el) {
 async function add(title, emoji) {
   const row = { id: crypto.randomUUID(), title, emoji };
   await api.addBucket(row);
-  state.bucket.push({ ...row, created_by: state.userId, done_on: null, done_by: null, created_at: new Date().toISOString() });
+  addRow("bucket", { ...row, created_by: state.userId, done_on: null, done_by: null, created_at: new Date().toISOString() });
 }
 
 export async function saveBucket(btn) {
@@ -148,7 +149,7 @@ export async function deleteBucket(id) {
   if (!confirm("Take this off the bucket list?")) return;
   try {
     await api.deleteBucket(id);
-    state.bucket = state.bucket.filter((x) => x.id !== id);
+    keepRows("bucket", (x) => x.id !== id);
     showBucket();
   } catch (e) { toast(friendlyError(e)); }
 }

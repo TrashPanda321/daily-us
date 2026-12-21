@@ -8,6 +8,7 @@ import { voiceAvailable } from "./voice.js";
 import { icon, look, reactArt } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows, setKey } from "./store.js";
 
 // ---------- reactions, comments, voice reactions ----------
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -48,8 +49,8 @@ export function shareReactLook() {
   if (!state.reactLooks || !state.userId) return;
   const v = look("reacts");
   if (state.reactLooks[state.userId] === v) return;
-  state.reactLooks[state.userId] = v;
-  api.setReactLook(v).catch(() => { delete state.reactLooks[state.userId]; }); // tried again next time
+  setKey("reactLooks", state.userId, v);
+  api.setReactLook(v).catch(() => { setKey("reactLooks", state.userId, undefined); }); // tried again next time
 }
 
 export function reactionsPanel(item, { voice = true, counts: showCounts = true } = {}) {
@@ -91,14 +92,14 @@ async function toggleReactionNow(id, kind, emoji) {
   const existing = state.reactions.find((r) => r.item_id === id && r.user_id === state.userId && r.emoji === emoji);
   try {
     if (existing) {
-      state.reactions = state.reactions.filter((r) => r.id !== existing.id);
+      keepRows("reactions", (r) => r.id !== existing.id);
       refreshOpenViews();
       await api.remove("reactions", existing);
     } else {
       const item = findItem(id, kind);
       if (!item) return;
       const r = await api.addReaction({ item, emoji });
-      state.reactions.push(r);
+      addRow("reactions", r);
       refreshOpenViews();
     }
   } catch (e) { toast(friendlyError(e)); await refresh(); }
@@ -109,7 +110,7 @@ export async function addComment(id, kind, text) {
   if (!item || !text) return;
   const r = await api.addReaction({ item, comment: text, blur: hiding.has(id) })
     .catch((e) => { throw /blur/.test(e?.message || "") ? new Error("Run the comment hide SQL first.") : e; });
-  state.reactions.push(r);
+  addRow("reactions", r);
   hiding.delete(id); // the 🔒 is for one comment: the next one starts unhidden
   refreshOpenViews();
 }
@@ -122,7 +123,7 @@ export async function voiceReaction(id, kind) {
   toast("Sending…", 30000);
   try {
     const r = await api.addReaction({ item, audio: rec });
-    state.reactions.push(r);
+    addRow("reactions", r);
     toast("Voice reaction sent 🎙️");
     refreshOpenViews();
   } catch (e) { toast(`Couldn't send: ${friendlyError(e)}`, 5000); }
@@ -131,7 +132,7 @@ export async function voiceReaction(id, kind) {
 export async function removeReaction(rid) {
   const r = state.reactions.find((x) => x.id === rid);
   if (!r || !confirm("Delete this?")) return;
-  state.reactions = state.reactions.filter((x) => x.id !== rid);
+  keepRows("reactions", (x) => x.id !== rid);
   refreshOpenViews();
   try { await api.remove("reactions", r); } catch (e) { toast(friendlyError(e)); await refresh(); }
 }

@@ -15,6 +15,7 @@ import { voiceAvailable, recordFor } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
+import { addRow } from "./store.js";
 
 // ---------- extras ----------
 
@@ -101,7 +102,7 @@ export async function addExtras() {
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
         original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null });
       imageUrls.set(extra.path, it.url);
-      state.extras.push(extra);
+      addRow("extras", extra);
       done++;
     }
     toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");

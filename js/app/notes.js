@@ -15,6 +15,7 @@ import { lettersMenuItem, sealedForMe } from "./letters.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
+import { addRow, updateRow } from "./store.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
@@ -228,7 +229,7 @@ export async function showNewDrawings() {
 export async function watchDrawing(n) {
   markItemSeen(n.id);
   if (!n.opened_at && n.to_user === state.userId) {
-    n.opened_at = new Date().toISOString();
+    updateRow(n, { opened_at: new Date().toISOString() });
     api.update("notes", n.id, { opened_at: n.opened_at }).catch(logFailure("notes: mark a drawing opened"));
   }
   const from = n.from_user === state.userId ? "You" : partnerName();
@@ -251,7 +252,7 @@ export async function drawNote() {
   if (!d) return;
   try {
     const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body: "✏️ Drawing", drawing: d });
-    state.notes.push(note);
+    addRow("notes", note);
     render(); toast("Drawing sent ✏️");
   } catch (e) {
     toast(friendlyError(e), 5000);
@@ -275,7 +276,7 @@ export async function openNote(id) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
   if (isDrawing(n.drawing)) { drawingsSeen.add(n.id); return watchDrawing(n); }
-  n.opened_at = new Date().toISOString();
+  updateRow(n, { opened_at: new Date().toISOString() });
   render();
   await api.update("notes", id, { opened_at: n.opened_at }).catch(logFailure("notes: mark opened"));
 }

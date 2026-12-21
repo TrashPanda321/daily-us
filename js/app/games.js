@@ -14,6 +14,7 @@ import { KNOW, KNOW_FIRST } from "./know-questions.js";
 import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
+import { addRow } from "./store.js";
 
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
@@ -122,7 +123,7 @@ async function answer(row, btn) {
     // now your partner's answer may be handed over
     const got = await api.listGames(today()).catch(() => null);
     if (got) Object.assign(state, { gameAnswers: got.answers, gamesWaiting: got.waiting });
-    else state.gameAnswers.push({ ...row, user_id: state.userId, created_at: new Date().toISOString() });
+    else addRow("gameAnswers", { ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
   } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
 }

@@ -7,6 +7,7 @@ import { esc, friendlyError, parseDay, partner, partnerName, toast, today } from
 import { dayKey } from "../data/backend.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { keepRows, setRows } from "./store.js";
 
 export const CYCLE_KEY = "daily-us-cycle-show"; // "1": show it on the month (kept on the account too: prefs.js)
 const PERIOD_DAYS = 5, LUTEAL = 14, DEFAULT_CYCLE = 28;
@@ -82,7 +83,7 @@ export async function logCycleStart(day, render) {
   if (!state.cycle.length && !confirm("Start logging your cycle? Only you will be able to change it.")) return;
   try {
     await api.addCycleStart(day);
-    if (!state.cycle.some((r) => r.day === day)) state.cycle = [...state.cycle, { user_id: state.userId, day }].sort((a, b) => a.day.localeCompare(b.day));
+    if (!state.cycle.some((r) => r.day === day)) setRows("cycle", [...state.cycle, { user_id: state.userId, day }].sort((a, b) => a.day.localeCompare(b.day)));
     toast("Logged 🌸");
   } catch (e) { toast(`Couldn't log it: ${friendlyError(e)}`, 6000); }
   render();
@@ -92,7 +93,7 @@ export async function removeCycleStart(day, render) {
   if (!mine()) return;
   try {
     await api.removeCycleStart(day);
-    state.cycle = state.cycle.filter((r) => r.day !== day);
+    keepRows("cycle", (r) => r.day !== day);
   } catch (e) { toast(`Couldn't remove it: ${friendlyError(e)}`, 6000); }
   render();
 }

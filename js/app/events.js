@@ -50,6 +50,7 @@ import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
+import { addRow, keepRows, putRow, setRows } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -111,7 +112,7 @@ const coreActions = {
     if (!photo || !confirm("Delete this photo?")) return;
     try {
       await api.deletePhoto(photo);
-      state.photos = state.photos.filter((p) => p.id !== photo.id);
+      keepRows("photos", (p) => p.id !== photo.id);
       closeOverlay(); render(); toast("Deleted");
     } catch (e) { toast(friendlyError(e)); }
   },
@@ -237,7 +238,7 @@ document.addEventListener("submit", async (ev) => {
       if (!body || !partner()) return;
       const shadow = !!data.shadow;
       const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body, ...(shadow ? { shadow: true } : {}) });
-      state.notes.push(note);
+      addRow("notes", note);
       closeOverlay(); render(); toast(shadow ? "Shadow message sent 🌫️" : "Love note sent 💌");
       return;
     }
@@ -247,10 +248,10 @@ document.addEventListener("submit", async (ev) => {
       const old = state.countdowns.find((x) => x.id === form.dataset.id);
       if (form.dataset.id) {
         const c = await api.update("countdowns", form.dataset.id, row);
-        state.countdowns = state.countdowns.map((x) => (x.id === c.id ? c : x));
+        putRow("countdowns", c);
       } else {
         if (!row.at_time) delete row.at_time;
-        state.countdowns.push(await api.insert("countdowns", row));
+        addRow("countdowns", await api.insert("countdowns", row));
       }
       const id = form.dataset.id || state.countdowns[state.countdowns.length - 1].id;
       // Your own surprise in it: only you see it until it hits zero.
@@ -262,8 +263,9 @@ document.addEventListener("submit", async (ev) => {
         if (body !== (mine?.body || null) || path !== (mine?.path || null)) {
           try {
             const saved = await api.saveSecret(id, body, path);
-            state.cdSecrets = state.cdSecrets.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [saved] : []);
-            state.cdSurprises = state.cdSurprises.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [{ countdown_id: id, user_id: state.userId }] : []);
+            const isMine = (s) => s.countdown_id === id && s.user_id === state.userId;
+            keepRows("cdSecrets", (s) => !isMine(s)); keepRows("cdSurprises", (s) => !isMine(s));
+            if (saved) { addRow("cdSecrets", saved); addRow("cdSurprises", { countdown_id: id, user_id: state.userId }); }
             if (mine?.path && mine.path !== path) api.removeFiles?.([mine.path])?.catch(logFailure("countdown: remove the old picture"));
           } catch (e) {
             if (added) api.removeFiles?.([added])?.catch(logFailure("countdown: remove an unused picture"));
@@ -281,11 +283,11 @@ document.addEventListener("submit", async (ev) => {
       if (row.end_day < row.start_day) { toast("The last day can't be before the first day."); return; }
       if (form.dataset.id) {
         const updated = await api.update("trips", form.dataset.id, row);
-        state.trips = state.trips.map((x) => (x.id === updated.id ? updated : x));
+        putRow("trips", updated);
         openTrip(updated.id);
       } else {
         const trip = await api.insert("trips", row);
-        state.trips.push(trip);
+        addRow("trips", trip);
         openTrip(trip.id);
       }
       render(); toast("Trip saved ✈️");

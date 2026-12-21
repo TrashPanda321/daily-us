@@ -18,6 +18,7 @@ import { pupButton } from "./pups.js";
 import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn, startPuzzle, togglePuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
+import { keepRows } from "./store.js";
 
 // ---------- photo viewer ----------
 
@@ -165,7 +166,7 @@ export const actions = {
     if (!extra || !confirm("Delete this photo?")) return;
     try {
       await api.deleteExtra(extra);
-      state.extras = state.extras.filter((x) => x.id !== extra.id);
+      keepRows("extras", (x) => x.id !== extra.id);
       if (viewer) {
         viewer.items = viewer.items.filter((i) => i.id !== extra.id);
         viewer.index = Math.min(viewer.index, viewer.items.length - 1);

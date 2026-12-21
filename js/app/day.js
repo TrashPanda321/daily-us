@@ -15,6 +15,7 @@ import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../f
 import { arrangeDay, makeMain } from "./arrange.js";
 import { openRecap } from "./collage.js";
 import { html } from "../features/html.js";
+import { addRow, keepRows } from "./store.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -94,8 +95,8 @@ export async function saveDayNote(day, btn) {
   try {
     const row = await api.saveDayNote(day, text, draft.day === day ? draft.drawing : undefined);
     forgetDayNoteDraft();
-    state.dayNotes = state.dayNotes.filter((n) => n.day !== day);
-    if (row) state.dayNotes.push(row);
+    keepRows("dayNotes", (n) => n.day !== day);
+    if (row) addRow("dayNotes", row);
     const el = document.getElementById("day-note");
     if (el) el.outerHTML = dayNoteCard(day);
     toast(row ? "Saved 💗" : "Note cleared");

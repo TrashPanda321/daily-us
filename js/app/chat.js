@@ -7,6 +7,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
+import { addRow, keepRows, updateRow } from "./store.js";
 
 // ---------- vanishing chat ----------
 // A message vanishes once the person it's for has read it and left the chat.
@@ -59,7 +60,7 @@ export function sendRead(m) {
   const p = api.update("messages", m.id, { read_at: m.read_at || new Date().toISOString() })
     .then((row) => {
       if (!row?.read_at) return false;
-      m.read_at = row.read_at;
+      updateRow(m, { read_at: row.read_at });
       readPending.delete(m.id); saveReadPending();
       return true;
     })
@@ -73,7 +74,7 @@ export function sendRead(m) {
 export function syncChatReads() {
   for (const m of state.messages) {
     if (m.to_user !== state.userId || m.read_at || !readPending.has(m.id)) continue;
-    m.read_at = new Date().toISOString(); // already read on this phone: don't show it as new again
+    updateRow(m, { read_at: new Date().toISOString() }); // already read on this phone: don't show it as new again
     sendRead(m);
   }
   let changed = false;
@@ -94,7 +95,7 @@ export function afterChatRender(refocus) {
   let marked = false;
   for (const m of state.messages) {
     if (m.to_user !== state.userId || m.read_at) continue;
-    m.read_at = now;
+    updateRow(m, { read_at: now });
     readThisVisit.add(m.id);
     readPending.add(m.id); marked = true;
     sendRead(m);
@@ -110,7 +111,7 @@ export function afterChatRender(refocus) {
 export function vanishReadMessages({ keepThisVisit = false } = {}) {
   const gone = state.messages.filter((m) => m.to_user === state.userId && m.read_at && !(keepThisVisit && readThisVisit.has(m.id)));
   if (!gone.length) return;
-  state.messages = state.messages.filter((m) => !gone.includes(m));
+  keepRows("messages", (m) => !gone.includes(m));
   if (!keepThisVisit) readThisVisit.clear();
   for (const m of gone) {
     (readPending.has(m.id) ? sendRead(m) : Promise.resolve(true))
@@ -122,7 +123,7 @@ export function vanishReadMessages({ keepThisVisit = false } = {}) {
 export async function sendChat(text) {
   if (!partner() || !text) return;
   const m = await api.insert("messages", { from_user: state.userId, to_user: partner().user_id, body: text });
-  state.messages.push(m);
+  addRow("messages", m);
   state.chatDraft = "";
   render();
   document.getElementById("chat-input")?.focus();

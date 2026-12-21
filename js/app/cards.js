@@ -10,6 +10,7 @@ import { render } from "./views.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
+import { addRow, keepRows, setRows } from "./store.js";
 
 // ---------- question of the day ----------
 /** A question with its emoji at the end shown as art. */
@@ -108,7 +109,7 @@ export async function openSurprise(id) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
   closeParty();
-  state.cdSecrets = await api.listSecrets().catch((e) => { logFailure("countdown: load surprises")(e); return state.cdSecrets; }); // your partner's comes down once its day has come
+  setRows("cdSecrets", await api.listSecrets().catch((e) => { logFailure("countdown: load surprises")(e); return state.cdSecrets; })); // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
   openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
@@ -296,13 +297,13 @@ export const actions = {
   "delete-countdown": async (el) => {
     const c = state.countdowns.find((x) => x.id === el.dataset.id);
     if (!c || !confirm(`Delete "${c.title}"?`)) return;
-    state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
+    keepRows("countdowns", (x) => x.id !== c.id);
     try {
       await api.remove("countdowns", c);
       const mine = mySecret(c);
       if (mine?.path) api.removeFiles?.([mine.path])?.catch(logFailure("countdown: remove the old picture"));
-      state.cdSecrets = state.cdSecrets.filter((s) => s.countdown_id !== c.id);
-    } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
+      keepRows("cdSecrets", (s) => s.countdown_id !== c.id);
+    } catch (e) { addRow("countdowns", c); toast(friendlyError(e)); }
     manageCountdowns(); render();
   },
 };
