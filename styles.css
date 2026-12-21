@@ -1854,3 +1854,12 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
   overflow-y: auto; min-height: 0; flex: 0 1 auto; align-content: start; margin: 0 -18px; padding: 0 18px 40px; -webkit-overflow-scrolling: touch; }
 .rd .lt-big { text-align: center; }
 .rd .lt-big .em, .rd .lt-big .ic { width: 84px; height: 84px; }
+
+/* ---------- problem log (Settings) ---------- */
+.problem-log { display: grid; gap: 10px; }
+.pl-row { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.pl-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.pl-msg { font-size: 14px; overflow-wrap: anywhere; font-family: system-ui, sans-serif; }
+.pl-kind { font-weight: 700; color: var(--accent); }
+.pl-row small { overflow-wrap: anywhere; font-family: system-ui, sans-serif; font-size: 12px; }
+.pl-empty { text-align: center; padding: 20px 0; }

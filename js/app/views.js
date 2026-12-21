@@ -328,6 +328,7 @@ export function viewSettings() {
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
+      <button class="row btn-row" data-action="problem-log">Problem log</button>
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? `<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>

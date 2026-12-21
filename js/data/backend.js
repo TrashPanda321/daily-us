@@ -661,6 +661,24 @@ class SupabaseBackend {
     if (error && error.code !== "23505") throw error; // 23505: the first try got there
   }
   /** The pups (supabase/done/pups.sql): tagged photo ids and funny moments. Null until that's set up. */
+  /** The problem log (supabase/errors.sql). Null until that's set up. */
+  async logErrors(rows) {
+    const { error } = await this.sb.from("app_errors").insert(rows);
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      if (error.code === "23505") return true; // already there
+      throw error;
+    }
+    return true;
+  }
+  async listErrors() {
+    const { data, error } = await this.sb.from("app_errors").select("id,user_id,at,version,kind,message,place,device").order("at", { ascending: false }).limit(100);
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    return data;
+  }
   async listPups() {
     const [tags, moments] = await Promise.all([
       this.sb.from("pup_tags").select("item_id,tagged_by,created_at"),
@@ -1028,6 +1046,12 @@ class DemoBackend {
     if (!all.some((x) => x.user_id === ME && x.game === row.game && x.day === row.day && (x.n || 0) === (row.n || 0))) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
     this.save();
   }
+  async logErrors(rows) {
+    const all = this.db.app_errors ||= [];
+    for (const r of rows) if (!all.some((x) => x.id === r.id)) all.push({ ...r, user_id: ME });
+    this.save(); return true;
+  }
+  async listErrors() { return structuredClone(this.db.app_errors || []).sort((a, b) => b.at.localeCompare(a.at)); }
   async listPups() { return { tags: structuredClone(this.db.pup_tags ||= []), moments: structuredClone(this.db.pup_moments ||= []) }; }
   async tagPup(itemId) {
     if (!(this.db.pup_tags ||= []).some((t) => t.item_id === itemId)) this.db.pup_tags.push({ item_id: itemId, tagged_by: ME, created_at: new Date().toISOString() });

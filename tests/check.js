@@ -489,6 +489,20 @@ section("chat", async ({ page, t, go, db, put }) => {
 
 section("blur", async ({ page, t, go, db, img }) => {
   await go();
+  // Drag a cover's key into its keyhole. Waits for the lock art to settle first (on a busy machine
+  // it can still be laying out), and tries again once if the first drag lands before it has.
+  const dragKey = async (keySel, coverSel, opened) => {
+    for (let tryN = 0; tryN < 3; tryN++) {
+      let k = null;
+      for (let i = 0; i < 40; i++) { // the same spot two frames running
+        const a = await page.$eval(keySel, (b, cs) => { const r = b.getBoundingClientRect(), c = b.closest(cs).getBoundingClientRect(); const s = Math.max(c.width / 960, c.height / 540); return { x: r.x + r.width * .654, y: r.y + r.height * .5, dy: r.height * .483, kx: c.x + c.width / 2, ky: c.y + c.height / 2 + 22 * s, w: r.width }; }, coverSel);
+        if (k && a.w > 0 && Math.abs(a.x - k.x) < .5 && Math.abs(a.y - k.y) < .5 && Math.abs(a.kx - k.kx) < .5) break;
+        k = a; await page.waitForTimeout(100);
+      }
+      await page.mouse.move(k.x, k.y); await page.mouse.down(); await page.mouse.move(k.kx, k.ky + k.dy, { steps: 12 }); await page.mouse.up();
+      try { await page.waitForFunction(opened, null, { timeout: 8000 }); return; } catch (e) { if (tryN === 2 || !(await page.$(keySel))) throw e; }
+    }
+  };
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.check("[data-blur-for=draft]");
   t("send as a puzzle switch", !!(await page.$("[data-puzzle-for=draft]")));
@@ -502,9 +516,7 @@ section("blur", async ({ page, t, go, db, img }) => {
   // the front page: the same key, right on the tile; a peek only
   await page.click(".pair .tile .key-art", { force: true }); await page.waitForTimeout(100);
   t("a tap on a covered tile doesn't open it", !(await page.$("#viewer.open")) && !!(await page.$(".pair .tile .t-cover")));
-  const fk = await page.$eval(".pair .tile .cover-key", (b) => { const r = b.getBoundingClientRect(), c = b.closest(".t-cover").getBoundingClientRect(); const s = Math.max(c.width / 960, c.height / 540); return { x: r.x + r.width * .654, y: r.y + r.height * .5, dy: r.height * .483, kx: c.x + c.width / 2, ky: c.y + c.height / 2 + 22 * s }; });
-  await page.mouse.move(fk.x, fk.y); await page.mouse.down(); await page.mouse.move(fk.kx, fk.ky + fk.dy, { steps: 12 }); await page.mouse.up();
-  await page.waitForFunction(() => !document.querySelector(".pair .tile .blur-cover") && !document.querySelector(".pair .tile img.blurred"), null, { timeout: 8000 });
+  await dragKey(".pair .tile .cover-key", ".t-cover", () => !document.querySelector(".pair .tile .blur-cover") && !document.querySelector(".pair .tile img.blurred"));
   t("key on the front page peeks", !(await page.$("#viewer.open")));
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); });
   t("front page peek blurs again when the app is put away", !!(await page.$(".pair .tile .t-cover.art-key")) && await page.$eval(".pair .tile img", (i) => i.classList.contains("blurred")));
@@ -515,9 +527,7 @@ section("blur", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }));
   await page.click("#viewer .key-art", { force: true }); await page.waitForTimeout(100);
   t("a tap doesn't open the key lock", !!(await page.$("#viewer .v-cover")));
-  const k = await page.$eval("#viewer .cover-key", (b) => { const r = b.getBoundingClientRect(), c = b.closest(".v-cover").getBoundingClientRect(); const s = Math.max(c.width / 960, c.height / 540); return { x: r.x + r.width * .654, y: r.y + r.height * .5, dy: r.height * .483, kx: c.x + c.width / 2, ky: c.y + c.height / 2 + 22 * s }; });
-  await page.mouse.move(k.x, k.y); await page.mouse.down(); await page.mouse.move(k.kx, k.ky + k.dy, { steps: 12 }); await page.mouse.up();
-  await page.waitForFunction(() => !document.querySelector("#viewer .v-cover") && document.querySelector("#viewer .v-stage img"), null, { timeout: 8000 });
+  await dragKey("#viewer .cover-key", ".v-cover", () => !document.querySelector("#viewer .v-cover") && document.querySelector("#viewer .v-stage img"));
   t("key into the keyhole opens it", true);
   // the partner's: wipe the steam off
   await page.click("[data-action=viewer-close]");
@@ -807,6 +817,12 @@ section("settings", async ({ page, t, go }) => {
   await page.click("[data-action=refresh]"); await page.waitForSelector(".confetti", { timeout: 5000 }).catch(() => {});
   t("milestone celebration", !!(await page.$(".confetti")));
   t("version shown", (await page.textContent("main")).includes(VERSION));
+  // the problem log: a crash shows up there (with the phone and version), a dropped connection doesn't
+  await page.evaluate(async () => { const { reportError } = await import("/js/app/errors.js"); reportError("crash", new Error("test boom")); reportError("crash", new TypeError("Failed to fetch")); });
+  await page.click("[data-action=problem-log]"); await page.waitForSelector("#overlay .pl-row");
+  const log = await page.textContent("#overlay .problem-log");
+  t("problem log shows a crash, with where and the phone", /Crash\s+test boom/.test(log) && /iPhone|Android/.test(log) && /v\d+/.test(log));
+  t("a dropped connection isn't logged", !/Failed to fetch/.test(log));
 });
 
 // A dropped connection never loses anything: the bugs that carried through versions 1–108.

@@ -45,6 +45,8 @@ import { deleteMoment, momentForm, momentPhoto, openPupPhoto, pupPicPicked, save
 import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
 
+import { showProblemLog } from "./errors.js";
+
 const tabScroll = new Map(); // tab -> how far down it was
 
 function goTab(to) {
@@ -500,6 +502,8 @@ document.addEventListener("click", async (ev) => {
       await refresh({ quiet: false }); break;
     case "refresh":
       if (await refresh({ quiet: false })) toast("Up to date"); break;
+    case "problem-log":
+      showProblemLog(); break;
     case "signout":
       await signOutNow(); break;
     case "export-start":

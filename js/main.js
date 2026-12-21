@@ -12,6 +12,7 @@ import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
 import { loadAll, refresh } from "./app/data.js";
+import { flushErrors } from "./app/errors.js";
 import { exportJob } from "./app/download.js";
 import { clearNotifications } from "./app/events.js";
 import { pendingExtras } from "./app/extras.js";
@@ -35,6 +36,7 @@ async function onSignedIn() {
     toast(friendlyError(e), 5000);
   }
   render();
+  flushErrors(); // problems logged while signed out or offline
   celebrateMilestones();
   // opened from a notification about a photo on an earlier day: show it
   const opening = new URLSearchParams(location.search).get("new");

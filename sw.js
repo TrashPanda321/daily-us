@@ -1,11 +1,11 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v220";
+const VERSION = "daily-us-v221";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
-  "./js/app/arrange.js", "./js/app/earlier-new.js", "./js/app/review.js", "./js/app/letters.js", "./js/app/bucket.js", "./js/app/pups.js", "./js/app/games.js", "./js/app/know-questions.js", "./js/app/wyr-questions.js", "./js/app/rounds.js", "./js/app/blur.js", "./js/app/puzzles.js", "./js/app/marks.js", "./js/app/prefs.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js", "./js/app/cycle.js",
+  "./js/app/arrange.js", "./js/app/earlier-new.js", "./js/app/review.js", "./js/app/letters.js", "./js/app/bucket.js", "./js/app/pups.js", "./js/app/games.js", "./js/app/errors.js", "./js/app/know-questions.js", "./js/app/wyr-questions.js", "./js/app/rounds.js", "./js/app/blur.js", "./js/app/puzzles.js", "./js/app/marks.js", "./js/app/prefs.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js", "./js/app/cycle.js",
   "./js/app/compose.js", "./js/app/data.js", "./js/app/day.js", "./js/app/download.js", "./js/app/edit.js",
   "./js/app/events.js", "./js/app/extras.js", "./js/app/guard.js", "./js/app/helpers.js", "./js/app/media.js",
   "./js/app/mood-place.js", "./js/app/music.js", "./js/app/new-hearts.js", "./js/app/notes.js", "./js/app/push.js",
