@@ -297,7 +297,8 @@ export function viewMemories() {
       }).join("")}
     </section>`;
   }
-  return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
+  return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div>
+    <button class="search-btn" data-action="search" aria-label="Search">${emojiArt("🔍")}</button></header>
     ${state.memView === "days" ? reviewCard() + milestonesCard() : ""}
     ${memoriesSwitcher()}
     ${body}`;

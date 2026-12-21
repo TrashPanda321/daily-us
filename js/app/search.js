@@ -1,0 +1,97 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Search (the 🔍 by the Memories title): find a day by what you remember. Looks through captions,
+// "What we did" notes, places, moods, dates, love notes, trips, the pups' moments and the bucket
+// list, all already on the phone. Today's photo from your partner stays hidden until you've posted,
+// and blurred or puzzle photos stay covered in the results.
+import { $overlay, state } from "./state.js";
+import { dayTitle, entries, esc, isHidden, partnerName } from "./helpers.js";
+import { openOverlay } from "./compose.js";
+import { emojiArt, icon } from "../features/look.js";
+import { townText } from "../features/places.js";
+import { noteHistory } from "./notes.js";
+import { isDrawing } from "../features/draw.js";
+import { hydrateImages } from "./media.js";
+
+// Words for the moods, so "tired" finds 😴.
+const MOOD_WORDS = {
+  "😊": "happy good", "🥰": "loved love in love", "😂": "funny laughing lol", "🤩": "excited amazing", "😌": "calm relaxed peaceful",
+  "😴": "tired sleepy sleep", "🥲": "emotional bittersweet", "😤": "mad annoyed frustrated", "🤒": "sick ill", "🥳": "party celebrating celebrate",
+  "😎": "cool chill", "🤯": "stressed overwhelmed mind blown",
+};
+
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const LIMIT = 40; // results shown
+
+/** Everything that can be found, built when the sheet opens. */
+function index() {
+  const rows = [];
+  const pName = partnerName();
+  const dayInfo = new Map(); // day -> { words, snippets: [] }
+  const add = (day, text, show) => {
+    if (!day || !text) return;
+    const d = dayInfo.get(day) || { words: "", snippets: [] };
+    d.words += ` ${text}`;
+    if (show) d.snippets.push(show);
+    dayInfo.set(day, d);
+  };
+  for (const p of [...state.photos, ...state.extras]) {
+    if (isHidden(p)) continue; // your partner's today, before you've posted
+    const who = p.user_id === state.userId ? "You" : pName;
+    if (p.caption) add(p.day, p.caption, { text: `${who}: ${p.caption}` });
+    if (p.mood) add(p.day, `${p.mood} ${MOOD_WORDS[p.mood] || ""}`, null);
+    if (p.place?.name) { const town = townText(p.place); add(p.day, `${town} ${p.place.name}`, { pre: icon("pin", "📍"), text: town }); }
+    add(p.day, " ", null); // every day with a photo can be found by its date
+  }
+  for (const n of state.dayNotes || []) if (n.body) add(n.day, n.body, { text: `What we did: ${n.body}` });
+  for (const [day, d] of dayInfo) {
+    const [y, m] = day.split("-");
+    const month = new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, { month: "long" });
+    rows.push({ kind: "day", day, words: norm(`${d.words} ${dayTitle(day)} ${month} ${y} ${day}`), snippets: d.snippets });
+  }
+  for (const n of noteHistory()) {
+    if (isDrawing(n.drawing) || !n.body) continue;
+    rows.push({ kind: "note", id: n.id, day: (n.created_at || "").slice(0, 10), words: norm(n.body), text: n.body, from: n.from_user === state.userId ? "You" : pName });
+  }
+  for (const t of state.trips || []) rows.push({ kind: "trip", id: t.id, day: t.start_day, words: norm(`${t.name} ${t.emoji || ""}`), text: `${t.emoji || ""} ${t.name}` });
+  for (const m of state.pupMoments || []) if (m.body) rows.push({ kind: "pup", day: m.day, words: norm(`${m.body} pups dog`), text: m.body });
+  for (const b of state.bucket || []) rows.push({ kind: "bucket", day: b.done_on || "", words: norm(`${b.title} ${b.emoji || ""}`), text: `${b.emoji || ""} ${b.title}${b.done_on ? " ✓" : ""}` });
+  return rows.sort((a, b) => (b.day || "").localeCompare(a.day || ""));
+}
+
+let rows = [];
+
+/** Open the search sheet. */
+export function openSearch() {
+  rows = index();
+  state.openDayKey = null; // a love note opened from here doesn't go back to an old day page
+  openOverlay(`<div class="sheet-head"><span></span><b>Search</b><button class="link strong" data-action="close-overlay">Done</button></div>
+    <label class="search-box">${emojiArt("🔍")}<input id="search-q" type="search" placeholder="A word, a place, a month…" autocomplete="off" enterkeyhint="search" data-search></label>
+    <div class="sheet-scroll search-results"><p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p></div>`);
+  setTimeout(() => document.getElementById("search-q")?.focus(), 50);
+}
+
+/** Show what matches what's typed so far. */
+export function runSearch(q) {
+  const box = $overlay.querySelector(".search-results");
+  if (!box) return;
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  if (!words.length) { box.innerHTML = `<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
+  const hits = rows.filter((r) => words.every((w) => r.words.includes(w)));
+  const mark = (text) => { let s = esc(text); for (const w of words) s = s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>"); return s; };
+  const short = (t) => (t.length > 110 ? `${t.slice(0, 110)}…` : t);
+  box.innerHTML = hits.length ? hits.slice(0, LIMIT).map((r) => {
+    if (r.kind === "day") {
+      const { mine, theirs } = entries(r.day);
+      const pics = [mine, theirs].filter((p) => p && !isHidden(p));
+      const lines = r.snippets.filter((s) => words.some((w) => norm(s.text).includes(w))).slice(0, 2);
+      return `<button class="search-hit" data-action="open-day" data-day="${r.day}">
+        <span class="sh-pics">${pics.map((p) => `<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).join("")}</span>
+        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => `<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}</small>`).join("")}</span></button>`;
+    }
+    const label = { note: `${icon("letter", "💌")} Love note from ${esc(r.from)}`, trip: `${icon("suitcase", "🧳")} Trip`, pup: `${emojiArt("🐶")} Pups`, bucket: `${emojiArt("🪣")} Bucket list` }[r.kind];
+    const action = { note: `data-action="open-note" data-id="${r.id}"`, trip: `data-action="open-trip" data-id="${r.id}"`, pup: `data-action="search-pups"`, bucket: `data-action="bucket"` }[r.kind];
+    return `<button class="search-hit" ${action}><span class="sh-text"><b>${label}</b><small>${mark(short(r.text))}</small></span></button>`;
+  }).join("") + (hits.length > LIMIT ? `<p class="muted small search-hint">${hits.length - LIMIT} more: add another word</p>` : "")
+    : `<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`;
+  hydrateImages(box); // blurred ones stay covered
+}

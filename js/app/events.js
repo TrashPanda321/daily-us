@@ -46,6 +46,7 @@ import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucke
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
 
 import { showProblemLog } from "./errors.js";
+import { openSearch, runSearch } from "./search.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -228,6 +229,10 @@ document.addEventListener("click", async (ev) => {
     }
     case "day-note-save":
       saveDayNote(el.dataset.day, el); break;
+    case "search":
+      openSearch(); break;
+    case "search-pups":
+      closeOverlay(); state.memView = "pups"; render(); break;
     case "mem-view":
       state.memView = el.dataset.view; render(); break;
     case "open-recap":
@@ -606,6 +611,7 @@ document.addEventListener("input", (ev) => {
   const cdForm = ev.target.closest?.("[data-countdown-form]");
   if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
+  if (ev.target.matches?.("[data-search]")) runSearch(ev.target.value);
   if (ev.target.closest("[data-place-form]")) setPlaceNote(ev.target.value.trim());
 });
 window.addEventListener("pagehide", () => { if (state.tab === "chat") vanishReadMessages(); });
