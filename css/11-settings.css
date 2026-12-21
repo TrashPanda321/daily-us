@@ -151,3 +151,5 @@ body.locked { overflow: hidden; }
 /* sign-in security: the authenticator QR code and key */
 .qr { display: block; margin: 0 auto; width: 200px; height: 200px; background: #fff; border-radius: 14px; padding: 8px; }
 .secret { word-break: break-all; user-select: all; -webkit-user-select: all; font-size: 13px; }
+#two-step-add { display: block; text-align: center; text-decoration: none; }
+.settings-group { margin: 22px 6px 8px; font-size: 1.15em; font-weight: 400; color: var(--muted); }

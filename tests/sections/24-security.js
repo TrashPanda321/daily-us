@@ -42,8 +42,10 @@ section("security", async ({ page, t, go, expectErrors }) => {
 
   // two-step sign-in: turn it on with a code from the app
   await page.click("[data-action=two-step]"); await page.click("[data-action=two-step-start]");
-  await page.waitForSelector("#overlay img.qr");
-  t("shows a QR code and the key", /DEMODEMO/.test(await page.textContent("#overlay")));
+  await page.waitForSelector("#two-step-add");
+  const add = await page.getAttribute("#two-step-add", "href");
+  t("one tap adds it to the phone's code app", add === "otpauth://totp/Daily%20Us:Daily%20Us?secret=DEMODEMODEMODEMO&issuer=Daily%20Us", add);
+  t("and the QR code and key are there for another phone", /DEMODEMO/.test(await page.textContent("#overlay details")) && await page.locator("#overlay img.qr").count() === 1);
   await page.fill("#two-step-form [name=code]", "000000"); await page.evaluate(() => document.querySelector("#two-step-form").requestSubmit());
   await page.waitForTimeout(300);
   t("a wrong code doesn't turn it on", !!(await page.$("#two-step-form")));

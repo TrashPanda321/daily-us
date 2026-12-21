@@ -9,6 +9,7 @@ import { setScreen } from "./store.js";
 import { render } from "./views.js";
 import { logFailure } from "./errors.js";
 import { html } from "../features/html.js";
+import { isAndroid } from "./media.js";
 
 export const MIN_PASSWORD = 12;
 // Supabase refuses a password without one of each (Authentication → Email → Password requirements)
@@ -48,14 +49,21 @@ async function startTwoStep() {
   let s;
   try { s = await api.startTwoStep(); } catch (e) { toast(friendlyError(e), 5000); return; }
   enrolling = { factorId: s.factorId };
+  // one tap: the phone's code app opens with the account filled in (iPhone: Passwords; Android: an authenticator app)
+  const link = `otpauth://totp/Daily%20Us:Daily%20Us?secret=${encodeURIComponent(s.secret)}&issuer=Daily%20Us`;
   openOverlay(html`${head}<div class="sheet-scroll exp-body">
-    <p>1. In your authenticator app, add an account by scanning this:</p>
-    <img class="qr" src="${s.qr}" alt="QR code for your authenticator app" width="200" height="200">
-    <p class="muted small">Or type this key in: <code class="secret">${s.secret}</code></p>
+    <a class="btn primary wide" id="two-step-add" href="${link}">${isAndroid ? "Add to Google Authenticator" : "Add to Passwords"}</a>
+    <p class="muted small">${isAndroid
+      ? "Install Google Authenticator from the Play Store first if it isn't on this phone."
+      : "Pick your Daily Us password when it asks, then come back here: the code fills in by itself."}</p>
     <form id="two-step-form" class="form">
-      <label>2. The 6-digit code it shows<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <label>The 6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <button class="btn primary" type="submit">Turn it on</button>
-    </form></div>`);
+    </form>
+    <details class="muted small"><summary>Setting it up on another phone?</summary>
+      <img class="qr" src="${s.qr}" alt="QR code for your authenticator app" width="200" height="200">
+      <p>Scan this, or type in the key: <code class="secret">${s.secret}</code></p>
+    </details></div>`);
 }
 
 async function stopTwoStep() {
