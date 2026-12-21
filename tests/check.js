@@ -715,6 +715,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
   await page.click("[data-tab=memories]"); await thisMonth(); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
+  t("the month starts on Sunday", await page.evaluate(() => { const cells = [...document.querySelectorAll("#overlay .month-grid > *")].filter((c) => !c.classList.contains("wk-letter")); const blanks = cells.findIndex((c) => c.innerHTML.trim()); const n = new Date(); return document.querySelector("#overlay .month-grid .wk-letter")?.textContent === "S" && blanks === new Date(n.getFullYear(), n.getMonth(), 1).getDay(); }));
   t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-mark") && !!document.querySelector("#overlay .cy-key")));
   t("no separate cycle card", !(await page.$("#overlay .cycle-card")));
   await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark", { state: "attached" });

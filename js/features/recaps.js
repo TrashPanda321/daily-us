@@ -13,10 +13,10 @@ function addDays(date, n) {
   return d;
 }
 
-/** Monday of the week containing `date`. */
+/** Sunday of the week containing `date`. */
 function weekStart(date) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - d.getDay());
   return d;
 }
 
@@ -88,15 +88,15 @@ export function periodStats(dayKeys, photos, extras, myId) {
   return { together, elapsed, total: dayKeys.length, best, mineDays: mine.size, theirDays: theirs.size, photoCount };
 }
 
-/** Calendar layout for a month: leading blanks so the 1st lands on its weekday (Mon first). */
+/** Calendar layout for a month: leading blanks so the 1st lands on its weekday (Sun first). */
 export function monthGrid(key) {
   const days = periodDays("month", key);
-  const lead = (parseDay(days[0]).getDay() + 6) % 7;
+  const lead = parseDay(days[0]).getDay();
   return [...Array(lead).fill(null), ...days];
 }
 
 export const weekdayLetters = () =>
-  Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: "narrow" }));
+  Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: "narrow" }));
 
 // ---------------------------------------------------------------------------
 // Collage image
