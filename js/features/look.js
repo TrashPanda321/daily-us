@@ -201,3 +201,66 @@ export function emojiImage(e) {
   const sw = img.naturalWidth / c.cols, sh = img.naturalHeight / c.rows;
   return { img, sx: c.i * sw, sy: c.j * sh, sw, sh };
 }
+
+// ---------- every emoji on screen ----------
+// Screens are built in many places, and a line of text can carry an emoji from anywhere (a question, a
+// bucket-list idea, a toast, a game). Rather than trust each place to remember, this watches the page and
+// swaps any emoji that has a picture for that picture. Typed text (boxes, editable notes) is left alone.
+const SKIP = "input, textarea, select, option, script, style, svg, canvas, title, [contenteditable], .share-glyph, #snow, [data-plain]";
+const ONE_EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+
+/** The picture for an emoji as a page element, or null when it has none (or icons are plain). */
+function emojiEl(e) {
+  const c = emojiCell(e, true);
+  if (!c) return null;
+  const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
+  const el = document.createElement("i");
+  el.className = "em"; el.setAttribute("role", "img"); el.setAttribute("aria-label", e);
+  el.style.backgroundImage = `url(${c.src})`;
+  el.style.backgroundSize = `${c.cols * 100}% ${c.rows * 100}%`;
+  el.style.backgroundPosition = `${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%`;
+  return el;
+}
+
+function paintNode(t) {
+  const s = t.nodeValue;
+  if (!s || !/\p{Extended_Pictographic}/u.test(s) || t.parentElement?.closest(SKIP)) return;
+  const frag = document.createDocumentFragment();
+  let at = 0, swapped = false;
+  for (const m of s.matchAll(ONE_EMOJI)) {
+    const el = emojiEl(m[0]);
+    if (!el) continue;
+    if (m.index > at) frag.append(s.slice(at, m.index));
+    frag.append(el); at = m.index + m[0].length; swapped = true;
+  }
+  if (!swapped) return;
+  if (at < s.length) frag.append(s.slice(at));
+  t.replaceWith(frag);
+}
+
+/** Paints every emoji with a picture inside this part of the page. */
+export function paintEmoji(root = document.body) {
+  if (!root || look("icons") === "plain") return;
+  if (root.nodeType === 3) { paintNode(root); return; }
+  if (root.nodeType !== 1 || root.closest?.(SKIP)) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) found.push(n);
+  found.forEach(paintNode);
+}
+
+let watching = null;
+/** Keeps every emoji painted as screens change. */
+export function watchEmoji() {
+  if (watching || typeof MutationObserver === "undefined") return;
+  paintEmoji();
+  let queued = new Set();
+  watching = new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "characterData") queued.add(m.target);
+      else m.addedNodes.forEach((n) => queued.add(n));
+    }
+    const now = queued; queued = new Set();
+    now.forEach((n) => n.isConnected && paintEmoji(n));
+  });
+  watching.observe(document.body, { childList: true, subtree: true, characterData: true });
+}

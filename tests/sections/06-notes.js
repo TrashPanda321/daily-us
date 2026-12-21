@@ -142,7 +142,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click(".notes-history .hist-row:has(.note-text) .note-text"); await page.waitForSelector("#overlay .head-star");
   await page.click("#overlay .head-star");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.starred));
-  t("star from the note", (await page.textContent("#overlay .head-star")).includes("⭐"));
+  t("star from the note", await page.$eval("#overlay .head-star", (b) => b.textContent.includes("⭐") || !!b.querySelector(".em[aria-label='⭐']")));
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
   await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history .note-star");
   await page.click(".notes-history .note-star >> nth=0");

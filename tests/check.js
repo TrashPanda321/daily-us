@@ -28,6 +28,7 @@ async function run(browser, base, img, name) {
   if (!flag("live") && !opts.live) await noaa(ctx);
   // Page code turned into text by mistake (it would show as <span…> on screen) is collected here: see js/features/html.js.
   await ctx.addInitScript(() => { globalThis.__htmlSlips = []; });
+  if (process.env.ICONS) await ctx.addInitScript((s) => { try { if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify({ icons: s })); } catch {} }, process.env.ICONS); // ICONS=satin: run with painted icons
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const errors = [], checks = [];
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do

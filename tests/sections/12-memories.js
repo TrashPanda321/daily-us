@@ -34,7 +34,7 @@ section("memories", async ({ page, t, go, db }) => {
   t("tapping a badge shows how close you are", /of \d/.test(await page.$eval(".ms-page", (e) => e.innerText).catch(() => "")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(() => document.querySelector(".ms-row .badge:not(.next)").click());
-  t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => e.innerText).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
+  t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => { const c = e.cloneNode(true); c.querySelectorAll(".em").forEach((i) => i.replaceWith(i.getAttribute("aria-label"))); return c.innerText; }).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   // her cycle: logged in Settings, shown on the month when switched on
   await page.click("[data-tab=settings]"); await page.waitForSelector(".cycle-settings");
