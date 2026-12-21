@@ -50,7 +50,7 @@ import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
-import { addRow, keepRows, putRow, setRows } from "./store.js";
+import { addRow, keepRows, putRow } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 

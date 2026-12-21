@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Slideshows of a day, week or month.
-import { MUSIC_STYLES, createMusic, slidePrefs, startSlideshow } from "../features/slideshow.js";
+import { MUSIC_STYLES, slidePrefs, startSlideshow } from "../features/slideshow.js";
+import { createMusic } from "../features/slide-music.js";
 import { api, imageUrls, state } from "./state.js";
 import { dayTitle, isHidden, itemsOf, partner, partnerName, toast } from "./helpers.js";
 import { blurOn } from "./blur.js";

@@ -1,7 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Love notes and drawings: sending, reading, favorites and the full list.
 import { blurCover } from "./blur.js";
-import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
+import { drawingThumb, isDrawing, showDrawing, upright } from "../features/draw.js";
+import { openDrawPad } from "../features/draw-pad.js";
 import { $overlay, afterUpdateCheck, api, isReloading, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { makeSortable } from "./arrange.js";

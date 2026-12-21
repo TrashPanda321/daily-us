@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Music: a tune with a photo, and background music on video clips.
-import { MUSIC_STYLES, createMusic } from "../features/slideshow.js";
+import { MUSIC_STYLES } from "../features/slideshow.js";
+import { createMusic } from "../features/slide-music.js";
 import { $overlay, api, state } from "./state.js";
 import { esc, friendlyError, partnerName, toast } from "./helpers.js";
 import { blurOn, setBlur } from "./blur.js";

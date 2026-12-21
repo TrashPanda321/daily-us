@@ -1,7 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
 import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays, THEME_KEY, applyTheme, pauseHoliday, toggleHolidaySkip } from "../features/daily.js";
-import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
+import { clearLock, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setupLock } from "../features/lock.js";
+import { LOCK_ARTS, lockArt, setLockArt } from "../features/lock-art.js";
 import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll, setLook } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";

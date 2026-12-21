@@ -51,7 +51,7 @@ section("today", async ({ page, t, go, db, img }) => {
   }));
   t("painted lock loads its unlock clip and still opens", await page.evaluate(async () => {
     const lock = await import("/js/features/lock.js"), was = localStorage.getItem("daily-us-lock-art");
-    lock.setLockArt("satin"); lock.previewLock();
+    (await import("/js/features/lock-art.js")).setLockArt("satin"); lock.previewLock();
     let clip = null;
     for (let i = 0; i < 40 && !(clip = document.querySelector("#lock .lk-clip"))?.src; i++) await new Promise((r) => setTimeout(r, 100));
     const loaded = /^blob:/.test(clip?.src || "");
