@@ -144,11 +144,18 @@ function knowScore() {
 /** One question's two answers. */
 function knowResult(n) {
   const [q, opts] = knowSet(today())[n];
-  const m = mine("know", today(), n), t = theirs("know", today(), n);
-  const line = (who, ans, guess, right) => `<div class="gm-res"><b>${who}</b><span>${esc(opts[ans] ?? "")}</span><small>${guess == null ? "" : right ? `Guessed right ${icon("check", "✓")}` : `Guessed “${esc(opts[guess] ?? "")}” ${icon("close", "✗")}`}</small></div>`;
+  const m = mine("know", today(), n), t = theirs("know", today(), n), them = esc(partnerName());
+  const opt = (v) => esc(opts[v] ?? "");
+  const mark = (right) => icon(right ? "check" : "close", right ? "✓" : "✗");
+  const row = (who, what, right) => `<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : ` ${mark(right)}`}</b></div>`;
   return `<h2>${esc(q)}</h2>
-    ${line("You", m.answer, m.guess, t && m.guess === t.answer)}
-    ${t ? line(esc(partnerName()), t.answer, t.guess, t.guess === m.answer) : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to answer this one.</p>`}`;
+    <div class="gm-about"><p class="gm-about-h">About you</p>
+      ${row("You said", opt(m.answer))}
+      ${t ? row(`${them} guessed`, opt(t.guess), t.guess === m.answer) : row(`${them} guessed`, "…")}</div>
+    <div class="gm-about"><p class="gm-about-h">About ${them}</p>
+      ${t ? row(`${them} said`, opt(t.answer)) : row(`${them} said`, "…")}
+      ${row("You guessed", opt(m.guess), t ? m.guess === t.answer : null)}</div>
+    ${t ? "" : `<p class="muted gm-wait">Waiting for ${them} to answer this one.</p>`}`;
 }
 
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */

@@ -1776,6 +1776,11 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .gm-res { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
 .gm-res span { font-size: 18px; }
 .gm-res small { color: var(--muted); font-size: 13px; }
+.gm-about { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+.gm-about-h { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.gm-kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.gm-kv span { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.gm-kv b { font-size: 18px; text-align: right; }
 .gm-score { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
 .gm-score b { font-size: 22px; }
 .gm-score small { width: 100%; text-align: center; color: var(--muted); }
