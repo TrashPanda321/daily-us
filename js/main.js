@@ -22,6 +22,7 @@ import { signOutNow } from "./app/settings.js";
 import { closeViewer } from "./app/viewer.js";
 import { render } from "./app/views.js";
 import { openNewOn } from "./app/earlier-new.js";
+import { reviewOnNewYear } from "./app/review.js";
 
 // ---------- startup ----------
 
@@ -41,7 +42,7 @@ async function onSignedIn() {
     history.replaceState(null, "", location.pathname + location.search.replace(/[?&]new=[^&]*/, "").replace(/^&/, "?") + location.hash);
     openNewOn(opening);
   }
-  showNewDrawings();
+  if (!reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
   updateMyWeather(render);
   api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : [])]);
   checkPush().then(render);

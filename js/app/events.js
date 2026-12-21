@@ -38,6 +38,7 @@ import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
 import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
+import { playReview } from "./review.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -67,6 +68,8 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "play-review":
+      playReview(Number(el.dataset.year)); break;
     case "earlier-see":
       seeEarlier(Number(el.dataset.index) || 0); break;
     case "seen-all":

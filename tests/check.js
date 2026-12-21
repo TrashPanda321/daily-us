@@ -559,6 +559,10 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(async () => { const v = document.querySelector("[data-action=viewer-close]"); if (v) v.click(); (await import("/js/app/compose.js")).closeOverlay(); });
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
+  await page.click(".review-card"); await page.waitForSelector("#review .rv-slide.on");
+  t("year in review plays: the year, loved photos, months, moods", await page.evaluate(() => !!document.querySelector("#review .rv-intro") && !!document.querySelector("#review .rv-photo") && !!document.querySelector("#review .rv-months figure") && !!document.querySelector("#review .rv-moods")));
+  await page.click("#review [data-rv=close]");
+  t("year in review closes", !(await page.$("#review")));
   t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 16 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
   await page.evaluate(() => document.querySelector(".ms-row .badge.next").click());
   t("tapping a badge shows how close you are", /of \d/.test(await page.$eval(".ms-page", (e) => e.innerText).catch(() => "")));

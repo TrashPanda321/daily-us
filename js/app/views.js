@@ -25,6 +25,7 @@ import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
 import { cycleSettingsCard } from "./cycle.js";
+import { reviewCard } from "./review.js";
 
 // ---------- views ----------
 
@@ -289,7 +290,7 @@ export function viewMemories() {
     </section>`;
   }
   return `<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div></header>
-    ${state.memView === "days" ? milestonesCard() : ""}
+    ${state.memView === "days" ? reviewCard() + milestonesCard() : ""}
     ${memoriesSwitcher()}
     ${body}`;
 }
