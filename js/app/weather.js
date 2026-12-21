@@ -80,10 +80,19 @@ export async function pingWeather(button) {
   }
 }
 
+/** Your partner's weather. When they last shared from the same town as yours and yours is newer, the town's weather
+ * is the same, so show yours: otherwise you'd be next to each other and see two temperatures. */
+export function partnerWeather() {
+  const mine = state.weather?.[state.userId], theirs = partner() && state.weather?.[partner().user_id];
+  if (!mine || !theirs || !mine.town || mine.town !== theirs.town) return theirs || null;
+  if (!(Date.parse(mine.at) > Date.parse(theirs.at))) return theirs;
+  return { ...mine, placeAt: theirs.at };
+}
+
 function side(who, w, ping = false) {
   if (!w) return html`<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div
       class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
-  const time = localTime(w.tz), old = age(w.at);
+  const time = localTime(w.tz), old = age(w.placeAt || w.at);
   const rain = Number(w.rain) || 0;
   return html`<div class="wx">
     <div class="wx-who"><b>${esc(who)}</b>${time ? html`<span>${esc(time)}</span>` : ""}</div>
@@ -91,7 +100,7 @@ function side(who, w, ping = false) {
     <div class="wx-sky">${esc(w.sky || "")}</div>
     <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? ` · ☔ ${deg(rain)}%` : ""}</div>
     ${w.town ? html`<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
-    ${old ? html`<div class="wx-age">Updated ${old}</div>` : ""}
+    ${old ? html`<div class="wx-age">${w.placeAt ? "There as of" : "Updated"} ${old}</div>` : ""}
     ${ping && old ? pingBtn() : ""}
   </div>`;
 }
@@ -112,14 +121,14 @@ function lineText(a, b) {
 /** The line comparing your weather, above the photos. Tap it for the full weather. */
 export function weatherLine() {
   if (!state.weatherEnabled || !partner()) return "";
-  const text = lineText(state.weather?.[state.userId], state.weather?.[partner().user_id]);
+  const text = lineText(state.weather?.[state.userId], partnerWeather());
   return html`<button class="wx-line" data-action="open-weather">${text}<span class="chev">${icon("chev", "›")}</span></button>`;
 }
 
 /** Both of your weather, from NOAA. */
 export function openWeather() {
   const mine = state.weather?.[state.userId];
-  const theirs = partner() && state.weather?.[partner().user_id];
+  const theirs = partnerWeather();
   openOverlay(html`
     <div class="sheet-head"><span></span><b>Weather</b><button class="link" data-action="close-overlay">Done</button></div>
     <section class="card weather" aria-label="Weather">

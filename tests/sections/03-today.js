@@ -134,6 +134,19 @@ section("today", async ({ page, t, go, db, img }) => {
   t("weather line", !!(await page.$(".wx-line")));
   await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
   t("weather sheet shows both", (await page.$$("#overlay .wx-pair > *")).length === 2);
+  { // same town: the newer weather counts for both (no 66° next to a 3-hour-old 60°); another town keeps theirs
+    const temps = () => page.$$eval("#overlay .wx-now b", (bs) => bs.map((b) => b.textContent));
+    const set = (town) => page.evaluate(async (town) => {
+      const { state } = await import("/js/app/state.js"), now = Date.now();
+      state.weather["demo-me"] = { temp: 66, hi: 68, lo: 59, sky: "Chance Rain Showers", town: "Maple Grove, FL", at: new Date(now).toISOString() };
+      state.weather["demo-partner"] = { temp: 60, hi: 68, lo: 59, sky: "Chance Rain Showers", town, at: new Date(now - 3 * 3600e3).toISOString() };
+      (await import("/js/app/weather.js")).openWeather();
+    }, town);
+    await set("Maple Grove, FL"); await page.waitForTimeout(100);
+    t("same town: both show the newest weather", JSON.stringify(await temps()) === '["66°","66°"]' && /There as of 3h ago/.test(await page.textContent("#overlay")), JSON.stringify(await temps()));
+    await set("Elsewhere, GA"); await page.waitForTimeout(100);
+    t("another town keeps theirs", JSON.stringify(await temps()) === '["66°","60°"]', JSON.stringify(await temps()));
+  }
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); delete state.weather["demo-partner"]; (await import("/js/app/weather.js")).openWeather(); });
   await page.waitForSelector("#overlay.open [data-action=ping-weather]");
   t("weather sheet credits NOAA", /National Weather Service/.test(await page.textContent("#overlay")));
