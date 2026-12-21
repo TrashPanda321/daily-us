@@ -42,7 +42,6 @@ let onProgress = () => {};
 export function watchBackup(fn) { onProgress = fn; }
 
 export const backupInfo = () => (state.userId ? readJSON(INFO_KEY, {})[state.userId] || null : null);
-export const backupRunning = () => running;
 
 /** Every stored file named anywhere in a value (any field called path or …_path, however deep). */
 export function pathsIn(value, out = new Set()) {

@@ -51,6 +51,32 @@ section("modules", async ({ page, t, go }) => {
     .flatMap((f) => fs.readFileSync(path.join(ROOT, "js/app", f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /\.(?:inner|outer)HTML = /.test(l) && !OWN.test(l)).map(([f, n]) => `${f}:${n}`);
   t("screens are changed only through patch.js", !rewrites.length, rewrites.join(", "));
+  // Checks that catch slips one at a time, so nothing piles up for a big clean-up later.
+  const appFiles = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+    .flatMap((d) => (d.isDirectory() ? (d.name === "vendor" ? [] : appFiles(`${dir}/${d.name}`)) : d.name.endsWith(".js") ? [`${dir}/${d.name}`] : []));
+  const code = Object.fromEntries(appFiles("js").map((f) => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]));
+  const everything = Object.values(code).join("\n") + fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  // 1. nothing exported that nothing uses
+  const unused = Object.entries(code).flatMap(([f, s]) => [...s.matchAll(/export (?:async )?(?:function|const|let|class) (\w+)/g)]
+    .map((m) => m[1]).filter((n) => (everything.match(new RegExp(`\\b${n}\\b`, "g")) || []).length === (s.match(new RegExp(`\\b${n}\\b`, "g")) || []).length
+      && (s.match(new RegExp(`\\b${n}\\b`, "g")) || []).length === 1).map((n) => `${f}: ${n}`));
+  t("no unused exports", !unused.length, unused.join(", "));
+  // 2. one { named } import line per file it comes from (a whole-file `* as` import beside it is fine)
+  const twice = Object.entries(code).flatMap(([f, s]) => { const from = [...s.matchAll(/^import \{[^}]*\} from "([^"]+)";/gm)].map((m) => m[1]);
+    return from.filter((x, i) => from.indexOf(x) !== i).map((x) => `${f}: ${x}`); });
+  t("each file imports from another only once", !twice.length, twice.join(", "));
+  // 3. every emoji the app can show has a painted picture (search words, the iOS share arrow and the © line aside)
+  const look = code["js/features/look.js"], sheetsAt = look.indexOf("const EMOJI = ["), sheetsEnd = look.indexOf("// Every emoji with a picture");
+  const EM = /[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+  const bare = (e) => e.replace(/\uFE0F/g, "");
+  const painted = new Set([...look.slice(sheetsAt, sheetsEnd).matchAll(EM)].map((m) => bare(m[0])));
+  // an icon's or badge's plain fallback beside its painted name: icon("star", "⭐"), ic: ["marker", "🖍️"], m("s30", "🏅"…
+  const FALLBACK = /\b(?:icon|m)\("\w+", "[^"]+"|\["\w+", "[^"]+"\]/g;
+  const LEAVE = new Set(["⬆", "©", "®", "™", "▶", "⏸", "⏭", "⏮", "↕", "⠿"]); // text arrows and marks; buttons pass them to icon() as the plain fallback
+  const plain = Object.entries(code).filter(([f]) => !/search\.js$|look\.js$/.test(f)).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => !/^\s*(\/\/|\*)/.test(l)).flatMap(([f, n, l]) => [...l.replace(/\s\/\/ .*$/, "").replace(FALLBACK, "").matchAll(EM)].map((m) => [f, n, m[0]]))
+    .filter(([, , e]) => !painted.has(bare(e)) && !LEAVE.has(bare(e))).map(([f, n, e]) => `${f}:${n} ${e}`);
+  t("every emoji has a painted picture", !plain.length, plain.slice(0, 20).join(", "));
   const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
   t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
 });

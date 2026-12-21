@@ -7,11 +7,6 @@ export function saveLocal(key, value, store = localStorage) {
   try { store.setItem(key, value); return true; } catch { return false; }
 }
 
-/** Removes a saved value. */
-export function dropLocal(key, store = localStorage) {
-  try { store.removeItem(key); } catch { /* nothing to remove */ }
-}
-
 /** Reads a saved JSON value, or the fallback if it's missing or unreadable. */
 export function readJSON(key, fallback = null, store = localStorage) {
   try { const v = JSON.parse(store.getItem(key)); return v ?? fallback; } catch { return fallback; }

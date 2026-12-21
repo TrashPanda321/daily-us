@@ -4,7 +4,7 @@ import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
 import { gamesButton } from "./games.js";
-import { cycleMarks, cycleStarts } from "./cycle.js";
+import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
 import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
@@ -28,7 +28,6 @@ import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./setting
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
-import { cycleSettingsCard } from "./cycle.js";
 import { reviewCard } from "./review.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";

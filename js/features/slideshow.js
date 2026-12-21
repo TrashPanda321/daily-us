@@ -3,8 +3,7 @@
 
 import { overlayEffect } from "./effects.js";
 import { icon } from "./look.js";
-import { esc } from "./html.js";
-import { html } from "./html.js";
+import { esc, html } from "./html.js";
 import { audioContext, createMusic, isMusic } from "./slide-music.js";
 
 export const SLIDE_PREFS_KEY = "daily-us-slideshow";

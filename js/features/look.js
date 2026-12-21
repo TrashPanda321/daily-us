@@ -1,7 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The "Look" pictures: each part of the app can stay plain or use the pink heart or red satin art,
-import { esc } from "./html.js";
-import { html, raw } from "./html.js";
+import { esc, html, raw } from "./html.js";
 // the same two styles as the lock screen. Saved on this phone only.
 const KEY = "daily-us-look";
 
@@ -71,7 +70,20 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
-const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...EXTRAS3, ...EXTRAS4, ...EXTRAS5, ...WEATHER]);
+// Every emoji with a picture -> which sheet and spot, in the order they're looked up (the first sheet wins).
+const sheet4 = (name, list) => ({ name, list, cols: 4, rows: 4 });
+const EMOJI_SHEETS = [{ name: "emoji", list: EMOJI, cols: 10, rows: 8 }, sheet4("bucket", BUCKET), "icons", sheet4("reacts", REACTS),
+  sheet4("extras", EXTRAS), sheet4("extras2", EXTRAS2), sheet4("extras3", EXTRAS3), sheet4("extras4", EXTRAS4), sheet4("extras5", EXTRAS5),
+  sheet4("weather", WEATHER)];
+const ART = new Map();
+for (const sh of EMOJI_SHEETS) {
+  const spots = sh === "icons"
+    ? Object.entries(EMOJI_ICONS).map(([e, name]) => (ICONS.includes(name) ? [e, "icons", ICONS.indexOf(name)] : [e, "icons2", ICONS2.indexOf(name)]))
+    : sh.list.map((e, n) => [e, sh.name, n, sh.cols, sh.rows]);
+  for (const [e, name, n, cols = 4, rows = 4] of spots) if (!ART.has(e)) ART.set(e, { name, n, cols, rows });
+}
+// The same emoji with or without the keyboard's hidden style mark (U+FE0F).
+const artFor = (e) => ART.get(e) || ART.get(e.replace(/\uFE0F/g, "")) || ART.get(`${e}\uFE0F`) || null;
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -109,17 +121,13 @@ export function applyLook() {
 // A button icon: the picked art, or the emoji when icons are plain (or the name isn't in the sheet).
 export function icon(name, emoji) {
   if (look("icons") === "plain") return emoji;
-  const i = ICONS.indexOf(name), j = ICONS2.indexOf(name);
-  if (i >= 0) return html`<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
-  if (j >= 0) return html`<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
-  const n = ICONS3.indexOf(name);
-  if (n >= 0) return html`<i class="ic ic3" data-i="${n}" aria-hidden="true"></i>`;
-  const m = ICONS4.indexOf(name);
-  if (m >= 0) return html`<i class="ic ic4" data-i="${m}" aria-hidden="true"></i>`;
-  const k = ICONS5.indexOf(name);
-  if (k >= 0) return html`<i class="ic ic4 ic5" data-i="${k}" aria-hidden="true"></i>`;
+  for (const [list, cls] of ICON_SHEETS) {
+    const i = list.indexOf(name);
+    if (i >= 0) return html`<i class="${cls}" data-i="${i}" aria-hidden="true"></i>`;
+  }
   return emoji;
 }
+const ICON_SHEETS = [[ICONS, "ic sprite"], [ICONS2, "ic ic2 sprite"], [ICONS3, "ic ic3"], [ICONS4, "ic ic4"], [ICONS5, "ic ic4 ic5"]];
 
 // A reaction's picture, or its emoji when reactions are plain. Pass a style to show someone else's pick.
 export function reactArt(emoji, style = null) {
@@ -136,45 +144,28 @@ export function badgeArt(id, emoji) {
 }
 
 // Where an emoji's picture sits: which sheet, its column and row, and the sheet's size. Null when it has none or icons are plain.
+// Weather looks in the weather sheet first (its cloud and moon differ from the others').
 function emojiCell(e, weather = false) {
   const style = look("icons");
   if (style === "plain" || !e) return null;
   const w = weather ? WEATHER.indexOf(e) : -1;
-  if (w >= 0) return { src: `art/weather-${style}.webp`, i: w % 4, j: Math.floor(w / 4), cols: 4, rows: 4 };
-  // the same emoji with or without the keyboard's hidden style mark (U+FE0F)
-  if (e.endsWith("\uFE0F")) { if (!ALL_ART.has(e) && ALL_ART.has(e.slice(0, -1))) e = e.slice(0, -1); }
-  else if (!ALL_ART.has(e) && ALL_ART.has(`${e}\uFE0F`)) e = `${e}\uFE0F`;
-  const at = (src, n, cols, rows) => ({ src: `art/${src}-${style}.webp`, i: n % cols, j: Math.floor(n / cols), cols, rows });
-  const n = EMOJI.indexOf(e);
-  if (n >= 0) return at("emoji", n, 10, 8);
-  const b = BUCKET.indexOf(e);
-  if (b >= 0) return at("bucket", b, 4, 4);
-  const name = EMOJI_ICONS[e];
-  if (name) return ICONS.includes(name) ? at("icons", ICONS.indexOf(name), 4, 4) : at("icons2", ICONS2.indexOf(name), 4, 4);
-  const r = REACTS.indexOf(e);
-  if (r >= 0) return at("reacts", r, 4, 4);
-  const x = EXTRAS.indexOf(e);
-  if (x >= 0) return at("extras", x, 4, 4);
-  const x2 = EXTRAS2.indexOf(e);
-  if (x2 >= 0) return at("extras2", x2, 4, 4);
-  const x3 = EXTRAS3.indexOf(e);
-  if (x3 >= 0) return at("extras3", x3, 4, 4);
-  const x4 = EXTRAS4.indexOf(e);
-  if (x4 >= 0) return at("extras4", x4, 4, 4);
-  const x5 = EXTRAS5.indexOf(e);
-  if (x5 >= 0) return at("extras5", x5, 4, 4);
-  const w2 = WEATHER.indexOf(e);
-  return w2 >= 0 ? at("weather", w2, 4, 4) : null;
+  const spot = w >= 0 ? { name: "weather", n: w, cols: 4, rows: 4 } : artFor(e);
+  if (!spot) return null;
+  return { src: `art/${spot.name}-${style}.webp`, i: spot.n % spot.cols, j: Math.floor(spot.n / spot.cols), cols: spot.cols, rows: spot.rows };
 }
 
+// The CSS that shows one picture from its sheet.
+const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
+const cellCSS = (c) => ({ backgroundImage: `url(${c.src})`, backgroundSize: `${c.cols * 100}% ${c.rows * 100}%`,
+  backgroundPosition: `${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%` });
 
 /** An emoji (a mood, a sticker, a question's) as the picked art; anything else comes back as escaped text. */
 export function emojiArt(e, weather = false) {
   const c = emojiCell(e, weather);
   if (!c) return esc(weather && e === "🌙☁️" ? "☁️" : e || "");
-  const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
+  const css = cellCSS(c);
   return html`<i class="em" role="img" aria-label="${esc(e)}"
-      style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
+      style="background-image: ${css.backgroundImage}; background-size: ${css.backgroundSize}; background-position: ${css.backgroundPosition}"></i>`;
 }
 
 // Any emoji, with or without the hidden style mark, alone or joined (👨‍👩‍👧).
@@ -228,12 +219,9 @@ const ONE_EMOJI = /[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}\uFE0F?(?:\
 function emojiEl(e) {
   const c = emojiCell(e, true);
   if (!c) return null;
-  const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
   const el = document.createElement("i");
   el.className = "em"; el.setAttribute("role", "img"); el.setAttribute("aria-label", e);
-  el.style.backgroundImage = `url(${c.src})`;
-  el.style.backgroundSize = `${c.cols * 100}% ${c.rows * 100}%`;
-  el.style.backgroundPosition = `${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%`;
+  Object.assign(el.style, cellCSS(c));
   return el;
 }
 
@@ -254,7 +242,7 @@ function paintNode(t) {
 }
 
 /** Whether this emoji has a picture in the sheets (whatever style is picked). */
-export const hasArt = (e) => ALL_ART.has(e) || ALL_ART.has(e.replace(/\uFE0F/g, "")) || ALL_ART.has(`${e}\uFE0F`);
+export const hasArt = (e) => !!artFor(e);
 
 /** Paints every emoji with a picture inside this part of the page. */
 export function paintEmoji(root = document.body) {
