@@ -126,7 +126,6 @@ function saveNextCountdown(up) {
 }
 
 export function countdownsCard() {
-  if (!state.mods) return "";
   const t = today();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   if (up.length && !ticking) ticking = setInterval(tickCountdowns, 1000);
@@ -174,9 +173,9 @@ export function manageCountdowns(editId) {
         ${ed ? `<b>Editing ${esc(ed.title)}</b>` : ""}
         <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" value="${ed ? esc(ed.title) : ""}" required></label>
         <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
-        ${state.cdTime ? `<label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>` : ""}
+        <label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>
         <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
-        ${!state.cdSecret ? "" : (() => {
+        ${(() => {
           const mine = mySecret(ed), theirs = ed && surpriseFrom(ed).some((u) => u !== state.userId);
           return `${theirs ? `<p class="muted small">${icon("lock", "🔒")} ${esc(partnerName())} hid a surprise in this one too. It opens when it hits zero.</p>` : ""}
             <label>${icon("letter", "💌")} Your hidden message <span class="muted">(optional, only you see it until it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${mine?.body ? esc(mine.body) : ""}</textarea></label>

@@ -354,7 +354,6 @@ export async function triviaMark(el) {
 
 // ---------- shared ----------
 export function showRound(kind) {
-  if (!state.roundsEnabled) { openOverlay(`${head(NAME[kind])}<p class="muted games">This game needs a quick database update (supabase/done/rounds.sql).</p>`); return; }
   ({ sentence: showSentence, thisthat: showThisThat, hunt: showHunt, ttt: () => showBoard("ttt"), four: () => showBoard("four"), trivia: showTrivia })[kind]?.();
 }
 
@@ -370,7 +369,7 @@ export async function newRound(kind, btn) {
 
 /** What's waiting on you in each game: the Games button counts them. */
 export function roundTurn(kind) {
-  if (!state.roundsEnabled || !other()) return false;
+  if (!other()) return false;
   if (kind === "trivia") {
     const t = trivia();
     return t.forMe.some((r) => !answeredBy(r.id, state.userId)) || t.byMe.some((r) => answeredBy(r.id, other()) && !t.mark(r));
@@ -384,7 +383,6 @@ export function roundTurn(kind) {
 }
 
 export function roundStatus(kind) {
-  if (!state.roundsEnabled) return "Needs the update";
   if (roundTurn(kind)) return "Your turn";
   const r = latest(kind);
   if (!r) return { sentence: "Finish the same sentence", thisthat: "10 quick picks: do you match?", hunt: "Race to snap 5 things", ttt: "Three in a row", four: "Four in a row", trivia: "Questions about you two" }[kind];

@@ -312,7 +312,7 @@ section("notes", async ({ page, t, go, db, img }) => {
     const { api, state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
     (api.db.game_answers ||= []).push({ id: "g1", user_id: "demo-partner", game: "know", day: today(), answer: "1", guess: "0", created_at: new Date().toISOString() },
       { id: "g2", user_id: "demo-partner", game: "wyr", day: today(), answer: "0", guess: null, created_at: new Date().toISOString() }); api.save();
-    const g = await api.listGames(today()); Object.assign(state, { gamesEnabled: true, gameAnswers: g.answers, gamesWaiting: g.waiting });
+    const g = await api.listGames(today()); Object.assign(state, { gameAnswers: g.answers, gamesWaiting: g.waiting });
     (await import("/js/app/views.js")).render();
   });
   t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
@@ -353,7 +353,6 @@ section("notes", async ({ page, t, go, db, img }) => {
     (api.db[row.table] ||= []).push({ ...base, ...row.fields }); api.save();
     state.rounds = await api.listRounds(); (await import("/js/app/rounds.js")).refreshOpenRound();
   }, [kind, row]);
-  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.roundsEnabled = true; });
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=ttt]");
   await page.click("#overlay [data-action=round-new][data-kind=ttt]"); await page.waitForSelector("#overlay .rd-ttt");
   for (const [mine, theirs] of [[0, 3], [1, 4]]) {

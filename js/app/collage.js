@@ -35,7 +35,7 @@ export function openRecap(kind, key) {
       <div class="card">${kind === "week" ? weekGrid(key, true) : monthCalendar(key, true)}
         ${kind === "month" && Object.keys(cycleMarks()).some((d) => d.startsWith(key)) ? cycleKey() : ""}
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
-      ${state.mods && kind === "month" ? moodCalendar(key) : ""}
+      ${kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}

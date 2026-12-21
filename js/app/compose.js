@@ -5,13 +5,13 @@ import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
 import { $overlay, api, imageUrls, state } from "./state.js";
 import { closeReminders, entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
-import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { blurSwitch, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { stopExport } from "./download.js";
 import { hydrateImages } from "./media.js";
 import { metaBox } from "./mood-place.js";
-import { canPickMusic, closeClipSheet, musicPicker, withMusic } from "./music.js";
+import { closeClipSheet, musicPicker, withMusic } from "./music.js";
 import { hydrateDrawings } from "./notes.js";
 import { forgetDaySave } from "./save-photos.js";
 import { render } from "./views.js";
@@ -112,15 +112,15 @@ export async function post() {
   toast("Sharing…", 60000);
   try {
     const previous = entries(day).mine;
-    const keep = state.editEnabled && draft.edit && draft.blob !== draft.original;
-    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: state.extrasEnabled,
-      ...(state.mods ? { mood: draft.mood, place: draft.place } : {}),
-      original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, canPickMusic() ? draft.music : null), canBlur() && draft.blur), canBlur() && draft.puzzle) });
+    const keep = draft.edit && draft.blob !== draft.original;
+    const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: true,
+      mood: draft.mood, place: draft.place,
+      original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, draft.music), draft.blur), draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     state.photos = state.photos.filter((p) => !(p.user_id === photo.user_id && p.day === photo.day));
     state.photos.unshift(photo);
     if (day === today()) closeReminders();
-    if (previous && state.extrasEnabled) {
+    if (previous) {
       state.extras = (await api.listExtras().catch(() => null)) || state.extras;
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
     } else toast("Shared 💗");

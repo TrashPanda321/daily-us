@@ -61,13 +61,13 @@ export async function prepareVideo(file) {
 }
 
 /** Photo pickers also take videos once clips are turned on (mods.sql). */
-export function extraAccept() { return state.mods ? "image/*,video/*" : "image/*"; }
+export function extraAccept() { return "image/*,video/*"; }
 export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
 
 // Android's camera only opens in photo mode when one picker allows both, so there
 // the app asks first. iPhone's camera has its own Photo / Video switch.
 export const isAndroid = /Android/i.test(navigator.userAgent);
-export function askPhotoOrVideo() { return state.mods && isAndroid; }
+export function askPhotoOrVideo() { return isAndroid; }
 
 export function openTakeChoice(day) {
   openOverlay(`
@@ -83,7 +83,7 @@ export function openTakeChoice(day) {
 
 /** Photos go to the photo review; a video goes to the clip screen (one at a time). */
 export function pickedExtras(files, day) {
-  const videos = state.mods ? files.filter(isVideoFile) : [];
+  const videos = files.filter(isVideoFile);
   const photos = files.filter((f) => !videos.includes(f));
   if (photos.length) {
     reviewExtras(photos, day);
@@ -97,7 +97,6 @@ export function pickedExtras(files, day) {
 /** Pick background music, then send. */
 export async function reviewClip(file, day) {
   if (state.adding) return;
-  if (!state.editEnabled) { addVideo(file, day); return; } // no place to save music yet
   const returnTo = state.openDayKey;
   toast("Getting your clip ready…", 120000);
   let prepared;

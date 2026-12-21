@@ -14,7 +14,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
 
 // ---------- "What we did": one shared note per day ----------
-export const dayNote = (day) => state.dayNotesEnabled ? state.dayNotes.find((n) => n.day === day) || null : null;
+export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
 
 // While writing: the drawing you've added or taken off (undefined: the note's own), kept across opening the drawing pad.
 let draft = { day: null, drawing: undefined };
@@ -22,7 +22,7 @@ const draftDrawing = (day) => (draft.day === day && draft.drawing !== undefined 
 const drawingBox = (day, editing) => `<button class="day-note-drawing" data-action="day-note-view-drawing" data-day="${day}" aria-label="Open the drawing"><span data-dnthumb="${day}" data-editing="${editing ? 1 : ""}"></span></button>`;
 
 export function dayNoteCard(day, editing = false) {
-  if (!state.dayNotesEnabled || day > today()) return "";
+  if (day > today()) return "";
   const n = dayNote(day);
   if (editing) {
     const d = draftDrawing(day);
@@ -129,9 +129,9 @@ export function openDay(day, back) {
         </div>` : ""}
       ${ex.length ? (hidden
         ? `<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} ${icon("lock", "🔒")}</p>`
-        : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine && state.organize ? ` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}</div>
+        : `<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine ? ` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>` : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, `data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).join("")}</div>`) : ""}
-      ${isMine && state.extrasEnabled && (photo || day >= today()) ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add ${state.mods ? "photos or videos" : "photos"} to this day
+      ${isMine && (photo || day >= today()) ? `<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos or videos to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };

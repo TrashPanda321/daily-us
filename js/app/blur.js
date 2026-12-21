@@ -13,9 +13,8 @@ import { puzzlePaths } from "./puzzles.js";
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
 // (Ones from version 76 were saved as edit.snow; they count too.)
 export const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
-export const canBlur = () => state.editEnabled;
-/** Your own photos always; your partner's too once supabase/done/blur.sql is set up. */
-export const canToggleBlur = (item) => canBlur() && !!item && (item.user_id === state.userId || state.blurShared);
+/** Either of you can blur or unblur any photo. */
+export const canToggleBlur = (item) => !!item;
 /** The edit with blur turned on or off; null when nothing's left in it. */
 export function setBlur(edit, on) {
   const e = { ...(edit || {}) };
@@ -94,11 +93,10 @@ export function applyBlur(root) {
   });
 }
 export function blurSwitch(on, target, label = "Blur until tapped") {
-  if (!canBlur()) return "";
   return `<label class="switch-row blur-row"><span><b>${icon("lock", "🔒")} ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
     <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
-/** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/done/blur.sql is set up). */
+/** From the viewer: blur or unblur a photo for both of you, yours or your partner's. */
 export async function toggleBlur(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);

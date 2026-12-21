@@ -16,12 +16,12 @@ import { WYR, WYR_FIRST } from "./wyr-questions.js";
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
 const dayN = (d) => { const [y, m, n] = d.split("-").map(Number); return Math.floor(Date.UTC(y, m - 1, n) / 864e5); };
-// Five a day of each from FIVE_FROM on (once the database takes more than one: state.gamesFive); one a day before.
+// Five a day of each from FIVE_FROM on; one a day before.
 const FIVE_FROM = "2026-12-21";
 // one-a-day picks, for the days before (and as the first of FIVE_FROM's five, so that day's answer still counts)
 const oneKnow = (d) => (dayN(d) * 5 % KNOW_FIRST + KNOW_FIRST) % KNOW_FIRST;
 const oneWyr = (d) => (dayN(d) * 3 % WYR_FIRST + WYR_FIRST) % WYR_FIRST;
-const perDay = (d = today()) => (state.gamesFive && d >= FIVE_FROM ? 5 : 1);
+const perDay = (d = today()) => (d >= FIVE_FROM ? 5 : 1);
 /** The day's questions, [question, answers] each, the same for both of you. */
 export function knowSet(d) {
   if (d < FIVE_FROM) return [KNOW[oneKnow(d)]];
@@ -39,12 +39,11 @@ const theirs = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.gam
 const leftToday = (g) => Array.from({ length: perDay() }, (_, n) => n).filter((n) => !mine(g, today(), n));
 const knowLeft = () => leftToday("know");
 const done = (g) => !leftToday(g).length;
-const yourTurn = () => (state.gamesEnabled ? ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length : 0)
+const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length
   + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
 /** The button on Today. */
 export function gamesButton() {
-  if (!state.mods) return "";
   const n = yourTurn();
   return `<section class="card card-tap games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? ` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
 }
@@ -54,7 +53,6 @@ const head = (title, back = false) => `<div class="sheet-head">
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 function status(game) {
-  if (!state.gamesEnabled) return "Needs the update";
   if (perDay() > 1) {
     const left = leftToday(game).length;
     if (left) return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : left === 5 ? `Today's 5 ${game === "know" ? "questions" : "picks"}` : `${left} of 5 left`;
@@ -73,14 +71,14 @@ let editing = false;
 function gameRows() {
   const best = memoryBest();
   const rows = [
-    ["know", `<button class="gm-row" data-action="game-know" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💑")}</span>
+    ["know", `<button class="gm-row" data-action="game-know"><span class="gm-ic">${emojiArt("💑")}</span>
       <span><b>How well do you know me?</b><small>${status("know")}</small></span>`],
-    ["wyr", `<button class="gm-row" data-action="game-wyr" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💭")}</span>
+    ["wyr", `<button class="gm-row" data-action="game-wyr"><span class="gm-ic">${emojiArt("💭")}</span>
       <span><b>Would you rather</b><small>${status("wyr")}</small></span>`],
     ["memory", `<button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
       <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span>`],
-    ...(state.mods ? ROUND_GAMES.map(([k, name, e]) => [k, `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
-      <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]) : []),
+    ...ROUND_GAMES.map(([k, name, e]) => [k, `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
+      <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]),
   ];
   // your order, then any game you haven't placed yet; favorites go first
   const order = readList(ORDER_KEY), favs = readList(FAV_KEY);
@@ -97,7 +95,6 @@ function renderGames() {
       <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
       <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games">
-      ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/done/games.sql). Memory match works now.</p>`}
       <div class="gm-list">${rows.map((r) => editing
         ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
             <button class="gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
@@ -122,7 +119,7 @@ async function answer(row, btn) {
     await api.answerGame(row);
     // now your partner's answer may be handed over
     const got = await api.listGames(today()).catch(() => null);
-    if (got) Object.assign(state, { gamesFive: !!got.five, gameAnswers: got.answers, gamesWaiting: got.waiting });
+    if (got) Object.assign(state, { gameAnswers: got.answers, gamesWaiting: got.waiting });
     else state.gameAnswers.push({ ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
   } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }

@@ -21,7 +21,6 @@ function album() {
 
 /** The viewer's button: put a photo in the pups album, or take it out. */
 export function pupButton(item) {
-  if (!state.pupsEnabled) return "";
   const on = isPup(item.id);
   return `<button class="va ${on ? "pup-on" : ""}" data-action="pup-tag" data-id="${item.id}"><b class="va-ic">${emojiArt("🐶")}</b><span class="va-tx">${on ? "In Pups" : "Pups"}</span></button>`;
 }
@@ -37,7 +36,6 @@ export async function togglePup(id, rerender) {
 }
 
 export function viewPups() {
-  if (!state.pupsEnabled) return `<section class="card pups-empty"><p class="muted">The pups section needs a quick database update (supabase/done/pups.sql).</p></section>`;
   const tabs = [["album", "Album"], ["moments", "Funny moments"]];
   const sub = `<div class="pup-tabs">${tabs.map(([id, label]) => `<button class="lt-chip ${state.pupView === id ? "on" : ""}" data-action="pup-view" data-view="${id}">${label}</button>`).join("")}</div>`;
   if (state.pupView === "moments") {

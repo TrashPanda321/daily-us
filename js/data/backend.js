@@ -144,13 +144,10 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
-  /** Each of your reaction styles (supabase/done/reacts-look.sql): { user_id: "pink" | "satin" | "plain" | null }. Null until that's set up. */
+  /** Each of your reaction styles (supabase/done/reacts-look.sql): { user_id: "pink" | "satin" | "plain" | null }. */
   async listReactLooks() {
     const { data, error } = await this.sb.from("members").select("user_id, reacts_look");
-    if (error) {
-      if (["PGRST204", "42703"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return Object.fromEntries(data.map((m) => [m.user_id, m.reacts_look]));
   }
 
@@ -192,17 +189,7 @@ class SupabaseBackend {
     return data;
   }
 
-  /** Voice notes need the audio_path column (supabase/done/voice.sql). */
-  async voiceSupported() {
-    const { error } = await this.sb.from("photos").select("audio_path").limit(1);
-    return !error;
-  }
 
-  /** Re-editable decorations need original_path + edit columns (supabase/done/edit.sql). */
-  async editSupported() {
-    const { error } = await this.sb.from("photos").select("original_path, edit").limit(1);
-    return !error;
-  }
 
   /**
    * Uploads a file, trying again if the connection drops (phones often lose it just after coming back
@@ -318,24 +305,14 @@ class SupabaseBackend {
     if (previous.original_path && previous.edit) { row.original_path = previous.original_path; row.edit = previous.edit; }
     else if (previous.edit) row.edit = previous.edit; // e.g. just a tune, or blurred
     if (previous.place) row.place = previous.place;
-    let { error } = await this.sb.from("extras").insert(row);
-    if (error && ["PGRST204", "42703"].includes(error.code)) {
-      // an older database without some of the newer columns: keep the photo itself at least
-      const basic = { user_id: row.user_id, day: row.day, caption: row.caption, path: row.path, created_at: row.created_at };
-      ({ error } = await this.sb.from("extras").insert(basic));
-      if (!error) await this.removeFiles([previous.audio_path, previous.original_path]);
-    }
+    const { error } = await this.sb.from("extras").insert(row);
     return !error;
   }
 
-  /** Returns null if the extras table hasn't been set up yet. */
   async listExtras() {
     const { data, error } = await this.sb.from("extras")
       .select("*").order("created_at");
-    if (error) {
-      if (error.code === "PGRST205" || error.code === "42P01") return null;
-      throw error;
-    }
+    if (error) throw error;
     return data;
   }
 
@@ -401,21 +378,19 @@ class SupabaseBackend {
 
   // ----- mods: reactions, notes, countdowns, trips, videos (supabase/done/mods.sql) -----
 
-  async modsSupported() {
-    const { error } = await this.sb.from("reactions").select("id").limit(1);
-    return !error;
-  }
 
-  /** Each person's weather, shared with the other (supabase/done/weather.sql); null until that's set up. */
+  /** Each person's weather, shared with the other (supabase/done/weather.sql). */
   async listWeather() {
     const { data, error } = await this.sb.from("members").select("user_id, weather");
-    return error ? null : data;
+    if (error) throw error;
+    return data;
   }
 
-  /** Which cover art each of you gets (supabase/done/covers.sql); null until that's set up. */
+  /** Which cover art each of you gets (supabase/done/covers.sql). */
   async listCovers() {
     const { data, error } = await this.sb.from("members").select("user_id, cover");
-    return error ? null : data;
+    if (error) throw error;
+    return data;
   }
 
   /** Sends the other person a notification asking for their weather. */
@@ -431,36 +406,14 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
-  /** Favorites, reordering and "make main" need supabase/done/organize.sql. */
-  async organizeSupported() {
-    const [a, b] = await Promise.all([
-      this.sb.from("notes").select("starred, position").limit(1),
-      this.sb.from("extras").select("position").limit(1)]);
-    return !a.error && !b.error;
-  }
 
   async makeMain(extra) {
     const { error } = await this.sb.rpc("make_main", { extra_id: extra.id });
     if (error) throw error;
   }
 
-  /** "What we did" notes need supabase/done/day-notes.sql. */
-  async dayNotesSupported() {
-    const { error } = await this.sb.from("day_notes").select("id").limit(1);
-    return !error;
-  }
 
-  /** A time on countdowns needs supabase/done/countdown-time.sql. */
-  async countdownTimeSupported() {
-    const { error } = await this.sb.from("countdowns").select("at_time").limit(1);
-    return !error;
-  }
 
-  /** Countdown surprises need supabase/done/countdown-secrets.sql. */
-  async countdownSecretSupported() {
-    const { error } = await this.sb.from("countdown_secrets").select("countdown_id").limit(1);
-    return !error;
-  }
   /** Surprises you can see: your own, and your partner's once their countdown's day has come. */
   async listSecrets() {
     const { data, error } = await this.sb.from("countdown_secrets").select("*");
@@ -489,11 +442,6 @@ class SupabaseBackend {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret");
   }
 
-  /** Shadow messages need supabase/done/shadow.sql. */
-  async shadowSupported() {
-    const { error } = await this.sb.from("notes").select("shadow").limit(1);
-    return !error;
-  }
 
   /** Write a day's shared note and its drawing (undefined: leave the drawing as it is). An empty note with no drawing clears it. */
   async saveDayNote(day, body, drawing) {
@@ -505,38 +453,20 @@ class SupabaseBackend {
       return null;
     }
     const patch = drawing === undefined ? { body } : { body, drawing };
-    const missing = (e) => (["PGRST204", "42703"].includes(e?.code) ? new Error("Drawings on this need a quick database update (supabase/done/day-note-drawing.sql)") : e);
     const upd = await this.sb.from("day_notes").update(patch).eq("day", day).select();
-    if (upd.error) throw missing(upd.error);
+    if (upd.error) throw upd.error;
     if (upd.data.length) return upd.data[0];
     const ins = await this.sb.from("day_notes").insert({ day, ...patch }).select().single();
     if (!ins.error) return ins.data;
-    if (ins.error.code !== "23505") throw missing(ins.error);
+    if (ins.error.code !== "23505") throw ins.error;
     // The other person saved one at the same moment: write over it.
     const again = await this.sb.from("day_notes").update(patch).eq("day", day).select().single();
-    if (again.error) throw missing(again.error);
+    if (again.error) throw again.error;
     return again.data;
   }
 
-  /** Vanishing chat needs supabase/done/chat.sql. */
-  async chatSupported() {
-    const { error } = await this.sb.from("messages").select("id").limit(1);
-    return !error;
-  }
 
-  /** Blurring or unblurring each other's photos needs supabase/done/blur.sql. */
-  async sharedBlurSupported() {
-    const { data, error } = await this.sb.rpc("blur_shared_enabled");
-    return !error && data === true;
-  }
 
-  /** Each other's puzzle locks: "both" (on and off, supabase/done/puzzle-lock.sql), "off" (only off, supabase/done/puzzle.sql) or false. */
-  async puzzleSharedSupported() {
-    const both = await this.sb.rpc("puzzle_lock_enabled");
-    if (!both.error && both.data === true) return "both";
-    const { data, error } = await this.sb.rpc("puzzle_shared_enabled");
-    return !error && data === true ? "off" : false;
-  }
 
   /** Put the puzzle lock on any photo, yours or your partner's, or take it off (only that setting changes). */
   async setPuzzleFor(kind, item, on, both = true) {
@@ -547,13 +477,10 @@ class SupabaseBackend {
     return { ...item, edit: data ?? null };
   }
 
-  /** Your settings kept on your account (supabase/done/prefs.sql): { key: value }. Null until that's set up. */
+  /** Your settings kept on your account (supabase/done/prefs.sql): { key: value }. */
   async getPrefs() {
     const { data, error } = await this.sb.from("prefs").select("data").maybeSingle();
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return data?.data || {};
   }
   /** patch: only the settings that changed; null removes one. */
@@ -562,13 +489,10 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
-  /** The days her period started (supabase/done/cycle.sql). Null until that's set up. */
+  /** The days her period started (supabase/done/cycle.sql). */
   async listCycle() {
     const { data, error } = await this.sb.from("cycle_starts").select("user_id,day").order("day");
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return data;
   }
   async addCycleStart(day) {
@@ -580,13 +504,10 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
-  /** Open-when letters (supabase/done/letters.sql), with what they say where you may read it. Null until that's set up. */
+  /** Open-when letters (supabase/done/letters.sql), with what they say where you may read it. */
   async listLetters() {
     const { data, error } = await this.sb.from("letters").select("id,from_user,to_user,label,opened_at,created_at").order("created_at");
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     const { data: bodies, error: e2 } = await this.sb.rpc("letter_bodies");
     if (e2) throw e2;
     const said = new Map((bodies || []).map((b) => [b.id, b.body]));
@@ -604,7 +525,7 @@ class SupabaseBackend {
     const { error } = await this.sb.from("letters").delete().eq("id", id);
     if (error) throw error;
   }
-  /** Games played in rounds (supabase/done/rounds.sql). Null until that's set up. */
+  /** Games played in rounds (supabase/done/rounds.sql). */
   async listRounds() {
     const since = new Date(Date.now() - 120 * 864e5).toISOString(); // the last few months is plenty
     const [rounds, events, answers, answered] = await Promise.all([
@@ -613,10 +534,7 @@ class SupabaseBackend {
       this.sb.from("round_answers").select("id,round_id,user_id,answer,created_at").gte("created_at", since),
       this.sb.rpc("rounds_answered")]);
     const error = rounds.error || events.error || answers.error || answered.error;
-    if (error) {
-      if (["PGRST205", "42P01", "PGRST202", "42883"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return { rounds: rounds.data, events: events.data, answers: answers.data, answered: answered.data || [] };
   }
   async startRound(row) {
@@ -638,34 +556,24 @@ class SupabaseBackend {
   async uploadGamePhoto(blob) {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt");
   }
-  /** Daily games (supabase/done/games.sql): the answers you may see, and which of today's your partner has done. Null until set up. */
+  /** Daily games (supabase/done/games.sql): the answers you may see, and which of today's your partner has done. */
   async listGames(day) {
-    const cols = "id,user_id,game,day,answer,guess,created_at";
-    let [rows, waiting] = await Promise.all([
-      this.sb.from("game_answers").select(`${cols},n`).order("day"),
+    const cols = "id,user_id,game,day,answer,guess,n,created_at";
+    const [rows, waiting] = await Promise.all([
+      this.sb.from("game_answers").select(cols).order("day"),
       this.sb.rpc("games_waiting", { d: day })]);
-    let five = true;
-    if (rows.error?.code === "42703") { // no n column yet: one question a day for each daily game until the five-a-day update is run
-      five = false;
-      rows = await this.sb.from("game_answers").select(cols).order("day");
-    }
     const error = rows.error || waiting.error;
-    if (error) {
-      if (["PGRST205", "42P01", "PGRST202", "42883"].includes(error.code)) return null;
-      throw error;
-    }
-    return { answers: rows.data, waiting: waiting.data || [], five };
+    if (error) throw error;
+    return { answers: rows.data, waiting: waiting.data || [] };
   }
   async answerGame(row) {
     const { error } = await this.sb.from("game_answers").insert(row);
     if (error && error.code !== "23505") throw error; // 23505: the first try got there
   }
-  /** The pups (supabase/done/pups.sql): tagged photo ids and funny moments. Null until that's set up. */
-  /** The problem log (supabase/errors.sql). Null until that's set up. */
+  /** The problem log (supabase/done/errors.sql). */
   async logErrors(rows) {
     const { error } = await this.sb.from("app_errors").insert(rows);
     if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
       if (error.code === "23505") return true; // already there
       throw error;
     }
@@ -673,21 +581,16 @@ class SupabaseBackend {
   }
   async listErrors() {
     const { data, error } = await this.sb.from("app_errors").select("id,user_id,at,version,kind,message,place,device").order("at", { ascending: false }).limit(100);
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return data;
   }
+  /** The pups (supabase/done/pups.sql): tagged photo ids and funny moments. */
   async listPups() {
     const [tags, moments] = await Promise.all([
       this.sb.from("pup_tags").select("item_id,tagged_by,created_at"),
       this.sb.from("pup_moments").select("id,user_id,day,body,path,created_at").order("created_at")]);
     const error = tags.error || moments.error;
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return { tags: tags.data, moments: moments.data };
   }
   async tagPup(itemId) {
@@ -709,13 +612,10 @@ class SupabaseBackend {
     const { error } = await this.sb.from("pup_moments").delete().eq("id", id);
     if (error) throw error;
   }
-  /** The shared bucket list (supabase/done/bucket.sql). Null until that's set up. */
+  /** The shared bucket list (supabase/done/bucket.sql). */
   async listBucket() {
     const { data, error } = await this.sb.from("bucket_items").select("id,created_by,title,emoji,done_on,done_by,created_at").order("created_at");
-    if (error) {
-      if (["PGRST205", "42P01"].includes(error.code)) return null;
-      throw error;
-    }
+    if (error) throw error;
     return data;
   }
   async addBucket(row) {
@@ -737,15 +637,12 @@ class SupabaseBackend {
     return data;
   }
 
-  /** What you've opened and solved, kept on your account (supabase/done/marks.sql). Null until that's set up. */
+  /** What you've opened and solved, kept on your account (supabase/done/marks.sql). */
   async listMarks() {
     const rows = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await this.sb.from("marks").select("kind,item_id,at").range(from, from + 999);
-      if (error) {
-        if (["PGRST205", "42P01"].includes(error.code)) return null;
-        throw error;
-      }
+      if (error) throw error;
       rows.push(...data);
       if (data.length < 1000) return rows;
     }
@@ -770,25 +667,12 @@ class SupabaseBackend {
     return { ...item, edit: data ?? null };
   }
 
-  /** Reactions on love notes need supabase/done/note-reactions.sql. */
-  async noteReactionsSupported() {
-    const { data, error } = await this.sb.rpc("note_reactions_enabled");
-    return !error && data === true;
-  }
 
-  /** Drawings in love notes need the notes.drawing column (supabase/done/drawings.sql). */
-  async drawingsSupported() {
-    const { error } = await this.sb.from("notes").select("drawing").limit(1);
-    return !error;
-  }
 
-  /** Rows of a mods table, or [] if it hasn't been set up yet. */
+  /** Rows of a table, oldest first. */
   async list(table) {
     const { data, error } = await this.sb.from(table).select("*").order("created_at");
-    if (error) {
-      if (["PGRST205", "42P01", "PGRST204", "42703"].includes(error.code)) return [];
-      throw error;
-    }
+    if (error) throw error;
     return data;
   }
 
@@ -989,14 +873,6 @@ class DemoBackend {
     return structuredClone(this.db.photos).sort((a, b) => b.day.localeCompare(a.day));
   }
 
-  async voiceSupported() { return true; }
-  async editSupported() { return true; }
-  async modsSupported() { return true; }
-  async drawingsSupported() { return true; }
-  async noteReactionsSupported() { return true; }
-  async sharedBlurSupported() { return true; }
-  async puzzleSharedSupported() { return "both"; }
-  async countdownSecretSupported() { return true; }
   async listSecrets() { return structuredClone(this.db.countdown_secrets || []); }
   async surpriseOwners() { return (this.db.countdown_secrets || []).map(({ countdown_id, user_id }) => ({ countdown_id, user_id })); }
   async saveSecret(countdownId, body, path) {
@@ -1039,7 +915,7 @@ class DemoBackend {
     const all = this.db.game_answers ||= [];
     const mine = (x) => all.some((y) => y.user_id === ME && y.game === x.game && y.day === x.day && (y.n || 0) === (x.n || 0));
     return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x))),
-      waiting: [...new Set(all.filter((x) => x.user_id !== ME && x.day === day && !mine(x)).map((x) => x.game))], five: true };
+      waiting: [...new Set(all.filter((x) => x.user_id !== ME && x.day === day && !mine(x)).map((x) => x.game))] };
   }
   async answerGame(row) {
     const all = this.db.game_answers ||= [];
@@ -1125,10 +1001,6 @@ class DemoBackend {
     this.save();
     return structuredClone(row);
   }
-  async chatSupported() { return true; }
-  async dayNotesSupported() { return true; }
-  async shadowSupported() { return true; }
-  async countdownTimeSupported() { return true; }
   async saveDayNote(day, body, drawing) {
     body = body.trim();
     const list = (this.db.day_notes ||= []);
@@ -1142,7 +1014,6 @@ class DemoBackend {
     this.save();
     return structuredClone(row);
   }
-  async organizeSupported() { return true; }
   async listCovers() { return [{ user_id: ME, cover: "key" }, { user_id: PARTNER, cover: "steam" }]; }
   async listWeather() {
     const at = new Date().toISOString();

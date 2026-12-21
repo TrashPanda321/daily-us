@@ -62,7 +62,7 @@ export function renderEditItem() {
     ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
     ${blurSwitch(e.blur, "edit")}
     ${e.item.video_path ? "" : puzzleSwitch(e.puzzle, "edit")}
-    ${!state.editEnabled && !e.item.original_path && e.item.path ? `<p class="muted small edit-note">New decorations go on top of the current picture.</p>` : ""}`);
+  `);
   state.openDayKey = e.returnTo;
 }
 
@@ -105,17 +105,15 @@ export async function saveEdit() {
     if (caption !== (e.item.caption || "")) changes.caption = caption;
   }
   const musicChanged = (e.music || null) !== photoMusicOf(e.item);
-  if (e.blob) { changes.blob = e.blob; changes.edit = withMusic(e.edit, e.music); changes.keepOriginal = state.editEnabled; }
+  if (e.blob) { changes.blob = e.blob; changes.edit = withMusic(e.edit, e.music); changes.keepOriginal = true; }
   else if (musicChanged) changes.edit = withMusic(decoOf(e.item.edit), e.music);
   if (changes.edit !== undefined) changes.edit = setBlur(changes.edit, e.blur);
   else if (e.blur !== blurOn(e.item)) changes.edit = setBlur(e.item.edit, e.blur);
   if (changes.edit !== undefined) changes.edit = setPuzzle(changes.edit, e.puzzle);
   else if (e.puzzle !== puzzleOn(e.item)) changes.edit = setPuzzle(e.item.edit, e.puzzle);
   if (e.audio !== undefined) changes.audio = e.audio;
-  if (state.mods) {
-    if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;
-    if (JSON.stringify(e.place || null) !== JSON.stringify(e.item.place || null)) changes.place = e.place;
-  }
+  if (e.kind === "main" && (e.mood || null) !== (e.item.mood || null)) changes.mood = e.mood;
+  if (JSON.stringify(e.place || null) !== JSON.stringify(e.item.place || null)) changes.place = e.place;
   editing = null;
   closeOverlay();
   if (!Object.keys(changes).length) { if (e.returnTo) openDay(e.returnTo); return; }

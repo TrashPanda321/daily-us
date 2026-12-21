@@ -649,7 +649,7 @@ document.addEventListener("submit", async (ev) => {
     if (form.matches("[data-note-form]")) {
       const body = (data.body || "").trim();
       if (!body || !partner()) return;
-      const shadow = !!data.shadow && state.shadowEnabled;
+      const shadow = !!data.shadow;
       const note = await api.insert("notes", { to_user: partner().user_id, day: today(), body, ...(shadow ? { shadow: true } : {}) });
       state.notes.push(note);
       closeOverlay(); render(); toast(shadow ? "Shadow message sent 🌫️" : "Love note sent 💌");
@@ -657,7 +657,7 @@ document.addEventListener("submit", async (ev) => {
     }
     if (form.matches("[data-countdown-form]")) {
       const row = { title: data.title.trim(), day: data.day, emoji: data.emoji || "📅" };
-      if (state.cdTime) row.at_time = data.at_time || null;
+      row.at_time = data.at_time || null;
       const old = state.countdowns.find((x) => x.id === form.dataset.id);
       if (form.dataset.id) {
         const c = await api.update("countdowns", form.dataset.id, row);
@@ -668,7 +668,7 @@ document.addEventListener("submit", async (ev) => {
       }
       const id = form.dataset.id || state.countdowns[state.countdowns.length - 1].id;
       // Your own surprise in it: only you see it until it hits zero.
-      if (state.cdSecret && "secret" in data) {
+      if ("secret" in data) {
         const mine = mySecret(old), body = data.secret.trim() || null, file = data.secret_photo;
         let path = mine?.path || null, added = null;
         if (file && file.size) { toast("Hiding your photo…", 60000); added = path = await api.uploadSecretPhoto(await preparePhoto(file)); }

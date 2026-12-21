@@ -23,7 +23,7 @@ new MutationObserver(() => document.querySelectorAll(".c-steam:not(.mounted)").f
 export const toggleCommentHide = (id) => { hiding.has(id) ? hiding.delete(id) : hiding.add(id); };
 
 export function reactionSummary(item) {
-  if (!state.mods || !item) return "";
+  if (!item) return "";
   const rs = reactionsFor(item.id);
   if (!rs.length) return "";
   const emojis = [...new Set(rs.filter((r) => r.emoji).map((r) => r.emoji))].slice(0, 4).join("");
@@ -33,11 +33,11 @@ export function reactionSummary(item) {
 
 /** Who reacted with what, as the reaction art, e.g. "Sam ❤️😍" (the photo viewer shows it above the photo's line). */
 export function whoReacted(item) {
-  if (!state.mods || !item) return "";
+  if (!item) return "";
   const by = new Map();
   for (const r of reactionsFor(item.id)) if (r.emoji) by.set(r.user_id, [...(by.get(r.user_id) || []), r.emoji]);
   if (!by.size) return "";
-  // each in the style its sender picked (once supabase/done/reacts-look.sql has been run)
+  // each in the style its sender picked
   const art = (e, uid) => (QUICK.includes(e) ? reactArt(e, uid === state.userId ? null : state.reactLooks?.[uid] || null) : esc(e));
   return `<div class="who-reacted">${[...by].map(([uid, es]) => `<span><b>${esc(nameOf(uid))}</b> ${es.map((e) => art(e, uid)).join("")}</span>`).join("")}</div>`;
 }
@@ -52,7 +52,6 @@ export function shareReactLook() {
 }
 
 export function reactionsPanel(item, { voice = true, counts: showCounts = true } = {}) {
-  if (!state.mods) return "";
   const kind = kindOf(item);
   const rs = reactionsFor(item.id);
   const counts = {};

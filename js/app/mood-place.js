@@ -13,7 +13,7 @@ import { emojiArt, icon } from "../features/look.js";
 export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
 
 export function metaBox(target, { mood = true } = {}) {
-  if (!state.mods || !target) return "";
+  if (!target) return "";
   return `<div id="meta-box" class="meta-box">
     ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${emojiArt(m)}</button>`).join("")}</div>` : ""}
     <div class="place-row">

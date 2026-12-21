@@ -8,7 +8,7 @@ import { icon } from "../features/look.js";
 
 // ---------- voice notes ----------
 
-export const voiceAvailable = () => state.voiceEnabled && canRecord();
+export const voiceAvailable = () => canRecord();
 
 export function voiceButton(audio, attrs) {
   if (!voiceAvailable()) return "";

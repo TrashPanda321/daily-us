@@ -123,7 +123,7 @@ export function viewToday() {
       <figure>
         ${mine ? `<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : `<label class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${state.organize && extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length ? `<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? `<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
@@ -133,12 +133,12 @@ export function viewToday() {
       </figure>
     </section>
     ${newCard()}
-    ${mine && state.extrasEnabled ? `
+    ${mine ? `
     <section class="actions">
       <details class="add-menu">
         <summary class="btn primary ${state.adding || state.posting ? "disabled" : ""}">${icon("plus", "➕")} Add</summary>
         <div class="add-list">
-          <label class="add-item ${state.adding ? "disabled" : ""}">${icon("library", "🖼️")} More ${state.mods ? "photos or videos" : "photos"}
+          <label class="add-item ${state.adding ? "disabled" : ""}">${icon("library", "🖼️")} More photos or videos
             <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}"></label>
           ${askPhotoOrVideo()
             ? `<button class="add-item ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
@@ -170,7 +170,7 @@ export function viewToday() {
 }
 
 export function memoriesSwitcher() {
-  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"], ["pups", "Pups"]] : [])];
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["trips", "Trips"], ["pups", "Pups"]];
   return `<div class="segmented ${["", "", "", "", "four", "five"][opts.length] || ""}" role="tablist">${opts.map(([id, label]) =>
     `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
 }
@@ -220,10 +220,9 @@ export function moodCalendar(key) {
   const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
   const pid = partner()?.user_id;
   const any = cells.some((d) => d && (moodOf(d, state.userId) || (pid && moodOf(d, pid))));
-  if (!any && !state.dayNotesEnabled) return "";
   const back = `month:${key}`;
-  return `<div class="card"><div class="ms-head"><b>Moods${state.dayNotesEnabled ? " & what we did" : ""}</b><span class="muted">you · ${esc(partnerName())}</span></div>
-    ${state.dayNotesEnabled ? `<p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>` : ""}
+  return `<div class="card"><div class="ms-head"><b>Moods & what we did</b><span class="muted">you · ${esc(partnerName())}</span></div>
+    <p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>
     <div class="month-grid mood-grid">
     ${weekdayLetters().map((l) => `<div class="wk-letter">${esc(l)}</div>`).join("")}
     ${cells.map((d) => {
@@ -267,9 +266,9 @@ export function viewMemories() {
   }
   const together = new Set(state.photos.map((p) => p.day)).size;
   let body;
-  if (state.memView === "trips" && state.mods) {
+  if (state.memView === "trips") {
     body = viewTrips();
-  } else if (state.memView === "pups" && state.mods) {
+  } else if (state.memView === "pups") {
     body = viewPups();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
@@ -325,8 +324,8 @@ export function viewSettings() {
     ${lookCard()}
     ${lockCard()}
     ${exportCard()}
-    ${state.mods ? privacyCard() : ""}
-    ${state.mods ? cycleSettingsCard() : ""}
+    ${privacyCard()}
+    ${cycleSettingsCard()}
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
@@ -356,7 +355,7 @@ export function installHint(always = false, row = false) {
 
 export function tabBar() {
   const tabs = [["today", icon("camera", "📷"), "Today"], ["memories", icon("hearts", "💞"), "Memories"],
-    ...(state.chatEnabled && partner() ? [["chat", icon("chat", "💬"), "Chat"]] : []), ["settings", icon("gear", "⚙️"), "Settings"]];
+    ...(partner() ? [["chat", icon("chat", "💬"), "Chat"]] : []), ["settings", icon("gear", "⚙️"), "Settings"]];
   const unread = unreadChat();
   const fresh = newItems(), t = today();
   const count = { chat: unread, today: fresh.filter((i) => i.day === t).length, memories: fresh.filter((i) => i.day !== t).length };
@@ -382,7 +381,7 @@ export function render({ quiet = false } = {}) {
   } else if (!isMember()) {
     setHTML($app, viewNotMember()); drawnTab = null;
   } else {
-    if (state.tab === "chat" && !(state.chatEnabled && partner())) state.tab = "today";
+    if (state.tab === "chat" && !partner()) state.tab = "today";
     const chatFocused = document.activeElement?.id === "chat-input";
     const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
     const html = `${api.mode === "demo" ? `<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}

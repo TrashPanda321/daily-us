@@ -4,7 +4,7 @@ import { openEditor } from "../features/editor.js";
 import { fmt as fmtTime } from "../features/recorder.js";
 import { $overlay, $toast, api, imageUrls, state } from "./state.js";
 import { dayTitle, esc, friendlyError, toast } from "./helpers.js";
-import { blurSwitch, canBlur, setBlur } from "./blur.js";
+import { blurSwitch, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
 import { metaBox } from "./mood-place.js";
@@ -93,9 +93,9 @@ export async function addExtras() {
   try {
     for (const it of items) {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
-      const keep = state.editEnabled && it.edit && it.blob !== it.original;
+      const keep = it.edit && it.blob !== it.original;
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
-        original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, canBlur() && p.blur), canBlur() && p.puzzle), place: state.mods ? p.place || null : null });
+        original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null });
       imageUrls.set(extra.path, it.url);
       state.extras.push(extra);
       done++;

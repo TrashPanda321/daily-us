@@ -37,7 +37,7 @@ function changedHere() {
   return diff;
 }
 
-/** remote: the settings on your account, or null when prefs.sql hasn't been run. True when any changed here. */
+/** remote: the settings on your account. True when any changed here. */
 export function applyPrefs(remote) {
   on = !!remote;
   if (!remote) return false;

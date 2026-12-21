@@ -35,7 +35,7 @@ function noteText(n, tag = "span") {
 }
 
 export function notesCard() {
-  if (!state.mods || !partner()) return "";
+  if (!partner()) return "";
   const t = today();
   const posted = !!entries(t).mine;
   // All waiting notes, unopened first, then the newest; past two they scroll inside their box so the page stays short.
@@ -48,23 +48,22 @@ export function notesCard() {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.day === t && !posted) return `<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
     if (!n.opened_at) return `<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
-    const tap = state.noteReactions || state.organize;
-    return `<button class="note open ${tap ? "tappable" : ""}" ${tap ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
-      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred && state.organize ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
+    return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}">
+      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
   }).join("");
   const shown = new Set(incoming.map((n) => n.id));
   const history = noteHistory();
-  const moreInHistory = extra > 0 || (state.organize ? history.length > 0 : history.some((n) => !shown.has(n.id)));
+  const moreInHistory = extra > 0 || history.length > 0;
   const sentText = sentStatus(sent);
   return `<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
     <details class="add-menu notes-menu">
       <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}${sealedForMe() ? ` <b class="lt-count">${sealedForMe()}</b>` : ""}</summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
-        ${state.drawEnabled ? `<button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>` : ""}
+        <button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>
         ${lettersMenuItem()}
         ${moreInHistory ? `<button class="add-item" data-action="all-notes" data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
-        ${state.organize ? `<button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}` : ""}
+        <button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}
       </div>
     </details>
     ${sent.length ? `<p class="muted small">${sentText}</p>` : ""}
@@ -107,7 +106,6 @@ export function drawingNote(n) {
 
 /** Reactions on a note, in a line: "❤️😂 · 💬 2", or a hint to react. */
 export function noteReactLine(n) {
-  if (!state.noteReactions) return "";
   const rs = reactionsFor(n.id);
   if (!rs.length) return n.to_user === state.userId ? `<span class="muted small note-react-hint">Tap to react 💕</span>` : "";
   return `<span class="note-react-line">${reactionSummary(n)}</span>`;
@@ -131,12 +129,11 @@ export function noteHistory() {
 
 export let notesView = { show: "all", reorder: false };
 export function allNotes(show = notesView.show, reorder = false) {
-  notesView = { show, reorder: reorder && state.organize };
+  notesView = { show, reorder };
   const all = noteHistory();
   const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
-  if (show === "favorites" && !state.organize) show = "all";
   const list = all.filter((n) => show === "all" || (show === "favorites" ? n.starred : (show === "drawings") === isDrawing(n.drawing)));
-  const tabs = [["all", "All"], ...(hasDrawings && hasNotes ? [["notes", `${icon("letter", "💌")} Notes`], ["drawings", `${icon("pencil", "✏️")} Drawings`]] : []), ...(state.organize ? [["favorites", `${icon("star", "⭐")} Favorites`]] : [])];
+  const tabs = [["all", "All"], ...(hasDrawings && hasNotes ? [["notes", `${icon("letter", "💌")} Notes`], ["drawings", `${icon("pencil", "✏️")} Drawings`]] : []), ["favorites", `${icon("star", "⭐")} Favorites`]];
   const empty = show === "favorites" ? "No favorites yet. Tap ☆ on a love note or drawing to add it here." : "Nothing here yet.";
   const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }));
   const who = (n) => (n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`);
@@ -146,15 +143,15 @@ export function allNotes(show = notesView.show, reorder = false) {
         <span class="dthumb" data-dthumb="${n.id}"></span>
         <span><span class="note-from">${icon("pencil", "✏️")} ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>${noteHeart(n)}
       </button>`
-    : `<button class="note open ${state.noteReactions ? "tappable" : ""}" ${state.noteReactions ? `data-action="note-sheet" data-id="${n.id}"` : ""}>
+    : `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}">
         <span class="note-from">${icon("letter", "💌")} ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span>${noteText(n)}${noteReactLine(n)}${noteHeart(n)}</button>`;
-  const row = (n) => state.organize ? `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
+  const row = (n) => `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
       ${item(n)}
       <div class="hist-side">
         ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span>`
           : starBtn(n)}
-      </div></div>` : item(n);
-  const editBtn = state.organize && list.length > 1
+      </div></div>`;
+  const editBtn = list.length > 1
     ? `<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : "↕ Reorder"}</button>` : "<span></span>";
   openOverlay(`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b>${editBtn}</div>
@@ -170,7 +167,7 @@ export function allNotes(show = notesView.show, reorder = false) {
 }
 
 /** ☆/⭐ to keep a note or drawing in the favorites (at the top of "All your love notes"). */
-export const canStar = (n) => state.organize && (n.from_user === state.userId || (n.to_user === state.userId && n.opened_at));
+export const canStar = (n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at);
 export const starBtn = (n, cls = "") => `<button class="note-star ${cls} ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
   aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${n.starred ? "⭐" : "☆"}</button>`;
 export function showStar(n) {
@@ -233,14 +230,11 @@ export async function watchDrawing(n) {
     api.update("notes", n.id, { opened_at: n.opened_at }).catch(() => {});
   }
   const from = n.from_user === state.userId ? "You" : partnerName();
-  let below = null;
-  if (state.noteReactions) {
-    below = document.createElement("div");
-    below.className = "draw-reactions";
-    below.dataset.noteReact = n.id;
-    below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
-    below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
-  }
+  const below = document.createElement("div");
+  below.className = "draw-reactions";
+  below.dataset.noteReact = n.id;
+  below.dataset.voice = "no"; // the voice recorder would open behind the full-screen viewer
+  below.innerHTML = reactionsPanel({ ...n, kind: "note" }, { voice: false });
   let side = null;
   if (canStar(n)) { side = document.createElement("span"); side.className = "dv-side"; side.innerHTML = starBtn(n, "head-star"); }
   const done = showDrawing(upright(n.drawing), { title: `✏️ From ${from}`, below, side });
@@ -267,10 +261,10 @@ export function writeNote() {
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
     <form class="form note-form" data-note-form>
       <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
-      ${state.shadowEnabled ? `<label class="switch-row blur-row"><span><b>🌫️ Shadow message</b><span class="muted small">Stays blurred until ${esc(partnerName())} taps it, like a blurred photo.</span></span>
-        <input type="checkbox" class="switch" name="shadow"></label>` : ""}
+      <label class="switch-row blur-row"><span><b>🌫️ Shadow message</b><span class="muted small">Stays blurred until ${esc(partnerName())} taps it, like a blurred photo.</span></span>
+        <input type="checkbox" class="switch" name="shadow"></label>
       <button class="btn primary" type="submit">${icon("letter", "💌")} Send note</button>
-      ${state.drawEnabled ? `<button class="btn" type="button" data-action="draw-note">${icon("pencil", "✏️")} Draw something instead</button>` : ""}
+      <button class="btn" type="button" data-action="draw-note">${icon("pencil", "✏️")} Draw something instead</button>
     </form>`);
   setTimeout(() => $overlay.querySelector("textarea")?.focus(), 300);
 }
@@ -295,12 +289,12 @@ export function noteSheet(id, fromDay = null) {
     <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">${icon("back", "‹")} Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
     <div class="sheet-scroll">
       <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div>${noteText(n, "p")}</div>
-      ${state.noteReactions ? `<div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>` : ""}
+      <div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>
     </div>`);
 }
 
 // ---------- love notes kept in Memories: each day's page shows the notes and drawings sent that day ----------
-export const notesOnDay = (day) => state.mods ? state.notes.filter((n) => n.day === day).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+export const notesOnDay = (day) => state.notes.filter((n) => n.day === day).sort((a, b) => a.created_at.localeCompare(b.created_at));
 
 export function dayLoveNotes(day) {
   const list = notesOnDay(day);

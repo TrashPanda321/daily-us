@@ -25,7 +25,6 @@ const byWho = (id) => (id === state.userId ? "You" : partnerName());
 
 /** The button on Today. */
 export function bucketButton() {
-  if (!state.mods) return "";
   const n = todo().length, d = done().length;
   return `<section class="card card-tap bucket-card"><button class="link cd-manage" data-action="bucket">${emojiArt("🪣")} Bucket list${state.bucket.length ? ` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>` : ""}</button></section>`;
 }
@@ -41,10 +40,6 @@ function dayPhotos(day) {
 }
 
 export function showBucket() {
-  if (!state.bucketEnabled) {
-    openOverlay(`${head("Bucket list")}<p class="muted bk-empty">The bucket list needs a quick database update (supabase/done/bucket.sql).</p>`);
-    return;
-  }
   const left = todo(), did = done();
   const have = new Set(state.bucket.map((b) => b.title.toLowerCase()));
   const starters = STARTERS.filter(([, t]) => !have.has(t.toLowerCase()));

@@ -1,14 +1,14 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The problem log: what went wrong on this phone (the error, where, the app version, the phone type;
 // never photos, messages or notes), sent to the account so it can be looked at later
-// (Settings → Problem log). Kept on the phone until it gets through; nothing is lost while
-// offline or before the database has the table (supabase/errors.sql).
+// (Settings → Problem log).
+// Kept on the phone until it gets through; nothing is lost while offline.
 import { APP_VERSION, api, state } from "./state.js";
 
 const QUEUE_KEY = "daily-us-errors";
 const MAX_QUEUE = 20, MAX_A_SESSION = 20;
 const seen = new Set(); // the same problem once a session is enough
-let sentThisSession = 0, tableMissing = false, flushTimer = null;
+let sentThisSession = 0, flushTimer = null;
 
 const readQueue = () => { try { const q = JSON.parse(localStorage.getItem(QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch { return []; } };
 const writeQueue = (q) => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); } catch {} };
@@ -50,12 +50,11 @@ function flushSoon() {
 
 /** Send what's waiting. Called after sign-in/load too. */
 export async function flushErrors() {
-  if (!state.userId || tableMissing || !api.logErrors || sentThisSession >= MAX_A_SESSION) return;
+  if (!state.userId || !api.logErrors || sentThisSession >= MAX_A_SESSION) return;
   const q = readQueue();
   if (!q.length) return;
   try {
-    const ok = await api.logErrors(q);
-    if (ok === null) { tableMissing = true; return; } // supabase/errors.sql not run yet: they wait on the phone
+    await api.logErrors(q);
     sentThisSession += q.length;
     const sent = new Set(q.map((r) => r.id));
     writeQueue(readQueue().filter((r) => !sent.has(r.id)));
@@ -79,13 +78,12 @@ export async function showProblemLog() {
   const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown" };
   openOverlay(`${head}
     <div class="sheet-scroll problem-log">
-      ${rows === null ? `<p class="muted">The problem log needs a quick database update. Until then, problems are kept on this phone${waiting ? ` (${waiting} waiting)` : ""}.</p>` : ""}
-      ${rows && !rows.length ? `<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
-      ${(rows || []).map((r) => `<div class="pl-row">
+      ${!rows.length ? `<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
+      ${rows.map((r) => `<div class="pl-row">
         <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
         <div class="pl-msg"><span class="pl-kind">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
       </div>`).join("")}
-      ${rows && waiting ? `<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
+      ${waiting ? `<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
     </div>`);
 }

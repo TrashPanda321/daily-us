@@ -20,7 +20,7 @@ export function setCycleShown(on) {
 const keeper = () => state.cycle[0]?.user_id || null;
 const mine = () => keeper() === state.userId;
 /** Whether you can log or change it: it's yours, or nobody has started one. */
-export const canLogCycle = () => state.cycleEnabled && (!keeper() || mine());
+export const canLogCycle = () => !keeper() || mine();
 
 const addDays = (day, n) => { const d = parseDay(day); d.setDate(d.getDate() + n); return dayKey(d); };
 const between = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
@@ -50,11 +50,11 @@ export function cycleDays() {
 }
 
 /** Furthest month the month pages can go forward to: three ahead while the cycle shows. */
-export const cycleMonthsAhead = () => (cycleShown() && state.cycleEnabled && state.cycle.length ? 3 : 0);
+export const cycleMonthsAhead = () => (cycleShown() && state.cycle.length ? 3 : 0);
 
 // ---------- the month page ----------
 /** day -> "period" | "fertile" | "ovulation" for the photo month calendar, while it's switched on. */
-export const cycleMarks = () => (cycleShown() && state.cycleEnabled ? cycleDays() : {});
+export const cycleMarks = () => (cycleShown() ? cycleDays() : {});
 /** The days a period started (they get a bigger dot). */
 export const cycleStarts = () => new Set(starts());
 
@@ -63,7 +63,6 @@ export const cycleKey = () => `<div class="cy-key muted"><span>${icon("flower", 
 
 // ---------- Settings ----------
 export function cycleSettingsCard() {
-  if (!state.cycleEnabled) return "";
   const shown = cycleShown(), s = starts();
   const theirs = keeper() && !mine();
   return `<div class="card notif cycle-settings"><h2>${icon("flower", "🌸")} Cycle</h2>

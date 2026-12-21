@@ -28,10 +28,8 @@ export const musicLabel = (id) => MUSIC_STYLES.find((m) => m.id === id)?.label |
 export const photoMusicOf = (item) => (!item?.video_path && MUSIC_STYLES.some((m) => m.id === item?.edit?.music && m.id !== "off") ? item.edit.music : null);
 export const decoOf = (edit) => (edit && Array.isArray(edit.layers) ? (({ music, snow, blur, ...d }) => d)(edit) : null);
 export const withMusic = (deco, music) => (deco || music ? { ...(deco || {}), ...(music ? { music } : {}) } : null);
-export const canPickMusic = () => state.editEnabled && state.mods;
 
 export function musicPicker(current, target) {
-  if (!canPickMusic()) return "";
   return `<div class="photo-music"><h3 class="clip-h">${icon("music", "🎵")} Add a tune</h3>
     <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? `${icon("mute", "🔇")} None` : m.label}</button>`).join("")}</div>
     <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;

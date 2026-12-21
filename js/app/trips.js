@@ -24,7 +24,6 @@ export const tripDates = (t) => t.start_day === t.end_day ? fmtDay(t.start_day) 
 export const tripPlaces = (items) => [...new Map(items.filter((i) => i.place?.name && i.place.lat != null).map((i) => [i.place.name, i.place])).values()];
 
 export function activeTripBanner() {
-  if (!state.mods) return "";
   const t = today();
   const trip = state.trips.find((x) => x.start_day <= t && t <= x.end_day);
   if (!trip) return "";

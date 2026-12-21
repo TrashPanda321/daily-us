@@ -97,7 +97,7 @@ export function renderViewer() {
         ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
         ${covered || puzzle ? "" : pupButton(item)}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
-        ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
+        ${mineItem && item.video_path ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
         ${more ? `<button class="va ${moreFor === item.id ? "on" : ""}" data-action="viewer-more" aria-expanded="${moreFor === item.id}"><b class="va-ic">⋯</b><span class="va-tx">More</span></button>` : ""}
       </div>
       ${more ? `<div class="v-actions v-more" ${moreFor === item.id ? "" : "hidden"}>${more}</div>` : ""}

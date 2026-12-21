@@ -37,7 +37,6 @@ export function setPuzzle(edit, on) {
   return Object.keys(e).length ? e : null;
 }
 export function puzzleSwitch(on, target) {
-  if (!state.editEnabled) return "";
   return `<label class="switch-row puzzle-row"><span><b>${icon("puzzle", "🧩")} Send as a puzzle</b><span class="muted small">${partnerName()} has to put a 12-piece puzzle together to see it.</span></span>
     <input type="checkbox" class="switch" data-puzzle-for="${target}" ${on ? "checked" : ""}></label>`;
 }
@@ -49,9 +48,8 @@ export function startPuzzle(item, done = () => {}) {
   openPuzzle(src, { onSolved: () => { if (locked) { markSolved(item.id); done(); } } });
 }
 export const puzzleButton = (item) => `<button class="va" data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">Puzzle</span></button>`;
-/** Lock or unlock your own photos; your partner's too once supabase/done/puzzle-lock.sql is set up (only off with puzzle.sql). */
-export const canTogglePuzzle = (item) => state.editEnabled && !!item && !item.video_path &&
-  (item.user_id === state.userId || state.puzzleShared === "both" || (puzzleOn(item) && state.puzzleShared === "off"));
+/** Lock or unlock a photo, yours or your partner's. */
+export const canTogglePuzzle = (item) => !!item && !item.video_path;
 /** The lock button under a photo, to send it as a puzzle (or not) after it's posted. */
 export const puzzleLockButton = (item) => `<button class="va" data-action="toggle-puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">${puzzleOn(item) ? "Unlock" : "Lock"}</span></button>`;
 export async function togglePuzzle(id) {
@@ -61,7 +59,7 @@ export async function togglePuzzle(id) {
   if (!item || state.posting || !canTogglePuzzle(item)) return;
   const on = !puzzleOn(item), kind = list === state.photos ? "main" : "extra";
   try {
-    const updated = mine ? await api.updateItem(kind, item, { edit: setPuzzle(item.edit, on) }) : await api.setPuzzleFor(kind, item, on, state.puzzleShared === "both");
+    const updated = mine ? await api.updateItem(kind, item, { edit: setPuzzle(item.edit, on) }) : await api.setPuzzleFor(kind, item, on);
     if (on && !mine && solved.delete(id)) { saveSolved(); dropMark("solved", id); } // you locked it: you solve it to see it again
     const i = list.findIndex((x) => x.id === id);
     if (i >= 0) list[i] = updated;
