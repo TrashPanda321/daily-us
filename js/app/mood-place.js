@@ -8,6 +8,7 @@ import { editing } from "./edit.js";
 import { pendingExtras } from "./extras.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { replaceHTML } from "./patch.js";
 
 // ---------- mood & place on a photo ----------
 export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
@@ -35,7 +36,7 @@ export function metaBox(target, { mood = true } = {}) {
 export function refreshMetaBox() {
   const box = document.getElementById("meta-box");
   const t = metaTarget();
-  if (box && t) box.outerHTML = metaBox(t, { mood: t === draft || editing?.kind === "main" });
+  if (box && t) replaceHTML(box, metaBox(t, { mood: t === draft || editing?.kind === "main" }));
 }
 
 export async function locate(button) {

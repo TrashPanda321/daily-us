@@ -17,6 +17,7 @@ import { arrangeDay, makeMain } from "./arrange.js";
 import { openRecap } from "./collage.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setScreen } from "./store.js";
+import { replaceHTML } from "./patch.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -73,7 +74,7 @@ new MutationObserver(() => document.querySelectorAll("[data-dnthumb]:empty").for
 
 function redrawEditing(day) {
   const el = document.getElementById("day-note");
-  if (el) el.outerHTML = dayNoteCard(day, true);
+  if (el) replaceHTML(el, dayNoteCard(day, true));
 }
 /** Opens the drawing pad for the day's note; what's typed stays. */
 export async function drawDayNote(day) {
@@ -97,7 +98,7 @@ export const forgetDayNoteDraft = () => { draft = { day: null, drawing: undefine
 export function refreshDayNote() {
   const el = document.getElementById("day-note");
   if (!el || el.classList.contains("editing")) return;
-  el.outerHTML = dayNoteCard(el.dataset.day);
+  replaceHTML(el, dayNoteCard(el.dataset.day));
 }
 
 export async function saveDayNote(day, btn) {
@@ -109,7 +110,7 @@ export async function saveDayNote(day, btn) {
     keepRows("dayNotes", (n) => n.day !== day);
     if (row) addRow("dayNotes", row);
     const el = document.getElementById("day-note");
-    if (el) el.outerHTML = dayNoteCard(day);
+    if (el) replaceHTML(el, dayNoteCard(day));
     toast(row ? "Saved 💗" : "Note cleared");
   } catch (e) {
     btn.disabled = false; btn.textContent = "Save";
@@ -191,13 +192,13 @@ export const actions = {
   "day-note-edit": (el) => {
     forgetDayNoteDraft();
     const card = document.getElementById("day-note");
-    if (card) { card.outerHTML = dayNoteCard(el.dataset.day, true);
+    if (card) { replaceHTML(card, dayNoteCard(el.dataset.day, true));
       const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
   },
   "day-note-cancel": (el) => {
     forgetDayNoteDraft();
     const card = document.getElementById("day-note");
-    if (card) card.outerHTML = dayNoteCard(el.dataset.day);
+    if (card) replaceHTML(card, dayNoteCard(el.dataset.day));
   },
   "day-note-save": (el) => { saveDayNote(el.dataset.day, el); },
   "arrange-day": (el) => { arrangeDay(el.dataset.day); },

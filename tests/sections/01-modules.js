@@ -43,6 +43,14 @@ section("modules", async ({ page, t, go }) => {
   const loose = fields.filter((k) => !SHARED.includes(k) && !SCREEN.includes(k));
   t("every field of state is account data or a screen field", !loose.length, loose.join(", "));
   t("every ignored failure says why", !quiet.length, quiet.join(", "));
+  // Screens are kept up to date by patch.js, which only knows the parts it drew. Anything that rewrites
+  // part of a screen in place goes through setHTML / replaceHTML, or a background redraw can add a second
+  // copy beside it. Only things outside the screens (new pop-ups, the toast, the viewer) may set HTML directly.
+  const OWN = /^\s*(?:if \([^)]*\)\s*\{?\s*)?(?:root|el|box|side|\$toast|\$viewer|\$overlay|document\.documentElement)\.innerHTML = |\$viewer\.innerHTML = |side\.innerHTML = /;
+  const rewrites = fs.readdirSync(path.join(ROOT, "js/app")).filter((f) => f.endsWith(".js") && f !== "patch.js")
+    .flatMap((f) => fs.readFileSync(path.join(ROOT, "js/app", f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /\.(?:inner|outer)HTML = /.test(l) && !OWN.test(l)).map(([f, n]) => `${f}:${n}`);
+  t("screens are changed only through patch.js", !rewrites.length, rewrites.join(", "));
   const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
   t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
 });

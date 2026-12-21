@@ -7,7 +7,7 @@ import { dayItems } from "./slideshow.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
-import { setHTML } from "./patch.js";
+import { replaceHTML, setHTML } from "./patch.js";
 
 export let daySave = null; // a day's photos fetched and waiting for a tap to save them
 export function forgetDaySave() { daySave = null; }
@@ -139,7 +139,7 @@ export function setSaved(how, failed = 0) {
 /** Every save button on screen: the day page, the recap page, and the ones in Memories. */
 export function refreshSaveButtons() {
   document.querySelectorAll(".save-day-btn[data-set]").forEach((btn) => {
-    btn.outerHTML = saveSetButton(btn.dataset.set, btn.classList.contains("in-list"));
+    replaceHTML(btn, saveSetButton(btn.dataset.set, btn.classList.contains("in-list")));
   });
 }
 

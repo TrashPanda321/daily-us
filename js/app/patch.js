@@ -105,3 +105,12 @@ export function patchElement(el, html) {
   if (was && was.open === built.get(n).open && canLookInside(el, n)) { patchChildren(el, n, 2); built.set(el, built.get(n)); return; }
   el.replaceWith(n);
 }
+
+/** Swap an element for new HTML right now (a tap's result), and remember it, so a background redraw
+ *  later sees it as ours and updates it in place rather than adding a second copy beside it. */
+export function replaceHTML(el, html) {
+  const t = document.createElement("template");
+  t.innerHTML = String(html).trim();
+  for (const c of t.content.children) remember(c, 1);
+  el.replaceWith(t.content);
+}

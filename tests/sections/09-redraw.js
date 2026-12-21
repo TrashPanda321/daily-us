@@ -31,6 +31,18 @@ section("redraw", async ({ page, t, go }) => {
     return [...document.querySelectorAll(".cd-n[data-at]")].every((n) => n.querySelectorAll(".cd-hms, .cd-hms-only, b").length <= 2 && !/days[\s\S]*days/.test(n.textContent));
   }, [views, st]);
   t("a ticking countdown and a background update don't double its numbers", once);
+  // a tap swaps a whole card (a note saved, a button changed), then a background update arrives: still one card
+  const cards = await page.evaluate(async ([v, s]) => {
+    const { state } = await import(s), { render } = await import(v), { replaceHTML } = await import("/js/app/patch.js");
+    const card = document.querySelector("main .countdowns");
+    replaceHTML(card, card.outerHTML.replace("See each other", "See each other soon"));
+    state.members.find((m) => m.user_id !== state.userId).display_name = "Sammy";
+    render({ quiet: true });
+    const n = document.querySelectorAll("main .countdowns").length, fresh = !/See each other soon/.test(document.querySelector("main").innerText);
+    render();
+    return n === 1 && fresh;
+  }, [views, st]);
+  t("a swapped card and a background update leave one up-to-date card", cards);
   await page.evaluate(() => document.querySelectorAll("main > *").forEach((n) => { n.__mark = 1; }));
   await page.evaluate(async ([v, s]) => { const { state } = await import(s); state.weather = { ...state.weather }; (await import(v)).render({ quiet: true }); }, [views, st]);
   t("a background update with nothing new keeps every part", (await kept()) === all);

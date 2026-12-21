@@ -6,7 +6,7 @@ import { friendlyError, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { setHTML } from "./patch.js";
+import { replaceHTML, setHTML } from "./patch.js";
 
 // ---------- voice notes ----------
 
@@ -30,7 +30,7 @@ export async function recordFor(target, rerender) {
 
 export function refreshComposeVoice() {
   const b = document.querySelector('[data-action="record-voice"]');
-  if (b) b.outerHTML = voiceButton(draft?.audio, html`data-action="record-voice"`);
+  if (b) replaceHTML(b, voiceButton(draft?.audio, html`data-action="record-voice"`));
 }
 
 /** A voice note button's inside: the icon on top and a short word under it (or side by side on a wide button). */
