@@ -329,6 +329,9 @@ section("notes", async ({ page, t, go, db, img }) => {
   for (const [a, b] of pairs) { await page.click(`#overlay .gm-card >> nth=${a}`); await page.click(`#overlay .gm-card >> nth=${b}`); }
   await page.waitForSelector("#overlay .gm-mem .gm-verdict");
   t("memory match finishes in 6 moves", /6 moves/.test(await page.textContent("#overlay .gm-mem .gm-verdict")));
+  await page.click("#overlay .gm-card >> nth=0"); await page.waitForSelector("#viewer.open");
+  t("a matched photo opens whole", true);
+  await page.evaluate(async () => (await import("/js/app/viewer.js")).closeViewer());
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
   t("note locked until you post", !!(await page.$(".note.locked")));
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");

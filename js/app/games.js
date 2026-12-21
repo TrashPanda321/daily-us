@@ -7,6 +7,7 @@ import { openOverlay } from "./compose.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { emojiArt, icon } from "../features/look.js";
+import { openViewer } from "./viewer.js";
 
 // [question about yourself, four answers]
 const KNOW = [
@@ -209,7 +210,7 @@ export function startMemory() {
     mem = null;
     return;
   }
-  const cards = [...pics, ...pics].map((p, i) => ({ path: p.path, pair: i % 6 })).sort(() => Math.random() - 0.5);
+  const cards = [...pics, ...pics].map((p, i) => ({ item: p, path: p.path, pair: i % 6 })).sort(() => Math.random() - 0.5);
   mem = { cards, open: [], done: new Set(), moves: 0, start: 0, timer: null };
   openOverlay(`${head("Memory match", true)}
     <div class="games gm-mem">
@@ -225,7 +226,12 @@ const secs = () => (mem?.start ? Math.round((Date.now() - mem.start) / 1000) : 0
 export function flipCard(el) {
   if (!mem || mem.busy) return;
   const i = Number(el.dataset.i);
-  if (mem.done.has(i) || mem.open.includes(i)) return;
+  if (mem.done.has(i)) { // a matched one: see the whole photo
+    const it = mem.cards[i].item;
+    openViewer([{ ...it, kind: state.photos.includes(it) ? "main" : "extra" }], 0);
+    return;
+  }
+  if (mem.open.includes(i)) return;
   if (!mem.start) {
     mem.start = Date.now();
     mem.timer = setInterval(() => {
@@ -257,5 +263,5 @@ function memoryWon() {
   const record = !best || result.moves < best.moves || (result.moves === best.moves && result.secs < best.secs);
   if (record) { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(result)); } catch {} }
   const bar = document.querySelector(".gm-mem-bar");
-  if (bar) bar.insertAdjacentHTML("afterend", `<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? ` · new best! ${emojiArt("🎉")}` : ""}</p>`);
+  if (bar) bar.insertAdjacentHTML("afterend", `<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? ` · new best! ${emojiArt("🎉")}` : ""}</p><p class="muted small gm-next">Tap a photo to see all of it.</p>`);
 }

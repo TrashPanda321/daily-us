@@ -1764,7 +1764,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .gm-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gm-card.up .gm-back { transform: rotateY(180deg); }
 .gm-card.up .gm-face { transform: rotateY(0); }
-.gm-card.matched { cursor: default; }
+.gm-card.matched { cursor: zoom-in; }
 .gm-card.matched { box-shadow: 0 0 0 3px var(--accent); }
 /* a card that's one button: the whole card taps */
 .card.card-tap { padding: 0; }
