@@ -63,11 +63,29 @@ function index() {
   }
   for (const n of noteHistory()) {
     if (isDrawing(n.drawing) || !n.body) continue;
-    rows.push({ kind: "note", id: n.id, day: (n.created_at || "").slice(0, 10), words: norm(n.body), text: n.body, from: n.from_user === state.userId ? "You" : pName });
+    rows.push({
+      kind: "note",
+      id: n.id,
+      day: (n.created_at || "").slice(0, 10),
+      words: norm(n.body),
+      text: n.body,
+      from: n.from_user === state.userId ? "You" : pName
+    });
   }
-  for (const t of state.trips || []) rows.push({ kind: "trip", id: t.id, day: t.start_day, words: norm(`${t.name} ${t.emoji || ""}`), text: `${t.emoji || ""} ${t.name}` });
+  for (const t of state.trips || []) rows.push({
+    kind: "trip",
+    id: t.id,
+    day: t.start_day,
+    words: norm(`${t.name} ${t.emoji || ""}`),
+    text: `${t.emoji || ""} ${t.name}`
+  });
   for (const m of state.pupMoments || []) if (m.body) rows.push({ kind: "pup", day: m.day, words: norm(`${m.body} pups dog`), text: m.body });
-  for (const b of state.bucket || []) rows.push({ kind: "bucket", day: b.done_on || "", words: norm(`${b.title} ${b.emoji || ""}`), text: `${b.emoji || ""} ${b.title}${b.done_on ? " ✓" : ""}` });
+  for (const b of state.bucket || []) rows.push({
+    kind: "bucket",
+    day: b.done_on || "",
+    words: norm(`${b.title} ${b.emoji || ""}`),
+    text: `${b.emoji || ""} ${b.title}${b.done_on ? " ✓" : ""}`
+  });
   return rows.sort((a, b) => (b.day || "").localeCompare(a.day || ""));
 }
 
@@ -78,7 +96,9 @@ export function openSearch() {
   rows = index();
   state.openDayKey = null; // a love note opened from here doesn't go back to an old day page
   openOverlay(html`<div class="sheet-head"><span></span><b>Search</b><button class="link strong" data-action="close-overlay">Done</button></div>
-    <label class="search-box">${emojiArt("🔍")}<input id="search-q" type="search" placeholder="A word, a place, a month…" autocomplete="off" enterkeyhint="search" data-search></label>
+    <label class="search-box">${emojiArt("🔍")}<input id="search-q"
+        type="search" placeholder="A word, a place, a month…"
+        autocomplete="off" enterkeyhint="search" data-search></label>
     <div class="sheet-scroll search-results"><p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p></div>`);
   setTimeout(() => document.getElementById("search-q")?.focus(), 50);
 }
@@ -91,7 +111,9 @@ export function runSearch(q) {
   const hit = (e) => words.includes(bare(e)) || (isHeart(e) && words.includes("heart"));
   if (!words.length) { box.innerHTML = html`<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
   const hits = rows.filter((r) => words.every((w) => r.words.includes(w)));
-  const markText = (text) => { let s = esc(text); for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>")); return s; }; // s is escaped text: only <mark> is added
+  const markText = (text) => { let s = esc(text);
+    for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>"));
+    return s; }; // s is escaped text: only <mark> is added
   // Emoji show as the painted art, marked when they're what was looked for.
   const art = (e) => (hit(e) ? html`<mark>${emojiArt(e)}</mark>` : emojiArt(e));
   const mark = (text) => joinHtml(text.split(new RegExp(`(${EMOJI_RE.source})`, "u")).map((part, i) => (i % 2 ? art(part) : markText(part))), "");
@@ -105,8 +127,18 @@ export function runSearch(q) {
         <span class="sh-pics">${pics.map((p) => html`<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).joinHtml("")}</span>
         <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => html`<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}${l.art ? html` ${joinHtml(l.art.map(art), "")}` : ""}</small>`).joinHtml("")}</span></button>`;
     }
-    const label = { note: html`${icon("letter", "💌")} Love note from ${esc(r.from)}`, trip: html`${icon("suitcase", "🧳")} Trip`, pup: html`${emojiArt("🐶")} Pups`, bucket: html`${emojiArt("🪣")} Bucket list` }[r.kind];
-    const action = { note: html`data-action="open-note" data-id="${r.id}"`, trip: html`data-action="open-trip" data-id="${r.id}"`, pup: html`data-action="search-pups"`, bucket: html`data-action="bucket"` }[r.kind];
+    const label = {
+      note: html`${icon("letter", "💌")} Love note from ${esc(r.from)}`,
+      trip: html`${icon("suitcase", "🧳")} Trip`,
+      pup: html`${emojiArt("🐶")} Pups`,
+      bucket: html`${emojiArt("🪣")} Bucket list`
+    }[r.kind];
+    const action = {
+      note: html`data-action="open-note" data-id="${r.id}"`,
+      trip: html`data-action="open-trip" data-id="${r.id}"`,
+      pup: html`data-action="search-pups"`,
+      bucket: html`data-action="bucket"`
+    }[r.kind];
     return html`<button class="search-hit" ${action}><span class="sh-text"><b>${label}</b><small>${mark(short(r.text))}</small></span></button>`;
   }).joinHtml("")}${hits.length > LIMIT ? html`<p class="muted small search-hint">${hits.length - LIMIT} more: add another word</p>` : ""}`
     : html`<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`;

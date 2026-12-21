@@ -78,13 +78,54 @@ export class DemoBackend {
     });
     const dAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return dayKey(d); };
     const dIn = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return dayKey(d); };
-    this.db.trips = [{ id: crypto.randomUUID(), created_by: ME, name: "Portugal", emoji: "🇵🇹", start_day: dAgo(5), end_day: dAgo(2), created_at: new Date().toISOString() }];
-    this.db.countdowns = [{ id: crypto.randomUUID(), created_by: PARTNER, title: "See each other", emoji: "💕", day: dIn(12), created_at: new Date().toISOString() }];
-    this.db.notes = [{ id: crypto.randomUUID(), from_user: PARTNER, to_user: ME, day: dayKey(today), body: "Can't wait to see you this weekend. Love you! 💌", opened_at: null, created_at: new Date().toISOString() }];
+    this.db.trips = [{
+      id: crypto.randomUUID(),
+      created_by: ME,
+      name: "Portugal",
+      emoji: "🇵🇹",
+      start_day: dAgo(5),
+      end_day: dAgo(2),
+      created_at: new Date().toISOString()
+    }];
+    this.db.countdowns = [{
+      id: crypto.randomUUID(),
+      created_by: PARTNER,
+      title: "See each other",
+      emoji: "💕",
+      day: dIn(12),
+      created_at: new Date().toISOString()
+    }];
+    this.db.notes = [{
+      id: crypto.randomUUID(),
+      from_user: PARTNER,
+      to_user: ME,
+      day: dayKey(today),
+      body: "Can't wait to see you this weekend. Love you! 💌",
+      opened_at: null,
+      created_at: new Date().toISOString()
+    }];
     const myYesterday = this.db.photos.find((p) => p.user_id === ME && p.day === dAgo(1));
     this.db.reactions = myYesterday ? [
-      { id: crypto.randomUUID(), user_id: PARTNER, item_id: myYesterday.id, item_kind: "main", emoji: "😍", comment: null, audio_path: null, created_at: new Date().toISOString() },
-      { id: crypto.randomUUID(), user_id: PARTNER, item_id: myYesterday.id, item_kind: "main", emoji: null, comment: "Love this one!", audio_path: null, created_at: new Date().toISOString() },
+      {
+        id: crypto.randomUUID(),
+        user_id: PARTNER,
+        item_id: myYesterday.id,
+        item_kind: "main",
+        emoji: "😍",
+        comment: null,
+        audio_path: null,
+        created_at: new Date().toISOString()
+      },
+      {
+        id: crypto.randomUUID(),
+        user_id: PARTNER,
+        item_id: myYesterday.id,
+        item_kind: "main",
+        emoji: null,
+        comment: "Love this one!",
+        audio_path: null,
+        created_at: new Date().toISOString()
+      },
     ] : [];
     this.save();
   }
@@ -148,8 +189,10 @@ export class DemoBackend {
       answers: structuredClone(answers.filter((a) => a.user_id === ME || mine(a.round_id))),
       answered: answers.map((a) => ({ round_id: a.round_id, user_id: a.user_id })) };
   }
-  async startRound(row) { (this.db.game_rounds ||= []).push({ state: {}, ...row, started_by: ME, finished_at: null, created_at: new Date().toISOString() }); this.save(); }
-  async finishRound(id) { const r = (this.db.game_rounds || []).find((x) => x.id === id); if (r && !r.finished_at) { r.finished_at = new Date().toISOString(); this.save(); } }
+  async startRound(row) { (this.db.game_rounds ||= []).push({ state: {}, ...row, started_by: ME, finished_at: null, created_at: new Date().toISOString() });
+    this.save(); }
+  async finishRound(id) { const r = (this.db.game_rounds || []).find((x) => x.id === id); if (r && !r.finished_at) { r.finished_at = new Date().toISOString();
+    this.save(); } }
   async roundEvent(row) { (this.db.round_events ||= []).push({ data: {}, ...row, user_id: ME, created_at: new Date().toISOString() }); this.save(); }
   async answerRound(row) {
     const all = this.db.round_answers ||= [];
@@ -192,7 +235,15 @@ export class DemoBackend {
   async addPupMoment(row) { (this.db.pup_moments ||= []).push({ ...row, user_id: ME, created_at: new Date().toISOString() }); this.save(); }
   async deletePupMoment(id) { this.db.pup_moments = (this.db.pup_moments || []).filter((x) => !(x.id === id && x.user_id === ME)); this.save(); }
   async listBucket() { return structuredClone(this.db.bucket ||= []); }
-  async addBucket(row) { (this.db.bucket ||= []).push({ emoji: "✨", ...row, created_by: ME, done_on: null, done_by: null, created_at: new Date().toISOString() }); this.save(); }
+  async addBucket(row) { (this.db.bucket ||= []).push({
+    emoji: "✨",
+    ...row,
+    created_by: ME,
+    done_on: null,
+    done_by: null,
+    created_at: new Date().toISOString()
+  });
+    this.save(); }
   async updateBucket(id, patch) {
     const b = (this.db.bucket || []).find((x) => x.id === id);
     if (!b) return;
@@ -268,7 +319,17 @@ export class DemoBackend {
   async listWeather() {
     const at = new Date().toISOString();
     return [
-      { user_id: ME, weather: { town: "Maple Grove, FL", temp: 74, sky: "Showers & T-storms", day: true, hi: 76, lo: 67, rain: 80, tz: "America/New_York", at } },
+      { user_id: ME, weather: {
+        town: "Maple Grove, FL",
+        temp: 74,
+        sky: "Showers & T-storms",
+        day: true,
+        hi: 76,
+        lo: 67,
+        rain: 80,
+        tz: "America/New_York",
+        at
+      } },
       { user_id: PARTNER, weather: { town: "Tampa, FL", temp: 81, sky: "Mostly Sunny", day: true, hi: 84, lo: 70, rain: 10, tz: "America/New_York", at } },
     ];
   }
@@ -340,7 +401,9 @@ export class DemoBackend {
     if (changes.blob) {
       const path = `${ME}/${item.day}-edit-${Date.now()}.jpg`;
       await cachedBlob(path, async () => changes.blob);
-      if (changes.keepOriginal) { row.original_path = Array.isArray(changes.edit?.layers) ? (row.original_path || row.path) : null; row.edit = changes.edit || null; }
+      if (changes.keepOriginal) { row.original_path = Array.isArray(changes.edit?.layers)
+        ? (row.original_path || row.path)
+        : null; row.edit = changes.edit || null; }
       row.path = path;
     }
     if (changes.audio !== undefined) row.audio_path = await this.demoAudio(item.day, changes.audio);
@@ -362,7 +425,19 @@ export class DemoBackend {
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
-    const photo = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: edit || null, mood, place, created_at: new Date().toISOString() };
+    const photo = {
+      id: crypto.randomUUID(),
+      user_id: ME,
+      day,
+      caption,
+      path,
+      audio_path,
+      original_path,
+      edit: edit || null,
+      mood,
+      place,
+      created_at: new Date().toISOString()
+    };
     this.db.photos.push(photo);
     if (previous && keepPrevious) {
       // the old main photo moves down into the extras
@@ -382,10 +457,22 @@ export class DemoBackend {
   async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null }) {
     const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     let original_path = null;
-    if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`; await cachedBlob(original_path, async () => original); }
+    if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
     const audio_path = await this.demoAudio(day, audio);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption, path, audio_path, original_path, edit: original_path ? edit : (edit || null), place, created_at: new Date().toISOString() };
+    const extra = {
+      id: crypto.randomUUID(),
+      user_id: ME,
+      day,
+      caption,
+      path,
+      audio_path,
+      original_path,
+      edit: original_path ? edit : (edit || null),
+      place,
+      created_at: new Date().toISOString()
+    };
     (this.db.extras ||= []).push(extra);
     this.save();
     return extra;

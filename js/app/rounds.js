@@ -103,18 +103,30 @@ function showBoard(kind) {
   if (!r || (r.finished_at && board(r).over)) {
     const last = r ? board(r) : null;
     openOverlay(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
-      ${last ? html`<p class="gm-verdict">${last.winner ? html`${whoName(last.winner)} won! ${emojiArt("🎉")}` : "A tie!"}</p>` : html`<p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>`}
+      ${last
+        ? html`<p class="gm-verdict">${last.winner
+        ? html`${whoName(last.winner)} won! ${emojiArt("🎉")}`
+        : "A tie!"}</p>`
+        : html`<p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>`}
       <button class="btn primary" data-action="round-new" data-kind="${kind}">${last ? "Rematch" : "Start a game"}</button></div>`);
     return;
   }
   const b = board(r);
   const mine = b.next === state.userId && !b.over;
   const grid = kind === "ttt"
-    ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" ${!c && mine ? html`data-action="board-move" data-i="${i}"` : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
-    : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" ${mine && !b.cells[i % 7] ? html`data-action="board-move" data-col="${i % 7}"` : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
+    ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" ${!c && mine
+      ? html`data-action="board-move" data-i="${i}"`
+      : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
+    : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" ${mine && !b.cells[i % 7]
+      ? html`data-action="board-move" data-col="${i % 7}"`
+      : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
   openOverlay(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
     <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, b.firstP === state.userId ? other() : state.userId)} ${whoName(b.firstP === state.userId ? other() : state.userId)}</span></div>
-    <p class="rd-turn">${b.over ? (b.winner ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}` : "A tie!") : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
+    <p class="rd-turn">${b.over
+      ? (b.winner
+      ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}`
+      : "A tie!")
+      : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
     ${grid}
     ${b.over ? html`<button class="btn primary" data-action="round-new" data-kind="${kind}">Rematch</button>` : ""}
   </div>`);
@@ -148,7 +160,8 @@ function showSentence() {
     openOverlay(html`${head(NAME.sentence)}<div class="games rd">
       ${r ? html`<h2>${esc(STARTERS[r.state.s] || "")}</h2>
         <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
-        <div class="gm-res"><b>${esc(partnerName())}</b><span>${esc(them.text)}</span></div>` : html`<p class="muted">You both finish the same sentence, then see each other's.</p>`}
+        <div class="gm-res"><b>${esc(partnerName())}</b><span>${esc(them.text)}</span></div>` : html`<p
+            class="muted">You both finish the same sentence, then see each other's.</p>`}
       <button class="btn primary" data-action="round-new" data-kind="sentence">${r ? "Another one" : "Start"}</button></div>`);
     return;
   }
@@ -161,7 +174,9 @@ function showSentence() {
   openOverlay(html`${head(NAME.sentence)}<div class="games rd">
     <h2>${esc(STARTERS[r.state.s] || "")}</h2>
     <textarea data-sentence rows="4" maxlength="500" placeholder="Finish it…"></textarea>
-    <p class="muted small">${answeredBy(r.id, other()) ? html`${esc(partnerName())} already answered. ` : ""}You'll see each other's once you've both answered.</p>
+    <p class="muted small">${answeredBy(r.id, other())
+      ? html`${esc(partnerName())} already answered. `
+      : ""}You'll see each other's once you've both answered.</p>
     <button class="btn primary" data-action="sentence-send">Send</button></div>`);
 }
 
@@ -237,7 +252,9 @@ function showHunt() {
       ${r ? html`<p class="gm-verdict">${whoName(h.winner)} found all 5 first! ${emojiArt("🎉")}</p>
         <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>
         ${r.state.items.map((it, n) => html`<div class="hn-row"><p>${esc(HUNT[it] || "")}</p><div class="hn-pair">
-          ${[h.mine[n], h.theirs[n]].map((p) => (p ? html`<img alt="" data-path="${esc(p)}">` : html`<span class="hn-none">—</span>`)).joinHtml("")}</div></div>`).joinHtml("")}`
+          ${[h.mine[n], h.theirs[n]].map((p) => (p
+            ? html`<img alt="" data-path="${esc(p)}">`
+            : html`<span class="hn-none">—</span>`)).joinHtml("")}</div></div>`).joinHtml("")}`
         : html`<p class="muted">You both get the same 5 things to find. It starts when you're both ready; first to snap all 5 wins.</p>`}
       <button class="btn primary" data-action="round-new" data-kind="hunt">${r ? "New hunt" : "Start a hunt"}</button></div>`);
     return;
@@ -247,7 +264,9 @@ function showHunt() {
       <div class="lt-big">${emojiArt("📸")}</div>
       <p class="rd-turn">5 things to find. They show when you're both ready.</p>
       <div class="hn-ready"><span>You: ${h.meReady ? html`ready ${icon("check", "✓")}` : "not yet"}</span><span>${esc(partnerName())}: ${h.themReady ? html`ready ${icon("check", "✓")}` : "not yet"}</span></div>
-      ${h.meReady ? html`<p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>` : html`<button class="btn primary" data-action="hunt-ready">I'm ready</button>`}
+      ${h.meReady
+        ? html`<p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>`
+        : html`<button class="btn primary" data-action="hunt-ready">I'm ready</button>`}
     </div>`);
     return;
   }
@@ -301,15 +320,23 @@ function showTrivia() {
     if (mine) {
       if (!answeredBy(r.id, other())) return html`<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")} · waiting for ${esc(partnerName())}</small></div>`;
       if (!m) return html`<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}: “${esc(theirAns?.text || "")}”</p>
-        <div class="row-btns"><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="1">${icon("check", "✓")} Right</button><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="0">${icon("close", "✕")} Wrong</button></div></div>`;
+        <div class="row-btns"><button class="btn small" data-action="trivia-mark"
+            data-id="${r.id}" data-right="1">${icon("check", "✓")} Right</button><button
+            class="btn small" data-action="trivia-mark" data-id="${r.id}"
+            data-right="0">${icon("close", "✕")} Wrong</button></div></div>`;
       return html`<div class="tv-row"><b>${q}</b><small>${esc(partnerName())}: “${esc(theirAns?.text || "")}” ${m.right ? "✅" : "❌"}</small></div>`;
     }
-    if (!answeredBy(r.id, state.userId)) return html`<button class="tv-row tv-new" data-action="trivia-answer" data-id="${r.id}"><b>${q}</b><small>Tap to answer</small></button>`;
-    return html`<div class="tv-row"><b>${q}</b><small>You: “${esc(theirAns?.text || "")}” ${m ? (m.right ? "✅" : html`❌ · it was “${esc(writer?.text || "")}”`) : html`· waiting for ${esc(partnerName())} to mark it`}</small></div>`;
+    if (!answeredBy(r.id, state.userId)) return html`<button class="tv-row tv-new"
+        data-action="trivia-answer" data-id="${r.id}"><b>${q}</b><small>Tap to answer</small></button>`;
+    return html`<div class="tv-row"><b>${q}</b><small>You: “${esc(theirAns?.text || "")}” ${m
+      ? (m.right ? "✅" : html`❌ · it was “${esc(writer?.text || "")}”`)
+      : html`· waiting for ${esc(partnerName())} to mark it`}</small></div>`;
   };
   openOverlay(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
     <button class="btn primary" data-action="trivia-write">${icon("pencil", "✏️")} Write a question for ${esc(partnerName())}</button>
-    ${t.all.some((r) => t.mark(r)) ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right answers</small></div>` : ""}
+    ${t.all.some((r) => t.mark(r))
+      ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right answers</small></div>`
+      : ""}
     <h3 class="rd-h">For you</h3>${t.forMe.length ? t.forMe.slice(0, 20).map((r) => row(r, false)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}
     <h3 class="rd-h">You wrote</h3>${t.byMe.length ? t.byMe.slice(0, 20).map((r) => row(r, true)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}
   </div>`);
@@ -356,11 +383,22 @@ export async function triviaMark(el) {
 
 // ---------- shared ----------
 export function showRound(kind) {
-  ({ sentence: showSentence, thisthat: showThisThat, hunt: showHunt, ttt: () => showBoard("ttt"), four: () => showBoard("four"), trivia: showTrivia })[kind]?.();
+  ({
+    sentence: showSentence,
+    thisthat: showThisThat,
+    hunt: showHunt,
+    ttt: () => showBoard("ttt"),
+    four: () => showBoard("four"),
+    trivia: showTrivia
+  })[kind]?.();
 }
 
 export async function newRound(kind, btn) {
-  const st = kind === "sentence" ? { s: pick(STARTERS, 1)[0] } : kind === "thisthat" ? { qs: pick(THISTHAT, 10) } : kind === "hunt" ? { items: pick(HUNT, 5) } : {};
+  const st = kind === "sentence"
+    ? { s: pick(STARTERS, 1)[0] }
+    : kind === "thisthat"
+    ? { qs: pick(THISTHAT, 10) }
+    : kind === "hunt" ? { items: pick(HUNT, 5) } : {};
   // an unfinished one of the same game is closed first, so there's only ever one going
   const open = latest(kind);
   if (await step(async () => {
@@ -387,7 +425,14 @@ export function roundTurn(kind) {
 export function roundStatus(kind) {
   if (roundTurn(kind)) return "Your turn";
   const r = latest(kind);
-  if (!r) return { sentence: "Finish the same sentence", thisthat: "10 quick picks: do you match?", hunt: "Race to snap 5 things", ttt: "Three in a row", four: "Four in a row", trivia: "Questions about you two" }[kind];
+  if (!r) return {
+    sentence: "Finish the same sentence",
+    thisthat: "10 quick picks: do you match?",
+    hunt: "Race to snap 5 things",
+    ttt: "Three in a row",
+    four: "Four in a row",
+    trivia: "Questions about you two"
+  }[kind];
   if (kind === "trivia") return "Write or answer a question";
   return r.finished_at ? "Play again" : html`Waiting for ${esc(partnerName())}`;
 }

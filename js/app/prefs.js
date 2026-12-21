@@ -27,7 +27,8 @@ let on = false, sending = false;
 function here() {
   const out = {};
   for (const k of KEYS) out[k] = get(k);
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(NICK)) out[k] = get(k); } } catch {} // storage off: nothing to send
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+    if (k?.startsWith(NICK)) out[k] = get(k); } } catch {} // storage off: nothing to send
   return out;
 }
 const snap = () => { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || {}; } catch { return {}; } };

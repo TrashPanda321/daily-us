@@ -46,7 +46,8 @@ export function newItems() {
 }
 export const dayHasNew = (day, userId = partner()?.user_id) => !!userId && itemsOf(day, userId).some(isNew);
 export const newHeart = (attrs) => html`<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
-export const HEART_SVG = html`<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
+export const HEART_SVG = html`<svg viewBox="0 0 24 22" aria-hidden="true"><path
+    d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
 
 export function markSeen(ids) {
   let changed = false;
@@ -95,6 +96,9 @@ export function newCard() {
     <div class="new-head"><b>${HEART_SVG} New from ${esc(partnerName())} · ${items.length}</b>
       <button class="link small" data-action="seen-all">Mark all seen</button></div>
     <div class="strip">${shown.map((it, i) => thumb(it, html`data-action="open-new" data-index="${i}"`)).joinHtml("")}
-      ${items.length > shown.length ? html`<button class="thumb more" data-action="open-new" data-index="${shown.length}">+${items.length - shown.length}</button>` : ""}</div>
+      ${items.length > shown.length
+        ? html`<button class="thumb more" data-action="open-new"
+          data-index="${shown.length}">+${items.length - shown.length}</button>`
+        : ""}</div>
   </section>`;
 }

@@ -153,7 +153,9 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     el.classList.add("on", index % 2 ? "zoom-a" : "zoom-b");
     slides[1 - front].classList.remove("on");
     const it = items[index];
-    info.innerHTML = html`${it.video ? html`<span class="ss-voice">🎬 Clip</span>` : it.audio ? html`<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? html`<p>${esc(it.caption)}</p>` : ""}
+    info.innerHTML = html`${it.video
+      ? html`<span class="ss-voice">🎬 Clip</span>`
+      : it.audio ? html`<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? html`<p>${esc(it.caption)}</p>` : ""}
       <span class="ss-count">${index + 1} / ${items.length}</span>`;
     if (it.audio || it.video) playVoice(it, my, el);
     else if (playing) arm(delay);

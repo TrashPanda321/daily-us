@@ -39,7 +39,8 @@ export function setPuzzle(edit, on) {
   return Object.keys(e).length ? e : null;
 }
 export function puzzleSwitch(on, target) {
-  return html`<label class="switch-row puzzle-row"><span><b>${icon("puzzle", "🧩")} Send as a puzzle</b><span class="muted small">${partnerName()} has to put a 12-piece puzzle together to see it.</span></span>
+  return html`<label class="switch-row puzzle-row"><span><b>${icon("puzzle", "🧩")} Send as a puzzle</b><span
+      class="muted small">${partnerName()} has to put a 12-piece puzzle together to see it.</span></span>
     <input type="checkbox" class="switch" data-puzzle-for="${target}" ${on ? "checked" : ""}></label>`;
 }
 /** done(): after a locked one is solved. */
@@ -49,11 +50,15 @@ export function startPuzzle(item, done = () => {}) {
   const locked = puzzleLocked(item);
   openPuzzle(src, { onSolved: () => { if (locked) { markSolved(item.id); done(); } } });
 }
-export const puzzleButton = (item) => html`<button class="va" data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">Puzzle</span></button>`;
+export const puzzleButton = (item) => html`<button class="va"
+    data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span
+    class="va-tx">Puzzle</span></button>`;
 /** Lock or unlock a photo, yours or your partner's. */
 export const canTogglePuzzle = (item) => !!item && !item.video_path;
 /** The lock button under a photo, to send it as a puzzle (or not) after it's posted. */
-export const puzzleLockButton = (item) => html`<button class="va" data-action="toggle-puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">${puzzleOn(item) ? "Unlock" : "Lock"}</span></button>`;
+export const puzzleLockButton = (item) => html`<button class="va"
+    data-action="toggle-puzzle" data-id="${item.id}"><b
+    class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">${puzzleOn(item) ? "Unlock" : "Lock"}</span></button>`;
 export async function togglePuzzle(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);
@@ -67,7 +72,11 @@ export async function togglePuzzle(id) {
     if (i >= 0) list[i] = updated;
     if (viewer) { const j = viewer.items.findIndex((x) => x.id === id); if (j >= 0) viewer.items[j] = { ...updated, kind: viewer.items[j].kind }; }
     if (on && mine) revealed.add(id); // you're looking at it: keep it showing until you leave
-    toast(on ? (mine ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.` : "Puzzle locked 🧩 Solve it to see it.") : mine ? "Puzzle lock off 💗" : "Puzzle lock off for both of you 💗");
+    toast(on
+      ? (mine
+      ? `Puzzle locked 🧩 ${partnerName()} has to solve it to see it.`
+      : "Puzzle locked 🧩 Solve it to see it.")
+      : mine ? "Puzzle lock off 💗" : "Puzzle lock off for both of you 💗");
   } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); }
   render(); renderViewer();
 }

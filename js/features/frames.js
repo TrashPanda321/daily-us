@@ -21,13 +21,31 @@ export const FRAMES = [
   // holiday frames (shown in the Holidays tab, also listed here)
   { id: "christmas", label: "Christmas", kind: "deco", stripes: ["#d62839", "#ffffff"], emoji: ["🎄", "❄️", "⭐"], b: 0.08, holiday: true },
   { id: "snow", label: "Snowy", kind: "deco", grad: ["#dff3ff", "#a9d6f5"], emoji: ["❄️", "☃️", "❄️"], b: 0.075, holiday: true },
-  { id: "newyear", label: "New Year", kind: "deco", grad: ["#0d0d0d", "#2a2a2a"], emoji: ["🎆", "✨", "🥂"], confetti: ["#f6d77a", "#ffffff", "#c9a227"], b: 0.075, holiday: true },
+  {
+    id: "newyear",
+    label: "New Year",
+    kind: "deco",
+    grad: ["#0d0d0d", "#2a2a2a"],
+    emoji: ["🎆", "✨", "🥂"],
+    confetti: ["#f6d77a", "#ffffff", "#c9a227"],
+    b: 0.075,
+    holiday: true
+  },
   { id: "valentine", label: "Valentine", kind: "deco", bg: "#e0123f", emoji: ["💘", "💖", "🌹"], b: 0.075, holiday: true },
   { id: "spring", label: "Spring", kind: "deco", grad: ["#fde2f3", "#e2f0cb", "#d7e3fc"], emoji: ["🌷", "🐣", "🌸"], b: 0.075, holiday: true },
   { id: "july4", label: "4th of July", kind: "deco", stripes: ["#b22234", "#ffffff", "#3c3b6e"], emoji: ["⭐", "🎆", "🇺🇸"], b: 0.075, holiday: true },
   { id: "halloween", label: "Halloween", kind: "deco", grad: ["#1a1a1a", "#3b1d00"], emoji: ["🎃", "🦇", "👻"], b: 0.08, holiday: true },
   { id: "fall", label: "Autumn", kind: "deco", grad: ["#a0522d", "#e07b39", "#f2b33d"], emoji: ["🍂", "🍁", "🦃"], b: 0.075, holiday: true },
-  { id: "party", label: "Birthday", kind: "deco", bg: "#fff6d6", emoji: ["🎈", "🎉", "🎂"], confetti: ["#ff5d8f", "#4fc3f7", "#ffd23f", "#7ed957"], b: 0.075, holiday: true },
+  {
+    id: "party",
+    label: "Birthday",
+    kind: "deco",
+    bg: "#fff6d6",
+    emoji: ["🎈", "🎉", "🎂"],
+    confetti: ["#ff5d8f", "#4fc3f7", "#ffd23f", "#7ed957"],
+    b: 0.075,
+    holiday: true
+  },
 ];
 
 const byId = Object.fromEntries(FRAMES.map((f) => [f.id, f]));
@@ -177,7 +195,12 @@ export const HOLIDAYS = [
     phrases: ["Merry Christmas 🎄", "Happy Holidays ❄️", "Ho ho ho 🎅", "Under the mistletoe 💋", "Happy Hanukkah 🕎", "Let it snow ☃️"],
     stickers: ["🎄", "🎅", "🤶", "⛄", "❄️", "🎁", "🦌", "🔔", "🍪", "🥛", "🧦", "🌟", "🕎", "🕯️", "☕", "🧣"] },
   { id: "newyear", name: "New Year", date: (y) => new Date(y, 0, 1), frame: "newyear", style: "gold",
-    phrases: ["Happy New Year 🎆", "Cheers to us 🥂", "New year, same us 💕", "Hello 20" + String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0)).slice(2) + " ✨"],
+    phrases: [
+      "Happy New Year 🎆",
+      "Cheers to us 🥂",
+      "New year, same us 💕",
+      "Hello 20" + String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0)).slice(2) + " ✨"
+    ],
     stickers: ["🎆", "🎇", "🥂", "🍾", "🎉", "🎊", "🕛", "✨", "🪩", "💋"] },
   { id: "valentine", name: "Valentine's Day", date: (y) => new Date(y, 1, 14), frame: "valentine", alt: "hearts", style: "pill",
     phrases: ["Happy Valentine's ❤️", "Be mine 💘", "XOXO", "Love you more 💞", "My Valentine 🌹"],

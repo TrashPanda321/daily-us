@@ -64,17 +64,35 @@ export function reactionsPanel(item, { voice = true, counts: showCounts = true }
   const attrs = html`data-id="${item.id}" data-kind="${kind}"`;
   return html`<div class="reactions">
     <div class="react-row">
-      ${voice && voiceAvailable() ? html`<button class="react-btn" data-action="react-voice" ${attrs} aria-label="Voice reaction">${icon("mic", "🎙️")}</button>` : ""}
-      ${[...QUICK, ...extra].map((e) => html`<button class="react-btn ${mine.has(e) ? "on" : ""}" data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : esc(e)}${showCounts && counts[e] ? html`<small>${counts[e]}</small>` : ""}</button>`).joinHtml("")}
+      ${voice && voiceAvailable()
+        ? html`<button class="react-btn" data-action="react-voice"
+          ${attrs} aria-label="Voice reaction">${icon("mic", "🎙️")}</button>`
+        : ""}
+      ${[...QUICK, ...extra].map((e) => html`<button class="react-btn ${mine.has(e) ? "on" : ""}"
+          data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : esc(e)}${showCounts && counts[e] ? html`<small>${counts[e]}</small>` : ""}</button>`).joinHtml("")}
     </div>
     ${talk.length ? html`<div class="comments">${talk.map((r) => html`
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>
-        ${r.comment ? (r.blur && !commentsOpen.has(r.id) ? html`<span class="c-steam" data-rid="${r.id}" data-art="art/steam-love.webp"><span class="c-words">${esc(r.comment)}</span><canvas class="steam-glass" tabindex="0" role="button" aria-label="Hidden comment. Wipe the steam off to see it"></canvas></span>` : html`<span>${esc(r.comment)}</span>`) : ""}
-        ${r.audio_path ? html`<button class="btn small voice-play" data-action="play-voice" data-path="${esc(r.audio_path)}">${icon("play", "▶")} ${icon("mic", "🎙️")} Voice note</button>` : ""}
-        ${r.user_id === state.userId ? html`<button class="c-del" data-action="unreact" data-rid="${r.id}" aria-label="Delete">${icon("close", "✕")}</button>` : ""}
+        ${r.comment
+          ? (r.blur && !commentsOpen.has(r.id)
+          ? html`<span class="c-steam" data-rid="${r.id}" data-art="art/steam-love.webp"><span
+            class="c-words">${esc(r.comment)}</span><canvas class="steam-glass"
+            tabindex="0" role="button" aria-label="Hidden comment. Wipe the steam off to see it"></canvas></span>`
+          : html`<span>${esc(r.comment)}</span>`)
+          : ""}
+        ${r.audio_path
+          ? html`<button class="btn small voice-play" data-action="play-voice"
+            data-path="${esc(r.audio_path)}">${icon("play", "▶")} ${icon("mic", "🎙️")} Voice note</button>`
+          : ""}
+        ${r.user_id === state.userId
+          ? html`<button class="c-del" data-action="unreact"
+            data-rid="${r.id}" aria-label="Delete">${icon("close", "✕")}</button>`
+          : ""}
       </div>`).joinHtml("")}</div>` : ""}
     <form class="comment-form${hiding.has(item.id) ? " hiding" : ""}" data-comment-form ${attrs}>
-      <button type="button" class="c-hide" data-action="comment-hide" data-id="${item.id}" aria-pressed="${hiding.has(item.id)}" aria-label="Hide it until tapped">${icon("lock", "🔒")}</button>
+      <button type="button" class="c-hide" data-action="comment-hide"
+          data-id="${item.id}" aria-pressed="${hiding.has(item.id)}"
+          aria-label="Hide it until tapped">${icon("lock", "🔒")}</button>
       <input name="c" maxlength="500" placeholder="${hiding.has(item.id) ? "Hidden comment…" : "Add a comment…"}" autocomplete="off">
       <button class="btn small" type="submit">Send</button>
     </form>
@@ -143,6 +161,7 @@ export const actions = {
   "react-voice": (el) => { voiceReaction(el.dataset.id, el.dataset.kind); },
   "unreact": (el) => { removeReaction(el.dataset.rid); },
   "comment-hide": (el) => {
-    toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true });
+    toggleCommentHide(el.dataset.id);
+    refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true });
   },
 };

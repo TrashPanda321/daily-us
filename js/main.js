@@ -46,7 +46,18 @@ async function onSignedIn() {
   }
   if (!reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
   updateMyWeather(() => render({ quiet: true }));
-  api.subscribe(() => refresh(), ["messages", "day_notes", "letters", "bucket_items", "pup_tags", "pup_moments", "game_answers", "game_rounds", "round_events", "round_answers"]);
+  api.subscribe(() => refresh(), [
+    "messages",
+    "day_notes",
+    "letters",
+    "bucket_items",
+    "pup_tags",
+    "pup_moments",
+    "game_answers",
+    "game_rounds",
+    "round_events",
+    "round_answers"
+  ]);
   checkPush().then(render);
 }
 
@@ -57,7 +68,22 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, { userId: null, members: [], photos: [], extras: [], reactions: [], notes: [], countdowns: [], trips: [], messages: [], dayNotes: [], weather: {}, chatDraft: "", tab: "today", loadError: null });
+    Object.assign(state, {
+      userId: null,
+      members: [],
+      photos: [],
+      extras: [],
+      reactions: [],
+      notes: [],
+      countdowns: [],
+      trips: [],
+      messages: [],
+      dayNotes: [],
+      weather: {},
+      chatDraft: "",
+      tab: "today",
+      loadError: null
+    });
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone
     closeViewer(); closeOverlay(); render();
@@ -81,7 +107,8 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
         // New drawings wait for this check (see state.js), so they show in the new version.
         const check = () => reg.update().then(() => {
           if (!reg.installing && !reg.waiting) return;
-          return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", () => swapped.then(done), { once: true }); setTimeout(done, 4000); });
+          return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", () => swapped.then(done), { once: true });
+            setTimeout(done, 4000); });
         }).catch(logFailure("update check"));
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setUpdateCheck(check()); });
       })

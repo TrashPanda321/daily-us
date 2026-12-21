@@ -26,7 +26,9 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
   const img = new Image();
   const ov = document.createElement("div");
   ov.className = "puzzle-ov";
-  ov.innerHTML = html`<div class="pz-top"><button class="v-btn pz-close" aria-label="Close">${icon("close", "✕")}</button><b>${icon("puzzle", "🧩")} ${title}</b><span class="pz-count">0 / 12</span></div>
+  ov.innerHTML = html`<div class="pz-top"><button class="v-btn pz-close"
+      aria-label="Close">${icon("close", "✕")}</button><b>${icon("puzzle", "🧩")} ${title}</b><span
+      class="pz-count">0 / 12</span></div>
     <div class="pz-area"><div class="pz-board"></div></div>`;
   document.body.appendChild(ov);
   const area = ov.querySelector(".pz-area"), board = ov.querySelector(".pz-board"), count = ov.querySelector(".pz-count");
@@ -70,7 +72,8 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
       edge(path, 0, 0, w, 0, T, k); edge(path, w, 0, w, h, R, k); edge(path, w, h, 0, h, B, k); edge(path, 0, h, 0, 0, Lf, k);
       path.closePath();
       ctx.save(); ctx.clip(path); ctx.drawImage(img, -c * w, -r * h, W, H);
-      if (pattern) { ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = 0.55; ctx.fillStyle = pattern; ctx.fill(path); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      if (pattern) { ctx.globalCompositeOperation = "overlay";
+        ctx.globalAlpha = 0.55; ctx.fillStyle = pattern; ctx.fill(path); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
       // A pressed edge: light along the top left, shade along the bottom right, like a real piece.
       ctx.lineWidth = 3;
       ctx.translate(1.2, 1.2); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke(path);

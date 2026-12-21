@@ -35,7 +35,8 @@ export const hideShadows = () => { const had = shadowsOpen.size; shadowsOpen.cle
 function noteText(n, tag = "span") {
   const covered = n.shadow && n.to_user === state.userId && !shadowsOpen.has(n.id);
   return covered
-    ? html`<${tag} class="note-text shadowed" data-action="reveal-shadow" data-shadow="${esc(n.id)}"><span class="shadow-words">${esc(n.body)}</span>${blurCover()}</${tag}>`
+    ? html`<${tag} class="note-text shadowed" data-action="reveal-shadow" data-shadow="${esc(n.id)}"><span
+        class="shadow-words">${esc(n.body)}</span>${blurCover()}</${tag}>`
     : html`<${tag} class="note-text">${n.shadow && n.from_user === state.userId ? html`<span class="shadow-tag">🌫️</span> ` : ""}${esc(n.body)}</${tag}>`;
 }
 
@@ -51,22 +52,29 @@ export function notesCard() {
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
-    if (n.day === t && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
-    if (!n.opened_at) return html`<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+    if (n.day === t && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
+        class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
+    if (!n.opened_at) return html`<button class="note sealed"
+        data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
     return html`<button class="note open tappable" data-action="note-sheet" data-id="${n.id}">
-      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred ? html` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
+      <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred
+        ? html` <span class="note-fav" aria-label="Favorite">⭐</span>`
+        : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
   }).joinHtml("");
   const history = noteHistory();
   const moreInHistory = extra > 0 || history.length > 0;
   const sentText = sentStatus(sent);
   return html`<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
     <details class="add-menu notes-menu">
-      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}${sealedForMe() ? html` <b class="lt-count">${sealedForMe()}</b>` : ""}</summary>
+      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length)
+        ? newHeart("data-new-notes")
+        : ""}${sealedForMe() ? html` <b class="lt-count">${sealedForMe()}</b>` : ""}</summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
         <button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>
         ${lettersMenuItem()}
-        ${moreInHistory ? html`<button class="add-item" data-action="all-notes" data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
+        ${moreInHistory ? html`<button class="add-item" data-action="all-notes"
+            data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
         <button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}
       </div>
     </details>
@@ -100,11 +108,13 @@ export function sentStatus(sent) {
 export function drawingNote(n) {
   const from = n.from_user === state.userId ? "You" : partnerName();
   if (!n.opened_at && n.to_user === state.userId) {
-    return html`<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">✏️</span> <b>${esc(from)} drew you something</b><span>Tap to watch</span></button>`;
+    return html`<button class="note sealed" data-action="open-note"
+        data-id="${n.id}"><span class="seal">✏️</span> <b>${esc(from)} drew you something</b><span>Tap to watch</span></button>`;
   }
   return html`<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
     <span class="dthumb" data-dthumb="${n.id}"></span>
-    <span><span class="note-from">${icon("pencil", "✏️")} From ${esc(from)}</span><span class="muted small">Tap to watch it again</span>${noteReactLine(n)}</span>${noteHeart(n)}
+    <span><span class="note-from">${icon("pencil", "✏️")} From ${esc(from)}</span><span
+        class="muted small">Tap to watch it again</span>${noteReactLine(n)}</span>${noteHeart(n)}
   </button>`;
 }
 
@@ -137,18 +147,24 @@ export function allNotes(show = notesView.show, reorder = false) {
   const all = noteHistory();
   const hasDrawings = all.some((n) => isDrawing(n.drawing)), hasNotes = all.some((n) => !isDrawing(n.drawing));
   const list = all.filter((n) => show === "all" || (show === "favorites" ? n.starred : (show === "drawings") === isDrawing(n.drawing)));
-  const tabs = [["all", "All"], ...(hasDrawings && hasNotes ? [["notes", html`${icon("letter", "💌")} Notes`], ["drawings", html`${icon("pencil", "✏️")} Drawings`]] : []), ["favorites", html`${icon("star", "⭐")} Favorites`]];
+  const tabs = [["all", "All"], ...(hasDrawings && hasNotes
+    ? [["notes", html`${icon("letter", "💌")} Notes`], ["drawings", html`${icon("pencil", "✏️")} Drawings`]]
+    : []), ["favorites", html`${icon("star", "⭐")} Favorites`]];
   const empty = show === "favorites" ? "No favorites yet. Tap ☆ on a love note or drawing to add it here." : "Nothing here yet.";
-  const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }));
+  const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear()
+    ? undefined
+    : "numeric" }));
   const who = (n) => (n.from_user === state.userId ? html`To ${esc(partnerName())}` : html`From ${esc(partnerName())}`);
   const status = (n) => (n.from_user === state.userId ? (n.opened_at ? " · opened 💕" : " · not opened yet") : "");
   const item = (n) => isDrawing(n.drawing)
     ? html`<button class="note open drawing-note" data-action="view-drawing" data-id="${n.id}">
         <span class="dthumb" data-dthumb="${n.id}"></span>
-        <span><span class="note-from">${icon("pencil", "✏️")} ${who(n)}</span><span class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>${noteHeart(n)}
+        <span><span class="note-from">${icon("pencil", "✏️")} ${who(n)}</span><span
+            class="muted small">${date(n)}${status(n)} · tap to watch</span>${noteReactLine(n)}</span>${noteHeart(n)}
       </button>`
     : html`<button class="note open tappable" data-action="note-sheet" data-id="${n.id}">
-        <span class="note-from">${icon("letter", "💌")} ${who(n)} <span class="muted small">· ${date(n)}${status(n)}</span></span>${noteText(n)}${noteReactLine(n)}${noteHeart(n)}</button>`;
+        <span class="note-from">${icon("letter", "💌")} ${who(n)} <span
+            class="muted small">· ${date(n)}${status(n)}</span></span>${noteText(n)}${noteReactLine(n)}${noteHeart(n)}</button>`;
   const row = (n) => html`<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
       ${item(n)}
       <div class="hist-side">
@@ -172,7 +188,8 @@ export function allNotes(show = notesView.show, reorder = false) {
 
 /** ☆/⭐ to keep a note or drawing in the favorites (at the top of "All your love notes"). */
 export const canStar = (n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at);
-export const starBtn = (n, cls = "") => html`<button class="note-star ${cls} ${n.starred ? "on" : ""}" data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
+export const starBtn = (n, cls = "") => html`<button class="note-star ${cls} ${n.starred ? "on" : ""}"
+    data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
   aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${n.starred ? "⭐" : "☆"}</button>`;
 export function showStar(n) {
   document.querySelectorAll(`[data-star-for="${n.id}"]`).forEach((b) => {
@@ -264,8 +281,10 @@ export function writeNote() {
   openOverlay(html`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Love note</b><span></span></div>
     <form class="form note-form" data-note-form>
-      <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo." required></textarea>
-      <label class="switch-row blur-row"><span><b>🌫️ Shadow message</b><span class="muted small">Stays blurred until ${esc(partnerName())} taps it, like a blurred photo.</span></span>
+      <textarea name="body" rows="6" maxlength="1000" placeholder="Write something sweet… ${esc(partnerName())} can open it after posting today's photo."
+          required></textarea>
+      <label class="switch-row blur-row"><span><b>🌫️ Shadow message</b><span
+          class="muted small">Stays blurred until ${esc(partnerName())} taps it, like a blurred photo.</span></span>
         <input type="checkbox" class="switch" name="shadow"></label>
       <button class="btn primary" type="submit">${icon("letter", "💌")} Send note</button>
       <button class="btn" type="button" data-action="draw-note">${icon("pencil", "✏️")} Draw something instead</button>
@@ -290,9 +309,13 @@ export function noteSheet(id, fromDay = null) {
   markItemSeen(n.id);
   const who = n.from_user === state.userId ? html`To ${esc(partnerName())}` : html`From ${esc(partnerName())}`;
   openOverlay(html`
-    <div class="sheet-head">${fromDay ? html`<button class="link" data-action="open-day-again" data-day="${fromDay}">${icon("back", "‹")} Back</button>` : html`<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : html`<span></span>`}</div>
+    <div class="sheet-head">${fromDay
+      ? html`<button class="link" data-action="open-day-again"
+        data-day="${fromDay}">${icon("back", "‹")} Back</button>`
+      : html`<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : html`<span></span>`}</div>
     <div class="sheet-scroll">
-      <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div>${noteText(n, "p")}</div>
+      <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span
+          class="muted small">· ${esc(fmtDay(n.day))}</span></div>${noteText(n, "p")}</div>
       <div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>
     </div>`);
 }
@@ -307,16 +330,20 @@ export function dayLoveNotes(day) {
   const item = (n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.to_user === state.userId) {
-      if (day === today() && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
-      if (!n.opened_at) return html`<button class="note sealed" data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+      if (day === today() && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
+          class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
+      if (!n.opened_at) return html`<button class="note sealed"
+          data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
       return html`<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
         <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}</span>${noteText(n)}${noteReactLine(n)}</button>`;
     }
     return html`<button class="note open mine tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
-      <span class="note-from">${icon("letter", "💌")} To ${esc(partnerName())} <span class="muted small">· ${n.opened_at ? "opened 💕" : "not opened yet"}</span></span>
+      <span class="note-from">${icon("letter", "💌")} To ${esc(partnerName())} <span
+          class="muted small">· ${n.opened_at ? "opened 💕" : "not opened yet"}</span></span>
       ${noteText(n)}${noteReactLine(n)}${noteHeart(n)}</button>`;
   };
-  return html`<section class="card day-love-notes"><div class="day-note-head"><b>${icon("letter", "💌")} Love notes</b><span class="muted small-text">${list.length}</span></div>
+  return html`<section class="card day-love-notes"><div class="day-note-head"><b>${icon("letter", "💌")} Love notes</b><span
+      class="muted small-text">${list.length}</span></div>
     ${scrollBox(list.map(item).joinHtml(""), list.length, "notes")}</section>`;
 }
 

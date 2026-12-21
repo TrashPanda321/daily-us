@@ -44,14 +44,16 @@ function steamCover(el, open) {
   const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const wipe = (id, p) => {
     const last = strokes.get(id);
-    if (last) { const n = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / (brush / 3)); for (let i = 1; i <= n; i++) dab(last.x + (p.x - last.x) * i / n, last.y + (p.y - last.y) * i / n); }
+    if (last) { const n = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / (brush / 3));
+      for (let i = 1; i <= n; i++) dab(last.x + (p.x - last.x) * i / n, last.y + (p.y - last.y) * i / n); }
     else dab(p.x, p.y);
     strokes.set(id, p);
     if (!done && seen.size >= cols * rows * 0.45) finish();
   };
   const finish = () => { done = true; el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 500); };
   const pad = el.closest(".comment") || canvas; // a comment wipes from anywhere on its row, not just the words
-  pad.addEventListener("pointerdown", (e) => { const btn = e.target.closest("button:not(.steam-glass)"); if (done || (btn && pad.contains(btn))) return; pad.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
+  pad.addEventListener("pointerdown", (e) => { const btn = e.target.closest("button:not(.steam-glass)");
+    if (done || (btn && pad.contains(btn))) return; pad.setPointerCapture?.(e.pointerId); wipe(e.pointerId, at(e)); });
   pad.addEventListener("pointermove", (e) => { if (!done && strokes.has(e.pointerId)) wipe(e.pointerId, at(e)); });
   const up = (e) => strokes.delete(e.pointerId);
   pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);

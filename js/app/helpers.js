@@ -127,6 +127,7 @@ export function refreshOpenViews() {
     const input = document.querySelector(`form[data-comment-form][data-id="${CSS.escape(t.id)}"] input[name=c]`);
     if (!input) continue;
     input.value = t.value;
-    if (t.focused) { input.focus({ preventScroll: true }); try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} } // this kind of box has no cursor
+    if (t.focused) { input.focus({ preventScroll: true });
+      try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} } // this kind of box has no cursor
   }
 }

@@ -36,7 +36,8 @@ import { html, raw } from "../features/html.js";
 
 export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon = "", big = false, more = 0, fresh = null } = {}) {
   if (!photo) {
-    return html`<div class="tile empty"><div class="empty-inner">${emptyIcon ? html`<span class="empty-icon">${emptyIcon}</span>` : ""}<span>${esc(empty)}</span></div>
+    return html`<div class="tile empty"><div class="empty-inner">${emptyIcon ? html`<span
+        class="empty-icon">${emptyIcon}</span>` : ""}<span>${esc(empty)}</span></div>
       ${more && !locked ? html`<span class="more-badge">+${more}</span>` : ""}</div>`;
   }
   const src = imageUrls.get(photo.path) || "";
@@ -53,7 +54,14 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
 
 export function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return html`<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? html`src="${src}"` : ""}>${item.audio_path ? html`<span class="voice-badge small">${icon("mic", "🎙️")}</span>` : ""}${photoMusicOf(item) ? html`<span class="music-badge small">${icon("music", "🎵")}</span>` : ""}${item.video_path ? html`<span class="play-badge">${icon("play", "▶")}</span>` : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
+  return html`<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}"
+      ${src ? html`src="${src}"` : ""}>${item.audio_path
+    ? html`<span class="voice-badge small">${icon("mic", "🎙️")}</span>`
+    : ""}${photoMusicOf(item)
+    ? html`<span class="music-badge small">${icon("music", "🎵")}</span>`
+    : ""}${item.video_path
+    ? html`<span class="play-badge">${icon("play", "▶")}</span>`
+    : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -122,14 +130,26 @@ export function viewToday() {
     ${weatherLine()}
     <section class="pair">
       <figure>
-        ${mine ? html`<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${state.userId}" data-id="${mine.id}" aria-label="Open your photo">${tile(mine)}</button>` : html`<label class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
+        ${mine ? html`<button class="tile-btn" data-action="open-viewer"
+            data-day="${t}" data-user="${state.userId}" data-id="${mine.id}"
+            aria-label="Open your photo">${tile(mine)}</button>` : html`<label
+            class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span
+            class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>` : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length
+          ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>`
+          : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
-        ${theirs && mine ? html`<button class="tile-btn" data-action="open-viewer" data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}" aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>` : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: icon("hourglass", "⏳") })}
-        <figcaption><b>${esc(partnerName())} ${mine ? emojiArt(theirs?.mood) : ""}</b>${mine && theirs?.caption ? html`<span>${esc(theirs.caption)}</span>` : ""}${mine ? html`${placeLine(theirs)}${reactionSummary(theirs)}` : ""}</figcaption>
+        ${theirs && mine
+          ? html`<button class="tile-btn" data-action="open-viewer"
+            data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}"
+            aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>`
+          : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: icon("hourglass", "⏳") })}
+        <figcaption><b>${esc(partnerName())} ${mine ? emojiArt(theirs?.mood) : ""}</b>${mine && theirs?.caption
+          ? html`<span>${esc(theirs.caption)}</span>`
+          : ""}${mine ? html`${placeLine(theirs)}${reactionSummary(theirs)}` : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
@@ -142,11 +162,15 @@ export function viewToday() {
           <label class="add-item ${state.adding ? "disabled" : ""}">${icon("library", "🖼️")} More photos or videos
             <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}"></label>
           ${askPhotoOrVideo()
-            ? html`<button class="add-item ${state.adding ? "disabled" : ""}" data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
+            ? html`<button class="add-item ${state.adding ? "disabled" : ""}"
+                data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
             : html`<label class="add-item ${state.adding ? "disabled" : ""}">${icon("camera", "📷")} Take another
             <input class="file" type="file" accept="${extraAccept()}" capture="environment" data-pick-extra data-day="${t}"></label>`}
-          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("camera", "📷")} Retake today's main photo<input class="file" type="file" accept="image/*" capture="environment" data-pick></label>
-          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("library", "🖼️")} Change main photo from library<input class="file" type="file" accept="image/*" data-pick></label>
+          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("camera", "📷")} Retake today's main photo<input
+              class="file" type="file" accept="image/*" capture="environment"
+              data-pick></label>
+          <label class="add-item ${state.posting ? "disabled" : ""}">${icon("library", "🖼️")} Change main photo from library<input
+              class="file" type="file" accept="image/*" data-pick></label>
         </div>
       </details>
     </section>` : html`
@@ -161,7 +185,9 @@ export function viewToday() {
       </label>
     </section>`}
     ${notesCard()}
-    ${!partner() ? html`<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
+    ${!partner()
+      ? html`<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>`
+      : ""}
     ${countdownsCard()}
     ${bucketButton()}
     ${gamesButton()}
@@ -173,7 +199,9 @@ export function viewToday() {
 export function memoriesSwitcher() {
   const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["trips", "Trips"], ["pups", "Pups"]];
   return html`<div class="segmented ${["", "", "", "", "four", "five"][opts.length] || ""}" role="tablist">${opts.map(([id, label]) =>
-    html`<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).joinHtml("")}</div>`;
+    html`<button role="tab" aria-selected="${state.memView === id}"
+        class="${state.memView === id ? "on" : ""}" data-action="mem-view"
+        data-view="${id}">${label}</button>`).joinHtml("")}</div>`;
 }
 
 export function statsLine(st) {
@@ -190,7 +218,10 @@ export function miniTile(photo, locked = false) {
   if (locked) return html`<div class="mini locked-mini">${icon("lock", "🔒")}</div>`;
   if (!photo) return html`<div class="mini"></div>`;
   const src = imageUrls.get(photo.path) || "";
-  return html`<div class="mini"><img alt="" data-path="${esc(photo.path)}" ${src ? html`src="${src}"` : ""}>${dayHasNew(photo.day, photo.user_id) ? newHeart(html`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : ""}</div>`;
+  return html`<div class="mini"><img alt="" data-path="${esc(photo.path)}"
+      ${src ? html`src="${src}"` : ""}>${dayHasNew(photo.day, photo.user_id)
+    ? newHeart(html`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`)
+    : ""}</div>`;
 }
 
 export function weekGrid(key, tappable = false) {
@@ -246,10 +277,15 @@ export function monthCalendar(key, tappable = false) {
       if (!d) return html`<div></div>`;
       const p = dayPair(d);
       const imgs = [p.mine, p.theirs].filter(Boolean);
-      const inner = html`${imgs.map((ph) => html`<img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? html`src="${imageUrls.get(ph.path)}"` : ""}>`).joinHtml("")}
+      const inner = html`${imgs.map((ph) => html`<img alt="" data-path="${esc(ph.path)}"
+          ${imageUrls.get(ph.path) ? html`src="${imageUrls.get(ph.path)}"` : ""}>`).joinHtml("")}
         <span class="cal-num ${imgs.length ? "on-photo" : ""}">${Number(d.slice(8))}</span>
         ${dayHasNew(d) ? newHeart(html`data-new-day="${d}"`) : ""}
-        ${cy[d] === "period" ? html`<span class="cy-mark${cyStart.has(d) ? " start" : ""}">${icon("flower", "🌸")}</span>` : cy[d] === "ovulation" ? html`<span class="cy-mark">${emojiArt("💗")}</span>` : ""}`;
+        ${cy[d] === "period"
+          ? html`<span class="cy-mark${cyStart.has(d) ? " start" : ""}">${icon("flower", "🌸")}</span>`
+          : cy[d] === "ovulation"
+          ? html`<span class="cy-mark">${emojiArt("💗")}</span>`
+          : ""}`;
       const cls = `cal-cell ${d > t ? "future" : ""} ${imgs.length === 2 ? "two" : ""} ${cy[d] ? `cy-${cy[d]}` : ""}`;
       return tappable && d <= t
         ? html`<button class="${cls}" data-action="open-day" data-day="${d}" data-back="month:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>`
@@ -287,7 +323,9 @@ export function viewMemories() {
         const locked = d === today() && !mine;
         const p = partner()?.user_id;
         return html`<div class="day-row-wrap"><button class="day-row" data-action="open-day" data-day="${d}">
-          <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length ? html` <span class="day-notes-chip">${icon("letter", "💌")} ${notesOnDay(d).length}</span>` : ""}</div>
+          <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length
+            ? html` <span class="day-notes-chip">${icon("letter", "💌")} ${notesOnDay(d).length}</span>`
+            : ""}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
@@ -305,16 +343,20 @@ export function viewMemories() {
 
 export function viewSettings() {
   const photos = state.photos.length + state.extras.length, run = streak();
-  return html`<header class="top settings-top"><h1>Settings</h1><span class="for-love">For My Love<br>${esc(state.members[1]?.display_name || "")}</span></header>
+  return html`<header class="top settings-top"><h1>Settings</h1><span
+      class="for-love">For My Love<br>${esc(state.members[1]?.display_name || "")}</span></header>
     <section class="card us-head">
-      <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
+      <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span
+          class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
       <div class="us-stats">${run ? html`<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos} photo${photos === 1 ? "" : "s"}</span></div>
     </section>
     <form id="name-form" class="card form names-form">
       <h2>${icon("pencil", "✏️")} Names</h2>
       <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
       ${partner() ? html`<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
-      <label>${esc(partnerOwnName())}'s name on this phone<input name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}" value="${esc(partnerNick())}"></label>
+      <label>${esc(partnerOwnName())}'s name on this phone<input
+          name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}"
+          value="${esc(partnerNick())}"></label>
       <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}
       <button class="btn" type="submit">Save names</button>
     </form>
@@ -346,9 +388,11 @@ export function installHint(always = false, row = false) {
   const card = (code) => (row ? raw(String(code).replace('class="card hint"', 'class="row hint-row"')) : code); // a hint as a Settings row instead of a card
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (state.installPrompt) {
-    return card(html`<div class="card hint"><span>${icon("phone", "📲")} Put Daily Us on your home screen.</span><button class="btn small primary" data-action="install">Install</button></div>`);
+    return card(html`<div class="card hint"><span>${icon("phone", "📲")} Put Daily Us on your home screen.</span><button
+        class="btn small primary" data-action="install">Install</button></div>`);
   }
-  if (ios) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, tap <b>Share</b> <span class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`);
+  if (ios) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, tap <b>Share</b> <span
+      class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`);
   if (always) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`);
   return "";
 }

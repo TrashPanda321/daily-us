@@ -13,7 +13,11 @@ export const voiceAvailable = () => canRecord();
 
 export function voiceButton(audio, attrs) {
   if (!voiceAvailable()) return "";
-  return html`<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? html`${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ${icon("check", "✓")}` : html`${icon("mic", "🎙️")} Voice note ${icon("check", "✓")}`) : html`${icon("mic", "🎙️")} Voice note`}</button>`;
+  return html`<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio
+    ? (audio.seconds
+    ? html`${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ${icon("check", "✓")}`
+    : html`${icon("mic", "🎙️")} Voice note ${icon("check", "✓")}`)
+    : html`${icon("mic", "🎙️")} Voice note`}</button>`;
 }
 
 export async function recordFor(target, rerender) {

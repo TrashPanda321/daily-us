@@ -28,13 +28,24 @@ export async function clearLocalMedia() {
 
 // What a stored file is, from its name: voice notes and clips must not come back labelled as pictures,
 // or iPhone won't play them (files kept before version 109 were all saved as image/jpeg).
-const MEDIA_TYPES = { m4a: "audio/mp4", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", ogg: "audio/ogg", mp3: "audio/mpeg", aac: "audio/aac", wav: "audio/wav" };
+const MEDIA_TYPES = {
+  m4a: "audio/mp4",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  ogg: "audio/ogg",
+  mp3: "audio/mpeg",
+  aac: "audio/aac",
+  wav: "audio/wav"
+};
 export function typeFor(path) {
   const ext = (path.split(".").pop() || "").toLowerCase();
   if (/-voice-/.test(path)) return { mp4: "audio/mp4", webm: "audio/webm" }[ext] || MEDIA_TYPES[ext] || "audio/mp4";
   return MEDIA_TYPES[ext] || "image/jpeg";
 }
-export const typed = (path, blob) => (blob && blob.type !== typeFor(path) && (!blob.type || blob.type === "image/jpeg") ? new Blob([blob], { type: typeFor(path) }) : blob);
+export const typed = (path, blob) => (blob && blob.type !== typeFor(path) && (!blob.type || blob.type === "image/jpeg")
+  ? new Blob([blob], { type: typeFor(path) })
+  : blob);
 export const keepResponse = (path, blob) => new Response(blob, { headers: { "Content-Type": blob.type || typeFor(path) } });
 
 export async function cachedBlob(path, fetchBlob) {

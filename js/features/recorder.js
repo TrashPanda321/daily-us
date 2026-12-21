@@ -39,7 +39,8 @@ export function openRecorder(existing = null) {
     root.className = "recorder";
     root.innerHTML = html`
       <div class="rec-card">
-        <div class="rec-head"><button class="link" data-rec="cancel">Cancel</button><b>Voice note</b><button class="link strong" data-rec="save" disabled>Save</button></div>
+        <div class="rec-head"><button class="link" data-rec="cancel">Cancel</button><b>Voice note</b><button
+            class="link strong" data-rec="save" disabled>Save</button></div>
         <canvas class="rec-wave" width="600" height="120"></canvas>
         <div class="rec-time">0:00</div>
         <p class="rec-msg muted">Tap the button and say something sweet. Up to ${MAX_SECONDS} seconds.</p>
@@ -66,7 +67,9 @@ export function openRecorder(existing = null) {
       }
       if (mode === "idle") {
         $(".rec-time").textContent = "0:00";
-        $(".rec-msg").textContent = existing && result === null ? "Voice note removed. Tap Save to keep it that way, or record a new one." : `Tap the button and say something sweet. Up to ${MAX_SECONDS} seconds.`;
+        $(".rec-msg").textContent = existing && result === null
+          ? "Voice note removed. Tap Save to keep it that way, or record a new one."
+          : `Tap the button and say something sweet. Up to ${MAX_SECONDS} seconds.`;
       }
       drawIdle();
     }

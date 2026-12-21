@@ -45,7 +45,19 @@ export function measure(ctx, layer, W) {
   if (layer.kind === "emoji") return { w: px * 1.15, h: px * 1.15, px };
   ctx.font = fontFor(layer, px);
   const tw = Math.max(ctx.measureText(layer.text || " ").width, px * 0.5);
-  const pad = { ribbon: [1.2, 0.45], pill: [0.75, 0.4], tape: [0.7, 0.35], dark: [0.6, 0.35], neon: [0.35, 0.3], bold: [0.2, 0.15], stamp: [0.2, 0.1], candy: [0.75, 0.4], gold: [0.7, 0.4], frost: [0.75, 0.4], spooky: [0.6, 0.35] }[layer.style] || [0.4, 0.3];
+  const pad = {
+    ribbon: [1.2, 0.45],
+    pill: [0.75, 0.4],
+    tape: [0.7, 0.35],
+    dark: [0.6, 0.35],
+    neon: [0.35, 0.3],
+    bold: [0.2, 0.15],
+    stamp: [0.2, 0.1],
+    candy: [0.75, 0.4],
+    gold: [0.7, 0.4],
+    frost: [0.75, 0.4],
+    spooky: [0.6, 0.35]
+  }[layer.style] || [0.4, 0.3];
   return { w: tw + 2 * pad[0] * px, h: px * (1 + 2 * pad[1]), px };
 }
 

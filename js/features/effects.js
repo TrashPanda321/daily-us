@@ -53,7 +53,8 @@ function falling(n, glyphs, salt, { size = [5, 9], dur = [6, 11], cls = "fall", 
 
 /** A flower on a stem that sways from its base. */
 function plant(x, h, head, size, delay) {
-  return html`<span class="plant" style="left:${pct(x)};--h:${h}cqmin;--s:${size}cqmin;--l:${sec(delay)}"><span class="stem"></span><span class="head">${head}</span></span>`;
+  return html`<span class="plant" style="left:${pct(x)};--h:${h}cqmin;--s:${size}cqmin;--l:${sec(delay)}"><span
+      class="stem"></span><span class="head">${head}</span></span>`;
 }
 const daisy = () => html`<span class="daisy">${Array.from({ length: 12 }, (_, k) => html`<b style="--a:${k * 30}deg"></b>`).joinHtml("")}</span>`;
 
@@ -75,8 +76,12 @@ function skeleton(x, h, delay) {
   const bone = html`stroke="#fdfdf7" stroke-width="5" stroke-linecap="round" fill="none"`;
   return html`<span class="skel" style="left:${pct(x)};--h:${h}cqmin;--l:${sec(delay)}"><svg viewBox="0 0 100 170">
     <g class="sk-body">
-      <g class="sk-head"><circle cx="50" cy="22" r="15" fill="#fdfdf7"/><circle cx="44" cy="21" r="4.2" fill="#222"/><circle cx="56" cy="21" r="4.2" fill="#222"/>
-        <path d="M48 28 l2 -3 l2 3 z" fill="#222"/><path d="M42 33 h16" stroke="#222" stroke-width="1.6"/><path d="M45 31 v4 M50 31 v4 M55 31 v4" stroke="#222" stroke-width="1.2"/></g>
+      <g class="sk-head"><circle cx="50" cy="22" r="15" fill="#fdfdf7"/><circle
+          cx="44" cy="21" r="4.2" fill="#222"/><circle cx="56"
+          cy="21" r="4.2" fill="#222"/>
+        <path d="M48 28 l2 -3 l2 3 z" fill="#222"/><path d="M42 33 h16"
+            stroke="#222" stroke-width="1.6"/><path d="M45 31 v4 M50 31 v4 M55 31 v4"
+            stroke="#222" stroke-width="1.2"/></g>
       <path d="M50 38 V96" ${bone}/>
       <path d="M36 50 Q50 56 64 50 M37 60 Q50 66 63 60 M39 70 Q50 75 61 70" ${bone} stroke-width="4"/>
       <path d="M38 98 Q50 106 62 98" ${bone}/>
@@ -91,7 +96,9 @@ function skeleton(x, h, delay) {
 function tree(x, h, delay, palette) {
   const [a, b, c] = palette;
   return html`<span class="tree" style="left:${pct(x)};--h:${h}cqmin;--l:${sec(delay)}"><svg viewBox="0 0 100 130">
-    <path d="M46 130 L47 78 L36 62 M47 84 L60 66 M48 130 L52 130 L53 76 L58 70 L53 82 Z" fill="#6b4226" stroke="#6b4226" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M46 130 L47 78 L36 62 M47 84 L60 66 M48 130 L52 130 L53 76 L58 70 L53 82 Z"
+        fill="#6b4226" stroke="#6b4226" stroke-width="5" stroke-linejoin="round"
+        stroke-linecap="round"/>
     <g class="crown"><circle cx="50" cy="44" r="30" fill="${a}"/><circle cx="28" cy="56" r="20" fill="${b}"/><circle cx="72" cy="56" r="21" fill="${c}"/>
       <circle cx="38" cy="30" r="18" fill="${b}"/><circle cx="64" cy="30" r="18" fill="${c}"/><circle cx="52" cy="62" r="17" fill="${a}"/></g></svg></span>`;
 }
@@ -153,10 +160,16 @@ export function effectHTML(id) {
     case "fireworks": inner = fireworks(4, 5) + twinkles(6, "✨", 6, { size: [3, 5], area: [0, 1, 0, 0.6] }); break;
     case "leaves": inner = falling(16, ["🍂", "🍁", "🍂", "🍃"], 7, { size: [6, 10], dur: [7, 12] }); break;
     case "clovers": inner = falling(14, ["🍀", "☘️"], 8, { size: [5, 9], dur: [7, 12] }) + twinkles(8, "✨", 9, { size: [4, 6] }); break;
-    case "blossoms": inner = html`${falling(16, ["🌸", "🌸", "🌼", "🌷"], 10, { size: [5, 9], dur: [7, 12] })}${html`<i class="bat fly-slow" style="top:30%;--s:8cqmin;--d:12s;--l:-3s">🦋</i>`}`; break;
+    case "blossoms": inner = html`${falling(16, ["🌸", "🌸", "🌼", "🌷"], 10, { size: [5, 9], dur: [7, 12] })}${html`<i
+        class="bat fly-slow" style="top:30%;--s:8cqmin;--d:12s;--l:-3s">🦋</i>`}`; break;
     case "confetti": inner = confetti(36); break;
     case "sparkles": inner = twinkles(18, "✨", 12, { size: [4, 10] }); break;
-    case "petals": inner = falling(22, [""], 13, { cls: "petal", size: [3, 5], dur: [7, 12], colors: ["#d7193f", "#ff4f74", "#b3102f", "#ff7a95", "#e0284f"] }); break;
+    case "petals": inner = falling(22, [""], 13, {
+      cls: "petal",
+      size: [3, 5],
+      dur: [7, 12],
+      colors: ["#d7193f", "#ff4f74", "#b3102f", "#ff7a95", "#e0284f"]
+    }); break;
     case "sunflowers":
       inner = [[0.08, 30, 15, 0], [0.27, 22, 12, -1.1], [0.5, 34, 17, -0.4], [0.73, 24, 13, -1.6], [0.92, 30, 15, -0.8]]
         .map(([x, h, s, d]) => plant(x, h, "🌻", s, d)).joinHtml("") + twinkles(5, "✨", 14, { size: [3, 5], area: [0, 1, 0.3, 0.7] });
@@ -167,10 +180,19 @@ export function effectHTML(id) {
         <span class="hopper small" style="--d:9s;--l:-5s"><i class="hop">🐇</i></span>`}${[0.15, 0.55, 0.85].map((x, i) => egg(i + 1, x)).joinHtml("")}`;
       break;
     case "daisies":
-      inner = [[0.06, 24, 11, 0], [0.2, 32, 13, -0.9], [0.36, 20, 10, -1.7], [0.52, 30, 14, -0.5], [0.68, 22, 11, -1.3], [0.83, 34, 13, -0.2], [0.96, 22, 10, -1]]
+      inner = [
+        [0.06, 24, 11, 0],
+        [0.2, 32, 13, -0.9],
+        [0.36, 20, 10, -1.7],
+        [0.52, 30, 14, -0.5],
+        [0.68, 22, 11, -1.3],
+        [0.83, 34, 13, -0.2],
+        [0.96, 22, 10, -1]
+      ]
         .map(([x, h, s, d]) => plant(x, h, daisy(), s, d)).joinHtml("") + falling(8, [""], 15, { cls: "petal white", size: [2, 3], dur: [8, 13] });
       break;
-    case "skeletons": inner = html`${skeleton(0.2, 46, 0)}${skeleton(0.8, 46, -0.35)}${skeleton(0.5, 32, -0.6)}${html`<i class="pumpkin" style="left:4%;--s:9cqmin;--l:-.4s">🎃</i>`}`; break;
+    case "skeletons": inner = html`${skeleton(0.2, 46, 0)}${skeleton(0.8, 46, -0.35)}${skeleton(0.5, 32, -0.6)}${html`<i
+        class="pumpkin" style="left:4%;--s:9cqmin;--l:-.4s">🎃</i>`}`; break;
     case "trees":
       inner = html`${tree(0.14, 52, 0, ["#e8731c", "#c8401c", "#f2b134"])}${tree(0.86, 58, -1.8, ["#d9521f", "#f29b30", "#a8321a"])}${tree(0.5, 40, -0.9, ["#f2b134", "#e8731c", "#c96b16"])}${falling(10, ["🍂", "🍁"], 16, { size: [4, 7], dur: [8, 13] })}`;
       break;

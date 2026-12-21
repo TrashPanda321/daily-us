@@ -8,7 +8,16 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows } from "./store.js";
 
-const IDEAS = ["you miss me", "you can't sleep", "you're sad", "you need a laugh", "we just had a fight", "you're proud of yourself", "you're stressed", "you need a hug"];
+const IDEAS = [
+  "you miss me",
+  "you can't sleep",
+  "you're sad",
+  "you need a laugh",
+  "we just had a fight",
+  "you're proud of yourself",
+  "you're stressed",
+  "you need a hug"
+];
 const forMe = () => state.letters.filter((l) => l.to_user === state.userId);
 const fromMe = () => state.letters.filter((l) => l.from_user === state.userId);
 export const sealedForMe = () => forMe().filter((l) => !l.opened_at).length;
@@ -33,14 +42,19 @@ export function showLetters() {
   openOverlay(html`${head("Open when…")}
     <div class="letters">
       <h3>For you</h3>
-      ${mine.length ? html`<div class="lt-envs">${mine.map((l) => html`<button class="lt-env ${l.opened_at ? "opened" : ""}" data-action="${l.opened_at ? "letter-read" : "letter-ask"}" data-id="${l.id}">
+      ${mine.length ? html`<div class="lt-envs">${mine.map((l) => html`<button
+          class="lt-env ${l.opened_at ? "opened" : ""}" data-action="${l.opened_at ? "letter-read" : "letter-ask"}"
+          data-id="${l.id}">
         <span class="lt-seal">${l.opened_at ? icon("letter", "💌") : icon("lock", "🔒")}</span><b>${when(l)}</b>
         <small>${l.opened_at ? `Opened ${opened(l)}` : html`From ${esc(partnerName())} · sealed`}</small></button>`).joinHtml("")}</div>`
         : html`<p class="muted">Nothing yet. When ${esc(partnerName())} writes you one, it waits here, sealed.</p>`}
       <h3>You wrote</h3>
       ${wrote.length ? html`<div class="lt-sent">${wrote.map((l) => html`<div class="lt-row"><div><b>${when(l)}</b>
         <small>${l.opened_at ? html`${esc(partnerName())} opened it ${opened(l)} 💗` : "Sealed"}</small></div>
-        <span>${l.opened_at ? html`<button class="link small" data-action="letter-read" data-id="${l.id}">Read</button>` : html`<button class="link small" data-action="letter-write" data-id="${l.id}">Edit</button>`}
+        <span>${l.opened_at
+          ? html`<button class="link small" data-action="letter-read" data-id="${l.id}">Read</button>`
+          : html`<button class="link small" data-action="letter-write"
+            data-id="${l.id}">Edit</button>`}
         <button class="link small" data-action="letter-delete" data-id="${l.id}">Delete</button></span></div>`).joinHtml("")}</div>`
         : html`<p class="muted">You haven't written any yet.</p>`}
       <button class="btn primary lt-new" data-action="letter-write">${icon("pencil", "✏️")} Write a letter for ${esc(partnerName())}</button>
@@ -53,7 +67,8 @@ export function writeLetter(id = null) {
   openOverlay(html`${head(l ? "Change your letter" : "A letter for later", true)}
     <div class="letters lt-form" data-id="${l ? l.id : ""}">
       <label class="lt-label"><span>Open when</span><input data-letter-label maxlength="70" placeholder="you miss me" value="${esc(l?.label || "")}"></label>
-      <div class="lt-ideas">${IDEAS.map((t) => html`<button class="lt-chip" data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).joinHtml("")}</div>
+      <div class="lt-ideas">${IDEAS.map((t) => html`<button class="lt-chip"
+          data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).joinHtml("")}</div>
       <textarea data-letter-body rows="9" maxlength="4000" placeholder="Write it for that moment…">${esc(l?.body || "")}</textarea>
       <p class="muted small">${esc(partnerName())} sees only "Open when …" until they open it. It opens once.</p>
       <button class="btn primary" data-action="letter-save">${icon("lock", "🔒")} ${l ? "Save" : "Seal it"}</button>

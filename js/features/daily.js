@@ -48,7 +48,12 @@ function shift(day, { months = 0, years = 0, days = 0 }) {
 /** Past days with photos, e.g. a week / month / year ago today. */
 export function onThisDay(today, hasPhotos) {
   const out = [];
-  for (const [label, delta] of [["A year ago", { years: -1 }], ["6 months ago", { months: -6 }], ["A month ago", { months: -1 }], ["A week ago", { days: -7 }]]) {
+  for (const [label, delta] of [
+    ["A year ago", { years: -1 }],
+    ["6 months ago", { months: -6 }],
+    ["A month ago", { months: -1 }],
+    ["A week ago", { days: -7 }]
+  ]) {
     const day = shift(today, delta);
     if (day && hasPhotos(day)) out.push({ label, day });
   }

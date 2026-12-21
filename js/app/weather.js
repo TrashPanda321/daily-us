@@ -81,7 +81,8 @@ export async function pingWeather(button) {
 }
 
 function side(who, w, ping = false) {
-  if (!w) return html`<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
+  if (!w) return html`<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div
+      class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
   const time = localTime(w.tz), old = age(w.at);
   const rain = Number(w.rain) || 0;
   return html`<div class="wx">

@@ -122,7 +122,26 @@ const coreActions = {
 
 // Each feature keeps the taps it handles (its own `actions`); put together on the first tap,
 // once every file has loaded.
-const FEATURES = [games, rounds, pups, bucket, letters, day, notes, cards, trips, edit, extras, music, reactions, viewerActs, collage, compose, settings, savePhotos];
+const FEATURES = [
+  games,
+  rounds,
+  pups,
+  bucket,
+  letters,
+  day,
+  notes,
+  cards,
+  trips,
+  edit,
+  extras,
+  music,
+  reactions,
+  viewerActs,
+  collage,
+  compose,
+  settings,
+  savePhotos
+];
 let ACTIONS = null;
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
@@ -157,7 +176,11 @@ document.addEventListener("change", async (ev) => {
   if (ev.target.matches("[data-holiday-auto]")) {
     setHolidayAuto(ev.target.checked); applyTheme(); render();
     const h = activeHoliday();
-    toast(ev.target.checked ? (h ? `${THEMES.find((t) => t.id === h.id)?.label || "Holiday"} theme on 🎉` : "On, it'll switch for the next holiday") : "Holiday switching off");
+    toast(ev.target.checked
+      ? (h
+      ? `${THEMES.find((t) => t.id === h.id)?.label || "Holiday"} theme on 🎉`
+      : "On, it'll switch for the next holiday")
+      : "Holiday switching off");
     return;
   }
   if (ev.target.matches("[data-slide-music]")) {

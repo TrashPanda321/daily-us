@@ -39,7 +39,8 @@ export function openRecap(kind, key) {
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
       ${kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, html`data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
-      ${all.length ? html`<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
+      ${all.length ? html`<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}"
+          data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}
       ${all.length ? html`<div class="extras-head muted recap-all">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, html`data-action="open-recap-photo" data-index="${i}"`)).joinHtml("")}</div>` : ""}
@@ -57,7 +58,10 @@ export function periodNav(kind, key) {
     : fmtDay(k);
   return html`<div class="period-nav">
     <button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${prev}">${icon("back", "‹")} ${esc(short(prev))}</button>
-    ${atNow ? html`<span class="period-nav-gap"></span>` : html`<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ${icon("chev", "›")}</button>`}
+    ${atNow
+      ? html`<span class="period-nav-gap"></span>`
+      : html`<button class="btn small" data-action="period-go"
+        data-kind="${kind}" data-key="${next}">${esc(short(next))} ${icon("chev", "›")}</button>`}
   </div>`;
 }
 

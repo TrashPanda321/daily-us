@@ -65,7 +65,9 @@ export function saveSetButton(id, inList = false) {
     : fresh > SAVE_BATCH ? html`${icon("phone", "📲")} Save ${SAVE_BATCH} to Photos · ${fresh} to go`
     : done ? html`${icon("phone", "📲")} Save ${fresh} new to Photos · ${done} already saved`
     : html`${icon("phone", "📲")} Save ${SET_WORD[setKind(id)]} to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
-  return html`<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}" data-action="${waiting ? "save-set-now" : "save-set"}" data-set="${esc(id)}">${label}</button>`;
+  return html`<button class="btn ${inList ? "small in-list" : ""} save-day-btn ${!fresh && !waiting ? "all-saved" : ""}"
+      data-action="${waiting ? "save-set-now" : "save-set"}"
+      data-set="${esc(id)}">${label}</button>`;
 }
 export const saveDayButton = (day, inList = false) => saveSetButton(`day:${day}`, inList);
 
@@ -89,7 +91,9 @@ export async function saveSet(id, btn) {
   const all = setItems(id);
   let todo = all.filter((i) => !isSaved(mediaPath(i))); // skip what this phone already saved
   if (!todo.length) {
-    if (!all.length || !confirm(`You've already saved all of these to Photos from this phone. Save them all again?${all.length > SAVE_BATCH ? ` They'll come ${SAVE_BATCH} at a time.` : ""}`)) return;
+    if (!all.length || !confirm(`You've already saved all of these to Photos from this phone. Save them all again?${all.length > SAVE_BATCH
+      ? ` They'll come ${SAVE_BATCH} at a time.`
+      : ""}`)) return;
     forgetSaved(all.map(mediaPath));
     todo = all;
   }
@@ -149,7 +153,8 @@ export async function savePhoto(path, day, btn) {
   if (how === "blocked") { toast("It's ready. Tap Save again 💗", 3500); return; }
   if (how === "cancelled") return;
   markSaved([path]);
-  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = html`<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`; else btn.innerHTML = html`${icon("check", "✓")} Saved to Photos`; }
+  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = html`<b
+      class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`; else btn.innerHTML = html`${icon("check", "✓")} Saved to Photos`; }
   refreshSaveButtons();
 }
 

@@ -12,7 +12,20 @@ import { html } from "../features/html.js";
 export let exportJob = null; // the "Download all our photos" in progress, if any
 export function stopExport() { exportJob = null; }
 export function startExport() {
-  exportJob = { files: exportEntries(), i: 0, saved: 0, failed: 0, part: 1, zip: new Zip(), lines: [], from: null, to: null, ready: null, carry: null, carryBlob: null };
+  exportJob = {
+    files: exportEntries(),
+    i: 0,
+    saved: 0,
+    failed: 0,
+    part: 1,
+    zip: new Zip(),
+    lines: [],
+    from: null,
+    to: null,
+    ready: null,
+    carry: null,
+    carryBlob: null
+  };
   runExport();
 }
 // ---------- download all our photos ----------
@@ -52,15 +65,24 @@ export function exportSheet() {
   const done = j.i >= j.files.length && !j.carry && !j.ready;
   const body = j.ready
     ? html`<p><b>${j.ready.label}</b> is ready</p>
-       <p class="muted small">${j.ready.count} files · ${fmtBytes(j.ready.size)}${j.ready.part > 1 || j.i < j.files.length || j.carry ? ` · part ${j.ready.part}` : ""}</p>
+       <p class="muted small">${j.ready.count} files · ${fmtBytes(j.ready.size)}${j.ready.part > 1 || j.i < j.files.length || j.carry
+         ? ` · part ${j.ready.part}`
+         : ""}</p>
        <button class="btn primary wide" data-action="export-save">${icon("download", "💾")} Save it</button>
-       <p class="muted small">${/iphone|ipad|ipod/i.test(navigator.userAgent) ? html`Choose <b>Save to Files</b>. ` : ""}${j.i < j.files.length || j.carry ? "The next part gets ready once this one is saved." : ""}</p>`
+       <p class="muted small">${/iphone|ipad|ipod/i.test(navigator.userAgent)
+         ? html`Choose <b>Save to Files</b>. `
+         : ""}${j.i < j.files.length || j.carry
+         ? "The next part gets ready once this one is saved."
+         : ""}</p>`
     : done
-      ? html`<p><b>All done 💗</b></p><p class="muted small">${j.saved} file${j.saved === 1 ? "" : "s"} saved${j.part > 2 ? ` in ${j.part - 1} parts` : ""}.${j.failed ? ` ${j.failed} couldn't be downloaded. Try again later to get them.` : ""}</p>`
+      ? html`<p><b>All done 💗</b></p><p class="muted small">${j.saved} file${j.saved === 1 ? "" : "s"} saved${j.part > 2 ? ` in ${j.part - 1} parts` : ""}.${j.failed
+        ? ` ${j.failed} couldn't be downloaded. Try again later to get them.`
+        : ""}</p>`
       : html`<p>Getting your photos ready…</p>
          <div class="exp-bar"><span style="width:${Math.round(100 * j.i / Math.max(1, j.files.length))}%"></span></div>
          <p class="muted small" id="exp-count">${j.i} of ${j.files.length}</p>`;
-  const inner = html`<div class="sheet-head"><button class="link" data-action="export-cancel">${done ? "Close" : "Cancel"}</button><b>Download</b><span></span></div>
+  const inner = html`<div class="sheet-head"><button class="link"
+      data-action="export-cancel">${done ? "Close" : "Cancel"}</button><b>Download</b><span></span></div>
     <div class="sheet-scroll exp-body">${body}</div>`;
   const open = document.getElementById("export-sheet");
   if (open) open.innerHTML = inner; // update in place, no slide-in again

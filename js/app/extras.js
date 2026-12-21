@@ -57,7 +57,12 @@ export function renderExtrasReview() {
         <div class="review-item">
           <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
           <span class="review-badge">${it.edit ? html`${icon("check", "✓")} Decorated` : html`${icon("sparkles", "✨")} Decorate`}</span>
-          ${voiceAvailable() ? html`<button class="review-voice ${it.audio ? "has" : ""}" aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio ? html`${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}` : icon("mic", "🎙️")}</button>` : ""}
+          ${voiceAvailable()
+            ? html`<button class="review-voice ${it.audio ? "has" : ""}"
+              aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio
+            ? html`${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}`
+            : icon("mic", "🎙️")}</button>`
+            : ""}
           ${n > 1 ? html`<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">${icon("close", "✕")}</button>` : ""}
         </div>`).joinHtml("")}
     </div></div>

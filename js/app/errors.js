@@ -20,7 +20,11 @@ const writeQueue = (q) => { saveLocal(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUE
 function device() {
   const ua = navigator.userAgent;
   const ios = ua.match(/OS (\d+)_(\d+)/), android = ua.match(/Android (\d+(?:\.\d+)?)/);
-  const os = /iPhone|iPad/.test(ua) && ios ? `iOS ${ios[1]}.${ios[2]}` : android ? `Android ${android[1]}` : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Other";
+  const os = /iPhone|iPad/.test(ua) && ios
+    ? `iOS ${ios[1]}.${ios[2]}`
+    : android
+    ? `Android ${android[1]}`
+    : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Other";
   const kind = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Computer";
   const app = matchMedia?.("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
   return `${kind} · ${os} · ${app}`.slice(0, 120);
@@ -42,7 +46,15 @@ export function reportError(kind, err, place) {
   const key = `${kind}|${message}`;
   if (seen.has(key) || seen.size >= MAX_A_SESSION) return;
   seen.add(key);
-  writeQueue([...readQueue(), { id: crypto.randomUUID(), at: new Date().toISOString(), version: APP_VERSION, kind, message, place: (place || where(err))?.slice(0, 300) || null, device: device() }]);
+  writeQueue([...readQueue(), {
+    id: crypto.randomUUID(),
+    at: new Date().toISOString(),
+    version: APP_VERSION,
+    kind,
+    message,
+    place: (place || where(err))?.slice(0, 300) || null,
+    device: device()
+  }]);
   flushSoon();
 }
 
@@ -69,7 +81,9 @@ export async function flushErrors() {
 export const logFailure = (place) => (err) => reportError("promise", err, place);
 setQuietLog((err, place) => reportError("promise", err, place));
 
-addEventListener("error", (e) => reportError("crash", e.error || e.message, e.filename ? `${String(e.filename).replace(/https?:\/\/[^/]+/, "")}:${e.lineno}` : null));
+addEventListener("error", (e) => reportError("crash", e.error || e.message, e.filename
+  ? `${String(e.filename).replace(/https?:\/\/[^/]+/, "")}:${e.lineno}`
+  : null));
 addEventListener("unhandledrejection", (e) => reportError("promise", e.reason));
 
 // ---------- the Problem log sheet (Settings) ----------
@@ -80,7 +94,9 @@ export async function showProblemLog() {
   openOverlay(html`${head}<p class="muted pl-empty">Loading…</p>`);
   await flushErrors();
   let rows;
-  try { rows = await api.listErrors(); } catch (e) { openOverlay(html`${head}<p class="muted pl-empty">Couldn't load it: ${esc(friendlyError(e))}</p>`); return; }
+  try { rows = await api.listErrors(); } catch (e) { openOverlay(html`${head}<p
+      class="muted pl-empty">Couldn't load it: ${esc(friendlyError(e))}</p>`);
+    return; }
   const waiting = readQueue().length;
   const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown" };
@@ -88,7 +104,8 @@ export async function showProblemLog() {
     <div class="sheet-scroll problem-log">
       ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
       ${rows.map((r) => html`<div class="pl-row">
-        <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
+        <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span
+            class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
         <div class="pl-msg"><span class="pl-kind">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
       </div>`).joinHtml("")}

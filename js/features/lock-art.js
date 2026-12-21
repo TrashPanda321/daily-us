@@ -10,8 +10,12 @@ function chainLinks(x1, y1, x2, y2, n) {
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
     out = html`${out}${i % 2
-      ? html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="2.6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link side"/>`
-      : html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10.5" ry="6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link"/>`}`;
+      ? html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"
+          rx="9" ry="2.6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"
+          class="lk-link side"/>`
+      : html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"
+          rx="10.5" ry="6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"
+          class="lk-link"/>`}`;
   }
   return out;
 }
@@ -21,7 +25,9 @@ function feathers() {
   const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len;
   const at = (t, side = 0, w = 0, back = 0) => [x0 + dx * (t - back) - dy * side * w, y0 + dy * (t - back) + dx * side * w].map((v) => v.toFixed(1)).joinHtml(" ");
   return [1, -1].map((side) => html`
-    <path d="M${at(2)} L${at(2, side, 13, 8)} Q${at(18, side, 15, 8)} ${at(34, side, 12, 6)} L${at(36)} Z" fill="url(#lk-feather)" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
+    <path d="M${at(2)} L${at(2, side, 13, 8)} Q${at(18, side, 15, 8)} ${at(34, side, 12, 6)} L${at(36)} Z"
+        fill="url(#lk-feather)" stroke="#fff" stroke-opacity=".6"
+        stroke-width="1"/>
     <path d="M${at(6, side, 3)} L${at(30, side, 6, 2)}" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>`).joinHtml("");
 }
 // The arrowhead: a small gold point at the top right end of the shaft.
@@ -39,16 +45,25 @@ function chain(cls, x1, y1, x2, y2) {
   return html`<g class="${cls}"><g class="lk-under">${links}</g><g>${links}</g><g class="lk-hi" transform="translate(-0.7 -0.8)">${links}</g></g>`;
 }
 // little four-point twinkles around the heart
-const twinkle = (x, y, r, d) => html`<path class="lk-twinkle" style="animation-delay:${d}s" d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#fff"/>`;
+const twinkle = (x, y, r, d) => html`<path class="lk-twinkle"
+    style="animation-delay:${d}s" d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z"
+    fill="#fff"/>`;
 const HEART = "M150 236 C 64 178 34 126 62 84 C 88 46 134 50 150 88 C 166 50 212 46 238 84 C 266 126 236 178 150 236 Z";
 const LOCK_HEART = "M150 210 C 121 193 112 178 116 165 C 120 151 140 149 150 162 C 160 149 180 151 184 165 C 188 178 179 193 150 210 Z";
 export const ART = html`
 <svg class="lk-art" viewBox="0 0 300 290" role="img" aria-label="A heart with an arrow through it, chained shut with a heart-shaped padlock">
   <defs>
-    <radialGradient id="lk-heart-shade" cx=".6" cy=".95" r=".6"><stop offset="0" stop-color="#5a0626" stop-opacity=".55"/><stop offset="1" stop-color="#5a0626" stop-opacity="0"/></radialGradient>
-    <linearGradient id="lk-shaft" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c98d2c"/><stop offset=".5" stop-color="#ffe3a0"/><stop offset="1" stop-color="#c98d2c"/></linearGradient>
+    <radialGradient id="lk-heart-shade" cx=".6" cy=".95" r=".6"><stop
+        offset="0" stop-color="#5a0626" stop-opacity=".55"/><stop
+        offset="1" stop-color="#5a0626" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lk-shaft" x1="0" y1="1" x2="1" y2="0"><stop
+        offset="0" stop-color="#c98d2c"/><stop offset=".5"
+        stop-color="#ffe3a0"/><stop offset="1" stop-color="#c98d2c"/></linearGradient>
     <linearGradient id="lk-feather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc2d6"/><stop offset="1" stop-color="#ff5f92"/></linearGradient>
-    <radialGradient id="lk-glow"><stop offset="0" stop-color="#ff5c8d" stop-opacity=".5"/><stop offset=".6" stop-color="#ff5c8d" stop-opacity=".12"/><stop offset="1" stop-color="#ff5c8d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lk-glow"><stop offset="0" stop-color="#ff5c8d"
+        stop-opacity=".5"/><stop offset=".6" stop-color="#ff5c8d"
+        stop-opacity=".12"/><stop offset="1" stop-color="#ff5c8d"
+        stop-opacity="0"/></radialGradient>
     <clipPath id="lk-heart-clip"><path d="${HEART}"/></clipPath>
     <filter id="lk-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
     <filter id="lk-floor" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="6"/></filter>
@@ -88,7 +103,8 @@ export const ART = html`
     </g>
     <ellipse cx="152" cy="208" rx="26" ry="4" fill="#3a0016" opacity=".35" filter="url(#lk-soft)"/>
     <path d="${LOCK_HEART}" fill="url(#lk-gold)" stroke="#8a5a12" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M150 203 C 127 189 121 178 124 168 C 127 158 141 157 150 168 C 159 157 173 158 176 168 C 179 178 173 189 150 203 Z" fill="none" stroke="#fff3c4" stroke-opacity=".7" stroke-width="1.2"/>
+    <path d="M150 203 C 127 189 121 178 124 168 C 127 158 141 157 150 168 C 159 157 173 158 176 168 C 179 178 173 189 150 203 Z"
+        fill="none" stroke="#fff3c4" stroke-opacity=".7" stroke-width="1.2"/>
     <path d="M124 166 C 126 158 136 156 142 161" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
     <circle cx="150" cy="176" r="5.5" fill="#4a2c06"/><path d="M147.2 178 h5.6 l1.6 11 h-8.8 z" fill="#4a2c06"/>
     <circle cx="148.6" cy="174.6" r="1.4" fill="#fff" fill-opacity=".35"/>
@@ -99,11 +115,23 @@ export const ART = html`
 export const MINI = html`
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="lk-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff86ab"/><stop offset=".5" stop-color="#f23d71"/><stop offset="1" stop-color="#9c0f45"/></linearGradient>
-    <radialGradient id="lk-heart-shine" cx=".32" cy=".26" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="lk-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9c4d2"/><stop offset="1" stop-color="#7a7386"/></linearGradient>
-    <linearGradient id="lk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#ffd35c"/><stop offset=".75" stop-color="#e9a62c"/><stop offset="1" stop-color="#a8681a"/></linearGradient>
-    <linearGradient id="lk-petal-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0344f"/><stop offset=".6" stop-color="#a50f2b"/><stop offset="1" stop-color="#5e0617"/></linearGradient>
+    <linearGradient id="lk-heart" x1="0" y1="0" x2="1" y2="1"><stop
+        offset="0" stop-color="#ff86ab"/><stop offset=".5"
+        stop-color="#f23d71"/><stop offset="1" stop-color="#9c0f45"/></linearGradient>
+    <radialGradient id="lk-heart-shine" cx=".32" cy=".26" r=".55"><stop
+        offset="0" stop-color="#fff" stop-opacity=".55"/><stop
+        offset=".5" stop-color="#fff" stop-opacity=".12"/><stop
+        offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lk-steel" x1="0" y1="0" x2="1" y2="1"><stop
+        offset="0" stop-color="#ffffff"/><stop offset=".45"
+        stop-color="#c9c4d2"/><stop offset="1" stop-color="#7a7386"/></linearGradient>
+    <linearGradient id="lk-gold" x1="0" y1="0" x2="0" y2="1"><stop
+        offset="0" stop-color="#fff0b0"/><stop offset=".35"
+        stop-color="#ffd35c"/><stop offset=".75" stop-color="#e9a62c"/><stop
+        offset="1" stop-color="#a8681a"/></linearGradient>
+    <linearGradient id="lk-petal-fill" x1="0" y1="0" x2="1" y2="1"><stop
+        offset="0" stop-color="#e0344f"/><stop offset=".6"
+        stop-color="#a50f2b"/><stop offset="1" stop-color="#5e0617"/></linearGradient>
   </defs>
   <symbol id="lk-petal" viewBox="0 0 60 58">
     <path d="M30 5 C 52 12 56 36 31 54 C 8 40 6 16 30 5 Z" fill="url(#lk-petal-fill)"/>
@@ -123,7 +151,9 @@ export function rain(count = 16, symbol = "lk-mini") {
   return Array.from({ length: count }, () => {
     const size = r(20, 46), dur = r(9, 17);
     const near = size > 36; // bigger ones look closer: brighter and a little faster
-    return html`<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}"><svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#${symbol}"/></svg></span>`;
+    return html`<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}"><svg
+        viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use
+        href="#${symbol}"/></svg></span>`;
   }).joinHtml("");
 }
 
@@ -144,5 +174,6 @@ export const photoArt = (a) => html`<div class="lk-photo" data-lk="open" role="b
 // The unlocking clip (ElevenLabs): the padlock opens and the chains fall. Loaded whole, as the key clip is,
 // so it plays from memory; until it's there the picture opens the old way.
 const clips = {};
-export const clipFor = (a) => (clips[a.id] ||= fetch(a.clip).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => { delete clips[a.id]; return null; }));
+export const clipFor = (a) => (clips[a.id] ||= fetch(a.clip).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => { delete clips[a.id];
+  return null; }));
 

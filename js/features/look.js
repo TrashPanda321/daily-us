@@ -143,13 +143,15 @@ export function emojiArt(e) {
   const c = emojiCell(e);
   if (!c) return esc(e || "");
   const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
-  return html`<i class="em" role="img" aria-label="${esc(e)}" style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
+  return html`<i class="em" role="img" aria-label="${esc(e)}"
+      style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
 }
 
 // The sheets, loaded once, for drawing stickers on a canvas.
 const sheets = new Map(), loaded = new Map();
 function sheet(src) {
-  if (!sheets.has(src)) sheets.set(src, new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; }));
+  if (!sheets.has(src)) sheets.set(src, new Promise((res) => { const img = new Image();
+    img.onload = () => res(img); img.onerror = () => res(null); img.src = src; }));
   return sheets.get(src);
 }
 

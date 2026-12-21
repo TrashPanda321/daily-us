@@ -32,7 +32,9 @@ export const BRUSHES = [
 export const SHAPES = ["heart", "star", "circle", "square", "sparkle", "flower"];
 export const TEXT_MAX = 60;
 export const PAPER_KEY = "daily-us-draw-paper"; // the paper you used last (kept on the account too: app/prefs.js)
-export const lastPaper = () => { try { const v = localStorage.getItem(PAPER_KEY); return v && (HEX.test(v) || DRAW_PAPERS.some((p) => p.id === v)) ? v : "paper"; } catch { return "paper"; } };
+export const lastPaper = () => { try { const v = localStorage.getItem(PAPER_KEY); return v && (HEX.test(v) || DRAW_PAPERS.some((p) => p.id === v))
+  ? v
+  : "paper"; } catch { return "paper"; } };
 export const keepPaper = (v) => { try { localStorage.setItem(PAPER_KEY, v); } catch { /* private mode */ } };
 export const MAX_POINTS = 12000; // keeps a drawing small enough to send quickly
 export const ASPECT = 4 / 3; // height / width
@@ -54,7 +56,11 @@ export function turnAround(d) {
   const h = Math.round(1000 * ASPECT);
   const rest = { ...d };
   delete rest.held; // that described the phone, not the turned drawing
-  return { ...rest, s: d.s.map((st) => ({ ...st, ...(st.k ? { r: ((+st.r || 0) + 180) % 360 } : {}), p: st.p.map((v, i) => (i % 3 === 0 ? 1000 - v : i % 3 === 1 ? h - v : v)) })) };
+  return { ...rest, s: d.s.map((st) => ({
+    ...st,
+    ...(st.k ? { r: ((+st.r || 0) + 180) % 360 } : {}),
+    p: st.p.map((v, i) => (i % 3 === 0 ? 1000 - v : i % 3 === 1 ? h - v : v))
+  })) };
 }
 
 /**
@@ -69,7 +75,8 @@ function looksUpsideDown(d) {
     const p = st.p, n = p.length / 3;
     if (n < 4) continue;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (let i = 0; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let i = 0; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1];
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const sx = p[0], sy = p[1];
     if (y1 - y0 > 25) { const f = (sy - y0) / (y1 - y0); if (f < 0.3) up++; else if (f > 0.7) down++; }
     if (x1 - x0 > 25) { const f = (sx - x0) / (x1 - x0); if (f < 0.3) up++; else if (f > 0.7) down++; }
@@ -134,14 +141,16 @@ function strokePath(ctx, st, upto, scale, bg) {
       ctx.fillStyle = rnd() < 0.35 ? "#fff6c8" : color;
       if (rnd() < 0.25) { // a little twinkle
         ctx.beginPath();
-        for (let k = 0; k < 8; k++) { const b = (Math.PI / 4) * k, rr = k % 2 ? sz * 0.35 : sz * 1.8; ctx.lineTo(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr); }
+        for (let k = 0; k < 8; k++) { const b = (Math.PI / 4) * k, rr = k % 2 ? sz * 0.35 : sz * 1.8;
+          ctx.lineTo(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr); }
         ctx.closePath(); ctx.fill();
       } else { ctx.beginPath(); ctx.arc(cx, cy, sz, 0, Math.PI * 2); ctx.fill(); }
     };
     dot(X(0), Y(0));
     for (let i = 1; i < n; i++) {
       const dx = X(i) - X(i - 1), dy = Y(i) - Y(i - 1), steps = Math.max(1, Math.round(Math.hypot(dx, dy) / (w * 0.5)));
-      for (let k = 1; k <= steps; k++) { dot(X(i - 1) + (dx * k) / steps, Y(i - 1) + (dy * k) / steps); dot(X(i - 1) + (dx * k) / steps, Y(i - 1) + (dy * k) / steps); }
+      for (let k = 1; k <= steps; k++) { dot(X(i - 1) + (dx * k) / steps, Y(i - 1) + (dy * k) / steps);
+        dot(X(i - 1) + (dx * k) / steps, Y(i - 1) + (dy * k) / steps); }
     }
   } else line(w);
   ctx.restore();

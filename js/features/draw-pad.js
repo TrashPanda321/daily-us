@@ -17,9 +17,13 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
     const ic = (pair) => (pair[0] ? icon(pair[0], pair[1]) : pair[1]);
     const TABS = [["brush", "Brush", ["pencil", "✏️"]], ["sticker", "Stickers", ["hearts", "🧸"]], ["shape", "Shapes", ["star", "⭐"]],
       ["text", "Words", ["memo", "📝"]], ["paper", "Paper", ["scroll", "📜"]]];
-    const colours = html`<div class="dp-row">${DRAW_COLORS.map((c) => html`<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).joinHtml("")}
+    const colours = html`<div class="dp-row">${DRAW_COLORS.map((c) => html`<button
+        class="dp-color" data-dp-color="${c}" style="background:${c}"
+        aria-label="Colour"></button>`).joinHtml("")}
           <label class="dp-color dp-ink-custom" aria-label="Pick any colour"><input type="color" data-dp-ink value="#ff69b4"></label></div>`;
-    const sizes = html`${PENS.map((w, i) => html`<button class="dp-pen" data-dp-pen="${w}" aria-label="${["Thin", "Medium", "Thick", "Extra thick"][i]}"><i style="width:${5 + i * 5}px;height:${5 + i * 5}px"></i></button>`).joinHtml("")}`;
+    const sizes = html`${PENS.map((w, i) => html`<button class="dp-pen"
+        data-dp-pen="${w}" aria-label="${["Thin", "Medium", "Thick", "Extra thick"][i]}"><i
+        style="width:${5 + i * 5}px;height:${5 + i * 5}px"></i></button>`).joinHtml("")}`;
     const root = document.createElement("div");
     root.className = "editor draw-pad";
     root.innerHTML = html`
@@ -41,25 +45,38 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
         <button class="dp-mini wide" data-dp="clear">Clear</button>
       </div>
       <div class="draw-tools">
-        <div class="dp-tabs">${TABS.map(([id, label, i]) => html`<button class="dp-tab" data-dp-tab="${id}">${ic(i)}<span>${label}</span></button>`).joinHtml("")}</div>
+        <div class="dp-tabs">${TABS.map(([id, label, i]) => html`<button
+            class="dp-tab" data-dp-tab="${id}">${ic(i)}<span>${label}</span></button>`).joinHtml("")}</div>
         <div class="dp-panel" data-panel="brush">
-          <div class="dp-grid">${BRUSHES.map((x) => html`<button class="dp-pick" data-dp-brush="${x.id}">${ic(x.ic)}<span>${x.label}</span></button>`).joinHtml("")}</div>
+          <div class="dp-grid">${BRUSHES.map((x) => html`<button
+              class="dp-pick" data-dp-brush="${x.id}">${ic(x.ic)}<span>${x.label}</span></button>`).joinHtml("")}</div>
           ${colours}
           <div class="dp-row">${sizes}</div>
         </div>
-        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => html`<button data-dp-sticker="${e}">${emojiArt(e)}</button>`).joinHtml("")}</div></div>
+        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => html`<button
+            data-dp-sticker="${e}">${emojiArt(e)}</button>`).joinHtml("")}</div></div>
         <div class="dp-panel" data-panel="shape">
-          <div class="dp-row">${SHAPES.map((h) => html`<button class="dp-shape" data-dp-shape="${h}" aria-label="${h}"><canvas width="64" height="64"></canvas></button>`).joinHtml("")}</div>
+          <div class="dp-row">${SHAPES.map((h) => html`<button
+              class="dp-shape" data-dp-shape="${h}" aria-label="${h}"><canvas
+              width="64" height="64"></canvas></button>`).joinHtml("")}</div>
           ${colours}
-          <div class="dp-row"><button class="ed-chip" data-dp-fill="1">Filled</button><button class="ed-chip" data-dp-fill="0">Outline</button><span class="dp-gap"></span>${sizes}</div>
+          <div class="dp-row"><button class="ed-chip" data-dp-fill="1">Filled</button><button
+              class="ed-chip" data-dp-fill="0">Outline</button><span
+              class="dp-gap"></span>${sizes}</div>
         </div>
         <div class="dp-panel" data-panel="text">
-          <div class="dp-row"><input class="dp-text" maxlength="${TEXT_MAX}" placeholder="Write something sweet…" enterkeyhint="done"><button class="btn small primary" data-dp="add-text">Add</button></div>
+          <div class="dp-row"><input class="dp-text" maxlength="${TEXT_MAX}"
+              placeholder="Write something sweet…" enterkeyhint="done"><button
+              class="btn small primary" data-dp="add-text">Add</button></div>
           ${colours}
         </div>
         <div class="dp-panel" data-panel="paper">
-          <div class="dp-grid four">${DRAW_PAPERS.map((p) => html`<button class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i><span>${p.label}</span></button>`).joinHtml("")}
-            <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input type="color" data-dp-picker value="${HEX.test(d.bg) ? d.bg : "#cde7ff"}"></label>
+          <div class="dp-grid four">${DRAW_PAPERS.map((p) => html`<button
+              class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch"
+              style="background:${p.color}"></i><span>${p.label}</span></button>`).joinHtml("")}
+            <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i
+                class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input
+                type="color" data-dp-picker value="${HEX.test(d.bg) ? d.bg : "#cde7ff"}"></label>
           </div>
         </div>
       </div>`;
@@ -138,7 +155,9 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
       ink.addEventListener("click", () => { if (HEX.test(ink.value) && ink.parentNode.classList.contains("picked")) pickInk(); });
     });
     // typing changes the chosen words as you go
-    textBox.addEventListener("input", () => { if (sel?.k === "tx") { sel.t = textBox.value.slice(0, TEXT_MAX); if (!sel.t.trim()) { d.s.splice(d.s.indexOf(sel), 1); sel = null; } paint(); syncTools(); } });
+    textBox.addEventListener("input", () => { if (sel?.k === "tx") { sel.t = textBox.value.slice(0, TEXT_MAX);
+      if (!sel.t.trim()) { d.s.splice(d.s.indexOf(sel), 1);
+      sel = null; } paint(); syncTools(); } });
     textBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); textBox.blur(); } });
     syncTools(); layout();
     document.fonts?.load(`40px ${TEXT_FONT}`).then(() => paint()).catch(() => {}); // the font didn't load: it was drawn with the fallback
@@ -208,7 +227,8 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
     };
     const touches = new Map(); // pointerId -> [x, y], while moving something
     let grab = null; // { x, y, px, py } for a drag; { dist, ang, z, r } for a pinch
-    const pinchOf = () => { const [a, b] = [...touches.values()]; return { dist: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+    const pinchOf = () => { const [a, b] = [...touches.values()];
+      return { dist: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       if (tab !== "brush" && tab !== "paper") {
@@ -254,7 +274,8 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
     const end = (e) => {
       if (touches.delete(e.pointerId)) {
         // one finger left after a pinch: carry on dragging from here
-        if (touches.size === 1 && sel) { const [[x, y]] = [...touches.values()]; grab = { x, y, px: sel.p[0], py: sel.p[1] }; } else if (!touches.size) grab = null;
+        if (touches.size === 1 && sel) { const [[x, y]] = [...touches.values()];
+          grab = { x, y, px: sel.p[0], py: sel.p[1] }; } else if (!touches.size) grab = null;
         return;
       }
       if (!cur || e.pointerId !== cur.id) return;
@@ -297,10 +318,12 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
         place({ k: "tx", t, c: color, z: 90, r: 0 });
         return;
       }
-      else if (ds.dp === "smaller" || ds.dp === "bigger") { if (sel) { sel.z = Math.round(clamp(itemSize(sel) * (ds.dp === "bigger" ? 1.2 : 1 / 1.2), 20, 800, 150)); paint(); } }
+      else if (ds.dp === "smaller" || ds.dp === "bigger") { if (sel) { sel.z = Math.round(clamp(itemSize(sel) * (ds.dp === "bigger" ? 1.2 : 1 / 1.2), 20, 800, 150));
+        paint(); } }
       else if (ds.dp === "turn") { if (sel) { sel.r = ((+sel.r || 0) + 15) % 360; paint(); } }
       else if (ds.dp === "remove") { if (sel) { d.s.splice(d.s.indexOf(sel), 1); total--; if (sel.k === "tx") textBox.value = ""; sel = null; paint(); } }
-      else if (ds.dp === "undo") { const st = d.s.pop(); total -= st ? st.p.length / 3 : 0; warned = false; if (st === sel) { sel = null; textBox.value = ""; } paint(); }
+      else if (ds.dp === "undo") { const st = d.s.pop(); total -= st ? st.p.length / 3 : 0; warned = false; if (st === sel) { sel = null;
+        textBox.value = ""; } paint(); }
       else if (ds.dp === "clear") {
         if (d.s.length && !confirm("Clear the whole drawing?")) return;
         d.s = []; total = 0; warned = false; sel = null; textBox.value = ""; paint();

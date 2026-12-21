@@ -643,7 +643,15 @@ export class SupabaseBackend {
     const userId = await this.getUserId();
     const audio_path = await this.uploadAudio(userId, item.day, audio);
     try {
-      return await this.insert("reactions", { user_id: userId, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) }); // blur needs supabase/done/comment-blur.sql
+      return await this.insert("reactions", {
+        user_id: userId,
+        item_id: item.id,
+        item_kind: item.kind,
+        emoji,
+        comment,
+        audio_path,
+        ...(blur ? { blur } : {})
+      }); // blur needs supabase/done/comment-blur.sql
     } catch (e) { await this.removeFiles([audio_path]); throw e; }
   }
 
