@@ -172,7 +172,7 @@ export function allNotes(show = notesView.show, reorder = false) {
           : starBtn(n)}
       </div></div>`;
   const editBtn = list.length > 1
-    ? html`<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : "↕ Reorder"}</button>` : html`<span></span>`;
+    ? html`<button class="link" data-action="notes-reorder">${notesView.reorder ? "Done" : html`${icon("grip", "↕")} Reorder`}</button>` : html`<span></span>`;
   openOverlay(html`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Love notes</b>${editBtn}</div>
     <div class="sheet-scroll">

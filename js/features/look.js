@@ -50,6 +50,8 @@ const BUCKET = ["🚗", "🏕️", "🎢", "🍳", "🎤", "🏞️", "🎡", "�
 const WEATHER = ["🌦️", "🌧️", "⛈️", "🌨️", "🌫️", "💨", "⛅", "☁️", "🌡️", "☔", "🌙☁️", "💧", "❄️", "⚡", "🌈", "🥵"];
 // Holidays, trips and countdowns (art/extras-*.webp: 4 x 4, read across).
 const EXTRAS = ["🎄", "🕎", "🎆", "💘", "☘️", "🐣", "🎃", "🦃", "🏖️", "🏔️", "🌴", "🏙️", "🚢", "💍", "🎂", "🎟️"];
+// The last ones: the rest of the falling holiday bits and a few screen emoji (art/extras2-*.webp, 4 x 4).
+const EXTRAS2 = ["🥂", "🪙", "🌷", "🥚", "🐰", "🦇", "🍂", "👻", "🍁", "🧩", "😜", "❌", "🎮", "⚠️", "👋", "🎹"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
   "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
@@ -64,7 +66,7 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
-const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...WEATHER]);
+const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...WEATHER]);
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -148,6 +150,8 @@ function emojiCell(e, weather = false) {
   if (r >= 0) return at("reacts", r, 4, 4);
   const x = EXTRAS.indexOf(e);
   if (x >= 0) return at("extras", x, 4, 4);
+  const x2 = EXTRAS2.indexOf(e);
+  if (x2 >= 0) return at("extras2", x2, 4, 4);
   const w2 = WEATHER.indexOf(e);
   return w2 >= 0 ? at("weather", w2, 4, 4) : null;
 }

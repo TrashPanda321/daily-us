@@ -14,7 +14,7 @@ export const MUSIC_STYLES = [
   { id: "calm", label: "🌙 Calm" },
   { id: "rain", label: "🌧️ Light rain" },
   { id: "thunder", label: "⛈️ Thunderstorm" },
-  { id: "nature", label: "🐦 Nature" },
+  { id: "nature", label: "🌸 Nature" },
   { id: "off", label: "🔇 Off" },
 ];
 

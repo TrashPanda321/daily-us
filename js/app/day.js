@@ -153,7 +153,7 @@ export function openDay(day, back) {
       ${ex.length ? (hidden
         ? html`<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} ${icon("lock", "🔒")}</p>`
         : html`<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine
-          ? html` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>`
+          ? html` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">${icon("grip", "↕")} Arrange</button>`
           : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}"
              data-user="${userId}" data-id="${e.id}"`)).joinHtml("")}</div>`) : ""}

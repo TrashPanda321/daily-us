@@ -144,7 +144,7 @@ export function viewToday() {
             class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
         <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length
-          ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">↕ Arrange</button>`
+          ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">${icon("grip", "↕")} Arrange</button>`
           : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
