@@ -5,7 +5,7 @@ import { api, state } from "./state.js";
 import { esc, findItem, friendlyError, kindOf, nameOf, refreshOpenViews, toast } from "./helpers.js";
 import { refresh } from "./data.js";
 import { voiceAvailable } from "./voice.js";
-import { icon, look, reactArt } from "../features/look.js";
+import { emojiArt, icon, look, reactArt } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setKey } from "./store.js";
@@ -40,7 +40,7 @@ export function whoReacted(item) {
   for (const r of reactionsFor(item.id)) if (r.emoji) by.set(r.user_id, [...(by.get(r.user_id) || []), r.emoji]);
   if (!by.size) return "";
   // each in the style its sender picked
-  const art = (e, uid) => (QUICK.includes(e) ? reactArt(e, uid === state.userId ? null : state.reactLooks?.[uid] || null) : esc(e));
+  const art = (e, uid) => (QUICK.includes(e) ? reactArt(e, uid === state.userId ? null : state.reactLooks?.[uid] || null) : emojiArt(e));
   return html`<div class="who-reacted">${[...by].map(([uid, es]) => html`<span><b>${esc(nameOf(uid))}</b> ${es.map((e) => art(e, uid)).joinHtml("")}</span>`).joinHtml("")}</div>`;
 }
 
@@ -69,7 +69,8 @@ export function reactionsPanel(item, { voice = true, counts: showCounts = true }
           ${attrs} aria-label="Voice reaction">${icon("mic", "🎙️")}</button>`
         : ""}
       ${[...QUICK, ...extra].map((e) => html`<button class="react-btn ${mine.has(e) ? "on" : ""}"
-          data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : esc(e)}${showCounts && counts[e] ? html`<small>${counts[e]}</small>` : ""}</button>`).joinHtml("")}
+          data-action="react" ${attrs} data-emoji="${esc(e)}">${QUICK.includes(e) ? reactArt(e) : emojiArt(e)}${
+            showCounts && counts[e] ? html`<small>${counts[e]}</small>` : ""}</button>`).joinHtml("")}
     </div>
     ${talk.length ? html`<div class="comments">${talk.map((r) => html`
       <div class="comment"><b>${esc(nameOf(r.user_id))}</b>

@@ -36,7 +36,7 @@ export function openRecap(kind, key) {
       </div>
       <div class="card">${kind === "week" ? weekGrid(key, true) : monthCalendar(key, true)}
         ${kind === "month" && Object.keys(cycleMarks()).some((d) => d.startsWith(key)) ? cycleKey() : ""}
-        <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
+        <p class="muted small-text tap-hint">Tap a day to open it or add photos ${icon("camera", "📷")}</p></div>
       ${kind === "month" ? moodCalendar(key) : ""}
       ${slideshowButton(all.length, html`data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       ${all.length ? html`<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}"

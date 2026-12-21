@@ -98,11 +98,11 @@ function celebrate() {
     : Array.from({ length: 36 }, (_, i) => html`<span
       class="cd-bit" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.25}s;animation-duration:${3 + (i % 5) * 0.6}s">${esc(bits[i % bits.length])}</span>`).joinHtml("")}
     <div class="cd-party-card" role="dialog" aria-label="${esc(c.title)} is here">
-      <div class="cd-party-emoji">${esc(c.emoji)}</div>
+      <div class="cd-party-emoji">${emojiArt(c.emoji)}</div>
       <b class="cd-party-title">${esc(c.title)}</b>
       <span class="cd-party-sub">It's here! 🎉</span>
       ${hasSecret(c) ? html`<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open your surprise</button>` : ""}
-      <button class="btn" data-action="cd-party-close">Yay! 💗</button>
+      <button class="btn" data-action="cd-party-close">Yay! ${emojiArt("💗")}</button>
     </div>`;
   document.body.appendChild(el);
   navigator.vibrate?.([30, 60, 30]);
@@ -117,7 +117,7 @@ export async function openSurprise(id) {
     return state.cdSecrets; })); // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
   openOverlay(html`
-    <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll cd-surprise">
       ${rows.length ? rows.map((s) => html`<div class="cd-surprise-one">
         <span class="muted">${icon("letter", "💌")} ${s.user_id === state.userId ? "Your surprise" : html`A surprise from ${esc(partnerName())}`}</span>
@@ -155,7 +155,7 @@ export function countdownsCard() {
       : "";
     return html`<div class="cd" role="button" tabindex="0" data-action="edit-countdown"
         data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span
-        class="cd-emoji">${esc(c.emoji)}</span>
+        class="cd-emoji">${emojiArt(c.emoji)}</span>
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html`
         · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
@@ -189,7 +189,7 @@ export function manageCountdowns(editId) {
       ${all.length ? html`<div class="card list">${all.map((c) => {
         const n = daysUntil(c.day, t);
         return html`<div class="row"><span class="cd-tap" role="button"
-            tabindex="0" data-action="edit-countdown" data-id="${c.id}">${esc(c.emoji)} ${esc(c.title)} <span
+            tabindex="0" data-action="edit-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
             class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? html` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
           <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
           <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
@@ -203,7 +203,7 @@ export function manageCountdowns(editId) {
         <label>Time <span class="muted">(optional, blank is midnight)</span><input
             name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>
         <div class="emoji-pick">${emojis.map((e) => html`<label><input
-            type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).joinHtml("")}</div>
+            type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${emojiArt(e)}</span></label>`).joinHtml("")}</div>
         ${(() => {
           const mine = mySecret(ed), theirs = ed && surpriseFrom(ed).some((u) => u !== state.userId);
           return html`${theirs
@@ -212,7 +212,7 @@ export function manageCountdowns(editId) {
             <label>${icon("letter", "💌")} Your hidden message <span
                 class="muted">(optional, only you see it until it hits zero)</span><textarea
                 name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${mine?.body ? esc(mine.body) : ""}</textarea></label>
-            <label class="cd-secret-pick">📷 ${mine?.path ? "Change your hidden photo" : "Add a hidden photo"} <span
+            <label class="cd-secret-pick">${icon("camera", "📷")} ${mine?.path ? "Change your hidden photo" : "Add a hidden photo"} <span
                 class="muted">(optional)</span><input name="secret_photo"
                 type="file" accept="image/*"></label>
             ${mine?.path ? html`<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;

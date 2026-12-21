@@ -7,7 +7,7 @@ import { imageUrls, state, api } from "./state.js";
 import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today, friendlyError, toast } from "./helpers.js";
 import { openOverlay, closeOverlay } from "./compose.js";
 import { thumb, render } from "./views.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { playSlideshow } from "./slideshow.js";
 import { html } from "../features/html.js";
 import { keepRows, setRows } from "./store.js";
@@ -32,7 +32,7 @@ export function activeTripBanner() {
   if (!trip) return "";
   const n = daysUntil(t, trip.start_day) + 1, total = daysUntil(trip.end_day, trip.start_day) + 1;
   return html`<button class="card trip-banner" data-action="open-trip"
-      data-id="${trip.id}">${esc(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span
+      data-id="${trip.id}">${emojiArt(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span
       class="chev">${icon("chev", "›")}</span></button>`;
 }
 
@@ -45,7 +45,7 @@ export function viewTrips() {
       const places = tripPlaces(items);
       const cover = items[0];
       return html`<button class="recap-card card trip-card" data-action="open-trip" data-id="${t.id}">
-        <div class="recap-head"><b>${esc(t.emoji)} ${esc(t.name)}</b><span class="chev">${icon("chev", "›")}</span></div>
+        <div class="recap-head"><b>${emojiArt(t.emoji)} ${esc(t.name)}</b><span class="chev">${icon("chev", "›")}</span></div>
         <div class="muted recap-stats">${esc(tripDates(t))} · ${items.length} photo${items.length === 1 ? "" : "s"}${places.length
           ? ` · ${places.length} place${places.length === 1 ? "" : "s"}`
           : ""}</div>
@@ -71,10 +71,10 @@ export function tripForm(trip = null) {
         <label>First day<input name="start_day" type="date" value="${trip?.start_day || t}" required></label>
         <label>Last day<input name="end_day" type="date" value="${trip?.end_day || t}" required></label>
         <div class="emoji-pick">${TRIP_EMOJI.map((e, i) => html`<label><input
-            type="radio" name="emoji" value="${e}" ${(trip ? trip.emoji === e : i === 0) ? "checked" : ""}><span>${e}</span></label>`).joinHtml("")}</div>
+            type="radio" name="emoji" value="${e}" ${(trip ? trip.emoji === e : i === 0) ? "checked" : ""}><span>${emojiArt(e)}</span></label>`).joinHtml("")}</div>
         <button class="btn primary" type="submit">${trip ? "Save trip" : "Add trip"}</button>
       </form>
-      <p class="muted small">Tip: tag places on your photos (📍 when posting) to see them listed on the trip.</p>
+      <p class="muted small">Tip: tag places on your photos (${icon("pin", "📍")} when posting) to see them listed on the trip.</p>
     </div>`);
 }
 
@@ -86,7 +86,7 @@ export function openTrip(id) {
   const days = daysUntil(trip.end_day, trip.start_day) + 1;
   setRows("recapItems", items);
   openOverlay(html`
-    <div class="sheet-head"><span></span><b>${esc(trip.emoji)} ${esc(trip.name)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-head"><span></span><b>${emojiArt(trip.emoji)} ${esc(trip.name)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
       <p class="muted trip-dates">${esc(tripDates(trip))}</p>
       <div class="stat-tiles">

@@ -16,7 +16,7 @@ import {
 } from "../features/daily.js";
 import { clearLock, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setupLock } from "../features/lock.js";
 import { LOCK_ARTS, lockArt, setLockArt } from "../features/lock-art.js";
-import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll, setLook } from "../features/look.js";
+import { LOOK_PARTS, LOOK_STYLES, emojiArt, icon, look, lookAll, setLook } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
 import { swRegistration, disablePush, enablePush } from "./push.js";
@@ -46,7 +46,7 @@ export function lockCard() {
       ? html`<button class="btn primary wide" data-action="lock-change">${icon("key", "🔑")} Change passcode</button>
          <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : html`<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
-    <p class="muted small">Pick the lock screen picture under ✨ Look.</p>
+    <p class="muted small">Pick the lock screen picture under ${icon("sparkles", "✨")} Look.</p>
   </div>`;
 }
 
@@ -103,7 +103,7 @@ export function lookCard() {
         data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
       ${a.thumb
         ? html`<img src="${a.thumb}" alt="">`
-        : html`<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).joinHtml("")}</div>
+        : html`<span class="lock-art-drawn">${emojiArt("💗")}${icon("lock", "🔒")}</span>`}<span>${esc(a.label)}</span></button>`).joinHtml("")}</div>
     <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button></div>` : ""}
     <div class="card"><h2>${icon("sparkles", "✨")} Backgrounds &amp; icons</h2>
     <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
@@ -123,7 +123,7 @@ export function lookCard() {
 
 // ---------- themes ----------
 export const themeSwatch = (t, cur) => html`<button class="theme-swatch ${t.id === cur ? "on" : ""}" data-action="theme" data-v="${t.id}">
-      <i style="background:${t.swatch}">${t.icon || ""}</i><span>${t.label}</span></button>`;
+      <i style="background:${t.swatch}">${t.icon ? emojiArt(t.icon) : ""}</i><span>${t.label}</span></button>`;
 // Light or dark: mode.js applies it in the page's head so nothing flashes; this just saves the choice.
 export const MODE_KEY = "daily-us-mode";
 export const MODES = [["auto", "🌗 Auto", "auto"], ["light", "☀️ Light", "sun"], ["dark", "🌙 Dark", "moon"]];
@@ -162,7 +162,7 @@ export function themeCard() {
         class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
       <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
     ${active
-      ? html`<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")}
+      ? html`<p class="holiday-now">${emojiArt(themeOf(active.id)?.icon || "🎉")} It's ${esc(themeOf(active.id)?.label || "holiday")}
         time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one
         instead.</p>`
       : ""}
@@ -170,7 +170,7 @@ export function themeCard() {
     ${auto ? html`<div class="holiday-list"><div class="muted small">Tap to leave a holiday out:</div>
       ${upcomingHolidays().map((h) => html`<button class="holiday-chip ${skip.includes(h.id) ? "off" : ""}"
           data-action="holiday-skip" data-v="${h.id}" aria-pressed="${!skip.includes(h.id)}">
-        <span>${themeOf(h.id)?.icon || ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span
+        <span>${themeOf(h.id)?.icon ? emojiArt(themeOf(h.id).icon) : ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span
             class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).joinHtml("")}</div>` : ""}</div>
     <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }

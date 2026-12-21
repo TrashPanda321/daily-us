@@ -2,7 +2,7 @@
 // Small helpers used everywhere: names, dates, toasts, which photos belong to which day.
 import { dayKey, isNetworkError } from "../data/backend.js";
 import { $toast, state } from "./state.js";
-import { icon } from "../features/look.js";
+import { icon, paintText } from "../features/look.js";
 import { reactionsPanel } from "./reactions.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
@@ -27,11 +27,8 @@ export function dayTitle(key) {
 }
 
 export function toast(msg, ms = 2800) {
-  $toast.textContent = "";
-  msg.split("✓").forEach((part, i) => { // a ✓ in a message shows as the painted one; the rest stays plain text
-    if (i) $toast.insertAdjacentHTML("beforeend", icon("check", "✓"));
-    $toast.append(part);
-  });
+  // a ✓ and every emoji with a picture show painted; the rest stays plain text
+  $toast.innerHTML = String(msg).split("✓").map((part) => String(paintText(part))).join(String(icon("check", "✓"))); // each part escaped by paintText
   $toast.classList.add("show");
   clearTimeout(toast.t);
   toast.t = setTimeout(() => $toast.classList.remove("show"), ms);

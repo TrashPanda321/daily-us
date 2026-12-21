@@ -263,7 +263,7 @@ export function moodCalendar(key) {
   const pid = partner()?.user_id;
   const back = `month:${key}`;
   return html`<div class="card"><div class="ms-head"><b>Moods & what we did</b><span class="muted">you · ${esc(partnerName())}</span></div>
-    <p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>
+    <p class="muted small-text mood-hint">Tap a day to see it or write what you did ${icon("memo", "📝")}</p>
     <div class="month-grid mood-grid">
     ${weekdayLetters().map((l) => html`<div class="wk-letter">${esc(l)}</div>`).joinHtml("")}
     ${cells.map((d) => {

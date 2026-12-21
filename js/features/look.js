@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The "Look" pictures: each part of the app can stay plain or use the pink heart or red satin art,
 import { esc } from "./html.js";
-import { html } from "./html.js";
+import { html, raw } from "./html.js";
 // the same two styles as the lock screen. Saved on this phone only.
 const KEY = "daily-us-look";
 
@@ -48,8 +48,15 @@ const EMOJI = [
 const BUCKET = ["🚗", "🏕️", "🎢", "🍳", "🎤", "🏞️", "🎡", "🐬", "🎬", "🛶", "💃", "🧺", "🌌", "🪣", "✅", "🗺️"];
 // Weather (art/weather-*.webp: 4 x 4, read across). "🌙☁️" is a moon behind a cloud, "🥵" the hot sun.
 const WEATHER = ["🌦️", "🌧️", "⛈️", "🌨️", "🌫️", "💨", "⛅", "☁️", "🌡️", "☔", "🌙☁️", "💧", "❄️", "⚡", "🌈", "🥵"];
+// Holidays, trips and countdowns (art/extras-*.webp: 4 x 4, read across).
+const EXTRAS = ["🎄", "🕎", "🎆", "💘", "☘️", "🐣", "🎃", "🦃", "🏖️", "🏔️", "🌴", "🏙️", "🚢", "💍", "🎂", "🎟️"];
 // Emoji that already have art in the icon and reaction sheets.
-const EMOJI_ICONS = { "📸": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "⭐": "star", "🌙": "moon", "☀️": "sun", "🔥": "fire" };
+const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
+  "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
+  "📅": "calendar", "🗓️": "calendar", "⏳": "hourglass", "🧳": "suitcase", "📦": "box", "🗑️": "trash", "📲": "phone", "📱": "phone", "💬": "chat",
+  "⚙️": "gear", "📚": "library", "🖼️": "library", "🔊": "sound", "🔇": "mute", "⬇️": "download", "💾": "download", "🎥": "video", "📹": "video", "➕": "plus",
+  "🌗": "auto" };
+
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
@@ -57,7 +64,7 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
-const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS]);
+const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...WEATHER]);
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -138,7 +145,11 @@ function emojiCell(e, weather = false) {
   const name = EMOJI_ICONS[e];
   if (name) return ICONS.includes(name) ? at("icons", ICONS.indexOf(name), 4, 4) : at("icons2", ICONS2.indexOf(name), 4, 4);
   const r = REACTS.indexOf(e);
-  return r >= 0 ? at("reacts", r, 4, 4) : null;
+  if (r >= 0) return at("reacts", r, 4, 4);
+  const x = EXTRAS.indexOf(e);
+  if (x >= 0) return at("extras", x, 4, 4);
+  const w2 = WEATHER.indexOf(e);
+  return w2 >= 0 ? at("weather", w2, 4, 4) : null;
 }
 
 
@@ -149,6 +160,20 @@ export function emojiArt(e, weather = false) {
   const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
   return html`<i class="em" role="img" aria-label="${esc(e)}"
       style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
+}
+
+// Any emoji, with or without the hidden style mark, alone or joined (👨‍👩‍👧).
+const ANY_EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+/** Plain text with every emoji that has a picture drawn as that picture (the rest stays text, escaped). */
+export function paintText(text) {
+  const s = String(text ?? ""), parts = [];
+  let at = 0;
+  for (const m of s.matchAll(ANY_EMOJI)) {
+    parts.push(esc(s.slice(at, m.index)), weatherArt(m[0]));
+    at = m.index + m[0].length;
+  }
+  parts.push(esc(s.slice(at)));
+  return raw(parts.map(String).join("")); // each part is escaped text or a picture made here
 }
 
 /** A weather picture (skyEmoji's, ☔, 🌡️…) from the painted weather sheet, falling back to the other sheets. */

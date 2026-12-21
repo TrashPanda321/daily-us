@@ -110,7 +110,7 @@ export const THEMES = [
   { id: "sage", label: "Sage", swatch: "#4f9d69" },
   { id: "sunset", label: "Sunset", swatch: "#f2763b" },
   { id: "midnight", label: "Midnight", swatch: "#1f2340" },
-  { id: "snowy", label: "Snowy ❄️", swatch: "#7fb8e6", fall: ["❄"] },
+  { id: "snowy", label: "Snowy", swatch: "#7fb8e6", icon: "❄️", fall: ["❄"] },
   // holidays: each has a little something drifting down the screen (or up, for hearts and fireworks)
   { id: "christmas", label: "Christmas", holiday: true, swatch: "#c8283c", icon: "🎄", fall: ["❄", "❄", "🎁", "⭐"] },
   { id: "hanukkah", label: "Hanukkah", holiday: true, swatch: "#2f62c8", icon: "🕎", fall: ["✨", "⭐", "✨"] },

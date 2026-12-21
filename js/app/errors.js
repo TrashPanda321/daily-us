@@ -5,6 +5,7 @@
 // Kept on the phone until it gets through; nothing is lost while offline.
 import { APP_VERSION, api, state } from "./state.js";
 import { html } from "../features/html.js";
+import { emojiArt } from "../features/look.js";
 import { saveLocal } from "../features/storage.js";
 import { setQuietLog } from "../data/shared.js";
 
@@ -102,7 +103,7 @@ export async function showProblemLog() {
   const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown" };
   openOverlay(html`${head}
     <div class="sheet-scroll problem-log">
-      ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
+      ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days ${emojiArt("💗")}</p>` : ""}
       ${rows.map((r) => html`<div class="pl-row">
         <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span
             class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>

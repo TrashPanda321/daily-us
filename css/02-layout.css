@@ -51,6 +51,10 @@ input, textarea {
   width: 100%; padding: 13px 14px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--bg); font-size: 16px; color: var(--text);
 }
+/* iPhone gives date and time boxes a width of their own that runs past the card: keep them inside */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%;
+  box-sizing: border-box; min-height: 48px; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .hint { margin-top: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .hint .btn { margin-left: auto; }
