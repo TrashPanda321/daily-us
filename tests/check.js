@@ -437,7 +437,8 @@ section("blur", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => !document.querySelector("#viewer .v-cover"));
   t("wiping the steam off opens it", true);
   await page.click("[data-action=viewer-close]"); await openTile(0); await page.waitForSelector("#viewer.open");
-  await page.click("[data-action=toggle-blur]");
+  t("blur waits in the More row", !(await page.isVisible("#viewer [data-action=toggle-blur]")));
+  await page.click("#viewer [data-action=viewer-more]"); await page.click("#viewer [data-action=toggle-blur]");
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.blur, mine.id);
   t("blur off from the viewer", true);
   // a puzzle from your partner: hidden until all 12 pieces are in
@@ -457,20 +458,20 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("Done closes the puzzle", !(await page.$(".puzzle-ov")));
   t("solving shows the photo", !(await page.$("#viewer .v-puzzle")) && !!(await page.$("#viewer [data-action=puzzle]")) && !(await page.$(".pair .tile .puzzle-cover")));
   await page.click("[data-action=viewer-close]"); await openTile(0); await page.waitForSelector("#viewer.open");
-  await page.click("#viewer [data-action=toggle-puzzle]");
+  if (!(await page.isVisible("#viewer .v-more"))) await page.click("#viewer [data-action=viewer-more]"); await page.click("#viewer [data-action=toggle-puzzle]");
   await page.waitForFunction((id) => JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.puzzle, mine.id);
   t("puzzle lock from the viewer", /Unlock/.test(await page.textContent("#viewer [data-action=toggle-puzzle]")));
   await page.click("[data-action=viewer-close]");
   t("your puzzle-locked photo shows the puzzle cover", !!(await page.$(".pair .tile .puzzle-cover")));
   await openTile(0); await page.click("#viewer .v-puzzle");
   t("a tap opens your own", !(await page.$("#viewer .v-puzzle")) && !(await page.$(".puzzle-ov")));
-  await page.click("#viewer [data-action=toggle-puzzle]");
+  if (!(await page.isVisible("#viewer .v-more"))) await page.click("#viewer [data-action=viewer-more]"); await page.click("#viewer [data-action=toggle-puzzle]");
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem("daily-us-demo")).photos.find((p) => p.id === id).edit?.puzzle, mine.id);
   t("you can turn your puzzle lock off", true);
   await page.click("[data-action=viewer-close]");
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me").day); p.edit = { puzzle: true }; (await import("/js/app/views.js")).render(); });
-  await openTile(1); await page.waitForSelector("#viewer [data-action=toggle-puzzle]"); // already solved on this phone
-  await page.click("#viewer [data-action=toggle-puzzle]");
+  await openTile(1); await page.waitForSelector("#viewer [data-action=toggle-puzzle]", { state: "attached" }); // already solved on this phone
+  if (!(await page.isVisible("#viewer .v-more"))) await page.click("#viewer [data-action=viewer-more]"); await page.click("#viewer [data-action=toggle-puzzle]");
   await page.waitForFunction(() => /Lock/.test(document.querySelector("#viewer [data-action=toggle-puzzle]")?.textContent));
   t("you can turn your partner's puzzle lock off", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return !state.photos.some((p) => p.edit?.puzzle); }));
   t("solved puzzles are kept on your account", (await db()).marks?.some((m) => m.kind === "solved"));

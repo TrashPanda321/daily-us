@@ -119,7 +119,7 @@ export function reviewCard() {
   const ys = reviewYears();
   if (!ys.length) return "";
   return `<section class="review-cards">${ys.map((y) => `<button class="card review-card" data-action="play-review" data-year="${y}">
-    <span class="review-heart">${HEART_SVG}</span><b>${y} in review</b><span class="chev">›</span></button>`).join("")}</section>`;
+    <span class="review-heart">${icon("hearts", "💞")}</span><b>${y} in review</b><span class="chev">›</span></button>`).join("")}</section>`;
 }
 
 /** The first time you open the app in January, last year plays by itself (once). */

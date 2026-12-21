@@ -52,6 +52,12 @@ export function renderViewer() {
   const art = covered && !puzzle ? lockArt(item.user_id) : "";
   const src = imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : "";
   $viewer.className = "open";
+  const more = [
+    puzzle || item.video_path ? "" : puzzleButton(item),
+    canTogglePuzzle(item) ? puzzleLockButton(item) : "",
+    canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : "",
+    mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : "",
+  ].join("").trim();
   $viewer.innerHTML = `
     <div class="v-top">
       <button class="v-btn" data-action="viewer-close" aria-label="Close">✕</button>
@@ -89,20 +95,26 @@ export function renderViewer() {
       <div class="v-actions">
         ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
         ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
-        ${puzzle || item.video_path ? "" : puzzleButton(item)}
-        ${canTogglePuzzle(item) ? puzzleLockButton(item) : ""}
         ${covered || puzzle ? "" : pupButton(item)}
-        ${canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : ""}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
-        ${mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : ""}
+        ${more ? `<button class="va ${moreFor === item.id ? "on" : ""}" data-action="viewer-more" aria-expanded="${moreFor === item.id}"><b class="va-ic">⋯</b><span class="va-tx">More</span></button>` : ""}
       </div>
+      ${more ? `<div class="v-actions v-more" ${moreFor === item.id ? "" : "hidden"}>${more}</div>` : ""}
       ${reactionsPanel(item, { counts: false })}
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
   if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), art === "art-key" ? "key" : "steam", () => { revealed.add(item.id); renderViewer(); });
   if (item.edit?.effect && !item.video_path && !covered) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
+}
+
+// The ⋯ More row under a photo stays open for that photo while you use it.
+let moreFor = null;
+export function toggleViewerMore() {
+  const item = viewer?.items[viewer.index];
+  moreFor = moreFor === item?.id ? null : item?.id;
+  renderViewer();
 }
 
 export function closeViewer() { viewer = null; revealed.clear(); renderViewer(); }

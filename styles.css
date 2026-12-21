@@ -1580,10 +1580,10 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .earlier-new .row-btns .btn { flex: 1; }
 /* year in review */
 .review-cards { display: grid; gap: 10px; margin-bottom: 14px; }
-.review-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--text);
-  background: linear-gradient(120deg, var(--accent-soft), var(--card)); border: 1px solid var(--line); }
-.review-card b { flex: 1; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 26px; }
-.review-card .review-heart svg { width: 26px; height: 24px; fill: #ff2d55; }
+.review-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--text); border: 0; }
+.review-card b { flex: 1; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 1.25em; }
+.review-card .review-heart { font-size: 26px; line-height: 1; }
+.review-card .review-heart .ic { width: 34px; height: 34px; }
 #review { position: fixed; inset: 0; z-index: 900; background: #12060c; color: #fff; -webkit-user-select: none; user-select: none; overflow: hidden; }
 .rv-bars { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; display: flex; gap: 4px; z-index: 3; }
 .rv-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; }
@@ -1717,3 +1717,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .pup-big p { font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .va.pup-on .va-ic { background: var(--accent); }
 .va-ic .em { width: 28px; height: 28px; vertical-align: middle; }
+.v-more { margin-top: 4px; justify-content: center; }
+.v-more[hidden] { display: none; }
+.va.on .va-ic { background: rgba(255,255,255,.22); }
+.va-ic { font-size: 22px; }

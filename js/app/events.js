@@ -32,7 +32,7 @@ import { daySave, giveFiles, savePhoto, saveSet, setSaved } from "./save-photos.
 import { clearPlaces, setMode, signOutNow, toggleFold } from "./settings.js";
 import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
 import { openTrip, tripForm, tripItemsOf } from "./trips.js";
-import { closeViewer, openViewer, renderViewer, viewer } from "./viewer.js";
+import { closeViewer, openViewer, renderViewer, toggleViewerMore, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
 import { setLook } from "../features/look.js";
@@ -71,6 +71,8 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "viewer-more":
+      toggleViewerMore(); break;
     case "pup-view":
       state.pupView = el.dataset.view; render(); break;
     case "pup-open":
