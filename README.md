@@ -18,4 +18,3 @@
 | `js/vendor/` | supabase-js (see `THIRD_PARTY_NOTICES.md`). |
 | `art/` | The Look pictures, in pink heart and red satin: backgrounds, envelopes, empty photo spots, and the 4 × 4 icon and milestone badge sheets. |
 | `tests/check.js` | Every part of the app checked in guest mode, in about 10 seconds: `node tests/check.js` (options at the top of the file). |
-| `supabase/` | Database files: new ones on top, `done/` (run, in order), `old/` (replaced). The list is `supabase/README.md`. `functions/` holds the push notification sender. |
