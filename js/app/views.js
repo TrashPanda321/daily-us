@@ -304,7 +304,7 @@ export function viewMemories() {
 
 export function viewSettings() {
   const photos = state.photos.length + state.extras.length, run = streak();
-  return `<header class="top settings-top"><h1>Settings</h1><span class="for-love">For My Love<br>Babe</span></header>
+  return `<header class="top settings-top"><h1>Settings</h1><span class="for-love">For My Love<br>${esc(state.members[1]?.display_name || "")}</span></header>
     <section class="card us-head">
       <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
       <div class="us-stats">${run ? `<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos} photo${photos === 1 ? "" : "s"}</span></div>

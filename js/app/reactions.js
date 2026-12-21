@@ -31,7 +31,7 @@ export function reactionSummary(item) {
   return `<span class="react-sum">${esc(emojis)}${talk ? ` 💬 ${talk}` : ""}</span>`;
 }
 
-/** Who reacted with what, as the reaction art, e.g. "Babe ❤️😍" (the photo viewer shows it above the photo's line). */
+/** Who reacted with what, as the reaction art, e.g. "Sam ❤️😍" (the photo viewer shows it above the photo's line). */
 export function whoReacted(item) {
   if (!state.mods || !item) return "";
   const by = new Map();
