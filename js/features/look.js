@@ -206,7 +206,7 @@ export function emojiImage(e) {
 // Screens are built in many places, and a line of text can carry an emoji from anywhere (a question, a
 // bucket-list idea, a toast, a game). Rather than trust each place to remember, this watches the page and
 // swaps any emoji that has a picture for that picture. Typed text (boxes, editable notes) is left alone.
-const SKIP = "input, textarea, select, option, script, style, svg, canvas, title, [contenteditable], .share-glyph, #snow, [data-plain]";
+const SKIP = "input, textarea, select, option, script, style, svg, canvas, title, [contenteditable], .share-glyph, [data-plain]";
 const ONE_EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 
 /** The picture for an emoji as a page element, or null when it has none (or icons are plain). */
@@ -237,6 +237,9 @@ function paintNode(t) {
   if (at < s.length) frag.append(s.slice(at));
   t.replaceWith(frag);
 }
+
+/** Whether this emoji has a picture in the sheets (whatever style is picked). */
+export const hasArt = (e) => ALL_ART.has(e) || ALL_ART.has(e.replace(/\uFE0F/g, "")) || ALL_ART.has(`${e}\uFE0F`);
 
 /** Paints every emoji with a picture inside this part of the page. */
 export function paintEmoji(root = document.body) {

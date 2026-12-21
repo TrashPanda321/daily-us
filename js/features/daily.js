@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — question of the day, "on this day", milestones, moods, themes.
 import { html } from "./html.js";
+import { hasArt } from "./look.js";
 
 // ---------- question of the day ----------
 export const QUESTIONS = [
@@ -216,6 +217,7 @@ export function applyTheme(id = shownTheme()) {
   if (t.fall && t.id === id) {
     const snow = document.createElement("div");
     snow.id = "snow"; snow.className = `fall-${t.id}${t.up ? " up" : ""}`; snow.setAttribute("aria-hidden", "true");
+    if (!t.fall.every(hasArt)) snow.dataset.plain = ""; // painted only when every one of them has a picture, never half and half
     const n = t.fall.length > 1 ? 18 : 28; // emoji are busier than snowflakes, so fewer of them
     snow.innerHTML = Array.from({ length: n }, (_, i) =>
       html`<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${

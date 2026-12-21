@@ -39,6 +39,7 @@
 
 /* holiday emoji: softer than snow so they don't get in the way, and hearts/fireworks float up */
 #snow:not(.fall-snowy) i { opacity: .55; }
+#snow i > i.em { position: static; top: auto; bottom: auto; animation: none; opacity: 1; width: 1.4em; height: 1.4em; vertical-align: top; }
 #snow.up i { top: auto; bottom: -30px; animation-name: floatup; }
 @keyframes floatup { to { transform: translateY(-110vh) translateX(-24px) rotate(-20deg); } }
 @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
