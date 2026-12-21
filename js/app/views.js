@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
+import { bucketButton } from "./bucket.js";
 import { cycleMarks, cycleStarts } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
@@ -158,6 +159,7 @@ export function viewToday() {
     ${notesCard()}
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${countdownsCard()}
+    ${bucketButton()}
     ${onThisDayCard()}
     ${pushNudge()}
     ${installHint()}`;

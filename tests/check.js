@@ -293,6 +293,20 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.waitForSelector("#overlay .lt-paper");
   t("opening it shows the letter and marks it opened", /Count my kisses/.test(await page.textContent("#overlay .lt-body")) && !!(await db()).letters.find((l) => l.id === "lt-for-me").opened_at);
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  // bucket list: add an idea, surprise me picks it, tick it off
+  await page.click("[data-action=bucket]"); await page.waitForSelector("#overlay .bucket");
+  await page.click("#overlay [data-action=bucket-starter] >> nth=0"); await page.waitForSelector("#overlay .bk-row");
+  t("a starter idea goes on the list", (await db()).bucket?.[0]?.title === "Watch the sunrise together");
+  await page.click("#overlay [data-action=bucket-add]"); await page.fill("#overlay [data-bucket-title]", "Learn to surf");
+  await page.click("#overlay [data-action=bucket-save]"); await page.waitForSelector("#overlay .bk-row >> nth=1");
+  await page.click("#overlay .bk-top [data-action=bucket-surprise]"); await page.waitForSelector("#overlay .bk-surprise");
+  t("surprise me picks one", /Watch the sunrise|Learn to surf/.test(await page.textContent("#overlay .bk-surprise h2")));
+  await page.click("#overlay .bucket [data-action=bucket-open]"); await page.click("#overlay [data-action=bucket-done]");
+  await page.waitForSelector("#overlay .bk-one [data-action=bucket-undo]"); await page.click("#overlay .sheet-head [data-action=bucket]");
+  await page.waitForSelector("#overlay .bk-card");
+  t("ticking off moves it to done", (await db()).bucket.filter((b) => b.done_on && b.done_by === "demo-me").length === 1 && (await page.$$("#overlay .bk-row")).length === 1);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  t("the Today button counts them", /1 to go, 1 done/.test(await page.textContent(".bucket-card")));
   t("note locked until you post", !!(await page.$(".note.locked")));
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".note.sealed");

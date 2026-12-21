@@ -39,6 +39,7 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
+import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
@@ -69,6 +70,30 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "bucket":
+      showBucket(); break;
+    case "bucket-add":
+      bucketForm(); break;
+    case "bucket-edit":
+      bucketForm(el.dataset.id); break;
+    case "bucket-emoji":
+      pickBucketEmoji(el); break;
+    case "bucket-save":
+      saveBucket(el); break;
+    case "bucket-starter":
+      addStarter(el); break;
+    case "bucket-open":
+      openBucket(el.dataset.id); break;
+    case "bucket-tick":
+      openBucket(el.dataset.id); break;
+    case "bucket-done":
+      markBucket(el.dataset.id, el, true); break;
+    case "bucket-undo":
+      markBucket(el.dataset.id, el, false); break;
+    case "bucket-delete":
+      deleteBucket(el.dataset.id); break;
+    case "bucket-surprise":
+      surpriseBucket(el.dataset.last || ""); break;
     case "open-when":
       showLetters(); break;
     case "letter-write":
@@ -167,7 +192,8 @@ document.addEventListener("click", async (ev) => {
       if (cd && (cd.dataset.id || cd.elements.title.value.trim())) { cd.dataset.close = "1"; cd.requestSubmit(); break; }
     }
     // falls through
-      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false); else closeOverlay();
+      if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false);
+      else { const wasBucket = !!document.querySelector("#overlay .bucket"); closeOverlay(); if (wasBucket) render(); } // the Today count
       break;
     case "post":
       post(); break;

@@ -604,6 +604,27 @@ class SupabaseBackend {
     const { error } = await this.sb.from("letters").delete().eq("id", id);
     if (error) throw error;
   }
+  /** The shared bucket list (supabase/bucket.sql). Null until that's set up. */
+  async listBucket() {
+    const { data, error } = await this.sb.from("bucket_items").select("id,created_by,title,emoji,done_on,done_by,created_at").order("created_at");
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    return data;
+  }
+  async addBucket(row) {
+    const { error } = await this.sb.from("bucket_items").insert(row);
+    if (error && error.code !== "23505") throw error; // 23505: the first try got there
+  }
+  async updateBucket(id, patch) {
+    const { error } = await this.sb.from("bucket_items").update(patch).eq("id", id);
+    if (error) throw error;
+  }
+  async deleteBucket(id) {
+    const { error } = await this.sb.from("bucket_items").delete().eq("id", id);
+    if (error) throw error;
+  }
   /** Opens a letter written for you; returns what it says. */
   async openLetter(id) {
     const { data, error } = await this.sb.rpc("open_letter", { letter: id });
@@ -888,6 +909,15 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listBucket() { return structuredClone(this.db.bucket ||= []); }
+  async addBucket(row) { (this.db.bucket ||= []).push({ emoji: "✨", ...row, created_by: ME, done_on: null, done_by: null, created_at: new Date().toISOString() }); this.save(); }
+  async updateBucket(id, patch) {
+    const b = (this.db.bucket || []).find((x) => x.id === id);
+    if (!b) return;
+    if ("done_on" in patch) patch = { ...patch, done_by: patch.done_on ? (b.done_on ? b.done_by : ME) : null };
+    Object.assign(b, patch); this.save();
+  }
+  async deleteBucket(id) { this.db.bucket = (this.db.bucket || []).filter((x) => x.id !== id); this.save(); }
   async listLetters() {
     return structuredClone(this.db.letters ||= []).map((l) => (l.from_user === ME || l.opened_at ? l : { ...l, body: null }));
   }

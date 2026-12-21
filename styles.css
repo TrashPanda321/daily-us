@@ -1655,3 +1655,35 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .lt-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; line-height: 1.55; margin: 0 0 14px; }
 .lt-sign { text-align: right; font-family: "Great Vibes", cursive; font-size: 24px; }
 .add-item .lt-count { margin-left: auto; }
+/* bucket list */
+.bucket h3 { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 28px; margin: 16px 0 8px; }
+.bucket h3 .muted { font-family: inherit; font-size: 15px; }
+.bk-empty { padding: 10px 2px; }
+.bk-top { display: flex; gap: 8px; }
+.bk-top .btn { flex: 1; }
+.bk-list { display: grid; gap: 8px; }
+.bk-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+.bk-tick { all: unset; cursor: pointer; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--accent); box-sizing: border-box; }
+.bk-item { all: unset; cursor: pointer; flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bk-item b { font-weight: 600; overflow-wrap: anywhere; }
+.bk-emoji { font-size: 22px; }
+.bk-done { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bk-card { all: unset; cursor: pointer; display: grid; gap: 4px; padding: 8px; border-radius: 14px; background: var(--bg); box-sizing: border-box; min-width: 0; }
+.bk-card b { font-size: 14px; overflow-wrap: anywhere; }
+.bk-card small { color: var(--muted); font-size: 12px; }
+.bk-pics { display: flex; gap: 4px; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
+.bk-pics img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.bk-noPic { display: grid; place-items: center; font-size: 40px; background: var(--accent-soft); }
+.bk-pics.big { all: unset; cursor: pointer; display: flex; gap: 4px; width: 100%; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; margin: 6px 0 14px; }
+.bk-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-form { display: grid; gap: 12px; }
+.bk-form input { font-size: 17px; }
+.bk-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-emo { all: unset; cursor: pointer; font-size: 24px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--bg); border: 2px solid transparent; box-sizing: border-box; }
+.bk-emo.on { border-color: var(--accent); background: var(--accent-soft); }
+.bk-one { text-align: center; padding-top: 8px; display: grid; gap: 8px; }
+.bk-one h2 { margin: 0; overflow-wrap: anywhere; }
+.bk-big { font-size: 64px; line-height: 1.1; }
+.bk-when { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+.bk-one .row-btns { justify-content: center; gap: 16px; }
+.bk-surprise .row-btns .btn { flex: 1; }
