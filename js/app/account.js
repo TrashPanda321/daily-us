@@ -11,6 +11,8 @@ import { logFailure } from "./errors.js";
 import { html } from "../features/html.js";
 
 export const MIN_PASSWORD = 12;
+// Supabase refuses a password without one of each (Authentication → Email → Password requirements)
+const KINDS = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/];
 let enrolling = null; // { factorId } while turning two-step sign-in on
 
 /** Settings: the card. */
@@ -19,10 +21,11 @@ export function accountCard() {
     <form id="password-form" class="form">
       <label>New password<input name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
       <label>Again<input name="again" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
-      <p class="muted small">At least ${MIN_PASSWORD} characters. A few random words is easy to remember and hard to guess.</p>
+      <p class="muted small">At least ${MIN_PASSWORD} characters, with a capital letter, a small letter, a number and a symbol.
+        A few random words with a number and a symbol is easy to remember: Maple Kite Ocean 7!</p>
       <button class="btn" type="submit">Change password</button>
     </form>
-    <button class="btn" data-action="two-step">Two-step sign-in…</button>
+    <div class="row-buttons"><button class="btn" data-action="two-step">Two-step sign-in…</button></div>
   </div>`;
 }
 
@@ -65,6 +68,7 @@ async function stopTwoStep() {
 export async function accountSubmit(form, data) {
   if (form.id === "password-form") {
     if (data.password.length < MIN_PASSWORD) { toast(`It needs at least ${MIN_PASSWORD} characters.`); return true; }
+    if (!KINDS.every((re) => re.test(data.password))) { toast("It needs a capital letter, a small letter, a number and a symbol.", 4000); return true; }
     if (data.password !== data.again) { toast("The two don't match."); return true; }
     await api.changePassword(data.password);
     form.reset(); toast("Password changed");

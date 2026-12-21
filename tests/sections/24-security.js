@@ -30,10 +30,13 @@ section("security", async ({ page, t, go, expectErrors }) => {
   await page.click("[data-tab=settings]"); await page.click("[data-fold$='Sign-in security']");
   await page.fill("#password-form [name=password]", "short1234"); await page.fill("#password-form [name=again]", "short1234");
   t("a short password is refused", await page.evaluate(() => !document.querySelector("#password-form").checkValidity()));
-  await page.fill("#password-form [name=password]", "three random words"); await page.fill("#password-form [name=again]", "three random wordz");
+  await page.fill("#password-form [name=password]", "three random words"); await page.fill("#password-form [name=again]", "three random words");
+  await page.evaluate(() => document.querySelector("#password-form").requestSubmit()); await page.waitForTimeout(200);
+  t("one without a capital, number and symbol is refused", /needs a capital/.test(await page.textContent("#toast")));
+  await page.fill("#password-form [name=password]", "Three random words 4!"); await page.fill("#password-form [name=again]", "Three random words 4!z");
   await page.evaluate(() => document.querySelector("#password-form").requestSubmit()); await page.waitForTimeout(200);
   t("two that don't match are refused", /don't match/.test(await page.textContent("#toast")));
-  await page.fill("#password-form [name=again]", "three random words");
+  await page.fill("#password-form [name=again]", "Three random words 4!");
   await page.evaluate(() => document.querySelector("#password-form").requestSubmit()); await page.waitForTimeout(300);
   t("a good one is changed", /Password changed/.test(await page.textContent("#toast")));
 
@@ -51,7 +54,7 @@ section("security", async ({ page, t, go, expectErrors }) => {
   // signing in again asks for the code before anything loads
   await page.evaluate(async () => { await (await import("/js/app/settings.js")).signOutNow(); });
   await page.waitForSelector("#auth-form");
-  await page.fill("#auth-form [name=email]", "sam@example.com"); await page.fill("#auth-form [name=password]", "three random words");
+  await page.fill("#auth-form [name=email]", "sam@example.com"); await page.fill("#auth-form [name=password]", "Three random words 4!");
   await page.evaluate(() => document.querySelector("#auth-form").requestSubmit());
   await page.waitForSelector("#code-form");
   t("signing in asks for the code first", !(await page.$(".tabbar")));

@@ -171,9 +171,9 @@ export function backupCard() {
     <p class="muted small">Everything on your account is saved on this phone once a week, by itself. Only the newest backup
       is kept, and it stays if you sign out.</p>
     <p class="small">${status}</p>
-    <button class="btn" data-action="backup-now" ${r ? "disabled" : ""}>Back up now</button>
+    <div class="row-buttons"><button class="btn" data-action="backup-now" ${r ? "disabled" : ""}>Back up now</button>
     ${info ? html`<button class="btn" data-action="backup-save" ${r ? "disabled" : ""}>${icon("download", "⬇︎")} Save to Files</button>
-      <button class="btn" data-action="restore-open" ${r ? "disabled" : ""}>Restore…</button>` : ""}
+      <button class="btn" data-action="restore-open" ${r ? "disabled" : ""}>Restore…</button>` : ""}</div>
   </div>`;
 }
 
