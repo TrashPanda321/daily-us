@@ -32,6 +32,7 @@ import { cycleSettingsCard } from "./cycle.js";
 import { reviewCard } from "./review.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";
+import { backupCard, backupLink } from "./backup.js";
 import { setScreen } from "./store.js";
 
 // ---------- views ----------
@@ -106,6 +107,7 @@ export function viewLoadError() {
     <p class="muted">${esc(state.loadError)}</p>
     <button class="btn primary" data-action="retry">Try again</button>
     <button class="link" data-action="signout">Sign out</button>
+    ${backupLink()}
   </main>`;
 }
 
@@ -372,6 +374,7 @@ export function viewSettings() {
     ${lookCard()}
     ${lockCard()}
     ${exportCard()}
+    ${backupCard()}
     ${privacyCard()}
     ${cycleSettingsCard()}
     <div class="card list">

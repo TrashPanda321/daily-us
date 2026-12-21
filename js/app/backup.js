@@ -1,0 +1,126 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// The backup on this phone: once a week, everything on the account (photos, clips, voice notes and all the
+// rows) is kept in the app's own storage, so it survives if the database is ever lost. There's only ever
+// one per account: each run adds the files that are new, drops the ones that were deleted, and replaces
+// the rows. Signing out leaves it; signing back in carries on from it. It's only shown to its own account.
+import { api, state } from "./state.js";
+import { SHARED } from "./store.js";
+import { isMember } from "./helpers.js";
+import { logFailure } from "./errors.js";
+import { readJSON, saveLocal } from "../features/storage.js";
+import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
+
+export const BACKUP_CACHE = "daily-us-backup"; // + "-" + the account's id
+const INFO_KEY = "daily-us-backup-info"; // { [account id]: { at, files, failed, done } }
+const cacheName = () => `${BACKUP_CACHE}-${state.userId}`;
+const WEEK = 7 * 864e5;
+const ROWS = "/__backup__/data.json", FILE = "/__backup__/file/";
+
+let running = null; // the run in progress, if any: { done, total }
+let onProgress = () => {};
+/** What to call as a run moves along (Settings redraws its card). */
+export function watchBackup(fn) { onProgress = fn; }
+
+export const backupInfo = () => (state.userId ? readJSON(INFO_KEY, {})[state.userId] || null : null);
+export const backupRunning = () => running;
+
+/** Every stored file the account points to (photos, originals, clips, voice notes…). */
+export function backupPaths() {
+  const out = new Set();
+  const walk = (v, key) => {
+    if (typeof v === "string") { if (/(^|_)path$/.test(key) && v) out.add(v); return; }
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, key)); return; }
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  SHARED.forEach((k) => walk(state[k], k));
+  return [...out];
+}
+
+/** Runs the backup if the last full one is a week old (or never finished). */
+export function backupIfDue() {
+  const info = backupInfo();
+  if (info?.done && Date.now() - info.at < WEEK) return null;
+  return runBackup();
+}
+
+/** Brings the backup up to date now. */
+export function runBackup() {
+  if (running || !globalThis.caches || !state.userId || state.loadError || !isMember()) return running?.promise || null;
+  running = { done: 0, total: 0 };
+  running.promise = backUp().catch(logFailure("backup")).finally(() => { running = null; onProgress(); });
+  return running.promise;
+}
+
+async function backUp() {
+  navigator.storage?.persist?.().catch(logFailure("backup: keep storage")); // ask the phone not to clear it when space runs low
+  const userId = state.userId, cache = await caches.open(cacheName());
+  const want = backupPaths(), have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
+  const missing = want.filter((p) => !have.has(FILE + p));
+  // Far fewer files than last time is more likely a bad load than deleting: keep the old backup as it is.
+  const kept = [...have].filter((p) => p.startsWith(FILE)).length;
+  if (kept >= 10 && want.length < kept * 0.8) throw new Error(`backup skipped: ${want.length} files now, ${kept} last time`);
+  running.total = missing.length;
+  let failed = 0;
+  for (const path of missing) {
+    if (state.userId !== userId) return; // signed out: stop here, the rest comes next time
+    try {
+      const blob = await api.fetchFile(path);
+      await cache.put(new Request(FILE + path), new Response(blob, { headers: { "content-type": blob.type || "application/octet-stream" } }));
+    } catch (e) {
+      failed += 1;
+      if (e?.name === "QuotaExceededError") throw e; // the phone is full: stop and say so in the Problem log
+      logFailure("backup: file")(e);
+    }
+    running.done += 1;
+    onProgress();
+  }
+  if (state.userId !== userId) return;
+  const rows = Object.fromEntries(SHARED.map((k) => [k, state[k]]));
+  const data = { app: "Daily Us", savedAt: new Date().toISOString(), userId: state.userId, rows };
+  await cache.put(new Request(ROWS), new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } }));
+  const keep = new Set([ROWS, ...want.map((p) => FILE + p)]);
+  for (const r of await cache.keys()) if (!keep.has(new URL(r.url).pathname)) await cache.delete(r); // deleted since: gone here too
+  const all = readJSON(INFO_KEY, {});
+  all[userId] = { at: Date.now(), files: want.length - failed, failed, done: !failed }; // with gaps, tries again next open
+  saveLocal(INFO_KEY, JSON.stringify(all));
+}
+
+/** The files for "Save to Files": the rows as data.json, then each stored file under files/. */
+export async function backupEntries() {
+  const cache = await caches.open(cacheName()), when = new Date(backupInfo()?.at || Date.now());
+  const day = when.toISOString().slice(0, 10);
+  const get = (r) => async () => { const res = await cache.match(r); if (!res) throw new Error("missing from the backup"); return res.blob(); };
+  return (await cache.keys()).map((r) => {
+    const p = new URL(r.url).pathname;
+    return { day, when, line: null, get: get(r), name: p === ROWS ? "data.json" : `files/${p.slice(FILE.length)}` };
+  });
+}
+
+const dateOf = (at) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+/** Settings: when it last ran, and the buttons. */
+export function backupCard() {
+  const info = backupInfo(), r = running;
+  const status = r
+    ? html`Backing up… ${r.total ? `${r.done} of ${r.total} new files` : ""}`
+    : info
+      ? html`Last backup ${dateOf(info.at)} · ${info.files} file${info.files === 1 ? "" : "s"}${info.failed
+        ? ` · ${info.failed} couldn't be saved, trying again next time`
+        : ""}`
+      : "No backup yet. The first one starts by itself.";
+  return html`<div class="card notif" id="backup-card"><h2>${icon("box", "📦")} Backup on this phone</h2>
+    <p class="muted small">Everything on your account is saved on this phone once a week, by itself. Only the newest backup
+      is kept, and it stays if you sign out.</p>
+    <p class="small">${status}</p>
+    <button class="btn" data-action="backup-now" ${r ? "disabled" : ""}>Back up now</button>
+    ${info ? html`<button class="btn" data-action="backup-save" ${r ? "disabled" : ""}>${icon("download", "⬇︎")} Save to Files</button>` : ""}
+  </div>`;
+}
+
+/** "Couldn't load": the backup can still be saved when the account can't be reached (the passcode still applies). */
+export function backupLink() {
+  const info = backupInfo();
+  return info ? html`<p class="muted small">A backup from ${dateOf(info.at)} is on this phone.</p>
+    <button class="link" data-action="backup-save">Save it to Files</button>` : "";
+}

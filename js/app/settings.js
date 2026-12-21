@@ -25,6 +25,7 @@ import { saveZip } from "../features/export.js";
 import { setSlidePrefs } from "../features/slideshow.js";
 import { closeOverlay } from "./compose.js";
 import { exportJob, runExport, startExport } from "./download.js";
+import { backupEntries, runBackup } from "./backup.js";
 import { openWeather, pingWeather } from "./weather.js";
 import { shareReactLook } from "./reactions.js";
 import { togglePreview } from "./slideshow.js";
@@ -234,6 +235,8 @@ export const actions = {
   "problem-log": () => { showProblemLog(); },
   "signout": async () => { await signOutNow(); },
   "export-start": () => { startExport(); },
+  "backup-now": () => { runBackup(); render({ quiet: true }); },
+  "backup-save": async () => { startExport(await backupEntries(), "daily-us-backup"); },
   "export-save": async () => {
     const j = exportJob;
     if (!j?.ready) return;
