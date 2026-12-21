@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Games: "How well do you know me?" and "Would you rather" (one question a day each, the same for
-// both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
+// Games: "How well do you know me?" (five questions a day) and "Would you rather" (one a day), the same
+// for both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
 import { $overlay, api, state } from "./state.js";
 import { esc, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
@@ -10,38 +10,8 @@ import { emojiArt, icon } from "../features/look.js";
 import { openViewer } from "./viewer.js";
 import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
+import { KNOW, KNOW_FIRST } from "./know-questions.js";
 
-// [question about yourself, four answers]
-const KNOW = [
-  ["My favorite season?", ["Spring", "Summer", "Fall", "Winter"]],
-  ["My perfect night in?", ["Movie & cuddles", "Takeout & games", "Bath & early bed", "Cooking together"]],
-  ["If I won $1,000 today, I'd…", ["Save it", "Take us on a trip", "Go shopping", "Pay bills"]],
-  ["My go-to comfort food?", ["Pizza", "Mac & cheese", "Ice cream", "Tacos"]],
-  ["What do I want most right now?", ["Sleep", "A vacation", "A hug", "Food"]],
-  ["My dream vacation?", ["Beach", "Mountains", "Big city", "Road trip"]],
-  ["What scares me most?", ["Spiders", "Heights", "The dark", "Losing you"]],
-  ["My love language?", ["Words", "Touch", "Gifts", "Quality time"]],
-  ["Morning me is…", ["Sunshine", "Grumpy", "Coffee first", "Still asleep"]],
-  ["My favorite thing about us?", ["We laugh a lot", "We're a team", "The cuddles", "The adventures"]],
-  ["Which pet would I pick?", ["Dog", "Cat", "Both", "Something weird"]],
-  ["My favorite kind of date?", ["Dinner out", "Adventure day", "Stay home", "Surprise me"]],
-  ["When I'm stressed I…", ["Go quiet", "Vent", "Eat", "Clean"]],
-  ["My guilty pleasure show?", ["Reality TV", "True crime", "Cartoons", "Rewatching old favorites"]],
-  ["What would I grab in a fire?", ["Phone", "The pets", "Photos", "You"]],
-  ["My favorite drink?", ["Coffee", "Soda", "Water", "Something fancy"]],
-  ["My superpower would be…", ["Flying", "Teleporting", "Mind reading", "Invisibility"]],
-  ["On a day off I'd rather…", ["Sleep in", "Go out", "Do chores", "Binge a show"]],
-  ["The first thing I noticed about you?", ["Your smile", "Your eyes", "Your laugh", "Your vibe"]],
-  ["My favorite holiday?", ["Christmas", "Halloween", "Thanksgiving", "Valentine's"]],
-  ["Which meal do I love most?", ["Breakfast", "Lunch", "Dinner", "Midnight snack"]],
-  ["What would I be famous for?", ["Singing", "Being funny", "Cooking", "Something chaotic"]],
-  ["My ideal weather?", ["Sunny & hot", "Cool & cloudy", "Rainy", "Snowy"]],
-  ["What do I do first when I wake up?", ["Check my phone", "Bathroom", "Coffee", "Snooze"]],
-  ["Which would I give up for a year?", ["Social media", "Sweets", "TV", "Fast food"]],
-  ["My favorite way to say I love you?", ["Saying it", "A kiss", "A text", "Doing something nice"]],
-  ["If I could live anywhere?", ["By the beach", "In the woods", "In a city", "Right where we are"]],
-  ["What makes me laugh hardest?", ["Your jokes", "Memes", "Funny videos", "Me, at myself"]],
-];
 const WYR = [
   ["Beach vacation", "Mountain cabin"], ["Breakfast for dinner", "Dinner for breakfast"], ["Be able to fly", "Be invisible"],
   ["Always hot", "Always cold"], ["Night out", "Night in"], ["Dogs", "Cats"], ["Live in the past", "Live in the future"],
@@ -59,11 +29,21 @@ const WYR = [
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
 const dayN = (d) => { const [y, m, n] = d.split("-").map(Number); return Math.floor(Date.UTC(y, m - 1, n) / 864e5); };
-export const knowFor = (d) => KNOW[(dayN(d) * 5 % KNOW.length + KNOW.length) % KNOW.length];
+// Five a day from FIVE_FROM on (once the database takes more than one: state.knowFive); one a day before.
+const FIVE_FROM = "2026-12-22";
+const knowCount = (d = today()) => (state.knowFive && d >= FIVE_FROM ? 5 : 1);
+/** The day's questions, [question, answers] each, the same for both of you. */
+export function knowSet(d) {
+  if (d < FIVE_FROM) return [KNOW[(dayN(d) * 5 % KNOW_FIRST + KNOW_FIRST) % KNOW_FIRST]];
+  const start = (dayN(d) - dayN(FIVE_FROM)) * 5;
+  return Array.from({ length: knowCount(d) }, (_, i) => KNOW[(start + i) % KNOW.length]);
+}
 export const wyrFor = (d) => WYR[(dayN(d) * 3 % WYR.length + WYR.length) % WYR.length];
-const mine = (game, d = today()) => state.gameAnswers.find((a) => a.game === game && a.day === d && a.user_id === state.userId);
-const theirs = (game, d = today()) => state.gameAnswers.find((a) => a.game === game && a.day === d && a.user_id !== state.userId);
-const yourTurn = () => (state.gamesEnabled ? ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !mine(g)).length : 0)
+const mine = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id === state.userId);
+const theirs = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id !== state.userId);
+const knowLeft = () => Array.from({ length: knowCount() }, (_, n) => n).filter((n) => !mine("know", today(), n));
+const done = (g) => (g === "know" ? !knowLeft().length : !!mine(g));
+const yourTurn = () => (state.gamesEnabled ? ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length : 0)
   + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
 /** The button on Today. */
@@ -79,6 +59,12 @@ const head = (title, back = false) => `<div class="sheet-head">
 
 function status(game) {
   if (!state.gamesEnabled) return "Needs the update";
+  if (game === "know" && knowCount() > 1) {
+    const left = knowLeft().length;
+    if (left) return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : left === 5 ? "Today's 5 questions" : `${left} of 5 left`;
+    const both = Array.from({ length: 5 }, (_, n) => theirs(game, today(), n)).filter(Boolean).length;
+    return both === 5 ? "See how you did" : `Waiting for ${esc(partnerName())}`;
+  }
   if (mine(game)) return theirs(game) ? "See how you did" : `Waiting for ${esc(partnerName())}`;
   return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : "Today's question";
 }
@@ -140,7 +126,7 @@ async function answer(row, btn) {
     await api.answerGame(row);
     // now your partner's answer may be handed over
     const got = await api.listGames(today()).catch(() => null);
-    if (got) Object.assign(state, { gameAnswers: got.answers, gamesWaiting: got.waiting });
+    if (got) Object.assign(state, { knowFive: !!got.five, gameAnswers: got.answers, gamesWaiting: got.waiting });
     else state.gameAnswers.push({ ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
   } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
@@ -148,39 +134,51 @@ async function answer(row, btn) {
 
 // ---------- How well do you know me? ----------
 function knowScore() {
-  let me = 0, them = 0, days = 0;
+  let me = 0, them = 0, qs = 0;
   for (const a of state.gameAnswers.filter((x) => x.game === "know" && x.user_id === state.userId)) {
-    const b = theirs("know", a.day);
+    const b = theirs("know", a.day, a.n || 0);
     if (!b) continue;
-    days++;
+    qs++;
     if (a.guess === b.answer) me++;
     if (b.guess === a.answer) them++;
   }
-  return { me, them, days };
+  return { me, them, qs };
 }
 
-export function showKnow() {
-  const [q, opts] = knowFor(today());
-  const m = mine("know"), t = theirs("know");
-  if (!m) {
+/** One question's two answers. */
+function knowResult(n) {
+  const [q, opts] = knowSet(today())[n];
+  const m = mine("know", today(), n), t = theirs("know", today(), n);
+  const line = (who, ans, guess, right) => `<div class="gm-res"><b>${who}</b><span>${esc(opts[ans] ?? "")}</span><small>${guess == null ? "" : right ? `Guessed right ${icon("check", "✓")}` : `Guessed “${esc(opts[guess] ?? "")}” ${icon("close", "✗")}`}</small></div>`;
+  return `<h2>${esc(q)}</h2>
+    ${line("You", m.answer, m.guess, t && m.guess === t.answer)}
+    ${t ? line(esc(partnerName()), t.answer, t.guess, t.guess === m.answer) : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to answer this one.</p>`}`;
+}
+
+/** The next question to answer, or how the one just answered went ("show"), or all of today's. */
+export function showKnow(show) {
+  const count = knowCount(), set = knowSet(today()), left = knowLeft();
+  const step = (n) => (count > 1 ? `<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
+  if (show == null && left.length) {
+    const n = left[0], [q, opts] = set[n];
     openOverlay(`${head("How well do you know me?", true)}
-      <div class="games gm-know">
+      <div class="games gm-know">${step(n)}
         <p class="gm-step">1. About you</p><h2>${esc(q)}</h2>
         <div class="gm-opts" data-gm="answer">${opts.map((o, i) => `<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).join("")}</div>
         <p class="gm-step">2. Guess ${esc(partnerName())}'s answer</p>
         <div class="gm-opts" data-gm="guess">${opts.map((o, i) => `<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).join("")}</div>
-        <button class="btn primary" data-action="gm-know-send">Lock it in</button>
+        <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
       </div>`);
     return;
   }
   const s = knowScore();
-  const line = (who, ans, guess, right) => `<div class="gm-res"><b>${who}</b><span>${esc(opts[ans] ?? "")}</span><small>${guess == null ? "" : right ? `Guessed right ${icon("check", "✓")}` : `Guessed “${esc(opts[guess] ?? "")}” ✗`}</small></div>`;
+  const shown = show != null && left.length ? [show] : set.map((_, n) => n).filter((n) => mine("know", today(), n));
   openOverlay(`${head("How well do you know me?", true)}
-    <div class="games gm-know"><h2>${esc(q)}</h2>
-      ${line("You", m.answer, m.guess, t && m.guess === t.answer)}
-      ${t ? line(esc(partnerName()), t.answer, t.guess, t.guess === m.answer) : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to answer. You'll get a notification.</p>`}
-      ${s.days ? `<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right guesses over ${s.days} day${s.days === 1 ? "" : "s"}</small></div>` : ""}
-      <p class="muted small gm-next">A new question tomorrow.</p>
+    <div class="games gm-know">
+      ${shown.map((n) => `${step(n)}${knowResult(n)}`).join("")}
+      ${left.length ? `<button class="btn primary" data-action="game-know">Next question ${icon("chev", "›")}</button>` : ""}
+      ${s.qs ? `<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>` : ""}
+      ${left.length ? "" : `<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
     </div>`);
 }
 
@@ -193,7 +191,8 @@ export async function sendKnow(btn) {
   const g = document.querySelector('[data-gm="guess"] .gm-opt.on')?.dataset.v;
   if (a == null) { toast("Pick your answer first"); return; }
   if (g == null) { toast(`Guess ${partnerName()}'s answer`); return; }
-  if (await answer({ id: crypto.randomUUID(), game: "know", day: today(), answer: a, guess: g }, btn)) showKnow();
+  const n = Number(btn.dataset.n) || 0;
+  if (await answer({ id: crypto.randomUUID(), game: "know", day: today(), ...(n ? { n } : {}), answer: a, guess: g }, btn)) showKnow(n);
 }
 
 // ---------- Would you rather ----------

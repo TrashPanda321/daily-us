@@ -640,15 +640,21 @@ class SupabaseBackend {
   }
   /** Daily games (supabase/done/games.sql): the answers you may see, and which of today's your partner has done. Null until set up. */
   async listGames(day) {
-    const [rows, waiting] = await Promise.all([
-      this.sb.from("game_answers").select("id,user_id,game,day,answer,guess,created_at").order("day"),
+    const cols = "id,user_id,game,day,answer,guess,created_at";
+    let [rows, waiting] = await Promise.all([
+      this.sb.from("game_answers").select(`${cols},n`).order("day"),
       this.sb.rpc("games_waiting", { d: day })]);
+    let five = true;
+    if (rows.error?.code === "42703") { // no n column yet: one "know me" question a day until supabase/know-five.sql is run
+      five = false;
+      rows = await this.sb.from("game_answers").select(cols).order("day");
+    }
     const error = rows.error || waiting.error;
     if (error) {
       if (["PGRST205", "42P01", "PGRST202", "42883"].includes(error.code)) return null;
       throw error;
     }
-    return { answers: rows.data, waiting: waiting.data || [] };
+    return { answers: rows.data, waiting: waiting.data || [], five };
   }
   async answerGame(row) {
     const { error } = await this.sb.from("game_answers").insert(row);
@@ -1013,13 +1019,13 @@ class DemoBackend {
   }
   async listGames(day) {
     const all = this.db.game_answers ||= [];
-    const mine = (g, d) => all.some((x) => x.user_id === ME && x.game === g && x.day === d);
-    return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x.game, x.day))),
-      waiting: all.filter((x) => x.user_id !== ME && x.day === day).map((x) => x.game) };
+    const mine = (x) => all.some((y) => y.user_id === ME && y.game === x.game && y.day === x.day && (y.n || 0) === (x.n || 0));
+    return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x))),
+      waiting: [...new Set(all.filter((x) => x.user_id !== ME && x.day === day && !mine(x)).map((x) => x.game))], five: true };
   }
   async answerGame(row) {
     const all = this.db.game_answers ||= [];
-    if (!all.some((x) => x.user_id === ME && x.game === row.game && x.day === row.day)) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
+    if (!all.some((x) => x.user_id === ME && x.game === row.game && x.day === row.day && (x.n || 0) === (row.n || 0))) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
     this.save();
   }
   async listPups() { return { tags: structuredClone(this.db.pup_tags ||= []), moments: structuredClone(this.db.pup_moments ||= []) }; }
