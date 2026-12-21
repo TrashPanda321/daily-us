@@ -176,4 +176,21 @@ section("database", async ({ page, t, go }) => {
     const moved = be.calls.find((q) => q.table === "extras" && op(q, "insert"));
     return op(moved, "insert")[0].path === "me/old.jpg" && !be.calls.some((q) => q.storage === "remove");
   }));
+  t("marks always go up with a time (a mixed batch must not send an empty one)", await check(async () => {
+    const be = await makeBackend();
+    await be.addMarks([{ kind: "seen", item_id: "a" }, { kind: "seen", item_id: "b", at: "2026-01-01T00:00:00Z" }]);
+    const rows = op(be.calls[0], "upsert")[0];
+    return rows.length === 2 && rows.every((r) => r.at && r.user_id === "me") && rows[1].at === "2026-01-01T00:00:00Z";
+  }));
+
+  t("restore puts each row back through restore_row", await check(async () => {
+    const be = await makeBackend();
+    await be.putBack("photos", [{ id: "p1", user_id: "me" }, { id: "p2", user_id: "me" }]);
+    return be.calls.length === 2 && be.calls.every((q) => q.rpc === "restore_row" && q.args.t === "photos") && be.calls[1].args.item.id === "p2";
+  }));
+
+  t("a restore the database refuses throws", await check(async () => {
+    const be = await makeBackend(() => ({ data: null, error: { message: "not yours" } }));
+    return be.putBack("photos", [{ id: "p1" }]).then(() => false, (e) => e.message === "not yours");
+  }));
 });

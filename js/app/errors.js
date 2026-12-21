@@ -110,5 +110,14 @@ export async function showProblemLog() {
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
       </div>`).joinHtml("")}
       ${waiting ? html`<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
+      ${rows.length ? html`<button class="btn wide" data-action="problem-log-clear">Clear the log</button>` : ""}
     </div>`);
+}
+
+/** Empties the Problem log for both of you (after asking). */
+export async function clearProblemLog() {
+  if (!confirm("Clear the problem log for both of you?")) return;
+  const { friendlyError, toast } = await import("./helpers.js");
+  try { await api.clearErrors(); } catch (e) { toast(`Couldn't clear it: ${friendlyError(e)}`, 5000); return; }
+  showProblemLog();
 }

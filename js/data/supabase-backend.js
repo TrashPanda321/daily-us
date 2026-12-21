@@ -513,6 +513,10 @@ export class SupabaseBackend {
     }
     return true;
   }
+  async clearErrors() {
+    const { error } = await this.sb.from("app_errors").delete().not("id", "is", null); // every row (a delete needs a filter)
+    if (error) throw error;
+  }
   async listErrors() {
     const { data, error } = await this.sb.from("app_errors").select("id,user_id,at,version,kind,message,place,device").order("at", { ascending: false }).limit(100);
     if (error) throw error;
@@ -585,7 +589,9 @@ export class SupabaseBackend {
   async addMarks(rows) {
     const userId = await this.getUserId();
     for (let i = 0; i < rows.length; i += 500) {
-      const { error } = await this.sb.from("marks").upsert(rows.slice(i, i + 500).map((r) => ({ user_id: userId, ...r })), { onConflict: "user_id,kind,item_id", ignoreDuplicates: true });
+      // every row gets a time: in a mixed batch, a missing one would be sent as empty, not "now"
+      const batch = rows.slice(i, i + 500).map((r) => ({ user_id: userId, ...r, at: r.at || new Date().toISOString() }));
+      const { error } = await this.sb.from("marks").upsert(batch, { onConflict: "user_id,kind,item_id", ignoreDuplicates: true });
       if (error) throw error;
     }
   }
@@ -703,10 +709,12 @@ export class SupabaseBackend {
     return have;
   }
 
-  /** Puts rows back as they were; any already there are left alone. */
-  async putBack(table, rows, keyCols, conflict = keyCols.join(",")) {
-    const { error } = await retryNetwork(() => this.sb.from(table).upsert(rows, { onConflict: conflict, ignoreDuplicates: true }));
-    if (error) throw error;
+  /** Puts rows back exactly as they were (restore_row checks they're yours); any already there are left alone. */
+  async putBack(table, rows) {
+    for (const item of rows) {
+      const { error } = await retryNetwork(() => this.sb.rpc("restore_row", { t: table, item }));
+      if (error) throw error;
+    }
   }
 
   /** Puts a file back at its old name (fine if it's still there). */

@@ -31,7 +31,7 @@ import { shareReactLook } from "./reactions.js";
 import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
 import { html } from "../features/html.js";
-import { logFailure, showProblemLog } from "./errors.js";
+import { clearProblemLog, logFailure, showProblemLog } from "./errors.js";
 import { setScreen, updateRow } from "./store.js";
 
 // ---------- app lock and privacy cards ----------
@@ -233,6 +233,7 @@ export const actions = {
     } catch (e) { toast(`Test failed: ${friendlyError(e)}`, 5000); }
   },
   "problem-log": () => { showProblemLog(); },
+  "problem-log-clear": () => { clearProblemLog(); },
   "signout": async () => { await signOutNow(); },
   "export-start": () => { startExport(); },
   "backup-now": () => { runBackup(); render({ quiet: true }); },

@@ -221,6 +221,7 @@ export class DemoBackend {
     for (const r of rows) if (!all.some((x) => x.id === r.id)) all.push({ ...r, user_id: ME });
     this.save(); return true;
   }
+  async clearErrors() { this.db.app_errors = []; this.save(); }
   async listErrors() { return structuredClone(this.db.app_errors || []).sort((a, b) => b.at.localeCompare(a.at)); }
   async listPups() { return { tags: structuredClone(this.db.pup_tags ||= []), moments: structuredClone(this.db.pup_moments ||= []) }; }
   async tagPup(itemId) {

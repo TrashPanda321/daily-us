@@ -80,7 +80,7 @@ async function runRestore() {
       catch (e) { failed += 1; logFailure("restore: file")(e); }
     }
     for (const row of ok) { // one at a time: one that can't go back yet doesn't hold up the rest
-      try { await api.putBack(k.table, [row], k.key, k.conflict); back += 1; }
+      try { await api.putBack(k.table, [row], k.key); back += 1; }
       catch (e) { failed += 1; logFailure(`restore: ${k.table}`)(e); }
     }
     toast(`Putting back… ${back}`);
@@ -139,7 +139,7 @@ async function takeHandovers() {
           if (!String(f.path).startsWith(`${me}/`)) throw new Error("file outside your folder");
           await api.putBackFile(f.path, await api.fetchFile(f.at));
         }
-        await api.putBack(k.table, [row], k.key, k.conflict);
+        await api.putBack(k.table, [row], k.key);
         done.push(h.id);
       } catch (e) { failed += 1; logFailure("restore: put back handed over")(e); }
     }

@@ -38,4 +38,7 @@ section("settings", async ({ page, t, go }) => {
   const log = await page.textContent("#overlay .problem-log");
   t("problem log shows a crash, with where and the phone", /Crash\s+test boom/.test(log) && /iPhone|Android/.test(log) && /v\d+/.test(log));
   t("a dropped connection isn't logged", !/Failed to fetch/.test(log));
+  await page.click("[data-action=problem-log-clear]"); // the runner says yes to "Clear the problem log?"
+  await page.waitForSelector("#overlay .pl-empty:not(:empty)");
+  t("the log can be cleared", /Nothing has gone wrong/.test(await page.textContent("#overlay")) && !(await page.$("#overlay .pl-row")));
 });

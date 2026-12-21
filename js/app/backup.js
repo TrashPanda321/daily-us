@@ -23,7 +23,7 @@ export const KINDS = [
   { kind: "extras", table: "extras", owner: "user_id", key: ["id"], label: "extra photos and clips" },
   { kind: "countdowns", table: "countdowns", owner: "created_by", key: ["id"], label: "countdowns" },
   { kind: "trips", table: "trips", owner: "created_by", key: ["id"], label: "trips" },
-  { kind: "dayNotes", table: "day_notes", owner: null, key: ["id"], conflict: "day", label: "day notes" },
+  { kind: "dayNotes", table: "day_notes", owner: null, key: ["id"], label: "day notes" },
   { kind: "bucket", table: "bucket_items", owner: "created_by", key: ["id"], label: "bucket list items" },
   { kind: "cycle", table: "cycle_starts", owner: "user_id", key: ["user_id", "day"], label: "period days" },
   { kind: "pupMoments", table: "pup_moments", owner: "user_id", key: ["id"], label: "pup moments" },
