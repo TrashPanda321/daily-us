@@ -332,12 +332,15 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay .gm-card >> nth=0"); await page.waitForSelector("#viewer.open");
   t("a matched photo opens whole", true);
   await page.evaluate(async () => (await import("/js/app/viewer.js")).closeViewer());
-  // favorite a game and reorder: favorites go to the top, arrows move within the list
+  // favorite a game and reorder: favorites go to the top, drag to move
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=games-edit]");
   await page.click("#overlay [data-action=games-fav][data-k=memory]");
   t("a favorite goes to the top", await page.getAttribute("#overlay .gm-item >> nth=0 >> .gm-star", "data-k") === "memory");
-  await page.click("#overlay [data-action=games-move][data-k=wyr][data-d='-1']");
-  t("a game moves up", await page.getAttribute("#overlay .gm-item >> nth=1 >> .gm-star", "data-k") === "wyr");
+  await page.waitForTimeout(600); // let the icons settle the row heights
+  { const h = await page.locator("#overlay .gm-item[data-id=wyr] .drag-handle").boundingBox(), to = await page.locator("#overlay .gm-item[data-id=know]").boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+    await page.mouse.move(h.x + h.width / 2, to.y + 5, { steps: 8 }); await page.mouse.up(); }
+  t("a game drags up", await page.getAttribute("#overlay .gm-item >> nth=1 >> .gm-star", "data-k") === "wyr");
   await page.click("#overlay [data-action=games-edit]");
   t("the order stays after editing", /Memory match/.test(await page.textContent("#overlay .gm-row >> nth=0")) && /Would you rather/.test(await page.textContent("#overlay .gm-row >> nth=1")));
   await page.evaluate(() => { localStorage.removeItem("daily-us-games-order"); localStorage.removeItem("daily-us-games-fav"); });

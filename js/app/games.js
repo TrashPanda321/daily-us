@@ -1,13 +1,14 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Games: "How well do you know me?" and "Would you rather" (one question a day each, the same for
 // both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
-import { api, state } from "./state.js";
+import { $overlay, api, state } from "./state.js";
 import { esc, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { emojiArt, icon } from "../features/look.js";
 import { openViewer } from "./viewer.js";
+import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
 
 // [question about yourself, four answers]
@@ -115,13 +116,13 @@ function renderGames() {
       <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games${editing ? " gm-editing" : ""}">
       ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/games.sql). Memory match works now.</p>`}
-      ${rows.map((r, i) => editing
-        ? `<div class="gm-item">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
+      <div class="gm-list">${rows.map((r) => editing
+        ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
             <button class="gm-tool gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
-            <button class="gm-tool" data-action="games-move" data-k="${r.k}" data-d="-1" aria-label="Move up" ${i && rows[i - 1].fav === r.fav ? "" : "disabled"}>▲</button>
-            <button class="gm-tool" data-action="games-move" data-k="${r.k}" data-d="1" aria-label="Move down" ${i < rows.length - 1 && rows[i + 1].fav === r.fav ? "" : "disabled"}>▼</button></div>`
-        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">›</span></button>`).join("")}
+            <span class="drag-handle" aria-label="Drag to move">⠿</span></div>`
+        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">›</span></button>`).join("")}</div>
     </div>`);
+  if (editing) makeSortable($overlay.querySelector(".gm-list"), ".gm-item", ".drag-handle", (ids) => { writeList(ORDER_KEY, ids); renderGames(); });
 }
 
 export function gamesEdit() { editing = !editing; renderGames(); }
@@ -130,14 +131,6 @@ export function gamesFav(k) {
   const favs = readList(FAV_KEY);
   writeList(FAV_KEY, favs.includes(k) ? favs.filter((x) => x !== k) : [...favs, k]);
   writeList(ORDER_KEY, gameRows().map((r) => r.k)); // keep where everything is showing now
-  renderGames();
-}
-
-export function gamesMove(k, d) {
-  const rows = gameRows(), i = rows.findIndex((r) => r.k === k), j = i + d;
-  if (i < 0 || j < 0 || j >= rows.length || rows[i].fav !== rows[j].fav) return; // favorites stay on top
-  [rows[i], rows[j]] = [rows[j], rows[i]];
-  writeList(ORDER_KEY, rows.map((r) => r.k));
   renderGames();
 }
 

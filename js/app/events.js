@@ -40,7 +40,7 @@ import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
 import { boardMove, huntPic, huntReady, newRound, sendSentence, showRound, triviaAnswer, triviaMark, triviaSave, triviaSend, triviaWrite, ttPick } from "./rounds.js";
-import { flipCard, gamesEdit, gamesFav, gamesMove, gmPick, sendKnow, sendWyr, showGames, showKnow, showWyr, startMemory } from "./games.js";
+import { flipCard, gamesEdit, gamesFav, gmPick, sendKnow, sendWyr, showGames, showKnow, showWyr, startMemory } from "./games.js";
 import { deleteMoment, momentForm, momentPhoto, openPupPhoto, pupPicPicked, saveMoment, togglePup } from "./pups.js";
 import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
@@ -103,8 +103,6 @@ document.addEventListener("click", async (ev) => {
       gamesEdit(); break;
     case "games-fav":
       gamesFav(el.dataset.k); break;
-    case "games-move":
-      gamesMove(el.dataset.k, Number(el.dataset.d)); break;
     case "game-know":
       showKnow(); break;
     case "game-wyr":
