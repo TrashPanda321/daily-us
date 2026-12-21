@@ -660,6 +660,20 @@ section("memories", async ({ page, t, go, db }) => {
   await page.waitForSelector("#overlay.open .tile-btn, #overlay.open .thumb");
   await page.click("#overlay.open .tile-btn, #overlay.open .thumb >> nth=0"); await page.waitForSelector("#viewer.open");
   t("day opens the viewer", true);
+  // pups: tag the photo from the viewer, it joins the album; a funny moment saves
+  await page.click("#viewer [data-action=pup-tag]"); await page.waitForSelector("#viewer .va.pup-on");
+  const tagged = await page.evaluate(async () => (await import("/js/app/state.js")).state.pupTags[0]?.item_id);
+  t("tagging a photo saves it", !!tagged && (await db()).pup_tags?.[0]?.item_id === tagged);
+  await page.evaluate(async () => (await import("/js/app/viewer.js")).closeViewer());
+  await page.click("#overlay.open .sheet-head [data-action=close-overlay]").catch(() => {});
+  await page.click("[data-action=mem-view][data-view=pups]"); await page.waitForSelector(".pup-grid .pup-tile");
+  t("it shows in the pups album", (await page.$$(".pup-tile")).length === 1);
+  await page.click(".pup-tile"); await page.waitForSelector("#viewer.open");
+  await page.evaluate(async () => (await import("/js/app/viewer.js")).closeViewer());
+  await page.click("[data-action=pup-view][data-view=moments]"); await page.click("[data-action=pup-moment-new]");
+  await page.fill("#overlay [data-pup-body]", "Stole a whole sock and ran laps with it");
+  await page.click("#overlay [data-action=pup-moment-save]"); await page.waitForSelector(".pup-moment");
+  t("a funny moment saves", /whole sock/.test(await page.textContent(".pup-moment")) && (await db()).pup_moments?.length === 1);
 });
 
 section("settings", async ({ page, t, go }) => {

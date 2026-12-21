@@ -604,6 +604,37 @@ class SupabaseBackend {
     const { error } = await this.sb.from("letters").delete().eq("id", id);
     if (error) throw error;
   }
+  /** The pups (supabase/pups.sql): tagged photo ids and funny moments. Null until that's set up. */
+  async listPups() {
+    const [tags, moments] = await Promise.all([
+      this.sb.from("pup_tags").select("item_id,tagged_by,created_at"),
+      this.sb.from("pup_moments").select("id,user_id,day,body,path,created_at").order("created_at")]);
+    const error = tags.error || moments.error;
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    return { tags: tags.data, moments: moments.data };
+  }
+  async tagPup(itemId) {
+    const { error } = await this.sb.from("pup_tags").insert({ item_id: itemId });
+    if (error && error.code !== "23505") throw error; // 23505: already tagged
+  }
+  async untagPup(itemId) {
+    const { error } = await this.sb.from("pup_tags").delete().eq("item_id", itemId);
+    if (error) throw error;
+  }
+  async uploadPupPhoto(day, blob) {
+    return this.uploadJpeg(await this.getUserId(), day, blob, "pup");
+  }
+  async addPupMoment(row) {
+    const { error } = await this.sb.from("pup_moments").insert(row);
+    if (error && error.code !== "23505") throw error; // 23505: the first try got there
+  }
+  async deletePupMoment(id) {
+    const { error } = await this.sb.from("pup_moments").delete().eq("id", id);
+    if (error) throw error;
+  }
   /** The shared bucket list (supabase/bucket.sql). Null until that's set up. */
   async listBucket() {
     const { data, error } = await this.sb.from("bucket_items").select("id,created_by,title,emoji,done_on,done_by,created_at").order("created_at");
@@ -909,6 +940,19 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listPups() { return { tags: structuredClone(this.db.pup_tags ||= []), moments: structuredClone(this.db.pup_moments ||= []) }; }
+  async tagPup(itemId) {
+    if (!(this.db.pup_tags ||= []).some((t) => t.item_id === itemId)) this.db.pup_tags.push({ item_id: itemId, tagged_by: ME, created_at: new Date().toISOString() });
+    this.save();
+  }
+  async untagPup(itemId) { this.db.pup_tags = (this.db.pup_tags || []).filter((t) => t.item_id !== itemId); this.save(); }
+  async uploadPupPhoto(day, blob) {
+    const path = `${ME}/${day}-pup-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
+  async addPupMoment(row) { (this.db.pup_moments ||= []).push({ ...row, user_id: ME, created_at: new Date().toISOString() }); this.save(); }
+  async deletePupMoment(id) { this.db.pup_moments = (this.db.pup_moments || []).filter((x) => !(x.id === id && x.user_id === ME)); this.save(); }
   async listBucket() { return structuredClone(this.db.bucket ||= []); }
   async addBucket(row) { (this.db.bucket ||= []).push({ emoji: "✨", ...row, created_by: ME, done_on: null, done_by: null, created_at: new Date().toISOString() }); this.save(); }
   async updateBucket(id, patch) {

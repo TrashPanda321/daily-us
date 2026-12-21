@@ -39,6 +39,7 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
+import { deleteMoment, momentForm, momentPhoto, openPupPhoto, pupPicPicked, saveMoment, togglePup } from "./pups.js";
 import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
 
@@ -70,6 +71,20 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "pup-view":
+      state.pupView = el.dataset.view; render(); break;
+    case "pup-open":
+      openPupPhoto(Number(el.dataset.index) || 0); break;
+    case "pup-tag":
+      togglePup(el.dataset.id, () => { renderViewer(); render(); }); break;
+    case "pup-moment-new":
+      momentForm(); break;
+    case "pup-moment-save":
+      saveMoment(el, render); break;
+    case "pup-moment-delete":
+      deleteMoment(el.dataset.id, render); break;
+    case "pup-moment-pic":
+      momentPhoto(el.dataset.id); break;
     case "bucket":
       showBucket(); break;
     case "bucket-add":
@@ -454,6 +469,7 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("change", async (ev) => {
   const cdForm = ev.target.closest?.("[data-countdown-form]");
   if (cdForm) cdForm.dataset.dirty = "1";
+  if (ev.target.matches("[data-pup-pic]")) { pupPicPicked(ev.target); return; }
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;
     if (t === "draft" && draft) draft.blur = on;

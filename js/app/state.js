@@ -30,7 +30,7 @@ export const state = {
   push: "checking", // checking | unsupported | needs-install | denied | off | on
   extras: [],
   extrasEnabled: true, // false until the extras table exists
-  memView: "days",     // days | weeks | months
+  memView: "days",     // days | weeks | months | trips | pups
   openDayKey: null,
   adding: false,
   voiceEnabled: false, // true once supabase/voice.sql has been run
@@ -45,6 +45,10 @@ export const state = {
   lettersEnabled: false, // true once supabase/letters.sql has been run
   bucket: [], // the shared bucket list
   bucketEnabled: false, // true once supabase/bucket.sql has been run
+  pupTags: [], // photos in the pups album ({ item_id })
+  pupMoments: [], // the pups' funny moments
+  pupsEnabled: false, // true once supabase/pups.sql has been run
+  pupView: "album", // album | moments
   cycle: [], // { user_id, day }: the days her period started
   reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles, once supabase/reacts-look.sql has been run
   cdSecrets: [], // the surprises you can see: yours, and your partner's once their day has come
@@ -74,4 +78,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 196; // keep in step with VERSION in sw.js
+export const APP_VERSION = 197; // keep in step with VERSION in sw.js

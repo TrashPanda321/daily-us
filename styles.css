@@ -1691,3 +1691,29 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .bk-emoji .em { width: 30px; height: 30px; }
 .bk-emo .em { width: 30px; height: 30px; }
 .bk-noPic .em, .bk-big .em { width: 72px; height: 72px; vertical-align: 0; }
+/* pups */
+.segmented.five { grid-template-columns: repeat(5, 1fr); }
+.segmented.five button { font-size: 14px; padding-left: 2px; padding-right: 2px; }
+.pups { display: grid; gap: 12px; }
+.pup-tabs { display: flex; gap: 8px; }
+.pup-tabs .lt-chip { padding: 8px 14px; font-size: 14px; }
+.pup-tabs .lt-chip.on { background: var(--accent); color: #fff; }
+.pup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.pup-tile { all: unset; cursor: pointer; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--accent-soft); }
+.pup-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pup-none, .pups-empty p { padding: 6px 2px; }
+.pup-add { width: 100%; }
+.pup-add .em { width: 1.4em; height: 1.4em; }
+.pup-moments { display: grid; gap: 10px; }
+.pup-moment { display: grid; gap: 8px; }
+.pup-moment p { margin: 0; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pup-moment-pic { all: unset; cursor: pointer; border-radius: 12px; overflow: hidden; }
+.pup-moment-pic img { width: 100%; max-height: 320px; object-fit: cover; display: block; }
+.pup-meta { display: flex; justify-content: space-between; align-items: center; }
+.pup-form { display: grid; gap: 12px; }
+.pup-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; resize: vertical; }
+.pup-when { display: flex; align-items: center; gap: 10px; }
+.pup-big img { width: 100%; border-radius: 14px; display: block; }
+.pup-big p { font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.va.pup-on .va-ic { background: var(--accent); }
+.va-ic .em { width: 28px; height: 28px; vertical-align: middle; }

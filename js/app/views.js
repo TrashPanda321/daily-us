@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
 import { bucketButton } from "./bucket.js";
+import { viewPups } from "./pups.js";
 import { cycleMarks, cycleStarts } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
@@ -166,8 +167,8 @@ export function viewToday() {
 }
 
 export function memoriesSwitcher() {
-  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"]] : [])];
-  return `<div class="segmented ${opts.length === 4 ? "four" : ""}" role="tablist">${opts.map(([id, label]) =>
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"], ["pups", "Pups"]] : [])];
+  return `<div class="segmented ${["", "", "", "", "four", "five"][opts.length] || ""}" role="tablist">${opts.map(([id, label]) =>
     `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
 }
 
@@ -265,6 +266,8 @@ export function viewMemories() {
   let body;
   if (state.memView === "trips" && state.mods) {
     body = viewTrips();
+  } else if (state.memView === "pups" && state.mods) {
+    body = viewPups();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
     body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
