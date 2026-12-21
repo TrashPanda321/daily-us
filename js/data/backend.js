@@ -580,6 +580,33 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** The baby journal (supabase/baby.sql): { due, entries }. Null until that's set up. */
+  async listBaby() {
+    const [info, entries] = await Promise.all([
+      this.sb.from("baby_info").select("due_date").eq("id", 1).maybeSingle(),
+      this.sb.from("baby_entries").select("*").order("day")]);
+    for (const { error } of [info, entries]) {
+      if (error && ["PGRST205", "42P01"].includes(error.code)) return null;
+      if (error) throw error;
+    }
+    return { due: info.data?.due_date || null, entries: entries.data };
+  }
+  async setDueDate(due) {
+    const { error } = await this.sb.from("baby_info").upsert({ id: 1, due_date: due, set_by: await this.getUserId(), updated_at: new Date().toISOString() });
+    if (error) throw error;
+  }
+  async uploadBabyPhoto(blob) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "baby");
+  }
+  async addBabyEntry(row) {
+    const { error } = await this.sb.from("baby_entries").insert(row);
+    if (error && error.code !== "23505") throw error; // 23505: the first try got there
+  }
+  async deleteBabyEntry(id) {
+    const { error } = await this.sb.from("baby_entries").delete().eq("id", id);
+    if (error) throw error;
+  }
+
   /** Open-when letters (supabase/letters.sql), with what they say where you may read it. Null until that's set up. */
   async listLetters() {
     const { data, error } = await this.sb.from("letters").select("id,from_user,to_user,label,opened_at,created_at").order("created_at");
@@ -888,6 +915,15 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listBaby() { return { due: this.db.baby_due || null, entries: structuredClone(this.db.baby_entries ||= []).sort((a, b) => a.day.localeCompare(b.day)) }; }
+  async setDueDate(due) { this.db.baby_due = due; this.save(); }
+  async uploadBabyPhoto(blob) {
+    const path = `${ME}/baby-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
+  async addBabyEntry(row) { (this.db.baby_entries ||= []).push({ ...row, user_id: ME, created_at: new Date().toISOString() }); this.save(); }
+  async deleteBabyEntry(id) { this.db.baby_entries = (this.db.baby_entries || []).filter((x) => !(x.id === id && x.user_id === ME)); this.save(); }
   async listLetters() {
     return structuredClone(this.db.letters ||= []).map((l) => (l.from_user === ME || l.opened_at ? l : { ...l, body: null }));
   }

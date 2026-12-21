@@ -42,6 +42,8 @@ export const state = {
   cdSecret: false, // true once supabase/countdown-secrets.sql has been run: each of you can hide a surprise that opens at zero
   cycleEnabled: false, // true once supabase/cycle.sql has been run
   letters: [], // open-when letters
+  baby: { due: null, entries: [] }, // the baby journal
+  babyEnabled: false, // true once supabase/baby.sql has been run
   lettersEnabled: false, // true once supabase/letters.sql has been run
   cycle: [], // { user_id, day }: the days her period started
   reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles, once supabase/reacts-look.sql has been run
@@ -72,4 +74,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 194; // keep in step with VERSION in sw.js
+export const APP_VERSION = 195; // keep in step with VERSION in sw.js

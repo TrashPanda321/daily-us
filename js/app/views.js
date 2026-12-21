@@ -26,6 +26,7 @@ import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
 import { cycleSettingsCard } from "./cycle.js";
 import { reviewCard } from "./review.js";
+import { babySettingsCard, babyTab, viewBaby } from "./baby.js";
 
 // ---------- views ----------
 
@@ -164,8 +165,8 @@ export function viewToday() {
 }
 
 export function memoriesSwitcher() {
-  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"]] : [])];
-  return `<div class="segmented ${opts.length === 4 ? "four" : ""}" role="tablist">${opts.map(([id, label]) =>
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ...(state.mods ? [["trips", "Trips"]] : []), ...(babyTab() ? [["baby", "Baby"]] : [])];
+  return `<div class="segmented ${["", "", "", "", "four", "five"][opts.length]}" role="tablist">${opts.map(([id, label]) =>
     `<button role="tab" aria-selected="${state.memView === id}" class="${state.memView === id ? "on" : ""}" data-action="mem-view" data-view="${id}">${label}</button>`).join("")}</div>`;
 }
 
@@ -260,8 +261,11 @@ export function viewMemories() {
       <div class="empty-state"><div class="big-emoji">📸</div><p>Every day you post shows up here.</p></div>`;
   }
   const together = new Set(state.photos.map((p) => p.day)).size;
+  if (state.memView === "baby" && !babyTab()) state.memView = "days"; // switched off
   let body;
-  if (state.memView === "trips" && state.mods) {
+  if (state.memView === "baby") {
+    body = viewBaby();
+  } else if (state.memView === "trips" && state.mods) {
     body = viewTrips();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
@@ -318,6 +322,7 @@ export function viewSettings() {
     ${exportCard()}
     ${state.mods ? privacyCard() : ""}
     ${state.mods ? cycleSettingsCard() : ""}
+    ${state.mods ? babySettingsCard() : ""}
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>

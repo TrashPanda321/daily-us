@@ -553,7 +553,7 @@ section("reactions", async ({ page, t, go, db, img }) => {
   t("heart taps off", await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.user_id === "demo-me" && r.emoji === "❤️")).then(() => true, () => false));
 }, { media: true });
 
-section("memories", async ({ page, t, go, db }) => {
+section("memories", async ({ page, t, go, db, img }) => {
   await go();
   // your partner adds to an earlier day: a pop-up on opening, and the notification opens it
   const earlier = await page.evaluate(async () => {
@@ -630,6 +630,22 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
   t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
   await page.click(".sheet-head [data-action=close-overlay]");
+  // baby journal: hidden until switched on, then a Baby tab
+  t("no Baby tab until it's switched on", !(await page.$("[data-action=mem-view][data-view=baby]")));
+  await page.click("[data-tab=settings]"); await page.waitForSelector(".baby-settings"); await page.evaluate(() => document.querySelector(".baby-settings h2").click());
+  await page.check("[data-baby-show]", { force: true });
+  await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=baby]");
+  await page.waitForSelector(".baby-head");
+  await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 196); document.querySelector("[data-baby-due]").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  await page.click("[data-action=baby-due]"); await page.waitForSelector(".bb-week");
+  t("due date gives the week and the size", /Week 12/.test(await page.textContent(".bb-week")) && /size of a lime/.test(await page.textContent(".bb-size")));
+  await page.setInputFiles("[data-baby-bump]", img); await page.waitForSelector(".bb-bump img[src]");
+  t("a bump photo is added for the week", /Week 12/.test(await page.textContent(".bb-bump")));
+  await page.click("[data-action=baby-note]"); await page.click("#overlay .lt-chip >> nth=1");
+  await page.fill("#overlay [data-baby-body]", "160 bpm!"); await page.click("#overlay [data-action=baby-save]");
+  await page.waitForSelector(".bb-note");
+  t("a milestone is saved", /Heartbeat[\s\S]*160 bpm/.test(await page.textContent(".bb-notes")));
+  await page.click("[data-action=mem-view][data-view=days]");
   // trips
   await page.click("[data-action=mem-view][data-view=trips]"); await page.waitForSelector(".trip-card");
   t("Portugal trip", /Portugal/.test(await page.textContent(".trip-card")));

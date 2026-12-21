@@ -40,6 +40,7 @@ import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
+import { addBump, deleteBabyEntry, noteForm, openBabyEntry, pickBabyIdea, saveNote, setBabyShown, setDue } from "./baby.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -85,6 +86,20 @@ document.addEventListener("click", async (ev) => {
       openLetter(el.dataset.id, el); break;
     case "letter-read":
       readLetter(el.dataset.id); break;
+    case "baby-due":
+      setDue(document.querySelector("[data-baby-due]")?.value, render); break;
+    case "baby-due-cycle":
+      setDue(el.dataset.v, render); break;
+    case "baby-open":
+      openBabyEntry(el.dataset.id); break;
+    case "baby-delete":
+      deleteBabyEntry(el.dataset.id, render); break;
+    case "baby-note":
+      noteForm(); break;
+    case "baby-idea":
+      pickBabyIdea(el.dataset.v); break;
+    case "baby-save":
+      saveNote(el, render); break;
     case "play-review":
       playReview(Number(el.dataset.year)); break;
     case "earlier-see":
@@ -440,6 +455,20 @@ document.addEventListener("change", async (ev) => {
     if (t === "draft" && draft) draft.puzzle = on;
     if (t === "edit" && editing) editing.puzzle = on;
     if (t === "extras" && pendingExtras) pendingExtras.puzzle = on;
+    return;
+  }
+  if (ev.target.matches("[data-baby-show]")) {
+    setBabyShown(ev.target.checked); render();
+    return;
+  }
+  if (ev.target.matches("[data-baby-bump]")) {
+    const file = ev.target.files?.[0]; ev.target.value = "";
+    addBump(file, Number(document.querySelector("[data-baby-week]")?.value), render);
+    return;
+  }
+  if (ev.target.matches("[data-baby-pic]")) {
+    const l = document.querySelector("[data-baby-pic-label]");
+    if (l) l.textContent = ev.target.files?.[0] ? "Photo added ✓" : "Add a photo";
     return;
   }
   if (ev.target.matches("[data-cycle-show]")) {
