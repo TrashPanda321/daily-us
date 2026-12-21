@@ -136,6 +136,6 @@ export function openDay(day, back) {
     </section>`;
   };
   openOverlay(`
-    <div class="sheet-head">${backTo ? `<button class="link" data-action="day-back">‹ Back</button>` : "<span></span>"}<b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-head">${backTo ? `<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>` : "<span></span>"}<b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${dayLoveNotes(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }

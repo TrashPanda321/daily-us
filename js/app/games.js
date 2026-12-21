@@ -74,7 +74,7 @@ export function gamesButton() {
 }
 
 const head = (title, back = false) => `<div class="sheet-head">
-  ${back ? `<button class="link" data-action="games">‹ Back</button>` : `<span></span>`}<b>${title}</b>
+  ${back ? `<button class="link" data-action="games">${icon("back", "‹")} Back</button>` : `<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 function status(game) {
@@ -119,8 +119,8 @@ function renderGames() {
       <div class="gm-list">${rows.map((r) => editing
         ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
             <button class="gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
-            <span class="drag-handle" aria-label="Drag to move">⠿</span></div>`
-        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">›</span></button>`).join("")}</div>
+            <span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span></div>`
+        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">${icon("chev", "›")}</span></button>`).join("")}</div>
     </div>`);
   if (editing) makeSortable($overlay.querySelector(".gm-list"), ".gm-item", ".drag-handle", (ids) => { writeList(ORDER_KEY, ids); renderGames(); });
 }

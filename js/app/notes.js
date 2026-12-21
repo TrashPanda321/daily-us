@@ -151,7 +151,7 @@ export function allNotes(show = notesView.show, reorder = false) {
   const row = (n) => state.organize ? `<div class="hist-row ${n.starred ? "starred" : ""}" data-id="${n.id}">
       ${item(n)}
       <div class="hist-side">
-        ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">⠿</span>`
+        ${notesView.reorder ? `<span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span>`
           : starBtn(n)}
       </div></div>` : item(n);
   const editBtn = state.organize && list.length > 1
@@ -161,7 +161,7 @@ export function allNotes(show = notesView.show, reorder = false) {
     <div class="sheet-scroll">
       ${tabs.length > 1 ? `<div class="segmented mini-seg notes-filter">${tabs.map(([v, l]) =>
         `<button class="${show === v ? "on" : ""}" data-action="all-notes" data-show="${v}">${l}</button>`).join("")}</div>` : ""}
-      ${notesView.reorder ? `<p class="muted small reorder-hint">Drag ⠿ to move. Starred ones stay at the top.</p>` : ""}
+      ${notesView.reorder ? `<p class="muted small reorder-hint">Drag ${icon("grip", "⠿")} to move. Starred ones stay at the top.</p>` : ""}
       <div class="notes-history ${notesView.reorder ? "reordering" : ""}">${list.map(row).join("") || `<p class="muted small">${empty}</p>`}</div>
     </div>`);
   if (notesView.reorder) {
@@ -292,7 +292,7 @@ export function noteSheet(id, fromDay = null) {
   markItemSeen(n.id);
   const who = n.from_user === state.userId ? `To ${esc(partnerName())}` : `From ${esc(partnerName())}`;
   openOverlay(`
-    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">‹ Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
+    <div class="sheet-head">${fromDay ? `<button class="link" data-action="open-day-again" data-day="${fromDay}">${icon("back", "‹")} Back</button>` : `<button class="link" data-action="close-overlay">Close</button>`}<b>Love note</b>${canStar(n) ? starBtn(n, "head-star") : "<span></span>"}</div>
     <div class="sheet-scroll">
       <div class="note open"><div class="note-from">${icon("letter", "💌")} ${who} <span class="muted small">· ${esc(fmtDay(n.day))}</span></div>${noteText(n, "p")}</div>
       ${state.noteReactions ? `<div data-note-react="${n.id}">${reactionsPanel({ ...n, kind: "note" })}</div>` : ""}

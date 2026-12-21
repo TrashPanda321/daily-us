@@ -29,7 +29,7 @@ export function activeTripBanner() {
   const trip = state.trips.find((x) => x.start_day <= t && t <= x.end_day);
   if (!trip) return "";
   const n = daysUntil(t, trip.start_day) + 1, total = daysUntil(trip.end_day, trip.start_day) + 1;
-  return `<button class="card trip-banner" data-action="open-trip" data-id="${trip.id}">${esc(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span class="chev">›</span></button>`;
+  return `<button class="card trip-banner" data-action="open-trip" data-id="${trip.id}">${esc(trip.emoji)} <b>Day ${n} of ${total}</b> · ${esc(trip.name)}<span class="chev">${icon("chev", "›")}</span></button>`;
 }
 
 export function viewTrips() {
@@ -41,7 +41,7 @@ export function viewTrips() {
       const places = tripPlaces(items);
       const cover = items[0];
       return `<button class="recap-card card trip-card" data-action="open-trip" data-id="${t.id}">
-        <div class="recap-head"><b>${esc(t.emoji)} ${esc(t.name)}</b><span class="chev">›</span></div>
+        <div class="recap-head"><b>${esc(t.emoji)} ${esc(t.name)}</b><span class="chev">${icon("chev", "›")}</span></div>
         <div class="muted recap-stats">${esc(tripDates(t))} · ${items.length} photo${items.length === 1 ? "" : "s"}${places.length ? ` · ${places.length} place${places.length === 1 ? "" : "s"}` : ""}</div>
         ${cover ? `<div class="trip-strip">${items.slice(0, 4).map((i) => `<div class="mini"><img alt="" data-path="${esc(i.path)}" ${imageUrls.get(i.path) ? `src="${imageUrls.get(i.path)}"` : ""}></div>`).join("")}</div>` : `<p class="muted">No photos in these dates yet.</p>`}
       </button>`;

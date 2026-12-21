@@ -21,7 +21,7 @@ export function lettersMenuItem() {
 }
 
 const head = (title, back = false) => `<div class="sheet-head">
-  ${back ? `<button class="link" data-action="open-when">‹ Back</button>` : `<span></span>`}<b>${title}</b>
+  ${back ? `<button class="link" data-action="open-when">${icon("back", "‹")} Back</button>` : `<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 /** The list: sealed ones for you, and the ones you wrote. */

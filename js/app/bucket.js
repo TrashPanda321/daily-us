@@ -31,7 +31,7 @@ export function bucketButton() {
 }
 
 const head = (title, back = false) => `<div class="sheet-head">
-  ${back ? `<button class="link" data-action="bucket">‹ Back</button>` : `<span></span>`}<b>${title}</b>
+  ${back ? `<button class="link" data-action="bucket">${icon("back", "‹")} Back</button>` : `<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 /** A photo from that day to show on a ticked-off one (blurred, puzzle-locked and still-hidden ones sit it out). */

@@ -31,7 +31,7 @@ export function viewChat() {
     }).join("") : `<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
     <form class="chat-compose" data-chat-form>
       <input id="chat-input" name="m" maxlength="1000" placeholder="Message ${name}…" autocomplete="off" enterkeyhint="send" value="${esc(state.chatDraft)}">
-      <button class="chat-send" type="submit" aria-label="Send">➤</button>
+      <button class="chat-send" type="submit" aria-label="Send">${icon("send", "➤")}</button>
     </form>
   </div>`;
 }

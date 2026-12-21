@@ -275,7 +275,7 @@ export function viewMemories() {
     body = `<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
       return `<div class="day-row-wrap"><button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
-        <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">›</span></div>
+        <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">${icon("chev", "›")}</span></div>
         <div class="muted recap-stats">${statsLine(st)}</div>
         ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
       </button>${saveSetButton(`${kind}:${key}`, true)}</div>`;

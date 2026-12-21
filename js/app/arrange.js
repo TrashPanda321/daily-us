@@ -17,14 +17,14 @@ export function arrangeDay(day) {
   };
   const label = (item) => esc(item.caption || (item.video_path ? "Video" : "Photo"));
   openOverlay(`
-    <div class="sheet-head"><button class="link" data-action="open-day-again" data-day="${day}">‹ Back</button><b>Arrange</b><span></span></div>
+    <div class="sheet-head"><button class="link" data-action="open-day-again" data-day="${day}">${icon("back", "‹")} Back</button><b>Arrange</b><span></span></div>
     <div class="sheet-scroll">
-      <p class="muted small">Drag ⠿ to change the order. “Make main” swaps a photo with your main one. Reactions stay with their photo.</p>
+      <p class="muted small">Drag ${icon("grip", "⠿")} to change the order. “Make main” swaps a photo with your main one. Reactions stay with their photo.</p>
       ${main ? `<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>${icon("star", "⭐")} Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
       <div class="arr-list">${ex.map((e) => `<div class="arr-row" data-id="${e.id}">${pic(e)}
         <span class="arr-label">${label(e)}</span>
         ${main && !e.video_path ? `<button class="btn small" data-action="make-main" data-id="${e.id}" data-day="${day}">Make main</button>` : ""}
-        <span class="drag-handle" aria-label="Drag to move">⠿</span></div>`).join("")}</div>
+        <span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span></div>`).join("")}</div>
     </div>`);
   makeSortable($overlay.querySelector(".arr-list"), ".arr-row", ".drag-handle", (ids) => saveExtrasOrder(day, ids));
 }

@@ -64,7 +64,7 @@ async function step(fn, btn) {
   try { await fn(); await reload(); return true; } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
 }
 
-const head = (title) => `<div class="sheet-head"><button class="link" data-action="games">‹ Back</button><b>${esc(title)}</b>
+const head = (title) => `<div class="sheet-head"><button class="link" data-action="games">${icon("back", "‹")} Back</button><b>${esc(title)}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 // ---------- board games ----------
