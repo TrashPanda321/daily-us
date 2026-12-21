@@ -13,6 +13,7 @@ import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
 import { KNOW, KNOW_FIRST } from "./know-questions.js";
 import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
@@ -66,7 +67,7 @@ function status(game) {
 
 const ORDER_KEY = "daily-us-games-order", FAV_KEY = "daily-us-games-fav"; // your own, kept on the account (prefs.js)
 const readList = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
-const writeList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const writeList = (k, v) => { saveLocal(k, JSON.stringify(v)); };
 let editing = false;
 
 function gameRows() {
@@ -311,7 +312,7 @@ function memoryWon() {
   const result = { moves: mem.moves, secs: secs() };
   const best = memoryBest();
   const record = !best || result.moves < best.moves || (result.moves === best.moves && result.secs < best.secs);
-  if (record) { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(result)); } catch {} }
+  if (record) { saveLocal(MEMORY_KEY, JSON.stringify(result)); }
   const bar = document.querySelector(".gm-mem-bar");
   if (bar) bar.insertAdjacentHTML("afterend", html`<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? html` · new best! ${emojiArt("🎉")}` : ""}</p><p class="muted small gm-next">Tap a photo to see all of it.</p>`);
 }

@@ -6,6 +6,7 @@ import { esc, toast } from "./helpers.js";
 import { dayItems } from "./slideshow.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 
 export let daySave = null; // a day's photos fetched and waiting for a tap to save them
 export function forgetDaySave() { daySave = null; }
@@ -16,17 +17,17 @@ export const mediaPath = (it) => it.video_path || it.path;
 /** After the list changed on another phone (prefs.js). */
 export function reloadSaved() {
   savedToPhotos.clear();
-  try { for (const p of JSON.parse(localStorage.getItem(SAVED_KEY)) || []) savedToPhotos.add(p); } catch {}
+  try { for (const p of JSON.parse(localStorage.getItem(SAVED_KEY)) || []) savedToPhotos.add(p); } catch {} // storage off or unreadable: nothing saved yet
 }
 export const isSaved = (path) => savedToPhotos.has(path);
 export function forgetSaved(paths) {
   for (const p of paths) savedToPhotos.delete(p);
-  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...savedToPhotos])); } catch {}
+  saveLocal(SAVED_KEY, JSON.stringify([...savedToPhotos]));
 }
 export function markSaved(paths) {
   for (const p of paths) { savedToPhotos.delete(p); savedToPhotos.add(p); }
   const keep = [...savedToPhotos].slice(-3000); // kept on your account too (prefs.js), so not too many
-  try { localStorage.setItem(SAVED_KEY, JSON.stringify(keep)); } catch {}
+  saveLocal(SAVED_KEY, JSON.stringify(keep));
 }
 export async function saveBlob(blob, name, type = "image/jpeg") {
   const file = new File([blob], name, { type });

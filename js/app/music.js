@@ -100,7 +100,7 @@ export function pickClipMusic(id) {
     clipPreview = createMusic(c.music);
     if (c.sound) clipPreview?.duck(true);
   }
-  if (v) { v.currentTime = 0; v.play().catch(() => {}); if (!v.paused || c.music) clipPreview?.start(); }
+  if (v) { v.currentTime = 0; v.play().catch(() => {}); if (!v.paused || c.music) clipPreview?.start(); } // the phone blocked autoplay: it stays paused
 }
 
 export function setClipSound(on) {
@@ -166,7 +166,7 @@ export function playClipWithMusic() {
   if (!v) return;
   v._ensureMusic?.(); // inside the tap
   v.currentTime = 0;
-  v.play().catch(() => {});
+  v.play().catch(() => {}); // the phone blocked autoplay: it stays paused
 }
 
 // ---------- taps (data-action) ----------

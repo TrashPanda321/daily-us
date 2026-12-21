@@ -118,7 +118,7 @@ export function openRecorder(existing = null) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
         analyser = ac.createAnalyser(); analyser.fftSize = 512;
         ac.createMediaStreamSource(stream).connect(analyser);
-      } catch {}
+      } catch {} // no sound meter on this phone: it records anyway
       levels.length = 0;
       rec.start(250);
       startedAt = performance.now();

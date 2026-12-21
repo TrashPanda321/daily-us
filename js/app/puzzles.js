@@ -10,10 +10,11 @@ import { openPuzzle } from "../features/puzzle.js";
 import { icon } from "../features/look.js";
 import { dropMark, onMarks, pushMarks } from "./marks.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 
 const SOLVED_KEY = "daily-us-puzzles-solved";
 const solved = new Set((() => { try { return JSON.parse(localStorage.getItem(SOLVED_KEY)) || []; } catch { return []; } })());
-const saveSolved = () => { try { localStorage.setItem(SOLVED_KEY, JSON.stringify([...solved])); } catch {} };
+const saveSolved = () => { saveLocal(SOLVED_KEY, JSON.stringify([...solved])); };
 const markSolved = (id) => { solved.add(id); saveSolved(); pushMarks("solved", [id]); };
 onMarks((rows, up) => {
   const there = new Set(rows.filter((r) => r.kind === "solved").map((r) => r.item_id));

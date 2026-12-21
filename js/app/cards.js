@@ -8,6 +8,8 @@ import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 import { render } from "./views.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
+import { logFailure } from "./errors.js";
 
 // ---------- question of the day ----------
 /** A question with its emoji at the end shown as art. */
@@ -84,7 +86,7 @@ function celebrate() {
   const t = today(), done = celebrated();
   const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(x.id));
   if (!c) return;
-  try { localStorage.setItem(CELEBRATED_KEY, JSON.stringify([...done, c.id].slice(-200))); } catch {}
+  saveLocal(CELEBRATED_KEY, JSON.stringify([...done, c.id].slice(-200)));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bits = ["💖", "💕", "🎉", "✨", "💗", c.emoji];
   const el = document.createElement("div");
@@ -106,7 +108,7 @@ export async function openSurprise(id) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
   closeParty();
-  try { state.cdSecrets = await api.listSecrets(); } catch {} // your partner's comes down once its day has come
+  state.cdSecrets = await api.listSecrets().catch((e) => { logFailure("countdown: load surprises")(e); return state.cdSecrets; }); // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
   openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
@@ -124,7 +126,7 @@ function saveNextCountdown(up) {
   try {
     if (c) localStorage.setItem(NEXT_CD_KEY, JSON.stringify({ title: c.title, emoji: c.emoji, at: cdTarget(c) }));
     else localStorage.removeItem(NEXT_CD_KEY);
-  } catch {}
+  } catch {} // storage full or off: the lock screen just won't show it
 }
 
 export function countdownsCard() {
@@ -260,7 +262,7 @@ export function celebrateMilestones() {
   const got = milestones(milestoneStats()).filter((m) => m.got);
   const seenRaw = localStorage.getItem(MS_KEY);
   let seen = [];
-  try { seen = JSON.parse(seenRaw) || []; } catch {}
+  try { seen = JSON.parse(seenRaw) || []; } catch {} // unreadable: start fresh
   // once seen, always seen: a streak that breaks, or a load that comes back short, doesn't celebrate it again
   localStorage.setItem(MS_KEY, JSON.stringify([...new Set([...seen, ...got.map((m) => m.id)])]));
   if (seenRaw === null) return; // first time: don't celebrate old ones
@@ -298,7 +300,7 @@ export const actions = {
     try {
       await api.remove("countdowns", c);
       const mine = mySecret(c);
-      if (mine?.path) api.removeFiles?.([mine.path])?.catch(() => {});
+      if (mine?.path) api.removeFiles?.([mine.path])?.catch(logFailure("countdown: remove the old picture"));
       state.cdSecrets = state.cdSecrets.filter((s) => s.countdown_id !== c.id);
     } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
     manageCountdowns(); render();

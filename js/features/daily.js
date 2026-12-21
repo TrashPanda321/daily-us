@@ -155,7 +155,7 @@ function hanukkah(y) { // starts the evening before 25 Kislev, which falls in la
       const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
       if (p.month === "Kislev" && p.day === "25") return addDays(d, -1);
     }
-  } catch {}
+  } catch {} // no Hebrew calendar on this phone
   return null;
 }
 /** Holiday windows for a year: [id, first day, last day]. Earlier entries win when two overlap. */

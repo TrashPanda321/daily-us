@@ -35,7 +35,7 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
   ov.querySelector(".pz-close").addEventListener("click", close);
   img.onerror = () => { count.textContent = "Couldn't load the photo"; };
   const tex = finishArt();
-  img.onload = () => (tex.complete ? Promise.resolve() : tex.decode()).catch(() => {}).then(() => { if (!closed) build(); });
+  img.onload = () => (tex.complete ? Promise.resolve() : tex.decode()).catch(() => {}).then(() => { if (!closed) build(); }); // built either way
   img.src = src;
 
   function build() {

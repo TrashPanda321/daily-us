@@ -15,8 +15,8 @@ import { openWeather, pingWeather } from "./weather.js";
 import { shareReactLook } from "./reactions.js";
 import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
-import { showProblemLog } from "./errors.js";
 import { html } from "../features/html.js";
+import { logFailure, showProblemLog } from "./errors.js";
 
 // ---------- app lock and privacy cards ----------
 export function lockCard() {
@@ -39,7 +39,7 @@ export async function signOutNow() {
   try {
     const sub = await (await swRegistration()).pushManager.getSubscription();
     if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
-  } catch {}
+  } catch (e) { logFailure("sign out: turn off push")(e); }
   await api.signOut();
 }
 

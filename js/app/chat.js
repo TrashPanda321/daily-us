@@ -5,6 +5,8 @@ import { esc, partner, partnerName } from "./helpers.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
+import { logFailure } from "./errors.js";
 
 // ---------- vanishing chat ----------
 // A message vanishes once the person it's for has read it and left the chat.
@@ -48,7 +50,7 @@ export function enterChat() {
 // staying on the other phone forever.
 export const READ_KEY = "daily-us-chat-read";
 export const readPending = new Set((() => { try { return JSON.parse(localStorage.getItem(READ_KEY) || "[]"); } catch { return []; } })());
-export const saveReadPending = () => { try { localStorage.setItem(READ_KEY, JSON.stringify([...readPending])); } catch {} };
+export const saveReadPending = () => { saveLocal(READ_KEY, JSON.stringify([...readPending])); };
 export const sendingRead = new Map(); // id -> promise, so one message isn't sent twice at once
 
 /** Tells the server a message to me was read. Resolves true once it's stamped there. */
@@ -113,7 +115,7 @@ export function vanishReadMessages({ keepThisVisit = false } = {}) {
   for (const m of gone) {
     (readPending.has(m.id) ? sendRead(m) : Promise.resolve(true))
       .then((ok) => ok && api.remove("messages", m))
-      .catch(() => {});
+      .catch(logFailure("chat: delete a read message")); // the next load tries again
   }
 }
 

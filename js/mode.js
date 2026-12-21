@@ -6,7 +6,7 @@
   var media = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
   function apply() {
     var mode = "auto";
-    try { mode = localStorage.getItem(KEY) || "auto"; } catch (e) {}
+    try { mode = localStorage.getItem(KEY) || "auto"; } catch (e) {} // storage off: follow the phone
     var dark = mode === "dark" || (mode === "auto" && !!(media && media.matches));
     document.documentElement.classList.toggle("dark", dark);
   }

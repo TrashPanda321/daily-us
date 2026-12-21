@@ -63,7 +63,7 @@ export function entries(day) {
 
 /** Closes the daily reminder notification (on Android it keeps the dot on the app icon until today's photo is in). */
 export async function closeReminders() {
-  try { (await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.({ tag: "reminder" }))?.forEach((n) => n.close()); } catch {}
+  try { (await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.({ tag: "reminder" }))?.forEach((n) => n.close()); } catch {} // no notifications on this phone
 }
 
 /** Your partner's photos for today stay hidden until you've posted yours. */
@@ -127,6 +127,6 @@ export function refreshOpenViews() {
     const input = document.querySelector(`form[data-comment-form][data-id="${CSS.escape(t.id)}"] input[name=c]`);
     if (!input) continue;
     input.value = t.value;
-    if (t.focused) { input.focus({ preventScroll: true }); try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} }
+    if (t.focused) { input.focus({ preventScroll: true }); try { input.setSelectionRange(t.start ?? t.value.length, t.end ?? t.value.length); } catch {} } // this kind of box has no cursor
   }
 }

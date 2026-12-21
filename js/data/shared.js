@@ -9,6 +9,13 @@ export const isNetworkError = (e) =>
   /load failed|failed to fetch|networkerror|network connection was lost|internet connection appears to be offline/i.test(e?.message || String(e || ""));
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ---------- quiet failures ----------
+// A step that may fail without stopping anything (tidying up files) goes to the problem log.
+// The app hands in the logger (app/errors.js), so the data layer doesn't depend on the app.
+let quietLog = null;
+export const setQuietLog = (fn) => { quietLog = fn; };
+export const logQuietly = (place) => (err) => quietLog?.(err, place);
+
 
 // Photo files never change (a retake gets a new path), so cache them forever by path.
 export const memBlobs = new Map(); // fallback when the Cache API isn't available
@@ -16,7 +23,7 @@ export const memBlobs = new Map(); // fallback when the Cache API isn't availabl
 /** Forget every photo, video and voice note kept on this phone (used when signing out). */
 export async function clearLocalMedia() {
   memBlobs.clear();
-  try { await caches.delete(PHOTO_CACHE); } catch {}
+  try { await caches.delete(PHOTO_CACHE); } catch {} // no photo cache on this phone
 }
 
 // What a stored file is, from its name: voice notes and clips must not come back labelled as pictures,
@@ -42,7 +49,7 @@ export async function cachedBlob(path, fetchBlob) {
   const blob = typed(path, await fetchBlob());
   memBlobs.set(path, blob);
   if (cache) {
-    try { await cache.put(key, keepResponse(path, blob)); } catch {}
+    try { await cache.put(key, keepResponse(path, blob)); } catch {} // no room on the phone: it's fetched again next time
   }
   return blob;
 }
@@ -53,13 +60,13 @@ export async function peekBlob(path) {
   try {
     const hit = await (await caches.open(PHOTO_CACHE)).match(new Request(`/__photo__/${path}`));
     if (hit) return typed(path, await hit.blob());
-  } catch {}
+  } catch {} // no photo cache on this phone
   return null;
 }
 
 export async function forgetBlob(path) {
   memBlobs.delete(path);
-  try { (await caches.open(PHOTO_CACHE)).delete(new Request(`/__photo__/${path}`)); } catch {}
+  try { (await caches.open(PHOTO_CACHE)).delete(new Request(`/__photo__/${path}`)); } catch {} // not kept here anyway
 }
 
 export function dayKey(date = new Date()) {

@@ -5,6 +5,7 @@ import { esc, friendlyError, me, partnerName, toast } from "./helpers.js";
 import { isStandalone, render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { logFailure } from "./errors.js";
 
 // ---------- push notifications ----------
 
@@ -29,7 +30,7 @@ export async function checkPush() {
     else {
       const sub = await (await swRegistration()).pushManager.getSubscription();
       state.push = sub || api.mode === "demo" ? "on" : "off";
-      if (sub) api.savePushSubscription(sub).catch(() => {}); // keep the server's copy fresh
+      if (sub) api.savePushSubscription(sub).catch(logFailure("push: refresh")); // keep the server's copy fresh
     }
   } catch {
     state.push = "unsupported";
@@ -66,7 +67,7 @@ export async function disablePush() {
       await api.removePushSubscription(sub.endpoint);
       await sub.unsubscribe();
     }
-  } catch {}
+  } catch (e) { logFailure("push: turn off")(e); }
   state.push = "off";
   render();
   toast("Notifications off on this phone");

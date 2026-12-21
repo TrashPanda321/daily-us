@@ -12,7 +12,7 @@ import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
 import { loadAll, refresh } from "./app/data.js";
-import { flushErrors } from "./app/errors.js";
+import { flushErrors, logFailure } from "./app/errors.js";
 import { exportJob } from "./app/download.js";
 import { clearNotifications } from "./app/events.js";
 import { pendingExtras } from "./app/extras.js";
@@ -82,10 +82,10 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
         const check = () => reg.update().then(() => {
           if (!reg.installing && !reg.waiting) return;
           return new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", () => swapped.then(done), { once: true }); setTimeout(done, 4000); });
-        }).catch(() => {});
+        }).catch(logFailure("update check"));
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setUpdateCheck(check()); });
       })
-      .catch(() => {});
+      .catch(logFailure("offline setup"));
     // When a new version takes over, reload once so it shows straight away, but only if this page
     // is running older files. Opened fresh, the page already has the newest ones, so no second load.
     const hadController = !!navigator.serviceWorker.controller;

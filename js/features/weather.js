@@ -3,6 +3,7 @@
 // the US government's own forecasts, free, no account or key. Covers the United States.
 // Only coordinates rounded to about 1 km are ever sent.
 import { coarsen } from "./privacy.js";
+import { saveLocal } from "./storage.js";
 
 const NWS = "https://api.weather.gov";
 
@@ -12,7 +13,7 @@ async function nws(url, tries = 2) {
       const r = await fetch(url, { headers: { Accept: "application/geo+json" }, signal: AbortSignal.timeout?.(8000) });
       if (r.ok) return (await r.json()).properties;
       if (r.status === 404) return null; // outside the US
-    } catch {}
+    } catch {} // no signal or a timeout: try again
   }
   return null;
 }
@@ -32,7 +33,7 @@ export function pointAt(lat, lng) {
       if (!p?.forecastHourly) return null;
       const info = { town: where?.city ? [where.city, where.state].filter(Boolean).joinHtml(", ") : null, forecast: p.forecast, hourly: p.forecastHourly, tz: p.timeZone };
       points[k] = info;
-      try { localStorage.setItem(POINTS_KEY, JSON.stringify(points)); } catch {}
+      saveLocal(POINTS_KEY, JSON.stringify(points));
       return info;
     }).finally(() => setTimeout(() => asking.delete(k), 60000)));
   }

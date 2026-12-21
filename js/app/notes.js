@@ -14,6 +14,7 @@ import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
 import { lettersMenuItem, sealedForMe } from "./letters.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
+import { logFailure } from "./errors.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
@@ -228,7 +229,7 @@ export async function watchDrawing(n) {
   markItemSeen(n.id);
   if (!n.opened_at && n.to_user === state.userId) {
     n.opened_at = new Date().toISOString();
-    api.update("notes", n.id, { opened_at: n.opened_at }).catch(() => {});
+    api.update("notes", n.id, { opened_at: n.opened_at }).catch(logFailure("notes: mark a drawing opened"));
   }
   const from = n.from_user === state.userId ? "You" : partnerName();
   const below = document.createElement("div");
@@ -276,7 +277,7 @@ export async function openNote(id) {
   if (isDrawing(n.drawing)) { drawingsSeen.add(n.id); return watchDrawing(n); }
   n.opened_at = new Date().toISOString();
   render();
-  try { await api.update("notes", id, { opened_at: n.opened_at }); } catch {}
+  await api.update("notes", id, { opened_at: n.opened_at }).catch(logFailure("notes: mark opened"));
 }
 
 /** A written love note on its own, with reactions under it. */

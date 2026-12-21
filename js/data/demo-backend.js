@@ -410,7 +410,7 @@ export class DemoBackend {
   subscribe() {}
   unsubscribe() {}
 
-  async resetDemo() { localStorage.removeItem(DEMO_KEY); try { await caches.delete(PHOTO_CACHE); } catch {} }
+  async resetDemo() { localStorage.removeItem(DEMO_KEY); try { await caches.delete(PHOTO_CACHE); } catch {} } // no photo cache on this phone
 }
 
 function sceneImage(emoji, c1, c2) {

@@ -305,7 +305,7 @@ export function createMusic(style, shared = null) {
     stop() {
       clearInterval(timer); timer = null;
       fadeTo(0, 1.2);
-      setTimeout(() => { loops.forEach((l) => { try { l.stop(); } catch {} }); master.disconnect(); if (!shared) ac.close?.(); }, 1400);
+      setTimeout(() => { loops.forEach((l) => { try { l.stop(); } catch {} }); master.disconnect(); if (!shared) ac.close?.(); }, 1400); // already stopped
     },
   };
 }
@@ -462,7 +462,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     root.classList.toggle("paused", !on);
     if (on) {
       if (!muted) (clipMusic || player)?.start();
-      if (voice && !voice.done) { voice.audio.play().catch(() => {}); player?.duck(true); }
+      if (voice && !voice.done) { voice.audio.play().catch(() => {}); player?.duck(true); } // the phone blocked autoplay: it stays quiet
       else arm(remaining);
     } else {
       voice?.audio.pause();

@@ -20,6 +20,11 @@ section("modules", async ({ page, t, go }) => {
   const walkDir = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkDir(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const missing = [...walkDir("js"), ...walkDir("css")].filter((f) => /\.(js|css)$/.test(f) && !listed.has(f));
   t("every app file is in the SHELL", !missing.length, missing.join(", "));
+  // a failure that's ignored says why on its line; the rest go to the problem log (logFailure)
+  const quiet = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /catch\s*(\(\w*\))?\s*\{\s*\}|\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(l) && !/\/\/|\/\*/.test(l.split(/catch/).pop()))
+    .map(([f, n]) => `${f}:${n}`);
+  t("every ignored failure says why", !quiet.length, quiet.join(", "));
   const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
   t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
 });

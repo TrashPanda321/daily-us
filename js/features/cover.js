@@ -31,7 +31,7 @@ function steamCover(el, open) {
     }
     el.classList.add("ready"); photo?.classList.remove("blurred"); // the glass hides it now
   };
-  (steamArt.complete ? Promise.resolve() : steamArt.decode()).catch(() => {}).then(() => { if (!done && el.isConnected) paint(); });
+  (steamArt.complete ? Promise.resolve() : steamArt.decode()).catch(() => {}).then(() => { if (!done && el.isConnected) paint(); }); // drawn either way
   const dab = (x, y) => {
     const r = brush * dpr, px = x * dpr, py = y * dpr, g = ctx.createRadialGradient(px, py, r * 0.35, px, py, r);
     g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");

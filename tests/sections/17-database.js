@@ -152,6 +152,15 @@ section("database", async ({ page, t, go }) => {
     return saved.path !== "me/old.jpg" && removed.join() === "me/old.jpg";
   }));
 
+  t("a failed tidy-up of old files goes to the problem log, and the change still counts", await check(async () => {
+    const { setQuietLog } = await import("/js/data/shared.js");
+    const logged = []; setQuietLog((e, place) => logged.push(place));
+    const be = await makeBackend((q) => (op(q, "update") ? { data: { id: "p1", path: op(q, "update")[0].path }, error: null } : q.storage === "remove" ? { data: null, error: { message: "denied" } } : null));
+    const saved = await be.updateItem("main", { id: "p1", day: "2026-12-21", path: "me/old.jpg" }, { blob: new Blob(["x"], { type: "image/jpeg" }) });
+    const { reportError } = await import("/js/app/errors.js"); setQuietLog((e, place) => reportError("promise", e, place));
+    return saved.path !== "me/old.jpg" && logged.length === 1 && /files/.test(logged[0]);
+  }));
+
   t("if saving fails, the new upload is cleaned up and the old one kept", await check(async () => {
     const be = await makeBackend((q) => (op(q, "update") ? { data: null, error: { message: "denied" } } : null));
     const item = { id: "p1", day: "2026-12-21", path: "me/old.jpg" };

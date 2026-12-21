@@ -330,7 +330,7 @@ export function showDrawing(d, { title = "", replay = true, below = null, side =
     });
     ro.observe(stage);
     if (replay) play(); else paintDrawing(canvas, d);
-    document.fonts?.load(`40px ${TEXT_FONT}`).then(() => { if (!playing) paintDrawing(canvas, d); }).catch(() => {});
+    document.fonts?.load(`40px ${TEXT_FONT}`).then(() => { if (!playing) paintDrawing(canvas, d); }).catch(() => {}); // the font didn't load: it was drawn with the fallback
     canvas.addEventListener("click", () => player?.skip());
     root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-dv]");
@@ -482,7 +482,7 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
     textBox.addEventListener("input", () => { if (sel?.k === "tx") { sel.t = textBox.value.slice(0, TEXT_MAX); if (!sel.t.trim()) { d.s.splice(d.s.indexOf(sel), 1); sel = null; } paint(); syncTools(); } });
     textBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); textBox.blur(); } });
     syncTools(); layout();
-    document.fonts?.load(`40px ${TEXT_FONT}`).then(() => paint()).catch(() => {});
+    document.fonts?.load(`40px ${TEXT_FONT}`).then(() => paint()).catch(() => {}); // the font didn't load: it was drawn with the fallback
     // keep the page fitted when the space changes (a tool panel, the bar, the phone turned)
     const ro = new ResizeObserver(() => layout());
     ro.observe(stage);

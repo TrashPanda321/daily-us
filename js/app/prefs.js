@@ -12,6 +12,8 @@ import { CELEBRATED_KEY, MS_KEY } from "./cards.js";
 import { SAVED_KEY, reloadSaved } from "./save-photos.js";
 import { PAPER_KEY } from "../features/draw.js";
 import { CYCLE_KEY } from "./cycle.js";
+import { saveLocal } from "../features/storage.js";
+import { logFailure } from "./errors.js";
 
 const KEYS = [THEME_KEY, "daily-us-holiday-auto", "daily-us-holiday-skip", "daily-us-holiday-paused", MODE_KEY, "daily-us-look",
   "daily-us-lock-art", "daily-us-lock", SLIDE_PREFS_KEY, MS_KEY, CELEBRATED_KEY, SAVED_KEY, "daily-us-push-nudge-dismissed", PAPER_KEY, CYCLE_KEY,
@@ -25,11 +27,11 @@ let on = false, sending = false;
 function here() {
   const out = {};
   for (const k of KEYS) out[k] = get(k);
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(NICK)) out[k] = get(k); } } catch {}
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(NICK)) out[k] = get(k); } } catch {} // storage off: nothing to send
   return out;
 }
 const snap = () => { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || {}; } catch { return {}; } };
-const saveSnap = (s) => { try { localStorage.setItem(SNAP_KEY, JSON.stringify(s)); } catch {} };
+const saveSnap = (s) => { saveLocal(SNAP_KEY, JSON.stringify(s)); };
 /** What changed on this phone since it last matched the account. */
 function changedHere() {
   const now = here(), was = snap(), diff = {};
@@ -46,7 +48,7 @@ export function applyPrefs(remote) {
   for (const [k, v] of Object.entries(remote)) {
     if (!synced(k) || k in mine) continue; // changed here and not sent yet: this phone's wins
     if (get(k) !== v) {
-      try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {}
+      try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} // storage full or off: kept for this visit
       changed = true;
     }
     was[k] = v;
@@ -67,7 +69,7 @@ export async function sendPrefs() {
     const s = snap();
     Object.assign(s, diff);
     saveSnap(s);
-  } catch {} finally { sending = false; }
+  } catch (e) { logFailure("settings: send")(e); } finally { sending = false; } // goes again next time
 }
 let timer = 0;
 const soon = () => { clearTimeout(timer); timer = setTimeout(sendPrefs, 1500); };

@@ -7,19 +7,20 @@ import { tabBar, thumb } from "./views.js";
 import { hydrateImages } from "./media.js";
 import { onMarks, pushMarks } from "./marks.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 
 // ---------- new from your partner: a heart on what you haven't opened yet ----------
 // Kept on this phone and on your account (marks.js). Anything already there the first time this runs counts as seen.
 export const SEEN_KEY = "daily-us-seen", SEEN_SINCE_KEY = "daily-us-seen-since";
 export const seenItems = new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } })());
 export let seenSince = Number(localStorage.getItem(SEEN_SINCE_KEY)) || 0;
-if (!seenSince) { seenSince = Date.now(); try { localStorage.setItem(SEEN_SINCE_KEY, String(seenSince)); } catch {} }
+if (!seenSince) { seenSince = Date.now(); saveLocal(SEEN_SINCE_KEY, String(seenSince)); }
 
 const unseen = (x, since = seenSince) => !seenItems.has(x.id) && Date.parse(x.created_at || 0) > since;
 // Reactions only count from when this phone first had reaction hearts (v143), so old ones don't light up.
 const REACT_SINCE_KEY = "daily-us-react-seen-since";
 let reactSince = Number(localStorage.getItem(REACT_SINCE_KEY)) || 0;
-if (!reactSince) { reactSince = Date.now(); try { localStorage.setItem(REACT_SINCE_KEY, String(reactSince)); } catch {} }
+if (!reactSince) { reactSince = Date.now(); saveLocal(REACT_SINCE_KEY, String(reactSince)); }
 /** Reactions and comments from your partner on one of your photos or notes that you haven't looked at yet. */
 export const newReacts = (id) => state.reactions.filter((r) => r.item_id === id && r.user_id !== state.userId && unseen(r, reactSince));
 
@@ -55,7 +56,7 @@ export function markSeen(ids) {
   pushMarks("seen", ids.filter(Boolean));
   refreshHearts();
 }
-const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); } catch {} };
+const saveSeen = () => { saveLocal(SEEN_KEY, JSON.stringify([...seenItems].slice(-5000))); };
 
 // From your account: what you opened on another phone counts here too, and the earliest "since" wins,
 // so a new phone shows the same hearts. What's only on this phone goes up.
@@ -70,8 +71,8 @@ onMarks((rows, up) => {
     if (remote && remote < local) set(remote);
     else if (!remote) up({ kind: "since", item_id: name, at: new Date(local).toISOString() });
   };
-  since("seen", seenSince, (t) => { seenSince = t; try { localStorage.setItem(SEEN_SINCE_KEY, String(t)); } catch {} });
-  since("react", reactSince, (t) => { reactSince = t; try { localStorage.setItem(REACT_SINCE_KEY, String(t)); } catch {} });
+  since("seen", seenSince, (t) => { seenSince = t; saveLocal(SEEN_SINCE_KEY, String(t)); });
+  since("react", reactSince, (t) => { reactSince = t; saveLocal(REACT_SINCE_KEY, String(t)); });
 });
 
 /** Take hearts off things you've now seen, wherever they are on screen. */

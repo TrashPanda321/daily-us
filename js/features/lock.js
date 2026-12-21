@@ -1,6 +1,7 @@
 // App lock: a 4-digit passcode, kept on this device and on your account (app/prefs.js).
 // The passcode itself is never stored: only a salted PBKDF2 hash of it.
 import { html } from "./html.js";
+import { saveLocal } from "./storage.js";
 
 const KEY = "daily-us-lock";        // { v, salt, hash, it }
 const TRIES_KEY = "daily-us-lock-tries"; // { n, until }
@@ -215,7 +216,7 @@ function showScreen(mode, { onForgot } = {}) {
       const shown = root, pic = new Image(), ready = () => shown.classList.remove("lk-wait");
       shown.classList.add("lk-wait");
       pic.src = art.src;
-      pic.decode().catch(() => {}).then(ready);
+      pic.decode().catch(() => {}).then(ready); // shown either way
       setTimeout(ready, 800);
     }
     document.body.appendChild(root);
@@ -419,7 +420,7 @@ function burst(el) {
 }
 
 // ---------- when to lock ----------
-function markSeen() { try { sessionStorage.setItem(SEEN_KEY, String(Date.now())); } catch {} }
+function markSeen() { saveLocal(SEEN_KEY, String(Date.now()), sessionStorage); }
 function recentlySeen() {
   const t = Number(sessionStorage.getItem(SEEN_KEY) || 0);
   return t && Date.now() - t < GRACE_MS;

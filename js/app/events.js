@@ -49,6 +49,7 @@ import * as compose from "./compose.js";
 import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
 import { openSearch, runSearch } from "./search.js";
+import { logFailure } from "./errors.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -263,9 +264,9 @@ document.addEventListener("submit", async (ev) => {
             const saved = await api.saveSecret(id, body, path);
             state.cdSecrets = state.cdSecrets.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [saved] : []);
             state.cdSurprises = state.cdSurprises.filter((s) => !(s.countdown_id === id && s.user_id === state.userId)).concat(saved ? [{ countdown_id: id, user_id: state.userId }] : []);
-            if (mine?.path && mine.path !== path) api.removeFiles?.([mine.path])?.catch(() => {});
+            if (mine?.path && mine.path !== path) api.removeFiles?.([mine.path])?.catch(logFailure("countdown: remove the old picture"));
           } catch (e) {
-            if (added) api.removeFiles?.([added])?.catch(() => {});
+            if (added) api.removeFiles?.([added])?.catch(logFailure("countdown: remove an unused picture"));
             manageCountdowns(id); render(); toast(`Saved the countdown, but not your surprise: ${friendlyError(e)}`, 5000);
             return;
           }
@@ -334,13 +335,13 @@ navigator.serviceWorker?.addEventListener("message", (e) => {
 // from the notification list and remove the number/dot on the app icon.
 export async function clearNotifications() {
   if (document.visibilityState !== "visible") return;
-  try { await navigator.clearAppBadge?.(); } catch {}
+  try { await navigator.clearAppBadge?.(); } catch {} // no app badge on this phone
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     // the reminder stays until today's photo is in, so Android keeps its dot
     const posted = !!entries(today()).mine;
     (await reg?.getNotifications?.())?.forEach((n) => { if (posted || n.tag !== "reminder") n.close(); });
-  } catch {}
+  } catch {} // no notifications on this phone
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -365,7 +366,7 @@ window.addEventListener("pagehide", markUnposted);
 // Leaving the app without today's photo puts the heart back on the app icon.
 function markUnposted() {
   if (!state.userId || entries(today()).mine) return;
-  try { navigator.setAppBadge?.(1)?.catch?.(() => {}); } catch {}
+  try { navigator.setAppBadge?.(1)?.catch?.(() => {}); } catch {} // no app badge on this phone
 }
 
 // a settings group's title opens and closes from the keyboard too

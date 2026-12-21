@@ -140,7 +140,7 @@ export function hydrateVideos(root) {
     try {
       v.src = await mediaUrl(v.dataset.videoPath);
       if (v.dataset.music) wireClipMusic(v); // waits for a tap so the music can play too
-      else v.play?.().catch(() => {});
+      else v.play?.().catch(() => {}); // the phone blocked autoplay: it stays paused
     } catch { toast("Couldn't load that clip."); }
   });
 }

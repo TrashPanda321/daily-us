@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Shared app state: the data both phones see, plus the page's main elements.
 import { createBackend } from "../data/backend.js";
+import { saveLocal } from "../features/storage.js";
 
 export const api = createBackend();
 export const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -15,7 +16,7 @@ function lastTab() {
     return ["memories", "chat", "settings"].includes(tab) && Date.now() - at < 10 * 60 * 1000 ? tab : "today";
   } catch { return "today"; }
 }
-export const rememberTab = () => { try { localStorage.setItem("du-tab", JSON.stringify({ tab: state.tab, at: Date.now() })); } catch {} };
+export const rememberTab = () => { saveLocal("du-tab", JSON.stringify({ tab: state.tab, at: Date.now() })); };
 
 export const state = {
   userId: null,
@@ -64,4 +65,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 229; // keep in step with VERSION in sw.js
+export const APP_VERSION = 230; // keep in step with VERSION in sw.js

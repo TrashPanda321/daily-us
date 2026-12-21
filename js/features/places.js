@@ -2,6 +2,7 @@
 // Daily Us — tagging a place on a photo.
 import { coarsen } from "./privacy.js";
 import { pointAt } from "./weather.js";
+import { saveLocal } from "./storage.js";
 
 /** Asks the phone for its location, then looks up a readable place name. */
 export async function currentPlace() {
@@ -20,7 +21,7 @@ export async function currentPlace() {
 // iPhone home-screen apps forget the location "Allow" every launch, so opening the app reuses this
 // instead of asking again. It's refreshed whenever you tap the pin (or the phone says it's allowed).
 const SPOT_KEY = "du-last-spot";
-export function rememberSpot(lat, lng) { try { localStorage.setItem(SPOT_KEY, JSON.stringify({ lat: coarsen(lat), lng: coarsen(lng) })); } catch {} }
+export function rememberSpot(lat, lng) { saveLocal(SPOT_KEY, JSON.stringify({ lat: coarsen(lat), lng: coarsen(lng) })); }
 export function lastSpot() { try { return JSON.parse(localStorage.getItem(SPOT_KEY)); } catch { return null; } }
 
 // ---------- coordinates → town name ----------
@@ -33,7 +34,7 @@ export async function townAt(lat, lng) {
   const k = `${coarsen(lat)},${coarsen(lng)}`;
   if (towns[k]) return towns[k];
   const town = (await pointAt(lat, lng).catch(() => null))?.town || null;
-  if (town) { towns[k] = town; try { localStorage.setItem(CITY_KEY, JSON.stringify(towns)); } catch {} }
+  if (town) { towns[k] = town; saveLocal(CITY_KEY, JSON.stringify(towns)); }
   return town;
 }
 

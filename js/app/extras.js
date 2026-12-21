@@ -14,6 +14,7 @@ import { render } from "./views.js";
 import { voiceAvailable, recordFor } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { logFailure } from "./errors.js";
 
 // ---------- extras ----------
 
@@ -25,14 +26,16 @@ export async function reviewExtras(files, day) {
   const returnTo = $overlay.classList.contains("open") ? state.openDayKey : null;
   toast(files.length > 1 ? "Getting your photos ready…" : "Getting your photo ready…", 60000);
   const items = [];
+  let unread = 0;
   for (const file of files) {
     try {
       const blob = await preparePhoto(file);
       items.push({ original: blob, blob, url: URL.createObjectURL(blob), edit: null });
-    } catch {}
+    } catch (e) { unread++; logFailure(`extras: read a ${file.type || "file"}`)(e); }
   }
   $toast.classList.remove("show");
   if (!items.length) { toast("Couldn't read those photos."); return; }
+  if (unread) toast(`${unread} of them couldn't be read, so ${unread === 1 ? "it's" : "they're"} left out.`);
   pendingExtras = { day, returnTo, items };
   renderExtrasReview();
 }

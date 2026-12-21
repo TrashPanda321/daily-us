@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The real backend: Supabase, shared between your two phones.
-import { PHOTO_CACHE, cachedBlob, forgetBlob, isNetworkError, keepResponse, memBlobs, peekBlob, typed, wait } from "./shared.js";
+import { PHOTO_CACHE, cachedBlob, forgetBlob, isNetworkError, keepResponse, logQuietly, memBlobs, peekBlob, typed, wait } from "./shared.js";
 
 // Tables whose new rows can be given their id by the app, so a retried send can't be saved twice.
 const RETRY_TABLES = new Set(["messages", "notes", "reactions", "countdowns", "trips"]);
@@ -178,10 +178,10 @@ export class SupabaseBackend {
       if (error) throw error;
       // tidy up files that are no longer used
       const keep = new Set([data.path, data.original_path, data.audio_path]);
-      await this.removeFiles([item.path, item.original_path, item.audio_path].filter((p) => p && !keep.has(p))).catch(() => {});
+      await this.removeFiles([item.path, item.original_path, item.audio_path].filter((p) => p && !keep.has(p))).catch(logQuietly("tidy up replaced files"));
       return data;
     } catch (e) {
-      await this.removeFiles(added).catch(() => {});
+      await this.removeFiles(added).catch(logQuietly("tidy up files after a failed change"));
       throw e;
     }
   }
@@ -194,7 +194,10 @@ export class SupabaseBackend {
   async removeFiles(paths) {
     paths = paths.filter(Boolean);
     if (!paths.length) return;
-    await this.sb.storage.from("photos").remove(paths);
+    // Storage hands back its error rather than throwing it. A file that stays behind only takes up room,
+    // so it's logged, never shown, and whatever called this carries on.
+    const { error } = (await this.sb.storage.from("photos").remove(paths)) || {};
+    if (error) logQuietly("remove files")(error);
     paths.forEach(forgetBlob);
   }
 
@@ -294,7 +297,7 @@ export class SupabaseBackend {
     if (error) throw error;
     const blob = typed(path, data);
     memBlobs.set(path, blob);
-    try { await (await caches.open(PHOTO_CACHE)).put(new Request(`/__photo__/${path}`), keepResponse(path, blob)); } catch {}
+    try { await (await caches.open(PHOTO_CACHE)).put(new Request(`/__photo__/${path}`), keepResponse(path, blob)); } catch {} // no room on the phone: it's fetched again next time
     return blob;
   }
 
@@ -633,7 +636,7 @@ export class SupabaseBackend {
   async remove(table, row) {
     const { error } = await retryNetwork(() => this.sb.from(table).delete().eq("id", row.id));
     if (error) throw error;
-    await this.removeFiles([row.audio_path, row.video_path]).catch(() => {});
+    await this.removeFiles([row.audio_path, row.video_path]).catch(logQuietly("tidy up a deleted item's files"));
   }
 
   async addReaction({ item, emoji = null, comment = null, audio = null, blur = false }) {

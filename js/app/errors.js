@@ -5,6 +5,8 @@
 // Kept on the phone until it gets through; nothing is lost while offline.
 import { APP_VERSION, api, state } from "./state.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
+import { setQuietLog } from "../data/shared.js";
 
 const QUEUE_KEY = "daily-us-errors";
 const MAX_QUEUE = 20, MAX_A_SESSION = 20;
@@ -12,7 +14,7 @@ const seen = new Set(); // the same problem once a session is enough
 let sentThisSession = 0, flushTimer = null;
 
 const readQueue = () => { try { const q = JSON.parse(localStorage.getItem(QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch { return []; } };
-const writeQueue = (q) => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); } catch {} };
+const writeQueue = (q) => { saveLocal(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); };
 
 /** "iPhone · iOS 18.2 · Safari" style, nothing more. */
 function device() {
@@ -61,6 +63,11 @@ export async function flushErrors() {
     writeQueue(readQueue().filter((r) => !sent.has(r.id)));
   } catch {} // try again next time
 }
+
+/** For a step that may fail without stopping anything (it's retried or not needed): log it, show nothing.
+ *  No signal is never logged (see ignore). Use: api.thing().catch(logFailure("what it was")). */
+export const logFailure = (place) => (err) => reportError("promise", err, place);
+setQuietLog((err, place) => reportError("promise", err, place));
 
 addEventListener("error", (e) => reportError("crash", e.error || e.message, e.filename ? `${String(e.filename).replace(/https?:\/\/[^/]+/, "")}:${e.lineno}` : null));
 addEventListener("unhandledrejection", (e) => reportError("promise", e.reason));

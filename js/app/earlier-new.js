@@ -8,13 +8,14 @@ import { openDay } from "./day.js";
 import { thumb } from "./views.js";
 import { openViewer } from "./viewer.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 
 const SHOWN_KEY = "daily-us-earlier-shown"; // the ones already popped up, so each pops up once
 const shownIds = () => { try { return new Set(JSON.parse(localStorage.getItem(SHOWN_KEY) || "[]")); } catch { return new Set(); } };
 function remember(items) {
   const s = shownIds();
   items.forEach((i) => s.add(i.id));
-  try { localStorage.setItem(SHOWN_KEY, JSON.stringify([...s].slice(-500))); } catch {}
+  saveLocal(SHOWN_KEY, JSON.stringify([...s].slice(-500)));
 }
 
 /** New from your partner on days before today (newest first). */
