@@ -64,7 +64,41 @@ export async function weatherAt(lat, lng) {
   const hi = Math.max(...temps);
   const lo = Math.min(...temps, night ? night.temperature : Infinity);
   const rain = Math.max(0, ...hours.slice(0, 12).map((h) => h.probabilityOfPrecipitation?.value || 0));
-  return { town: pt.town, temp: now.temperature, sky: tidy(now.shortForecast), day: !!now.isDaytime, hi, lo, rain, tz: pt.tz, at: new Date().toISOString() };
+  return { town: pt.town, temp: now.temperature, sky: tidy(now.shortForecast), day: !!now.isDaytime, hi, lo, rain, tz: pt.tz,
+    fc: pt.forecast, hr: pt.hourly, at: new Date().toISOString() };
+}
+
+// Only NOAA's own forecast addresses are ever fetched (the partner's come from the account).
+const GRID = /^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d+,\d+\/forecast(\/hourly)?$/;
+const forecasts = new Map(); // address → { at, value }, for 10 minutes
+
+/** Your own spot's forecast addresses (for the forecast sheet). */
+export async function forecastLinks(lat, lng) {
+  const pt = await pointAt(lat, lng);
+  return pt ? { fc: pt.forecast, hr: pt.hourly, tz: pt.tz } : null;
+}
+
+/**
+ * The next 24 hours and the week from a NOAA forecast: { hours: [{ t, temp, sky, day, rain }],
+ * days: [{ name, hi, lo, sky, day, rain }] } (a day starting at night has only lo). Null if it can't be had.
+ */
+export async function forecastFor(fc, hr) {
+  if (!GRID.test(fc || "") || !GRID.test(hr || "")) return null;
+  const key = `${fc} ${hr}`, kept = forecasts.get(key);
+  if (kept && Date.now() - kept.at < 10 * 60 * 1000) return kept.value;
+  const [hourly, daily] = await Promise.all([nws(hr), nws(fc)]);
+  if (!hourly?.periods?.length && !daily?.periods?.length) return null;
+  const rainOf = (p) => p.probabilityOfPrecipitation?.value || 0;
+  const hours = (hourly?.periods || []).slice(0, 24).map((h) => ({ t: h.startTime, temp: h.temperature, sky: tidy(h.shortForecast), day: !!h.isDaytime, rain: rainOf(h) }));
+  const days = [];
+  for (const p of daily?.periods || []) {
+    const last = days[days.length - 1];
+    if (!p.isDaytime && last && last.lo == null && last.hi != null) { last.lo = p.temperature; last.rain = Math.max(last.rain, rainOf(p)); continue; }
+    days.push({ name: p.name, hi: p.isDaytime ? p.temperature : null, lo: p.isDaytime ? null : p.temperature, sky: tidy(p.shortForecast), day: !!p.isDaytime, rain: rainOf(p) });
+  }
+  const value = { hours, days: days.slice(0, 7) };
+  forecasts.set(key, { at: Date.now(), value });
+  return value;
 }
 
 /** An emoji for NOAA's short forecast words. */
@@ -76,7 +110,7 @@ export function skyEmoji(sky = "", day = true) {
   if (/rain|shower/.test(s)) return "🌧️";
   if (/fog|haze|smoke|mist/.test(s)) return "🌫️";
   if (/wind|breez|blustery/.test(s)) return "💨";
-  if (/partly|mostly sunny|mostly clear/.test(s)) return day ? "⛅" : "☁️";
+  if (/partly|mostly sunny|mostly clear/.test(s)) return day ? "⛅" : "🌙☁️";
   if (/cloud|overcast/.test(s)) return "☁️";
   if (/sunny|clear|fair/.test(s)) return day ? "☀️" : "🌙";
   return "🌡️";

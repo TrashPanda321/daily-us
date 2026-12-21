@@ -26,7 +26,7 @@ import { setSlidePrefs } from "../features/slideshow.js";
 import { closeOverlay } from "./compose.js";
 import { exportJob, runExport, startExport } from "./download.js";
 import { backupEntries, runBackup } from "./backup.js";
-import { openWeather, pingWeather } from "./weather.js";
+import { openForecast, openWeather, pingWeather } from "./weather.js";
 import { shareReactLook } from "./reactions.js";
 import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
@@ -265,4 +265,5 @@ export const actions = {
   },
   "ping-weather": (el) => { pingWeather(el); },
   "open-weather": () => { openWeather(); },
+  "weather-forecast": (el) => { openForecast(el.dataset.who).catch(logFailure("weather forecast")); },
 };

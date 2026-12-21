@@ -42,7 +42,10 @@ function noaa(ctx) {
     }
     const at = (h) => new Date(Date.now() + h * 3600e3).toISOString().slice(0, 19) + "-05:00";
     if (u.endsWith("/hourly")) return json({ periods: Array.from({ length: 24 }, (_, h) => ({ startTime: at(h), isDaytime: true, temperature: 70 + (h % 8), shortForecast: "Partly Sunny", probabilityOfPrecipitation: { value: h * 2 } })) });
-    return json({ periods: [{ startTime: at(0), isDaytime: true, temperature: 79 }, { startTime: at(10), isDaytime: false, temperature: 61 }] });
+    const names = ["Today", "Tonight", "Monday", "Monday Night", "Tuesday", "Tuesday Night", "Wednesday", "Wednesday Night", "Thursday", "Thursday Night",
+      "Friday", "Friday Night", "Saturday", "Saturday Night"];
+    return json({ periods: names.map((name, i) => ({ name, startTime: at(i ? 10 + (i - 1) * 12 : 0), isDaytime: i % 2 === 0, temperature: i % 2 ? 61 : 79,
+      shortForecast: i % 4 === 2 ? "Chance Rain Showers" : "Mostly Sunny", probabilityOfPrecipitation: { value: i % 4 === 2 ? 40 : 0 } })) });
   });
 }
 

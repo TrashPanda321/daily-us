@@ -46,6 +46,8 @@ const EMOJI = [
 ];
 // Bucket list art (art/bucket-*.webp: 4 x 4, read across).
 const BUCKET = ["🚗", "🏕️", "🎢", "🍳", "🎤", "🏞️", "🎡", "🐬", "🎬", "🛶", "💃", "🧺", "🌌", "🪣", "✅", "🗺️"];
+// Weather (art/weather-*.webp: 4 x 4, read across). "🌙☁️" is a moon behind a cloud, "🥵" the hot sun.
+const WEATHER = ["🌦️", "🌧️", "⛈️", "🌨️", "🌫️", "💨", "⛅", "☁️", "🌡️", "☔", "🌙☁️", "💧", "❄️", "⚡", "🌈", "🥵"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "⭐": "star", "🌙": "moon", "☀️": "sun", "🔥": "fire" };
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
@@ -120,9 +122,11 @@ export function badgeArt(id, emoji) {
 }
 
 // Where an emoji's picture sits: which sheet, its column and row, and the sheet's size. Null when it has none or icons are plain.
-function emojiCell(e) {
+function emojiCell(e, weather = false) {
   const style = look("icons");
   if (style === "plain" || !e) return null;
+  const w = weather ? WEATHER.indexOf(e) : -1;
+  if (w >= 0) return { src: `art/weather-${style}.webp`, i: w % 4, j: Math.floor(w / 4), cols: 4, rows: 4 };
   // the same emoji with or without the keyboard's hidden style mark (U+FE0F)
   if (e.endsWith("\uFE0F")) { if (!ALL_ART.has(e) && ALL_ART.has(e.slice(0, -1))) e = e.slice(0, -1); }
   else if (!ALL_ART.has(e) && ALL_ART.has(`${e}\uFE0F`)) e = `${e}\uFE0F`;
@@ -139,13 +143,16 @@ function emojiCell(e) {
 
 
 /** An emoji (a mood, a sticker, a question's) as the picked art; anything else comes back as escaped text. */
-export function emojiArt(e) {
-  const c = emojiCell(e);
-  if (!c) return esc(e || "");
+export function emojiArt(e, weather = false) {
+  const c = emojiCell(e, weather);
+  if (!c) return esc(weather && e === "🌙☁️" ? "☁️" : e || "");
   const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
   return html`<i class="em" role="img" aria-label="${esc(e)}"
       style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
 }
+
+/** A weather picture (skyEmoji's, ☔, 🌡️…) from the painted weather sheet, falling back to the other sheets. */
+export const weatherArt = (e) => emojiArt(e, true);
 
 // The sheets, loaded once, for drawing stickers on a canvas.
 const sheets = new Map(), loaded = new Map();

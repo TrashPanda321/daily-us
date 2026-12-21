@@ -270,3 +270,21 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .lk-cd span { display: block; font-size: 17px; opacity: .85; }
 .lk-cd b { display: block; font-size: 40px; line-height: 1.2; color: #ff8fb1; font-variant-numeric: tabular-nums; }
 #lock.lk-asking .lk-cd, #lock.lk-opening .lk-cd { display: none; }
+/* Weather: tap a side for its forecast (v253) */
+.wx-tap { cursor: pointer; }
+.wx-more { display: flex; align-items: center; gap: 2px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.wx .em, .wx-line .em, .wx-hr .em, .wx-day .em { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+.wx-ic .em { width: 34px; height: 34px; }
+.wx-h { margin: 0 0 10px; font-size: 15px; }
+.wx-hours { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.wx-hours::-webkit-scrollbar { display: none; }
+.wx-hr { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: 14px; background: var(--bg); font-size: 12px; }
+.sheet-scroll > .card.weather { min-width: 0; overflow: hidden; }
+.wx-i { font-size: 26px; line-height: 1; text-align: center; }
+.wx-hr .wx-i .em, .wx-day .wx-i .em { width: 36px; height: 36px; vertical-align: middle; }
+.wx-hr b { font-size: 16px; }
+.wx-hr small, .wx-day small { color: var(--muted); font-size: 11px; white-space: nowrap; min-height: 1em; }
+.wx-day { display: grid; grid-template-columns: minmax(0, 1fr) 40px 52px 70px; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.wx-day:first-of-type { border-top: 0; }
+.wx-dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-dtemp { text-align: right; white-space: nowrap; }

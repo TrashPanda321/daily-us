@@ -1,9 +1,9 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Weather on Today: each phone shares its own (town and forecast, never the exact spot), and
 // shows both. Comes from NOAA's National Weather Service (features/weather.js).
-import { skyEmoji, weatherAt } from "../features/weather.js";
+import { forecastFor, forecastLinks, skyEmoji, weatherAt } from "../features/weather.js";
 import { lastSpot, rememberSpot } from "../features/places.js";
-import { icon } from "../features/look.js";
+import { icon, weatherArt } from "../features/look.js";
 import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
@@ -92,30 +92,33 @@ export function partnerWeather() {
 function side(who, w, ping = false) {
   if (!w) return html`<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div
       class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
+  const whose = ping ? "them" : "me";
   const time = localTime(w.tz), old = age(w.placeAt || w.at);
   const rain = Number(w.rain) || 0;
-  return html`<div class="wx">
+  return html`<div class="wx wx-tap" role="button" tabindex="0" data-action="weather-forecast" data-who="${whose}">
     <div class="wx-who"><b>${esc(who)}</b>${time ? html`<span>${esc(time)}</span>` : ""}</div>
-    <div class="wx-now"><span class="wx-ic">${skyEmoji(String(w.sky || ""), w.day !== false)}</span><b>${deg(w.temp)}°</b></div>
+    <div class="wx-now"><span class="wx-ic">${weatherArt(skyEmoji(String(w.sky || ""), w.day !== false))}</span><b>${deg(w.temp)}°</b></div>
     <div class="wx-sky">${esc(w.sky || "")}</div>
-    <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? ` · ☔ ${deg(rain)}%` : ""}</div>
+    <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? html` · ${weatherArt("☔")} ${deg(rain)}%` : ""}</div>
     ${w.town ? html`<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
     ${old ? html`<div class="wx-age">${w.placeAt ? "There as of" : "Updated"} ${old}</div>` : ""}
+    <div class="wx-more">Hourly &amp; 7-day ${icon("chev", "›")}</div>
     ${ping && old ? pingBtn() : ""}
   </div>`;
 }
 
 function lineText(a, b) {
   const n = esc(partnerName());
-  if (!a || !b) return "🌤️ Today's weather";
+  const sun = weatherArt("☀️"), today = html`${weatherArt("⛅")} Today's weather`;
+  if (!a || !b) return today;
   const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
   const d = Math.round(Number(b.temp) - Number(a.temp));
-  if (wetA && wetB) return "Rain for both of you today. Cuddle weather 🌧️💕";
-  if (wetB) return html`Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
-  if (wetA) return html`Rain's on your side today, ${n} has it drier ☀️`;
-  if (Math.abs(d) >= 3) return html`It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
-  if (Number.isFinite(d)) return "Same weather, same sky 💕";
-  return "🌤️ Today's weather";
+  if (wetA && wetB) return html`Rain for both of you today. Cuddle weather ${weatherArt("🌧️")}`;
+  if (wetB) return html`Rain's headed ${n}'s way. Maybe send a cozy note ${weatherArt("☔")}`;
+  if (wetA) return html`Rain's on your side today, ${n} has it drier ${sun}`;
+  if (Math.abs(d) >= 3) return html`It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? sun : weatherArt("🌡️")}`;
+  if (Number.isFinite(d)) return html`Same weather, same sky ${weatherArt("⛅")}`;
+  return today;
 }
 
 /** The line comparing your weather, above the photos. Tap it for the full weather. */
@@ -127,6 +130,7 @@ export function weatherLine() {
 
 /** Both of your weather, from NOAA. */
 export function openWeather() {
+  forecastShowing = null;
   const mine = state.weather?.[state.userId];
   const theirs = partnerWeather();
   openOverlay(html`
@@ -134,5 +138,42 @@ export function openWeather() {
     <section class="card weather" aria-label="Weather">
       <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>
       <p class="wx-src">Weather from NOAA's National Weather Service</p>
-    </section>`);
+    </section>`, { inPlace: true });
+}
+
+// ---------- the forecast: the next 24 hours and the week, for either of you ----------
+let forecastShowing = null; // "me" / "them" while its sheet is open
+
+const hourOf = (t, tz) => { try { return new Date(t).toLocaleTimeString([], { hour: "numeric", timeZone: tz }); } catch { return ""; } };
+const rainNote = (r) => (r >= 10 ? html`<small>${weatherArt("💧")} ${deg(r)}%</small>` : html`<small></small>`);
+
+function forecastHTML(who, w, f, note = "") {
+  const head = html`<div class="sheet-head"><button class="link" data-action="open-weather">${icon("back", "‹")} Weather</button><b>${esc(who)}</b><button
+      class="link" data-action="close-overlay">Done</button></div>`;
+  if (!f) return html`${head}<section class="card weather"><p class="muted">${note || "Getting the forecast…"}</p></section>`;
+  const tz = w?.tz;
+  return html`${head}<div class="sheet-scroll">
+    <section class="card weather"><h3 class="wx-h">${w?.town ? html`${icon("pin", "📍")} ${esc(w.town)} · ` : ""}Next 24 hours</h3>
+      <div class="wx-hours">${f.hours.map((h, i) => html`<div class="wx-hr"><span>${i ? hourOf(h.t, tz) : "Now"}</span><span
+          class="wx-i">${weatherArt(skyEmoji(h.sky, h.day))}</span><b>${deg(h.temp)}°</b>${rainNote(h.rain)}</div>`).joinHtml("")}</div>
+    </section>
+    <section class="card weather"><h3 class="wx-h">The week</h3>
+      ${f.days.map((d) => html`<div class="wx-day"><span class="wx-dname">${esc(d.name)}</span><span class="wx-i">${weatherArt(skyEmoji(d.sky, d.day))}</span>${rainNote(d.rain)}<span
+          class="wx-dtemp">${d.lo != null ? html`<span class="muted">${deg(d.lo)}°</span>` : ""}${d.hi != null ? html` <b>${deg(d.hi)}°</b>` : ""}</span></div>`).joinHtml("")}
+      <p class="wx-src">Weather from NOAA's National Weather Service</p>
+    </section></div>`;
+}
+
+/** Tap your weather or theirs: the next 24 hours and the week. */
+export async function openForecast(whose) {
+  const them = whose === "them", who = them ? partnerName() : "You";
+  const w = them ? partnerWeather() : state.weather?.[state.userId];
+  forecastShowing = whose;
+  openOverlay(forecastHTML(who, w, null), { inPlace: true });
+  let links = w?.fc && w?.hr ? w : null;
+  if (!links && !them) { const spot = lastSpot(); links = spot && await forecastLinks(spot.lat, spot.lng).catch(() => null); }
+  const f = links && await forecastFor(links.fc, links.hr).catch(() => null);
+  if (forecastShowing !== whose || !document.querySelector("#overlay.open")) return; // closed or switched while it loaded
+  const note = them && !links ? `${partnerName()}'s forecast shows once their app has updated and they open it.` : "Couldn't get the forecast right now.";
+  openOverlay(forecastHTML(who, { tz: links?.tz || w?.tz, town: w?.town }, f, note), { inPlace: true });
 }

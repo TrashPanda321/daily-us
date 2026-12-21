@@ -147,6 +147,24 @@ section("today", async ({ page, t, go, db, img }) => {
     await set("Elsewhere, GA"); await page.waitForTimeout(100);
     t("another town keeps theirs", JSON.stringify(await temps()) === '["66°","60°"]', JSON.stringify(await temps()));
   }
+  { // tap a side: the next 24 hours and the week, from NOAA
+    await page.evaluate(async () => {
+      const { state } = await import("/js/app/state.js"), g = "https://api.weather.gov/gridpoints/TST/1,1/forecast";
+      Object.assign(state.weather["demo-me"], { fc: g, hr: `${g}/hourly`, tz: "America/New_York" });
+      (await import("/js/app/weather.js")).openWeather();
+    });
+    await page.click("#overlay [data-action=weather-forecast][data-who=me]");
+    await page.waitForSelector("#overlay .wx-day", { timeout: 8000 });
+    t("tapping your weather shows 24 hours and the week", (await page.$$("#overlay .wx-hr")).length === 24 && (await page.$$("#overlay .wx-day")).length === 7,
+      `${(await page.$$("#overlay .wx-hr")).length} hours, ${(await page.$$("#overlay .wx-day")).length} days`);
+    t("each day has its high and low", /Monday[\s\S]*61°[\s\S]*79°/.test(await page.textContent("#overlay .wx-day:nth-of-type(2)")), await page.textContent("#overlay .wx-day:nth-of-type(2)"));
+    await page.click("#overlay [data-action=open-weather]"); await page.waitForSelector("#overlay .wx-pair");
+    await page.click("#overlay [data-action=weather-forecast][data-who=them]");
+    await page.waitForFunction(() => /forecast shows once/.test(document.querySelector("#overlay").textContent), null, { timeout: 8000 });
+    t("theirs waits for their phone to share where its forecast is", true);
+    t("an address that isn't NOAA's is never fetched", await page.evaluate(async () => (await import("/js/features/weather.js")).forecastFor("https://evil.example/forecast", "https://evil.example/forecast/hourly")) === null);
+    await page.click("#overlay [data-action=open-weather]"); await page.waitForSelector("#overlay .wx-pair");
+  }
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); delete state.weather["demo-partner"]; (await import("/js/app/weather.js")).openWeather(); });
   await page.waitForSelector("#overlay.open [data-action=ping-weather]");
   t("weather sheet credits NOAA", /National Weather Service/.test(await page.textContent("#overlay")));
