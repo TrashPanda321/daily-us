@@ -66,7 +66,7 @@ const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes
 export function gamesButton() {
   if (!state.mods) return "";
   const n = state.gamesEnabled ? yourTurn() : 0;
-  return `<section class="card games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? ` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
+  return `<section class="card card-tap games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? ` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
 }
 
 const head = (title, back = false) => `<div class="sheet-head">

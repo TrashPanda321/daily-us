@@ -27,7 +27,7 @@ const byWho = (id) => (id === state.userId ? "You" : partnerName());
 export function bucketButton() {
   if (!state.mods) return "";
   const n = todo().length, d = done().length;
-  return `<section class="card bucket-card"><button class="link cd-manage" data-action="bucket">${emojiArt("🪣")} Bucket list${state.bucket.length ? ` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>` : ""}</button></section>`;
+  return `<section class="card card-tap bucket-card"><button class="link cd-manage" data-action="bucket">${emojiArt("🪣")} Bucket list${state.bucket.length ? ` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>` : ""}</button></section>`;
 }
 
 const head = (title, back = false) => `<div class="sheet-head">

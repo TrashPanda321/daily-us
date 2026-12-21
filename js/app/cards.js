@@ -139,7 +139,7 @@ export function countdownsCard() {
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
   };
-  if (!up.length) return `<section class="card countdowns">
+  if (!up.length) return `<section class="card card-tap countdowns">
     <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…</button></section>`;
   const more = up.length - 1;
   // the next one stays out; the rest fold into one button

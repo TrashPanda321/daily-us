@@ -1766,3 +1766,6 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .gm-card.up .gm-face { transform: rotateY(0); }
 .gm-card.matched { cursor: default; }
 .gm-card.matched { box-shadow: 0 0 0 3px var(--accent); }
+/* a card that's one button: the whole card taps */
+.card.card-tap { padding: 0; }
+.card-tap > button { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 16px; margin: 0; text-align: left; min-height: 56px; }
