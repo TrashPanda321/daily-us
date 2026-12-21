@@ -167,7 +167,7 @@ export function backupCard() {
         ? ` · ${info.failed} couldn't be saved, trying again next time`
         : ""}`
       : "No backup yet. The first one starts by itself.";
-  return html`<div class="card notif" id="backup-card"><h2>${icon("box", "📦")} Backup on this phone</h2>
+  return html`<div class="card notif" id="backup-card"><h2>${icon("phone", "📲")} Backup on this phone</h2>
     <p class="muted small">Everything on your account is saved on this phone once a week, by itself. Only the newest backup
       is kept, and it stays if you sign out.</p>
     <p class="small">${status}</p>
