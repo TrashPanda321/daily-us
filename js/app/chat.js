@@ -86,11 +86,18 @@ export function syncChatReads() {
 }
 
 /** Marks what's on screen as read, keeps the newest message in view. */
-export function afterChatRender(refocus) {
+let lastShown = ""; // the newest message when Chat last scrolled to the bottom
+
+export function afterChatRender(refocus, { opened = false } = {}) {
   const input = document.getElementById("chat-input");
   if (refocus && input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
-  // only when not already at the bottom: a needless jump can swallow a tap on the tab bar
-  if (window.scrollY + window.innerHeight < document.body.scrollHeight - 2) window.scrollTo(0, document.body.scrollHeight);
+  // Down to the newest only when Chat opens or a message arrives. Chat redraws whenever anything changes on
+  // either phone, and on an iPhone a scroll under a finger cancels the tap (the tab bar stopped answering).
+  const newest = state.messages.at(-1)?.id || "";
+  if ((opened || newest !== lastShown) && window.scrollY + window.innerHeight < document.body.scrollHeight - 2) {
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  lastShown = newest;
   if (document.visibilityState !== "visible") return;
   const now = new Date().toISOString();
   let marked = false;

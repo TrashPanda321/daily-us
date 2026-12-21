@@ -31,6 +31,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { cycleSettingsCard } from "./cycle.js";
 import { reviewCard } from "./review.js";
 import { html, raw } from "../features/html.js";
+import { reportError } from "./errors.js";
 import { setScreen } from "./store.js";
 
 // ---------- views ----------
@@ -424,6 +425,16 @@ export function tabBar() {
 let drawnTab = null; // the tab now on screen (another tab is always drawn fresh)
 
 /** Draw the app. quiet: a background update (new data, the weather), so only what changed is redrawn. */
+/** The open tab's page. If it fails to draw, it says so and the tab bar still works (and it's logged). */
+function screenBody() {
+  try {
+    return state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
+  } catch (e) {
+    reportError("crash", e, `drawing ${state.tab}`);
+    return html`<div class="card hint"><span>Something went wrong showing this. Try another tab, or close and reopen the app.</span></div>`;
+  }
+}
+
 export function render({ quiet = false } = {}) {
   if (!state.userId) {
     setHTML($app, viewAuth()); drawnTab = null;
@@ -433,14 +444,14 @@ export function render({ quiet = false } = {}) {
     setHTML($app, viewNotMember()); drawnTab = null;
   } else {
     if (state.tab === "chat" && !partner()) setScreen({ tab: "today" });
-    const chatFocused = document.activeElement?.id === "chat-input";
-    const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
+    const chatFocused = document.activeElement?.id === "chat-input", opened = drawnTab !== state.tab;
+    const body = screenBody();
     const page = html`${api.mode === "demo" ? html`<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
       <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
     if (quiet && drawnTab === state.tab) patchHTML($app, page); else setHTML($app, page);
     drawnTab = state.tab;
     document.body.classList.toggle("chat-mode", state.tab === "chat");
-    if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input"); // put the cursor back only if it was lost
+    if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input", { opened }); // put the cursor back only if it was lost
     if (state.tab === "settings") foldCards($app);
   }
   hydrateImages($app);
