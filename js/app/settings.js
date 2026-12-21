@@ -96,17 +96,17 @@ export function lookCard() {
   const all = lookAll();
   const big = {};
   LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = html`<img src="${a.thumb}" alt="">`; });
-  return html`<div class="card notif look-card"><h2>${icon("sparkles", "✨")} Look</h2>
-    <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
-    ${lockSupported() ? html`<h3 class="themes-h">Lock screen</h3>
+  return html`<div class="card notif look-card group-card"><h2>${icon("sparkles", "✨")} Look</h2>
+    ${lockSupported() ? html`<div class="card"><h2>${icon("lock", "🔒")} Lock screen</h2>
     <div class="lock-arts">${LOCK_ARTS.map((a) => html`<button
         class="lock-art ${a.id === lockArt().id ? "on" : ""}"
         data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
       ${a.thumb
         ? html`<img src="${a.thumb}" alt="">`
         : html`<span class="lock-art-drawn">💗🔒</span>`}<span>${esc(a.label)}</span></button>`).joinHtml("")}</div>
-    <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button>` : ""}
-    <h3 class="themes-h">Each part</h3>
+    <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button></div>` : ""}
+    <div class="card"><h2>${icon("sparkles", "✨")} Each part</h2>
+    <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
     <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>
       html`<button class="look-opt ${all === s.id ? "on" : ""}"
           data-action="look" data-part="all" data-v="${s.id}"
@@ -117,8 +117,8 @@ export function lookCard() {
       html`<button class="look-opt ${look(p.id) === s.id ? "on" : ""}"
           data-action="look" data-part="${p.id}" data-v="${s.id}"
           aria-pressed="${look(p.id) === s.id}" aria-label="${esc(`${p.label}: ${s.label}`)}"
-          title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).joinHtml("")}</span></div>`).joinHtml("")}</div>
-    <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
+          title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).joinHtml("")}</span></div>`).joinHtml("")}</div></div>
+    <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }
 
 // ---------- themes ----------
@@ -142,8 +142,8 @@ export function themeCard() {
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const usual = themeOf(currentTheme()) || THEMES[0];
   const paused = auto && !active && holidayOn();
-  return html`<div class="card notif"><h2>${icon("auto", "🌗")} Theme</h2>
-    <h3 class="themes-h first">Appearance</h3>
+  return html`<div class="card notif group-card"><h2>${icon("auto", "🌗")} Theme</h2>
+    <div class="card"><h2>${icon("moon", "🌙")} Appearance</h2>
     <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label, ic]) =>
       html`<button class="${mode === id ? "on" : ""}" role="radio"
           aria-checked="${mode === id}" data-action="mode" data-v="${id}">${icon(ic, label.split(" ")[0])} ${label.split(" ")[1]}</button>`).joinHtml("")}</div>
@@ -153,12 +153,12 @@ export function themeCard() {
       ? "Dark all the time, easy on the eyes at night."
       : "Light all the time."}${alwaysDark
       ? html` ${esc(THEMES.find((t) => t.id === cur)?.label || "This theme")} is always dark.`
-      : ""}</p>
-    <h3 class="themes-h">Colors</h3>
-    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div>
-    <h3 class="themes-h">🎉 Holidays</h3>
+      : ""}</p></div>
+    <div class="card"><h2>${icon("marker", "🎨")} Colors</h2>
+    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div></div>
+    <div class="card"><h2>${icon("calendar", "🗓️")} Holidays</h2>
     <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div>
-    <label class="switch-row holiday-auto"><span><b>${icon("calendar", "🗓️")} Switch for holidays</b><span
+    <label class="switch-row holiday-auto"><span><b>Switch for holidays</b><span
         class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
       <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
     ${active
@@ -171,8 +171,8 @@ export function themeCard() {
       ${upcomingHolidays().map((h) => html`<button class="holiday-chip ${skip.includes(h.id) ? "off" : ""}"
           data-action="holiday-skip" data-v="${h.id}" aria-pressed="${!skip.includes(h.id)}">
         <span>${themeOf(h.id)?.icon || ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span
-            class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).joinHtml("")}</div>` : ""}
-    <p class="muted small">Just for this phone, so you can each pick your own.</p></div>`;
+            class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).joinHtml("")}</div>` : ""}</div>
+    <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }
 
 // ---------- folding: each group opens and closes by tapping its title ----------

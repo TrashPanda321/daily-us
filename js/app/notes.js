@@ -10,7 +10,7 @@ import { scrollBox } from "./cards.js";
 import { closeOverlay, openOverlay } from "./compose.js";
 import { reactionSummary, reactionsFor, reactionsPanel } from "./reactions.js";
 import { render } from "./views.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
 import { lettersMenuItem, sealedForMe } from "./letters.js";
 import { openDay } from "./day.js";
@@ -121,7 +121,7 @@ export function drawingNote(n) {
 /** Reactions on a note, in a line: "❤️😂 · 💬 2", or a hint to react. */
 export function noteReactLine(n) {
   const rs = reactionsFor(n.id);
-  if (!rs.length) return n.to_user === state.userId ? html`<span class="muted small note-react-hint">Tap to react 💕</span>` : "";
+  if (!rs.length) return n.to_user === state.userId ? html`<span class="muted small note-react-hint">Tap to react ${emojiArt("💞")}</span>` : "";
   return html`<span class="note-react-line">${reactionSummary(n)}</span>`;
 }
 

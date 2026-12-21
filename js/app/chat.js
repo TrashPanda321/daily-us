@@ -3,7 +3,7 @@
 import { api, state } from "./state.js";
 import { esc, partner, partnerName } from "./helpers.js";
 import { render } from "./views.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
@@ -27,11 +27,11 @@ export function viewChat() {
   const lastMine = [...list].reverse().find((m) => m.from_user === state.userId);
   const time = (m) => esc(new Date(m.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
   return html`<div class="chat-view">
-    <header class="chat-head"><h1>${name} <span>💕</span></h1><p>Messages vanish once they've been read 🌙</p></header>
+    <header class="chat-head"><h1>${name} <span>${emojiArt("💞")}</span></h1><p>Messages vanish once they've been read ${icon("moon", "🌙")}</p></header>
     <div class="chat-list">${list.length ? list.map((m) => {
       const mine = m.from_user === state.userId;
       return html`<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
-        <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? ` · ${m.read_at ? "Seen 💕" : "Sent"}` : ""}</span></div>`;
+        <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? html` · ${m.read_at ? html`Seen ${emojiArt("💞")}` : "Sent"}` : ""}</span></div>`;
     }).joinHtml("") : html`<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say
       something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
     <form class="chat-compose" data-chat-form>

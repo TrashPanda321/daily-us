@@ -156,3 +156,4 @@ body.locked { overflow: hidden; }
 .group-card > .card { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .group-card > .card + .card { margin-top: 14px; }
 .group-card > h2 + .card { margin-top: 12px; }
+.group-card > .group-note { margin: 14px 0 0; }

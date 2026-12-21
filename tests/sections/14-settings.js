@@ -6,9 +6,9 @@ section("settings", async ({ page, t, go }) => {
   await go();
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-fold$=Theme]");
   t("both names at the top", /Guest[\s\S]*Sam/.test(await page.textContent(".us-names")));
-  t("settings groups start closed", !(await page.isVisible("[data-action=theme]")) && (await page.$$(".card.fold.folded")).length >= 5);
-  await page.click("[data-fold$=Theme]");
-  t("tapping a title opens it", await page.isVisible("[data-action=theme][data-v=snowy]"));
+  t("settings groups start closed", !(await page.isVisible("[data-fold$=Colors]")) && (await page.$$(".card.fold.folded")).length >= 5);
+  await page.click("[data-fold$=Theme]"); await page.click("[data-fold$=Colors]");
+  t("tapping a title opens it, and each part inside", await page.isVisible("[data-action=theme][data-v=snowy]"));
   { const y = await page.evaluate(() => { window.scrollTo(0, 300); return window.scrollY; });
     await page.click("[data-tab=today]"); await page.click("[data-tab=settings]");
     t("coming back to a tab keeps your place", y > 100 && Math.abs((await page.evaluate(() => window.scrollY)) - y) < 2, `${y}`);
