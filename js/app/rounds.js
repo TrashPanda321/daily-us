@@ -9,6 +9,7 @@ import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
+const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
   ["sentence", "Finish my sentence", "💌"], ["thisthat", "This or that", "🤪"], ["hunt", "Photo hunt", "📸"],
@@ -63,7 +64,8 @@ async function reload() {
 
 async function step(fn, btn) {
   if (btn) btn.disabled = true;
-  try { await fn(); await reload(); return true; } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
+  try { await fn(); await reload(); return true; } catch (e) { toast(friendlyError(e)); return false; }
+  finally { if (btn) btn.disabled = false; } // the sheet now updates in place, so the button stays: it mustn't stay off
 }
 
 const head = (title) => html`<div class="sheet-head"><button class="link" data-action="games">${icon("back", "‹")} Back</button><b>${esc(title)}</b>
@@ -102,7 +104,7 @@ function showBoard(kind) {
   const r = latest(kind);
   if (!r || (r.finished_at && board(r).over)) {
     const last = r ? board(r) : null;
-    openOverlay(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
+    showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
       ${last
         ? html`<p class="gm-verdict">${last.winner
         ? html`${whoName(last.winner)} won! ${emojiArt("🎉")}`
@@ -113,15 +115,15 @@ function showBoard(kind) {
   }
   const b = board(r);
   const mine = b.next === state.userId && !b.over;
+  // Every square is drawn the same way whoever's turn it is (boardMove checks the turn), so after
+  // a move only the square that got a piece changes on screen; the rest of the board stays put.
   const grid = kind === "ttt"
-    ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" ${!c && mine
-      ? html`data-action="board-move" data-i="${i}"`
-      : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
-    : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" ${mine && !b.cells[i % 7]
-      ? html`data-action="board-move" data-col="${i % 7}"`
-      : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
+    ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" data-action="board-move"
+      data-i="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
+    : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" data-action="board-move"
+      data-col="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
   const second = b.firstP === state.userId ? other() : state.userId; // who plays second
-  openOverlay(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
+  showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
     <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, second)} ${whoName(second)}</span></div>
     <p class="rd-turn">${b.over
       ? (b.winner
@@ -138,8 +140,9 @@ export async function boardMove(el) {
   const r = latest(kind);
   if (!r) return;
   const b = board(r);
-  if (b.over || b.next !== state.userId) return;
+  if (b.over || b.next !== state.userId) return; // not your turn: the square does nothing
   const data = kind === "ttt" ? { i: Number(el.dataset.i) } : { col: Number(el.dataset.col) };
+  if (kind === "ttt" ? b.cells[data.i] : b.cells[data.col]) return; // taken, or the column is full
   // what the board looks like after this move, to say if it ends the game
   const after = { ...r };
   const fake = { id: "x", round_id: r.id, kind: "move", data, user_id: state.userId, created_at: "9999" };
@@ -158,7 +161,7 @@ function showSentence() {
   const r = latest("sentence");
   const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
   if (!r || (me && them)) {
-    openOverlay(html`${head(NAME.sentence)}<div class="games rd">
+    showSheet(html`${head(NAME.sentence)}<div class="games rd">
       ${r ? html`<h2>${esc(STARTERS[r.state.s] || "")}</h2>
         <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
         <div class="gm-res"><b>${esc(partnerName())}</b><span>${esc(them.text)}</span></div>` : html`<p
@@ -167,12 +170,12 @@ function showSentence() {
     return;
   }
   if (me) {
-    openOverlay(html`${head(NAME.sentence)}<div class="games rd" data-round-live="sentence"><h2>${esc(STARTERS[r.state.s] || "")}</h2>
+    showSheet(html`${head(NAME.sentence)}<div class="games rd" data-round-live="sentence"><h2>${esc(STARTERS[r.state.s] || "")}</h2>
       <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
       <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
     return;
   }
-  openOverlay(html`${head(NAME.sentence)}<div class="games rd">
+  showSheet(html`${head(NAME.sentence)}<div class="games rd">
     <h2>${esc(STARTERS[r.state.s] || "")}</h2>
     <textarea data-sentence rows="4" maxlength="500" placeholder="Finish it…"></textarea>
     <p class="muted small">${answeredBy(r.id, other())
@@ -203,21 +206,21 @@ function showThisThat() {
       return html`<div class="tt-row ${m === t ? "same" : ""}"><span>${esc(m ? b : a)}</span><i>${m === t ? emojiArt("💞") : "·"}</i><span>${esc(t ? b : a)}</span></div>`;
     }).joinHtml("") : "";
     const same = r ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
-    openOverlay(html`${head(NAME.thisthat)}<div class="games rd">
+    showSheet(html`${head(NAME.thisthat)}<div class="games rd">
       ${r ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>
         <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}` : html`<p class="muted">10 quick picks each. See how many you match.</p>`}
       <button class="btn primary" data-action="round-new" data-kind="thisthat">${r ? "Play again" : "Start"}</button></div>`);
     return;
   }
   if (me) {
-    openOverlay(html`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
+    showSheet(html`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
       <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
     return;
   }
   if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; }
   const i = ttPicks.length;
   const [a, b] = THISTHAT[r.state.qs[i]] || ["", ""];
-  openOverlay(html`${head(NAME.thisthat)}<div class="games rd">
+  showSheet(html`${head(NAME.thisthat)}<div class="games rd">
     <p class="rd-turn">${i + 1} / ${r.state.qs.length}</p>
     <div class="gm-ab"><button class="gm-choice" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
       <button class="gm-choice" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
@@ -250,7 +253,7 @@ function showHunt() {
   const h = r && hunt(r);
   const readyText = (yes) => (yes ? html`ready ${icon("check", "✓")}` : "not yet");
   if (!r || h.winner) {
-    openOverlay(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+    showSheet(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
       ${r ? html`<p class="gm-verdict">${whoName(h.winner)} found all 5 first! ${emojiArt("🎉")}</p>
         <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>
         ${r.state.items.map((it, n) => html`<div class="hn-row"><p>${esc(HUNT[it] || "")}</p><div class="hn-pair">
@@ -262,7 +265,7 @@ function showHunt() {
     return;
   }
   if (!h.meReady || !h.themReady) {
-    openOverlay(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+    showSheet(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
       <div class="lt-big">${emojiArt("📸")}</div>
       <p class="rd-turn">5 things to find. They show when you're both ready.</p>
       <div class="hn-ready"><span>You: ${readyText(h.meReady)}</span><span>${esc(partnerName())}: ${readyText(h.themReady)}</span></div>
@@ -273,7 +276,7 @@ function showHunt() {
     return;
   }
   const mineN = Object.keys(h.mine).length, theirN = Object.keys(h.theirs).length;
-  openOverlay(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+  showSheet(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
     <div class="hn-ready"><span>You ${mineN}/5</span><span>${esc(partnerName())} ${theirN}/5</span></div>
     ${r.state.items.map((it, n) => html`<label class="hn-item ${h.mine[n] ? "got" : ""}">
       ${h.mine[n] ? html`<img alt="" data-path="${esc(h.mine[n])}">` : html`<span class="hn-cam">${icon("camera", "📷")}</span>`}
@@ -336,7 +339,7 @@ function showTrivia() {
       ? (m.right ? "✅" : html`❌ · it was “${esc(writer?.text || "")}”`)
       : html`· waiting for ${esc(partnerName())} to mark it`}</small></div>`;
   };
-  openOverlay(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
+  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
     <button class="btn primary" data-action="trivia-write">${icon("pencil", "✏️")} Write a question for ${esc(partnerName())}</button>
     ${t.all.some((r) => t.mark(r))
       ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right
@@ -348,7 +351,7 @@ function showTrivia() {
 }
 
 export function triviaWrite() {
-  openOverlay(html`${head(NAME.trivia)}<div class="games rd tv-form">
+  showSheet(html`${head(NAME.trivia)}<div class="games rd tv-form">
     <label><span>Question</span><input data-tv-q maxlength="200" placeholder="Where was our first date?"></label>
     <label><span>The answer</span><input data-tv-a maxlength="200" placeholder="Only you see this until they answer"></label>
     <button class="btn primary" data-action="trivia-save">Send it</button></div>`);
@@ -367,7 +370,7 @@ export async function triviaSave(btn) {
 export function triviaAnswer(id) {
   const r = R().rounds.find((x) => x.id === id);
   if (!r) return;
-  openOverlay(html`${head(NAME.trivia)}<div class="games rd tv-form" data-id="${r.id}"><h2>${esc(r.state.q || "")}</h2>
+  showSheet(html`${head(NAME.trivia)}<div class="games rd tv-form" data-id="${r.id}"><h2>${esc(r.state.q || "")}</h2>
     <input data-tv-guess maxlength="200" placeholder="Your answer">
     <button class="btn primary" data-action="trivia-send">Answer</button></div>`);
 }

@@ -15,6 +15,7 @@ import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { addRow, setRows } from "./store.js";
+const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
@@ -101,7 +102,7 @@ export function showGames() { editing = false; renderGames(); }
 
 function renderGames() {
   const rows = gameRows();
-  openOverlay(html`<div class="sheet-head">
+  showSheet(html`<div class="sheet-head">
       <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
       <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games">
@@ -134,7 +135,8 @@ async function answer(row, btn) {
     if (got) { setRows("gameAnswers", got.answers); setRows("gamesWaiting", got.waiting); }
     else addRow("gameAnswers", { ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
-  } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
+  } catch (e) { toast(friendlyError(e)); return false; }
+  finally { if (btn) btn.disabled = false; } // the sheet now updates in place, so the button stays: it mustn't stay off
 }
 
 // ---------- How well do you know me? ----------
@@ -173,7 +175,7 @@ export function showKnow(show) {
   const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
   if (show == null && left.length) {
     const n = left[0], [q, opts] = set[n];
-    openOverlay(html`${head("How well do you know me?", true)}
+    showSheet(html`${head("How well do you know me?", true)}
       <div class="games gm-know">${step(n)}
         <p class="gm-step">1. About you</p><h2>${esc(q)}</h2>
         <div class="gm-opts" data-gm="answer">${opts.map((o, i) => html`<button
@@ -187,7 +189,7 @@ export function showKnow(show) {
   }
   const s = knowScore();
   const shown = show != null && left.length ? [show] : set.map((_, n) => n).filter((n) => mine("know", today(), n));
-  openOverlay(html`${head("How well do you know me?", true)}
+  showSheet(html`${head("How well do you know me?", true)}
     <div class="games gm-know">
       ${shown.map((n) => html`${step(n)}${knowResult(n)}`).joinHtml("")}
       ${left.length ? html`<button class="btn primary" data-action="game-know">Next question ${icon("chev", "›")}</button>` : ""}
@@ -249,7 +251,7 @@ export function showWyr(show) {
   const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
   const shown = show == null && left.length ? [left[0]] : show != null && left.length ? [show] : Array.from({ length: count }, (_, n) => n);
   const picking = show == null && left.length;
-  openOverlay(html`${head("Would you rather", true)}
+  showSheet(html`${head("Would you rather", true)}
     <div class="games gm-wyr">
       ${shown.map((n) => html`${step(n)}${wyrPair(n)}`).joinHtml("")}
       ${!picking && left.length ? html`<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
@@ -280,13 +282,13 @@ export function startMemory() {
   clearInterval(mem?.timer);
   const pics = memoryPhotos().sort(() => Math.random() - 0.5).slice(0, 6);
   if (pics.length < 6) {
-    openOverlay(html`${head("Memory match", true)}<p class="muted games">Post a few more photos first: it needs 6.</p>`);
+    showSheet(html`${head("Memory match", true)}<p class="muted games">Post a few more photos first: it needs 6.</p>`);
     mem = null;
     return;
   }
   const cards = [...pics, ...pics].map((p, i) => ({ item: p, path: p.path, pair: i % 6 })).sort(() => Math.random() - 0.5);
   mem = { cards, open: [], done: new Set(), moves: 0, start: 0, timer: null };
-  openOverlay(html`${head("Memory match", true)}
+  showSheet(html`${head("Memory match", true)}
     <div class="games gm-mem">
       <div class="gm-mem-bar"><span data-mem-moves>0 moves</span><span data-mem-time>0s</span></div>
       <div class="gm-grid">${cards.map((c, i) => html`<button class="gm-card" data-action="gm-flip" data-i="${i}" aria-label="Card ${i + 1}">

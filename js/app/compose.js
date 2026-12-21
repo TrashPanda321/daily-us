@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Sharing today's photo: the sheet you see after picking one, and posting it.
+import { patchHTML, setHTML } from "./patch.js";
 import { questionFor } from "../features/daily.js";
 import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
@@ -24,8 +25,19 @@ import { addRow, keepRows, setRows, setScreen } from "./store.js";
 
 // ---------- overlays ----------
 
-export function openOverlay(content) {
-  $overlay.innerHTML = html`<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${content}</div>`;
+/**
+ * Opens a sheet. With { inPlace: true }, a sheet that's already open changes only what's different
+ * (no slide-up again, pictures not reloaded): for games, where every tap shows the next step.
+ */
+export function openOverlay(content, { inPlace = false } = {}) {
+  const markup = html`<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${content}</div>`;
+  const open = inPlace && $overlay.classList.contains("open") && $overlay.querySelector(".sheet");
+  if (open) {
+    const title = (el) => el?.querySelector(".sheet-head b")?.textContent || "";
+    const before = title($overlay);
+    patchHTML($overlay, markup);
+    if (title($overlay) !== before) $overlay.querySelectorAll(".sheet, .sheet-scroll").forEach((el) => { el.scrollTop = 0; }); // another game: from the top
+  } else setHTML($overlay, markup);
   $overlay.classList.add("open");
   document.body.classList.add("no-scroll");
   hydrateImages($overlay);

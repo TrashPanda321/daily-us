@@ -40,7 +40,7 @@ async function run(browser, base, img, name) {
   const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
   const t0 = Date.now(); let crash = null;
   try { await fn({ ctx, page, t, go, db, put, img, base }); }
-  catch (e) { crash = e.message.split("\n")[0]; }
+  catch (e) { crash = process.env.FULL ? e.message : e.message.split("\n")[0]; }
   if ((flag("shots") || crash) && !page.isClosed()) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}); }
   const slips = [];
   for (const p of ctx.pages()) slips.push(...(await p.evaluate(() => globalThis.__htmlSlips || []).catch(() => [])));
