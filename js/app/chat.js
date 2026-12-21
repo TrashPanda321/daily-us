@@ -84,7 +84,8 @@ export function syncChatReads() {
 export function afterChatRender(refocus) {
   const input = document.getElementById("chat-input");
   if (refocus && input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
-  window.scrollTo(0, document.body.scrollHeight);
+  // only when not already at the bottom: a needless jump can swallow a tap on the tab bar
+  if (window.scrollY + window.innerHeight < document.body.scrollHeight - 2) window.scrollTo(0, document.body.scrollHeight);
   if (document.visibilityState !== "visible") return;
   const now = new Date().toISOString();
   let marked = false;

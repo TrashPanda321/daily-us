@@ -47,22 +47,43 @@ import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, 
 
 const tabScroll = new Map(); // tab -> how far down it was
 
+function goTab(to) {
+  stopPreview();
+  if (state.tab === "chat" && to !== "chat") vanishReadMessages();
+  if (to === "chat" && state.tab !== "chat") enterChat();
+  if (to !== "today") clearPeeks(); // photos peeked at on the front page blur again
+  // each tab comes back where you left it (tapping the tab you're on goes to the top; chat opens at the newest)
+  const from = state.tab;
+  tabScroll.set(from, window.scrollY);
+  state.tab = to; render();
+  window.scrollTo(0, to === "chat" ? document.body.scrollHeight : to === from ? 0 : tabScroll.get(to) || 0);
+}
+
+// Tabs switch when the finger lifts, not on "click": the screen can redraw mid-tap (a message,
+// the weather, the other one moving), and the phone then drops the click.
+let tabDown = null, tabTapAt = 0;
+document.addEventListener("pointerdown", (ev) => {
+  const el = ev.target.closest?.(".tabbar [data-action=tab]");
+  tabDown = el ? { tab: el.dataset.tab, x: ev.clientX, y: ev.clientY } : null;
+});
+document.addEventListener("pointerup", (ev) => {
+  const d = tabDown; tabDown = null;
+  if (!d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".tabbar [data-action=tab]");
+  if (!el || el.dataset.tab !== d.tab) return;
+  tabTapAt = Date.now();
+  goTab(d.tab);
+});
+document.addEventListener("pointercancel", () => { tabDown = null; });
+
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
   if (!el) return;
   const action = el.dataset.action;
   switch (action) {
     case "tab":
-      stopPreview();
-      if (state.tab === "chat" && el.dataset.tab !== "chat") vanishReadMessages();
-      if (el.dataset.tab === "chat" && state.tab !== "chat") enterChat();
-      if (el.dataset.tab !== "today") clearPeeks(); // photos peeked at on the front page blur again
-      { // each tab comes back where you left it (tapping the tab you're on goes to the top; chat opens at the newest)
-        const from = state.tab, to = el.dataset.tab;
-        tabScroll.set(from, window.scrollY);
-        state.tab = to; render();
-        window.scrollTo(0, to === "chat" ? document.body.scrollHeight : to === from ? 0 : tabScroll.get(to) || 0);
-      }
+      if (Date.now() - tabTapAt < 700) break; // already switched on the finger lifting
+      goTab(el.dataset.tab);
       break;
     case "toggle-auth":
       state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); break;
