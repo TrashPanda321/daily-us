@@ -27,7 +27,7 @@ export function openRecap(kind, key) {
       ${periodNav(kind, key)}
       <div class="stat-tiles">
         <div class="stat"><b>${st.together}</b><span>day${st.together === 1 ? "" : "s"} together</span></div>
-        ${all.length ? `<button class="stat stat-link" data-action="recap-all"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"} ›</span></button>`
+        ${all.length ? `<button class="stat stat-link" data-action="recap-all"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"} ${icon("chev", "›")}</span></button>`
           : `<div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>`}
         <div class="stat"><b>${st.best}</b><span>best streak</span></div>
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
@@ -54,8 +54,8 @@ export function periodNav(kind, key) {
     ? parseDay(`${k}-01`).toLocaleDateString(undefined, { month: "short", year: k.slice(0, 4) === today().slice(0, 4) ? undefined : "numeric" })
     : fmtDay(k);
   return `<div class="period-nav">
-    <button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${prev}">‹ ${esc(short(prev))}</button>
-    ${atNow ? `<span class="period-nav-gap"></span>` : `<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ›</button>`}
+    <button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${prev}">${icon("back", "‹")} ${esc(short(prev))}</button>
+    ${atNow ? `<span class="period-nav-gap"></span>` : `<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ${icon("chev", "›")}</button>`}
   </div>`;
 }
 

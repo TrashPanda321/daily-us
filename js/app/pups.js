@@ -76,7 +76,7 @@ export function momentForm() {
 
 export function pupPicPicked(input) {
   const label = document.querySelector("[data-pup-pic-label]");
-  if (label) label.textContent = input.files?.[0] ? "Photo added ✓" : "Add a photo";
+  if (label) label.innerHTML = input.files?.[0] ? `Photo added ${icon("check", "✓")}` : "Add a photo";
 }
 
 export async function saveMoment(btn, rerender) {

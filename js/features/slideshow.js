@@ -2,6 +2,7 @@
 // Daily Us — slideshow with soft, generated background music (no audio files).
 
 import { overlayEffect } from "./effects.js";
+import { icon } from "./look.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -329,15 +330,15 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     <div class="ss-stage"><div class="ss-slide"></div><div class="ss-slide"></div></div>
     <div class="ss-progress"><i></i></div>
     <div class="ss-top">
-      <button class="v-btn" data-ss="close" aria-label="Close">✕</button>
+      <button class="v-btn" data-ss="close" aria-label="Close">${icon("close", "✕")}</button>
       <span class="ss-title">${esc(title)}</span>
       ${player || hasClipMusic ? `<button class="v-btn" data-ss="mute" aria-label="Sound">🔊</button>` : `<span class="v-spacer"></span>`}
     </div>
     <div class="ss-info"></div>
     <div class="ss-controls">
-      <button class="v-btn" data-ss="prev" aria-label="Previous">⏮</button>
-      <button class="v-btn big" data-ss="play" aria-label="Pause">⏸</button>
-      <button class="v-btn" data-ss="next" aria-label="Next">⏭</button>
+      <button class="v-btn" data-ss="prev" aria-label="Previous">${icon("back", "⏮")}</button>
+      <button class="v-btn big" data-ss="play" aria-label="Pause">${icon("pause", "⏸")}</button>
+      <button class="v-btn" data-ss="next" aria-label="Next">${icon("chev", "⏭")}</button>
     </div>`;
   document.body.appendChild(root);
   document.body.classList.add("no-scroll");
@@ -455,7 +456,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
 
   function setPlaying(on) {
     playing = on;
-    playBtn.textContent = on ? "⏸" : "▶";
+    playBtn.innerHTML = on ? icon("pause", "⏸") : icon("play", "▶");
     playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
     root.classList.toggle("paused", !on);
     if (on) {

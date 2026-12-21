@@ -29,8 +29,8 @@ const ICONS2 = ["library", "lock", "fire", "calendar", "hourglass", "key", "suit
 const ICONS3 = ["scroll", "puzzle", "flower", "marker", "bulb", "eraser"];
 // Arrows, send and the drag grip (art/icons4-*.webp: one row, side by side).
 const ICONS4 = ["back", "chev", "send", "grip"];
-// Check, close, play and stop (art/icons5-*.webp: one row, side by side).
-const ICONS5 = ["check", "close", "play", "stop"];
+// Check, close, play, stop and pause (art/icons5-*.webp: one row, side by side).
+const ICONS5 = ["check", "close", "play", "stop", "pause"];
 // Emoji art for the daily questions, moods and stickers (art/emoji-*.webp: 10 across, 8 down, read across).
 const EMOJI = [
   "😊", "🤩", "😌", "😴", "🥲", "😤", "🤒", "🥳", "😎", "🤯",

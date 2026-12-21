@@ -51,7 +51,7 @@ export function pickPhotoMusic(id, target) {
   }
 }
 
-// short, so it fits on the row under the photo: "▶ 🎹 Play" / "■ 🎹 Stop"
+// short, so it fits on the row under the photo: play or stop, the instrument, then the word
 export const tuneButtonText = (id, playing) => `${playing ? icon("stop", "■") : icon("play", "▶")} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
 export function togglePhotoMusic(btn) {
   if (viewerMusic) { stopViewerMusic(); btn.innerHTML = tuneButtonText(btn.dataset.music, false); return; }

@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — record a short voice note to go with a photo.
+import { icon } from "./look.js";
 
 export const MAX_SECONDS = 60;
 
@@ -42,7 +43,7 @@ export function openRecorder(existing = null) {
         <div class="rec-time">0:00</div>
         <p class="rec-msg muted">Tap the button and say something sweet. Up to ${MAX_SECONDS} seconds.</p>
         <div class="rec-buttons">
-          <button class="rec-side" data-rec="play" hidden>▶</button>
+          <button class="rec-side" data-rec="play" hidden>${icon("play", "▶")}</button>
           <button class="rec-main" data-rec="toggle" aria-label="Record"><span></span></button>
           <button class="rec-side" data-rec="remove" hidden>🗑</button>
         </div>
@@ -143,7 +144,7 @@ export function openRecorder(existing = null) {
 
     function stopPlayback() {
       if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); audio = null; }
-      $('[data-rec="play"]').textContent = "▶";
+      $('[data-rec="play"]').innerHTML = icon("play", "▶");
     }
 
     function close(value) {
@@ -166,7 +167,7 @@ export function openRecorder(existing = null) {
         audio = new Audio(URL.createObjectURL(result.blob));
         audio.onended = stopPlayback;
         audio.play().catch(() => stopPlayback());
-        b.textContent = "⏸";
+        b.innerHTML = icon("pause", "⏸");
       }
       if (a === "remove") { stopPlayback(); result = null; dirty = !!existing; ui("idle"); }
       if (a === "save") {

@@ -29,7 +29,7 @@ export function refreshComposeVoice() {
 
 /** A voice note button's inside: the icon on top and a short word under it (or side by side on a wide button). */
 export const voiceLabel = (state = "play") => state === "playing"
-  ? `<b class="va-ic">⏸ ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
+  ? `<b class="va-ic">${icon("pause", "⏸")} ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
   : `<b class="va-ic">${icon("play", "▶")} ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
 
 export let playingNote = null; // { audio, button }

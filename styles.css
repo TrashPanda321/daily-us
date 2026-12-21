@@ -1319,7 +1319,11 @@ body.locked { overflow: hidden; }
 :root[data-look-icons="satin"] .ic.ic4 { background-image: url(art/icons4-satin.webp); }
 :root[data-look-icons="pink"] .ic.ic5 { background-image: url(art/icons5-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic5 { background-image: url(art/icons5-satin.webp); }
-.ic.ic5 { width: .95em; height: .95em; vertical-align: -.12em; }
+.ic.ic5 { width: .95em; height: .95em; vertical-align: -.12em; background-size: 500% 100%; }
+.ic.ic5[data-i="1"] { background-position: 25% 0; }
+.ic.ic5[data-i="2"] { background-position: 50% 0; }
+.ic.ic5[data-i="3"] { background-position: 75% 0; }
+.ic.ic5[data-i="4"] { background-position: 100% 0; }
 .link .ic.ic4 { width: .8em; height: .8em; vertical-align: -.05em; }
 .chev .ic.ic4 { width: 16px; height: 16px; vertical-align: middle; opacity: .85; }
 .drag-handle .ic.ic4 { width: 22px; height: 22px; vertical-align: middle; }
