@@ -1,0 +1,170 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: database — the real Supabase code (data/supabase-backend.js), run against a stand-in
+// database that records every request and answers as each check scripts it. Nothing goes online.
+const { section } = require("../lib");
+
+// In the page: makeBackend(answer) gives a SupabaseBackend whose database is fake.
+// answer(q) gets each request ({ table | rpc | storage, ops: [[name, ...args]], args }) and returns
+// { data, error } (or nothing for a plain success). be.calls lists the requests in order.
+const FAKE = `
+window.makeBackend = async (answer = () => {}) => {
+  const { SupabaseBackend } = await import("/js/data/supabase-backend.js");
+  const be = Object.create(SupabaseBackend.prototype);
+  const calls = be.calls = [];
+  const reply = (q) => { calls.push(q); return Promise.resolve(answer(q) || { data: null, error: null }); };
+  const chain = (q) => {
+    const p = new Proxy({}, { get(_, k) {
+      if (k === "then") { const r = reply(q); return r.then.bind(r); }
+      return (...a) => { q.ops.push([k, ...a]); return p; };
+    } });
+    return p;
+  };
+  be.channel = null;
+  be.sb = {
+    from: (table) => chain({ table, ops: [] }),
+    rpc: (name, args) => chain({ rpc: name, args, ops: [] }),
+    auth: { getSession: async () => ({ data: { session: { user: { id: "me", email: "sam@example.com" } } } }) },
+    storage: { from: () => ({
+      upload: (...args) => reply({ storage: "upload", args, ops: [] }),
+      remove: (...args) => reply({ storage: "remove", args, ops: [] }),
+      download: (...args) => reply({ storage: "download", args, ops: [] }),
+    }) },
+  };
+  window.op = (q, name) => q.ops.find((o) => o[0] === name)?.slice(1);
+  window.dropped = { message: "Load failed" };
+  return be;
+};`;
+
+section("database", async ({ page, t, go }) => {
+  await go();
+  await page.evaluate(FAKE);
+  const check = (fn) => page.evaluate(`(${fn})()`).catch(() => false); // a check that throws fails on its own; the rest still run
+
+  t("signed-in user comes from the session", await check(async () => (await makeBackend()).getUserId().then((id) => id === "me")));
+
+  t("list asks for every row, oldest first", await check(async () => {
+    const be = await makeBackend((q) => ({ data: [{ id: 1 }], error: null }));
+    const rows = await be.list("notes"); const q = be.calls[0];
+    return rows.length === 1 && q.table === "notes" && op(q, "select")[0] === "*" && op(q, "order")[0] === "created_at";
+  }));
+
+  t("a failed list throws", await check(async () => {
+    const be = await makeBackend(() => ({ data: null, error: { message: "nope", code: "42501" } }));
+    return be.list("notes").then(() => false, (e) => e.message === "nope");
+  }));
+
+  t("a dropped send is sent again with the same id", await check(async () => {
+    let n = 0;
+    const be = await makeBackend((q) => (q.table === "messages" && n++ === 0 ? { data: null, error: dropped } : { data: op(q, "insert")[0], error: null }));
+    const row = await be.insert("messages", { body: "hi" });
+    const ids = be.calls.map((q) => op(q, "insert")?.[0].id).filter(Boolean);
+    return ids.length === 2 && ids[0] === ids[1] && row.id === ids[0];
+  }));
+
+  t("a retry that finds the first try got through isn't saved twice", await check(async () => {
+    let n = 0;
+    const be = await makeBackend((q) => {
+      if (op(q, "insert")) return n++ === 0 ? { data: null, error: dropped } : { data: null, error: { code: "23505", message: "duplicate" } };
+      return { data: { id: op(q, "eq")[1], body: "hi" }, error: null }; // reading it back by id
+    });
+    const row = await be.insert("notes", { body: "hi" });
+    return row.body === "hi" && be.calls.filter((q) => op(q, "insert")).length === 2 && !!op(be.calls[2], "eq");
+  }));
+
+  t("tables without app-made ids aren't sent twice", await check(async () => {
+    const be = await makeBackend(() => ({ data: null, error: dropped }));
+    return be.insert("extras", { day: "2026-01-01" }).then(() => false, () => be.calls.length === 1);
+  }));
+
+  t("a change is tried again when the connection drops", await check(async () => {
+    let n = 0;
+    const be = await makeBackend((q) => (n++ < 1 ? { data: null, error: dropped } : { data: { id: "c1", title: "Trip" }, error: null }));
+    const row = await be.update("countdowns", "c1", { title: "Trip" });
+    return row.title === "Trip" && be.calls.length === 2 && op(be.calls[1], "eq")[1] === "c1";
+  }));
+
+  t("an upload that got through before the drop counts as done", await check(async () => {
+    let n = 0;
+    const be = await makeBackend((q) => (q.storage === "upload" ? (n++ === 0 ? { error: dropped } : { error: { message: "The resource already exists" } }) : null));
+    const p = await be.putFile("me/2026-01-01-1.jpg", new Blob(["x"], { type: "image/jpeg" }), "image/jpeg", { keep: false });
+    return p === "me/2026-01-01-1.jpg" && be.calls.length === 2;
+  }));
+
+  t("an upload refused for a real reason isn't retried", await check(async () => {
+    const be = await makeBackend(() => ({ error: { message: "Payload too large" } }));
+    return be.putFile("me/a.jpg", new Blob(["x"]), "image/jpeg", { keep: false }).then(() => false, (e) => /too large/.test(e.message) && be.calls.length === 1);
+  }));
+
+  t("daily games: answers with their number, and whose turn it is", await check(async () => {
+    const be = await makeBackend((q) => (q.rpc === "games_waiting" ? { data: ["know"], error: null } : { data: [{ id: "a", n: 2 }], error: null }));
+    const g = await be.listGames("2026-12-21");
+    const rows = be.calls.find((q) => q.table === "game_answers"), wait = be.calls.find((q) => q.rpc);
+    return g.answers[0].n === 2 && g.waiting[0] === "know" && /\bn\b/.test(op(rows, "select")[0]) && wait.args.d === "2026-12-21";
+  }));
+
+  t("problem log: one already saved counts as saved", await check(async () => {
+    const be = await makeBackend(() => ({ data: null, error: { code: "23505" } }));
+    return (await be.logErrors([{ id: "e1" }])) === true;
+  }));
+
+  t("what you've opened loads in pages of 1,000", await check(async () => {
+    const be = await makeBackend((q) => ({ data: Array.from({ length: op(q, "range")[0] === 0 ? 1000 : 5 }, (_, i) => ({ item_id: i })), error: null }));
+    const rows = await be.listMarks();
+    return rows.length === 1005 && be.calls.length === 2 && op(be.calls[1], "range").join() === "1000,1999";
+  }));
+
+  t("marks are sent 500 at a time, each with your id", await check(async () => {
+    const be = await makeBackend();
+    await be.addMarks(Array.from({ length: 1200 }, (_, i) => ({ kind: "seen", item_id: String(i) })));
+    const sizes = be.calls.map((q) => op(q, "upsert")[0].length);
+    return sizes.join() === "500,500,200" && be.calls.every((q) => op(q, "upsert")[0].every((r) => r.user_id === "me"));
+  }));
+
+  t("what-we-did note saved at the same moment on both phones: the later one wins", await check(async () => {
+    let updates = 0;
+    const be = await makeBackend((q) => {
+      if (op(q, "update")) return updates++ === 0 ? { data: [], error: null } : { data: { day: "2026-12-21", body: "beach" }, error: null };
+      if (op(q, "insert")) return { data: null, error: { code: "23505" } };
+      return { data: null, error: null };
+    });
+    const note = await be.saveDayNote("2026-12-21", " beach ", null);
+    return note.body === "beach" && updates === 2 && op(be.calls.find((q) => op(q, "insert")), "insert")[0].body === "beach";
+  }));
+
+  t("an emptied what-we-did note is deleted", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "maybeSingle") ? { data: { drawing: null }, error: null } : null));
+    const r = await be.saveDayNote("2026-12-21", "   ");
+    return r === null && be.calls.some((q) => op(q, "delete"));
+  }));
+
+  t("letters: you only get the words the database hands over", await check(async () => {
+    const be = await makeBackend((q) => (q.rpc === "letter_bodies" ? { data: [{ id: "l1", body: "open me" }], error: null }
+      : { data: [{ id: "l1", label: "sad" }, { id: "l2", label: "happy" }], error: null }));
+    const [a, b] = await be.listLetters();
+    return a.body === "open me" && b.body === null && !/body/.test(op(be.calls[0], "select")[0]);
+  }));
+
+  t("a new picture replaces the old file, not the new one", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "update") ? { data: { id: "p1", path: op(q, "update")[0].path }, error: null } : null));
+    const item = { id: "p1", day: "2026-12-21", path: "me/old.jpg" };
+    const saved = await be.updateItem("main", item, { blob: new Blob(["x"], { type: "image/jpeg" }) });
+    const removed = be.calls.filter((q) => q.storage === "remove").flatMap((q) => q.args[0]);
+    return saved.path !== "me/old.jpg" && removed.join() === "me/old.jpg";
+  }));
+
+  t("if saving fails, the new upload is cleaned up and the old one kept", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "update") ? { data: null, error: { message: "denied" } } : null));
+    const item = { id: "p1", day: "2026-12-21", path: "me/old.jpg" };
+    const err = await be.updateItem("main", item, { blob: new Blob(["x"]) }).then(() => null, (e) => e.message);
+    const removed = be.calls.filter((q) => q.storage === "remove").flatMap((q) => q.args[0]);
+    return err === "denied" && removed.length === 1 && removed[0] !== "me/old.jpg";
+  }));
+
+  t("a retaken photo moves the old one into the extras", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "upsert") ? { data: { id: "p2", path: op(q, "upsert")[0].path }, error: null } : null));
+    const previous = { id: "p1", user_id: "me", day: "2026-12-21", path: "me/old.jpg", caption: "first", created_at: "2026-12-21T08:00:00Z" };
+    await be.uploadPhoto({ day: "2026-12-21", caption: "second", blob: new Blob(["x"]), previous, keepPrevious: true });
+    const moved = be.calls.find((q) => q.table === "extras" && op(q, "insert"));
+    return op(moved, "insert")[0].path === "me/old.jpg" && !be.calls.some((q) => q.storage === "remove");
+  }));
+});

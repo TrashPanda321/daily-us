@@ -1,0 +1,20 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: modules
+const { section, ROOT, VERSION } = require("../lib");
+const fs = require("fs");
+const path = require("path");
+
+// Every module loads and links (catches syntax errors and broken imports in files no screen opened yet).
+section("modules", async ({ page, t, go }) => {
+  await go();
+  const files = [];
+  (function walk(d) { for (const f of fs.readdirSync(path.join(ROOT, d))) { const p = `${d}/${f}`; if (f === "vendor") continue; fs.statSync(path.join(ROOT, p)).isDirectory() ? walk(p) : f.endsWith(".js") && files.push(p); } })("js");
+  const bad = await page.evaluate(async (fs_) => { const out = []; for (const f of fs_) await import(`/${f}`).catch((e) => out.push(`${f}: ${e.message}`)); return out; }, files);
+  t(`${files.length} modules load`, !bad.length, bad.join("; "));
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  t("sw.js VERSION matches APP_VERSION", sw.includes(`daily-us-v${VERSION}"`), `APP_VERSION ${VERSION}`);
+  const shell = [...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !fs.existsSync(path.join(ROOT, f)));
+  t("every SHELL file exists", !shell.length, shell.join(", "));
+  const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
+  t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
+});

@@ -1,0 +1,150 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: notes
+const { section } = require("../lib");
+
+section("notes", async ({ page, t, go, db, img }) => {
+  await go();
+  // open-when letters: write one sealed; open one written for you (once)
+  await page.evaluate(() => { document.querySelector(".notes-menu").open = true; document.querySelector("[data-action=open-when]").click(); });
+  await page.waitForSelector("#overlay .letters");
+  await page.click("#overlay [data-action=letter-write]"); await page.click("#overlay .lt-chip >> nth=0");
+  await page.fill("#overlay [data-letter-body]", "I miss you too. Look up at the moon tonight.");
+  await page.click("#overlay [data-action=letter-save]"); await page.waitForSelector("#overlay .lt-sent .lt-row");
+  t("a letter is written and sealed", /Open when you miss me[\s\S]*Sealed/.test(await page.textContent("#overlay .lt-sent")) && (await db()).letters?.[0]?.to_user === "demo-partner");
+  await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js");
+    api.db.letters.push({ id: "lt-for-me", from_user: "demo-partner", to_user: "demo-me", label: "you can't sleep", body: "Count my kisses 💋", opened_at: null, created_at: new Date().toISOString() }); api.save();
+    state.letters = await api.listLetters(); (await import("/js/app/letters.js")).showLetters();
+  });
+  t("one for you shows sealed, without what it says", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return !!document.querySelector("#overlay .lt-env:not(.opened)") && state.letters.find((l) => l.id === "lt-for-me").body === null; }));
+  await page.click("#overlay .lt-env"); await page.click("#overlay [data-action=letter-open]");
+  await page.waitForSelector("#overlay .lt-paper");
+  t("opening it shows the letter and marks it opened", /Count my kisses/.test(await page.textContent("#overlay .lt-body")) && !!(await db()).letters.find((l) => l.id === "lt-for-me").opened_at);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  // bucket list: add an idea, surprise me picks it, tick it off
+  await page.click("[data-action=bucket]"); await page.waitForSelector("#overlay .bucket");
+  await page.click("#overlay [data-action=bucket-starter] >> nth=0"); await page.waitForSelector("#overlay .bk-row");
+  t("a starter idea goes on the list", (await db()).bucket?.[0]?.title === "Watch the sunrise together");
+  await page.click("#overlay [data-action=bucket-add]"); await page.fill("#overlay [data-bucket-title]", "Learn to surf");
+  await page.click("#overlay [data-action=bucket-save]"); await page.waitForSelector("#overlay .bk-row >> nth=1");
+  await page.click("#overlay .bk-top [data-action=bucket-surprise]"); await page.waitForSelector("#overlay .bk-surprise");
+  t("surprise me picks one", /Watch the sunrise|Learn to surf/.test(await page.textContent("#overlay .bk-surprise h2")));
+  await page.click("#overlay .bucket [data-action=bucket-open]"); await page.click("#overlay [data-action=bucket-done]");
+  await page.waitForSelector("#overlay .bk-one [data-action=bucket-undo]"); await page.click("#overlay .sheet-head [data-action=bucket]");
+  await page.waitForSelector("#overlay .bk-card");
+  t("ticking off moves it to done", (await db()).bucket.filter((b) => b.done_on && b.done_by === "demo-me").length === 1 && (await page.$$("#overlay .bk-row")).length === 1);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  t("the Today button counts them", /1 to go, 1 done/.test(await page.textContent(".bucket-card")));
+  // games: your partner answered today's two, so it's your turn; answer and see the results; memory match
+  await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    (api.db.game_answers ||= []).push({ id: "g1", user_id: "demo-partner", game: "know", day: today(), answer: "1", guess: "0", created_at: new Date().toISOString() },
+      { id: "g2", user_id: "demo-partner", game: "wyr", day: today(), answer: "0", guess: null, created_at: new Date().toISOString() }); api.save();
+    const g = await api.listGames(today()); Object.assign(state, { gameAnswers: g.answers, gamesWaiting: g.waiting });
+    (await import("/js/app/views.js")).render();
+  });
+  t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
+  t("your partner's answer stays hidden until you answer", await page.evaluate(async () => !(await import("/js/app/state.js")).state.gameAnswers.some((a) => a.user_id === "demo-partner")));
+  await page.click("[data-action=games]"); await page.click("#overlay [data-action=game-know]");
+  await page.click('#overlay [data-gm="answer"] .gm-opt >> nth=0'); await page.click('#overlay [data-gm="guess"] .gm-opt >> nth=1');
+  await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
+  t("know-me puts each answer by the guess about it, and scores", (await page.$$("#overlay .gm-about")).length === 2 && /Sam guessed/.test(await page.textContent("#overlay .gm-about >> nth=0")) && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-wyr]");
+  await page.click("#overlay [data-action=gm-wyr][data-v='0']"); await page.waitForSelector("#overlay .gm-verdict");
+  t("would-you-rather says you matched", /matched/.test(await page.textContent("#overlay .gm-verdict")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
+  const pairs = await page.evaluate(() => { const m = {}; document.querySelectorAll("#overlay .gm-card").forEach((c, i) => { const p = c.querySelector("img").dataset.path; (m[p] ||= []).push(i); }); return Object.values(m); });
+  for (const [a, b] of pairs) { await page.click(`#overlay .gm-card >> nth=${a}`); await page.click(`#overlay .gm-card >> nth=${b}`); }
+  await page.waitForSelector("#overlay .gm-mem .gm-verdict");
+  t("memory match finishes in 6 moves", /6 moves/.test(await page.textContent("#overlay .gm-mem .gm-verdict")));
+  await page.click("#overlay .gm-card >> nth=0"); await page.waitForSelector("#viewer.open");
+  t("a matched photo opens whole", true);
+  await page.evaluate(async () => (await import("/js/app/viewer.js")).closeViewer());
+  // favorite a game and reorder: favorites go to the top, drag to move
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=games-edit]");
+  await page.click("#overlay [data-action=games-fav][data-k=memory]");
+  t("a favorite goes to the top", await page.getAttribute("#overlay .gm-item >> nth=0 >> .gm-star", "data-k") === "memory");
+  await page.waitForTimeout(600); // let the icons settle the row heights
+  { const h = await page.locator("#overlay .gm-item[data-id=wyr] .drag-handle").boundingBox(), to = await page.locator("#overlay .gm-item[data-id=know]").boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+    await page.mouse.move(h.x + h.width / 2, to.y + 5, { steps: 8 }); await page.mouse.up(); }
+  t("a game drags up", await page.getAttribute("#overlay .gm-item >> nth=1 >> .gm-star", "data-k") === "wyr");
+  await page.click("#overlay [data-action=games-edit]");
+  t("the order stays after editing", /Memory match/.test(await page.textContent("#overlay .gm-row >> nth=0")) && /Would you rather/.test(await page.textContent("#overlay .gm-row >> nth=1")));
+  await page.evaluate(() => { localStorage.removeItem("daily-us-games-order"); localStorage.removeItem("daily-us-games-fav"); });
+  await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
+  // games in rounds: Sam's side is added straight to the guest data, then the app reloads it
+  const sam = (kind, row) => page.evaluate(async ([kind, row]) => {
+    const { api, state } = await import("/js/app/state.js");
+    const r = state.rounds.rounds.filter((x) => x.kind === kind).at(-1);
+    const base = { id: crypto.randomUUID(), round_id: r.id, user_id: "demo-partner", created_at: new Date().toISOString() };
+    (api.db[row.table] ||= []).push({ ...base, ...row.fields }); api.save();
+    state.rounds = await api.listRounds(); (await import("/js/app/rounds.js")).refreshOpenRound();
+  }, [kind, row]);
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=ttt]");
+  await page.click("#overlay [data-action=round-new][data-kind=ttt]"); await page.waitForSelector("#overlay .rd-ttt");
+  for (const [mine, theirs] of [[0, 3], [1, 4]]) {
+    await page.click(`#overlay .rd-cell >> nth=${mine}`); await page.waitForSelector("#overlay .rd-turn >> text=/Sam's move/");
+    await sam("ttt", { table: "round_events", fields: { kind: "move", data: { i: theirs } } });
+  }
+  await page.click("#overlay .rd-cell >> nth=2"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
+  t("tic-tac-toe: three in a row wins", /You won/.test(await page.textContent("#overlay .rd")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=four]");
+  await page.click("#overlay [data-action=round-new][data-kind=four]"); await page.waitForSelector("#overlay .rd-four");
+  for (let k = 0; k < 3; k++) {
+    await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd-turn >> text=/Sam's move/");
+    await sam("four", { table: "round_events", fields: { kind: "move", data: { col: 1 } } });
+  }
+  await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
+  t("four in a row: four down a column wins", /You won/.test(await page.textContent("#overlay .rd")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=sentence]");
+  await page.click("#overlay [data-action=round-new][data-kind=sentence]"); await page.fill("#overlay [data-sentence]", "pancakes at midnight");
+  await page.click("#overlay [data-action=sentence-send]"); await page.waitForSelector("#overlay .gm-wait");
+  await sam("sentence", { table: "round_answers", fields: { answer: { text: "the beach in the rain" } } });
+  await page.waitForSelector("#overlay .gm-res >> nth=1");
+  t("finish my sentence shows both once you've both answered", /pancakes[\s\S]*beach in the rain/.test(await page.textContent("#overlay .rd")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=thisthat]");
+  await page.click("#overlay [data-action=round-new][data-kind=thisthat]");
+  for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="${k + 1} / 10"`); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }
+  await page.waitForSelector("#overlay .gm-wait");
+  await sam("thisthat", { table: "round_answers", fields: { answer: { picks: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1] } } });
+  await page.waitForSelector("#overlay .tt-row");
+  t("this or that counts your matches", /matched 7 of 10/.test(await page.textContent("#overlay .gm-verdict")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=hunt]");
+  await page.click("#overlay [data-action=round-new][data-kind=hunt]"); await page.click("#overlay [data-action=hunt-ready]");
+  await page.waitForSelector("#overlay .gm-wait");
+  t("photo hunt waits until you're both ready", !(await page.$("#overlay [data-hunt-pic]")));
+  await sam("hunt", { table: "round_events", fields: { kind: "ready", data: {} } });
+  await page.waitForSelector("#overlay [data-hunt-pic]", { state: "attached" });
+  for (let n = 0; n < 5; n++) { await page.setInputFiles(`#overlay [data-hunt-pic][data-n='${n}']`, img); await page.waitForSelector(`#overlay .hn-item.got >> nth=${n}`).catch(() => {}); }
+  await page.waitForSelector("#overlay .hn-pair");
+  t("photo hunt: snapping all 5 first wins", /You found all 5 first/.test(await page.textContent("#overlay .gm-verdict")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=trivia]");
+  await page.click("#overlay [data-action=trivia-write]"); await page.fill("#overlay [data-tv-q]", "Where was our first date?"); await page.fill("#overlay [data-tv-a]", "The diner");
+  await page.click("#overlay [data-action=trivia-save]"); await page.waitForSelector("#overlay .tv-row");
+  await sam("trivia", { table: "round_answers", fields: { answer: { text: "that diner" } } });
+  await page.click("#overlay [data-action=trivia-mark][data-right='1']"); await page.waitForSelector("#overlay .gm-score");
+  t("trivia: you mark their answer and it scores", /Sam\s*1/.test(await page.textContent("#overlay .gm-score")) && (await db()).round_events.some((e) => e.kind === "mark" && e.data.right));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  t("note locked until you post", !!(await page.$(".note.locked")));
+  await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
+  await page.click("[data-action=post]"); await page.waitForSelector(".note.sealed");
+  await page.click(".note.sealed"); await page.waitForSelector(".note.open .note-text, #overlay .note-text");
+  t("Sam's note opens", /Can't wait/.test(await page.textContent("body")));
+  if (await page.$("#overlay.open")) await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=write-note]").click());
+  await page.fill("[data-note-form] textarea", "You are my favorite person <b>x</b>");
+  await page.click("[data-note-form] button[type=submit]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.from_user === "demo-me"));
+  t("note sent", true);
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history");
+  t("no HTML from text", !(await page.$(".notes-history b:text('x')")));
+  await page.click(".notes-history .hist-row:has(.note-text) .note-text"); await page.waitForSelector("#overlay .head-star");
+  await page.click("#overlay .head-star");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).notes.some((n) => n.starred));
+  t("star from the note", (await page.textContent("#overlay .head-star")).includes("⭐"));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history .note-star");
+  await page.click(".notes-history .note-star >> nth=0");
+  t("unstar from the list, list stays open", !!(await page.$("#overlay.open .notes-history")) && !(await db()).notes.some((n) => n.starred));
+});

@@ -1,0 +1,153 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: today
+const { section } = require("../lib");
+
+section("today", async ({ page, t, go, db, img }) => {
+  await go();
+  t("question of the day", !!(await page.$(".question b")));
+  t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
+  t("countdown", /See each other/.test(await page.$eval(".cd", (e) => e.innerText).catch(() => "")));
+  const hms = () => page.$eval(".cd-hms, .cd-hms-only", (e) => e.textContent).catch(() => "");
+  const h1 = await hms(); await page.waitForTimeout(1200);
+  t("countdown ticks hours, minutes and seconds", /^\d+h \d\dm \d\ds$/.test(h1) && (await hms()) !== h1, h1);
+  t("leaving without today's photo puts the heart on the app icon; with it, not", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    let set = 0; navigator.setAppBadge = async () => { set++; };
+    const hide = () => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); };
+    const mine = state.photos.filter((p) => p.day === today() && p.user_id === state.userId);
+    state.photos = state.photos.filter((p) => !mine.includes(p)); hide(); const without = set;
+    state.photos.push(...mine, ...(mine.length ? [] : [{ id: "x", day: today(), user_id: state.userId, path: "x" }])); set = 0; hide();
+    state.photos = state.photos.filter((p) => p.id !== "x");
+    return without === 1 && set === 0;
+  }));
+  t("opening the app keeps the reminder until today's photo is in", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), { clearNotifications } = await import("/js/app/events.js");
+    const closed = []; const fake = (tag) => ({ tag, close: () => closed.push(tag) });
+    const reg = { getNotifications: async (o) => [fake("reminder"), fake("posted")].filter((n) => !o?.tag || n.tag === o.tag) };
+    Object.defineProperty(navigator, "serviceWorker", { value: { getRegistration: async () => reg, addEventListener() {} }, configurable: true });
+    const mine = state.photos.filter((p) => p.day === today() && p.user_id === state.userId);
+    state.photos = state.photos.filter((p) => !mine.includes(p)); await clearNotifications(); const before = closed.join();
+    state.photos.push(...mine, ...(mine.length ? [] : [{ id: "x", day: today(), user_id: state.userId, path: "x" }])); closed.length = 0; await clearNotifications();
+    state.photos = state.photos.filter((p) => p.id !== "x");
+    return before === "posted" && closed.includes("reminder");
+  }));
+  t("question, mood and sticker emoji use the Look's art; other text stays text", await page.evaluate(async () => {
+    const { emojiArt, setLook, look } = await import("/js/features/look.js"), { render } = await import("/js/app/views.js");
+    const was = look("icons"); setLook("icons", "satin"); render();
+    const ok = !!document.querySelector(".question b .em") && /emoji-satin/.test(emojiArt("😊")) && /icons-satin/.test(emojiArt("📸"))
+      && emojiArt("<b>") === "&#60;b&#62;";
+    setLook("icons", was); render();
+    return ok;
+  }));
+  t("countdowns: the next one shows, the rest fold into one button", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js");
+    const extra = [{ id: "cd-a", title: "Trip", emoji: "✈️", day: "2099-01-01" }, { id: "cd-b", title: "Party", emoji: "🎉", day: "2099-02-01" }];
+    state.countdowns.push(...extra); render();
+    const card = document.querySelector(".countdowns");
+    const ok = card.querySelectorAll(":scope > .stack-box .cd").length === 1 && /2 more countdowns/.test(card.querySelector(".cd-menu summary").textContent)
+      && card.querySelectorAll(".cd-menu .cd").length === 2 && !card.querySelector(".cd-menu").open;
+    state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
+    return ok;
+  }));
+  t("painted lock loads its unlock clip and still opens", await page.evaluate(async () => {
+    const lock = await import("/js/features/lock.js"), was = localStorage.getItem("daily-us-lock-art");
+    lock.setLockArt("satin"); lock.previewLock();
+    let clip = null;
+    for (let i = 0; i < 40 && !(clip = document.querySelector("#lock .lk-clip"))?.src; i++) await new Promise((r) => setTimeout(r, 100));
+    const loaded = /^blob:/.test(clip?.src || "");
+    document.querySelector("#lock .lk-photo").click();
+    for (let i = 0; i < 80 && document.getElementById("lock"); i++) await new Promise((r) => setTimeout(r, 100));
+    const gone = !document.getElementById("lock") && !document.body.classList.contains("locked");
+    if (was) localStorage.setItem("daily-us-lock-art", was); else localStorage.removeItem("daily-us-lock-art");
+    return loaded && gone;
+  }));
+  t("lock screen shows the next countdown, ticking", await page.evaluate(async () => {
+    (await import("/js/features/lock.js")).previewLock();
+    await new Promise((r) => setTimeout(r, 300));
+    const cd = document.querySelector("#lock .lk-cd"); const a = cd?.querySelector("b").textContent;
+    await new Promise((r) => setTimeout(r, 1100));
+    const ok = cd && !cd.hidden && /See each other in/.test(cd.textContent) && /^\d+d \d+h \d+m$/.test(a);
+    document.getElementById("lock").remove(); document.body.classList.remove("locked");
+    return ok;
+  }));
+  await page.evaluate(() => document.querySelector("[data-action=manage-countdowns]").click());
+  t("under a day shows no '0 days'", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js"), { today } = await import("/js/app/helpers.js");
+    const c = { id: "soon", title: "Soon", emoji: "💕", day: today(), at_time: "23:59:59" }; state.countdowns.push(c); render();
+    const txt = [...document.querySelectorAll(".cd")].find((e) => /Soon/.test(e.innerText))?.innerText || "";
+    state.countdowns = state.countdowns.filter((x) => x !== c); render();
+    return /\dh \d\dm/.test(txt) && !/0\s*days/.test(txt);
+  }));
+  t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
+  await page.evaluate(() => document.querySelector(".cd-tap").click());
+  await page.fill("[data-countdown-form] input[name=title]", "Date night");
+  await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
+  await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
+  await page.waitForTimeout(400);
+  t("countdown can be edited", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns.length === 1 && state.countdowns[0].title === "Date night" && state.countdowns[0].at_time?.startsWith("19:30"); }));
+  await page.evaluate(() => document.querySelector(".cd-tap").click());
+  await page.fill("[data-countdown-form] input[name=at_time]", "20:15");
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.waitForTimeout(400);
+  t("Done saves a changed countdown", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns[0].at_time?.startsWith("20:15") && !document.querySelector("[data-countdown-form]"); }));
+  await page.evaluate(async () => (await import("/js/app/cards.js")).manageCountdowns());
+  t("countdown form has a hidden message", !!(await page.$("[data-countdown-form] textarea[name=secret]")) && !!(await page.$("[data-countdown-form] input[name=secret_photo]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    state.countdowns.push({ id: "now", title: "Christmas", emoji: "🎄", day: today(), at_time: "00:00:00", created_by: "demo-partner" });
+    const { api } = await import("/js/app/state.js");
+    api.db.countdown_secrets = [{ countdown_id: "now", user_id: "demo-partner", body: "Merry Christmas my love" }, { countdown_id: "now", user_id: "demo-me", body: "Love you more" }];
+    state.cdSurprises = await api.surpriseOwners();
+    state.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
+    (await import("/js/app/state.js")).api.db.countdowns.push({ id: "theirs", title: "Trip", emoji: "✈️", day: "2099-01-01", created_by: "demo-partner" });
+    (await import("/js/app/views.js")).render();
+  });
+  await page.waitForSelector(".cd-party", { timeout: 4000 }).catch(() => {});
+  t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
+  await page.click(".cd-party [data-action=cd-surprise]");
+  await page.waitForSelector(".cd-surprise");
+  t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
+  t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
+  await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs], .countdowns .cd").click());
+  t("tapping a countdown on Today opens it to edit", !!(await page.$("[data-countdown-form][data-id]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  t("you can hide a message in a countdown your partner made", await page.evaluate(async () => { (await import("/js/app/cards.js")).manageCountdowns("theirs"); return !!document.querySelector("[data-countdown-form] textarea[name=secret]"); }));
+  await page.fill("[data-countdown-form] textarea[name=secret]", "See you soon 💕");
+  await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).countdown_secrets?.some((x) => x.countdown_id === "theirs" && x.body === "See you soon 💕"), null, { timeout: 5000 }).catch(() => {});
+  t("your surprise is saved as yours", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")).countdown_secrets?.some((x) => x.countdown_id === "theirs" && x.user_id === "demo-me")));
+  t("it shows as a surprise from you", /surprise from you/.test(await page.textContent(".countdowns").catch(() => "")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.countdowns = state.countdowns.filter((x) => x.id !== "now" && x.id !== "theirs"); (await import("/js/app/views.js")).render(); });
+  t("sealed love note", !!(await page.$(".note.sealed, .note.locked")));
+  t("Sam's photo locked", !!(await page.$(".pair .tile.locked")));
+  t("lock art: steam on Sam's", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.members.forEach((m) => { m.display_name = "Alex"; }); (await import("/js/app/views.js")).render(); });
+  t("renaming doesn't change the art", await page.$eval(".pair .lock", (e) => e.classList.contains("art-steam")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.covers = { "demo-partner": "key" }; (await import("/js/app/views.js")).render(); });
+  t("art follows the account's cover", await page.$eval(".pair .lock", (e) => e.classList.contains("art-key")).catch(() => false));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.covers = { "demo-me": "key", "demo-partner": "steam" }; });
+  // weather line → sheet → ping
+  t("weather line", !!(await page.$(".wx-line")));
+  await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
+  t("weather sheet shows both", (await page.$$("#overlay .wx-pair > *")).length === 2);
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); delete state.weather["demo-partner"]; (await import("/js/app/weather.js")).openWeather(); });
+  await page.waitForSelector("#overlay.open [data-action=ping-weather]");
+  t("weather sheet credits NOAA", /National Weather Service/.test(await page.textContent("#overlay")));
+  await page.click("#overlay [data-action=ping-weather]");
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent.trim());
+  t("ping toast", true);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+  // post today's photo with a mood
+  await page.setInputFiles("input[data-pick]:not([capture])", img);
+  await page.waitForSelector(".preview");
+  await page.click('[data-action=set-mood][data-v="🥰"]');
+  await page.click("[data-action=post]");
+  await page.waitForSelector(".pair .tile-btn");
+  const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === (new Date()).toLocaleDateString("en-CA"));
+  t("photo saved with mood", mine?.mood === "🥰", JSON.stringify(mine && { mood: mine.mood }));
+  t("Sam's photo unlocked", !(await page.$(".pair .tile.locked")));
+});
