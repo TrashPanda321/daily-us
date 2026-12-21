@@ -9,6 +9,7 @@ import { setScreen } from "./store.js";
 import { render } from "./views.js";
 import { logFailure } from "./errors.js";
 import { html } from "../features/html.js";
+import { icon } from "../features/look.js";
 import { isAndroid } from "./media.js";
 
 export const MIN_PASSWORD = 12;
@@ -18,7 +19,7 @@ let enrolling = null; // { factorId } while turning two-step sign-in on
 
 /** Settings: the card. */
 export function accountCard() {
-  return html`<div class="card"><h2>🔐 Sign-in security</h2>
+  return html`<div class="card"><h2>${icon("key", "🔑")} Sign-in security</h2>
     <form id="password-form" class="form">
       <label>New password<input name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
       <label>Again<input name="again" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
@@ -84,7 +85,7 @@ export async function accountSubmit(form, data) {
   }
   if (form.id === "two-step-form") {
     await api.verifyCode(data.code.trim(), enrolling?.factorId);
-    enrolling = null; closeOverlay(); toast("Two-step sign-in is on 🔐", 4000);
+    enrolling = null; closeOverlay(); toast("Two-step sign-in is on", 4000);
     return true;
   }
   if (form.id === "code-form") {
@@ -106,7 +107,7 @@ export async function askForCode() {
 /** The sign-in screen's second step. */
 export function viewCode() {
   return html`<main class="auth">
-    <div class="logo">🔐</div>
+    <div class="logo">${icon("key", "🔑")}</div>
     <h1>One more step</h1>
     <p class="muted">Enter the 6-digit code from your authenticator app.</p>
     <form id="code-form" class="card form">
