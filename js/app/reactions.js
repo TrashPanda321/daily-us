@@ -37,7 +37,7 @@ export function whoReacted(item) {
   const by = new Map();
   for (const r of reactionsFor(item.id)) if (r.emoji) by.set(r.user_id, [...(by.get(r.user_id) || []), r.emoji]);
   if (!by.size) return "";
-  // each in the style its sender picked (once supabase/reacts-look.sql has been run)
+  // each in the style its sender picked (once supabase/done/reacts-look.sql has been run)
   const art = (e, uid) => (QUICK.includes(e) ? reactArt(e, uid === state.userId ? null : state.reactLooks?.[uid] || null) : esc(e));
   return `<div class="who-reacted">${[...by].map(([uid, es]) => `<span><b>${esc(nameOf(uid))}</b> ${es.map((e) => art(e, uid)).join("")}</span>`).join("")}</div>`;
 }

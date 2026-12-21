@@ -33,45 +33,45 @@ export const state = {
   memView: "days",     // days | weeks | months | trips | pups
   openDayKey: null,
   adding: false,
-  voiceEnabled: false, // true once supabase/voice.sql has been run
-  editEnabled: false,  // true once supabase/edit.sql has been run
-  mods: false,         // true once supabase/mods.sql has been run
-  drawEnabled: false,  // true once supabase/drawings.sql has been run
-  noteReactions: false, // true once supabase/note-reactions.sql has been run
-  puzzleShared: false, // each other's puzzle locks: "off" once supabase/puzzle.sql is run (turn them off), "both" with puzzle-lock.sql
-  cdSecret: false, // true once supabase/countdown-secrets.sql has been run: each of you can hide a surprise that opens at zero
-  cycleEnabled: false, // true once supabase/cycle.sql has been run
+  voiceEnabled: false, // true once supabase/done/voice.sql has been run
+  editEnabled: false,  // true once supabase/done/edit.sql has been run
+  mods: false,         // true once supabase/done/mods.sql has been run
+  drawEnabled: false,  // true once supabase/done/drawings.sql has been run
+  noteReactions: false, // true once supabase/done/note-reactions.sql has been run
+  puzzleShared: false, // each other's puzzle locks: "off" once supabase/done/puzzle.sql is run (turn them off), "both" with puzzle-lock.sql
+  cdSecret: false, // true once supabase/done/countdown-secrets.sql has been run: each of you can hide a surprise that opens at zero
+  cycleEnabled: false, // true once supabase/done/cycle.sql has been run
   letters: [], // open-when letters
-  lettersEnabled: false, // true once supabase/letters.sql has been run
+  lettersEnabled: false, // true once supabase/done/letters.sql has been run
   bucket: [], // the shared bucket list
-  bucketEnabled: false, // true once supabase/bucket.sql has been run
+  bucketEnabled: false, // true once supabase/done/bucket.sql has been run
   pupTags: [], // photos in the pups album ({ item_id })
   pupMoments: [], // the pups' funny moments
-  pupsEnabled: false, // true once supabase/pups.sql has been run
+  pupsEnabled: false, // true once supabase/done/pups.sql has been run
   pupView: "album", // album | moments
   gameAnswers: [], // daily game answers you may see (yours, and your partner's once you've answered)
   gamesWaiting: [], // today's games your partner has answered
-  gamesEnabled: false, // true once supabase/games.sql has been run
-  rounds: { rounds: [], events: [], answers: [], answered: [] }, // games played in rounds (supabase/rounds.sql)
+  gamesEnabled: false, // true once supabase/done/games.sql has been run
+  rounds: { rounds: [], events: [], answers: [], answered: [] }, // games played in rounds (supabase/done/rounds.sql)
   roundsEnabled: false,
   cycle: [], // { user_id, day }: the days her period started
-  reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles, once supabase/reacts-look.sql has been run
+  reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles, once supabase/done/reacts-look.sql has been run
   cdSecrets: [], // the surprises you can see: yours, and your partner's once their day has come
   cdSurprises: [], // { countdown_id, user_id }: who has hidden one where
-  marksEnabled: false, // true once supabase/marks.sql has been run: what you've opened and solved is kept on your account
-  blurShared: false, // true once supabase/blur.sql has been run: either of you can blur/unblur any photo
-  chatEnabled: false,  // true once supabase/chat.sql has been run
-  dayNotesEnabled: false, // true once supabase/day-notes.sql has been run
-  cdTime: false,       // true once supabase/countdown-time.sql has been run: countdowns can have a time
+  marksEnabled: false, // true once supabase/done/marks.sql has been run: what you've opened and solved is kept on your account
+  blurShared: false, // true once supabase/done/blur.sql has been run: either of you can blur/unblur any photo
+  chatEnabled: false,  // true once supabase/done/chat.sql has been run
+  dayNotesEnabled: false, // true once supabase/done/day-notes.sql has been run
+  cdTime: false,       // true once supabase/done/countdown-time.sql has been run: countdowns can have a time
   dayNotes: [],        // "What we did": one shared note per day
-  organize: false,     // true once supabase/organize.sql has been run
+  organize: false,     // true once supabase/done/organize.sql has been run
   messages: [],
   chatDraft: "",
   reactions: [],
   notes: [],
   countdowns: [],
   trips: [],
-  covers: {},          // user_id -> "key" | "steam" (supabase/covers.sql)
+  covers: {},          // user_id -> "key" | "steam" (supabase/done/covers.sql)
 };
 export const imageUrls = new Map(); // path -> object URL
 
@@ -83,4 +83,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 208; // keep in step with VERSION in sw.js
+export const APP_VERSION = 209; // keep in step with VERSION in sw.js

@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Her cycle on the month calendar (supabase/cycle.sql): she logs the day each period starts,
+// Her cycle on the month calendar (supabase/done/cycle.sql): she logs the day each period starts,
 // and the app estimates the fertile days and ovulation from her usual cycle length.
 // You can both see it (if you've turned it on in Settings); only she can change it.
 import { api, state } from "./state.js";

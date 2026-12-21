@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Your settings kept on your account (supabase/prefs.sql) as well as on this phone, so a new phone
+// Your settings kept on your account (supabase/done/prefs.sql) as well as on this phone, so a new phone
 // or a reinstall has them. The app keeps reading and writing them on the phone as before; this
 // sends up what changed and brings down what changed on another phone.
 // A setting changed here that hasn't gone up yet wins over the account's.

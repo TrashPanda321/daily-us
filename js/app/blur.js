@@ -14,7 +14,7 @@ import { puzzlePaths } from "./puzzles.js";
 // (Ones from version 76 were saved as edit.snow; they count too.)
 export const blurOn = (item) => !!(item?.edit?.blur || item?.edit?.snow);
 export const canBlur = () => state.editEnabled;
-/** Your own photos always; your partner's too once supabase/blur.sql is set up. */
+/** Your own photos always; your partner's too once supabase/done/blur.sql is set up. */
 export const canToggleBlur = (item) => canBlur() && !!item && (item.user_id === state.userId || state.blurShared);
 /** The edit with blur turned on or off; null when nothing's left in it. */
 export function setBlur(edit, on) {
@@ -33,7 +33,7 @@ export function blurredPaths() {
 }
 // The cover art on a hidden photo (locked until you post, or blurred), the same on both phones:
 // the dark rose keyhole or the steamy glass (art made with ElevenLabs). Which one each person gets is
-// saved on their account (members.cover, supabase/covers.sql), never guessed from names.
+// saved on their account (members.cover, supabase/done/covers.sql), never guessed from names.
 export function lockArt(uid) {
   const covers = state.covers || {};
   const art = (c) => (c === "key" ? "art-key" : "art-steam");
@@ -98,7 +98,7 @@ export function blurSwitch(on, target, label = "Blur until tapped") {
   return `<label class="switch-row blur-row"><span><b>${icon("lock", "🔒")} ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
     <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
-/** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/blur.sql is set up). */
+/** From the viewer: blur or unblur a photo for both of you (your partner's too, once supabase/done/blur.sql is set up). */
 export async function toggleBlur(id) {
   const list = state.photos.some((p) => p.id === id) ? state.photos : state.extras;
   const item = list.find((x) => x.id === id);

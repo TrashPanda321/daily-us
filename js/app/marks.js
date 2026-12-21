@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // What you've opened (the "new" hearts) and which puzzles you've solved, kept on your account
-// (supabase/marks.sql) as well as on this phone, so a new phone or a reinstall remembers them.
+// (supabase/done/marks.sql) as well as on this phone, so a new phone or a reinstall remembers them.
 // Until that's set up, or while the connection's down, this phone's copy is used; what didn't
 // make it up goes the next time the app loads.
 import { api, state } from "./state.js";

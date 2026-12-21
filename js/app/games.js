@@ -115,7 +115,7 @@ function renderGames() {
       <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
       <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games">
-      ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/games.sql). Memory match works now.</p>`}
+      ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/done/games.sql). Memory match works now.</p>`}
       <div class="gm-list">${rows.map((r) => editing
         ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
             <button class="gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>

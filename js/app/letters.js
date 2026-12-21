@@ -27,7 +27,7 @@ const head = (title, back = false) => `<div class="sheet-head">
 /** The list: sealed ones for you, and the ones you wrote. */
 export function showLetters() {
   if (!state.lettersEnabled) {
-    openOverlay(`${head("Open when…")}<p class="muted lt-empty">Letters need a quick database update (supabase/letters.sql).</p>`);
+    openOverlay(`${head("Open when…")}<p class="muted lt-empty">Letters need a quick database update (supabase/done/letters.sql).</p>`);
     return;
   }
   const mine = forMe().sort((a, b) => (!a.opened_at === !b.opened_at ? b.created_at.localeCompare(a.created_at) : a.opened_at ? 1 : -1));

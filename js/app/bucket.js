@@ -42,7 +42,7 @@ function dayPhotos(day) {
 
 export function showBucket() {
   if (!state.bucketEnabled) {
-    openOverlay(`${head("Bucket list")}<p class="muted bk-empty">The bucket list needs a quick database update (supabase/bucket.sql).</p>`);
+    openOverlay(`${head("Bucket list")}<p class="muted bk-empty">The bucket list needs a quick database update (supabase/done/bucket.sql).</p>`);
     return;
   }
   const left = todo(), did = done();

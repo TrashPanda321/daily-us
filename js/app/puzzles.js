@@ -49,7 +49,7 @@ export function startPuzzle(item, done = () => {}) {
   openPuzzle(src, { onSolved: () => { if (locked) { markSolved(item.id); done(); } } });
 }
 export const puzzleButton = (item) => `<button class="va" data-action="puzzle" data-id="${item.id}"><b class="va-ic">${icon("puzzle", "🧩")}</b><span class="va-tx">Puzzle</span></button>`;
-/** Lock or unlock your own photos; your partner's too once supabase/puzzle-lock.sql is set up (only off with puzzle.sql). */
+/** Lock or unlock your own photos; your partner's too once supabase/done/puzzle-lock.sql is set up (only off with puzzle.sql). */
 export const canTogglePuzzle = (item) => state.editEnabled && !!item && !item.video_path &&
   (item.user_id === state.userId || state.puzzleShared === "both" || (puzzleOn(item) && state.puzzleShared === "off"));
 /** The lock button under a photo, to send it as a puzzle (or not) after it's posted. */

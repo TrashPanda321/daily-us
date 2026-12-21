@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Games played in rounds, any time (supabase/rounds.sql): Finish my sentence, This or that,
+// Games played in rounds, any time (supabase/done/rounds.sql): Finish my sentence, This or that,
 // Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Couple trivia.
 // Hidden answers come from round_answers: your partner's only once you've answered that round too.
 import { api, state } from "./state.js";
@@ -354,7 +354,7 @@ export async function triviaMark(el) {
 
 // ---------- shared ----------
 export function showRound(kind) {
-  if (!state.roundsEnabled) { openOverlay(`${head(NAME[kind])}<p class="muted games">This game needs a quick database update (supabase/rounds.sql).</p>`); return; }
+  if (!state.roundsEnabled) { openOverlay(`${head(NAME[kind])}<p class="muted games">This game needs a quick database update (supabase/done/rounds.sql).</p>`); return; }
   ({ sentence: showSentence, thisthat: showThisThat, hunt: showHunt, ttt: () => showBoard("ttt"), four: () => showBoard("four"), trivia: showTrivia })[kind]?.();
 }
 

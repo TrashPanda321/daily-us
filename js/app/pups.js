@@ -37,7 +37,7 @@ export async function togglePup(id, rerender) {
 }
 
 export function viewPups() {
-  if (!state.pupsEnabled) return `<section class="card pups-empty"><p class="muted">The pups section needs a quick database update (supabase/pups.sql).</p></section>`;
+  if (!state.pupsEnabled) return `<section class="card pups-empty"><p class="muted">The pups section needs a quick database update (supabase/done/pups.sql).</p></section>`;
   const tabs = [["album", "Album"], ["moments", "Funny moments"]];
   const sub = `<div class="pup-tabs">${tabs.map(([id, label]) => `<button class="lt-chip ${state.pupView === id ? "on" : ""}" data-action="pup-view" data-view="${id}">${label}</button>`).join("")}</div>`;
   if (state.pupView === "moments") {
