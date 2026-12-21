@@ -18,7 +18,7 @@ section("restore", async ({ page, t, go, db }) => {
   });
   await page.reload(); await page.waitForSelector(".tabbar");
   await page.click("[data-tab=settings]");
-  await page.click("[data-fold$='Backup on this phone']");
+  await page.click("[data-fold$='Backups']"); await page.click("[data-fold$='Backup on this phone']");
   await page.click("[data-action=restore-open]");
   await page.waitForSelector("#restore-sheet", { timeout: 15000 });
   const sheet = await page.textContent("#restore-sheet");

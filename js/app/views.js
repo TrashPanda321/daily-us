@@ -371,19 +371,13 @@ export function viewSettings() {
       <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}
       <button class="btn" type="submit">Save names</button>
     </form>
-    <h3 class="settings-group">Look &amp; feel</h3>
+    ${notificationsCard()}
+    ${slideshowCard()}
     ${themeCard()}
     ${lookCard()}
-    ${slideshowCard()}
-    <h3 class="settings-group">Privacy &amp; security</h3>
-    ${lockCard()}
-    ${accountCard()}
+    <div class="card notif group-card"><h2>${icon("lock", "🔒")} Security</h2>${lockCard()}${accountCard()}</div>
+    <div class="card notif group-card"><h2>${icon("box", "📦")} Backups</h2>${exportCard()}${backupCard()}</div>
     ${privacyCard()}
-    <h3 class="settings-group">Photos &amp; backup</h3>
-    ${exportCard()}
-    ${backupCard()}
-    <h3 class="settings-group">More</h3>
-    ${notificationsCard()}
     ${cycleSettingsCard()}
     <div class="card list">
       ${installHint(true, true)}

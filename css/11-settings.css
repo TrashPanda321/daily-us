@@ -152,4 +152,7 @@ body.locked { overflow: hidden; }
 .qr { display: block; margin: 0 auto; width: 200px; height: 200px; background: #fff; border-radius: 14px; padding: 8px; }
 .secret { word-break: break-all; user-select: all; -webkit-user-select: all; font-size: 13px; }
 #two-step-add { display: block; text-align: center; text-decoration: none; }
-.settings-group { margin: 22px 6px 8px; font-size: 1.15em; font-weight: 400; color: var(--muted); }
+/* Security and Backups: one card that opens to its own items, each opening in turn */
+.group-card > .card { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.group-card > .card + .card { margin-top: 14px; }
+.group-card > h2 + .card { margin-top: 12px; }
