@@ -489,6 +489,27 @@ export class DemoBackend {
     this.save(); forgetBlob(photo.path);
   }
 
+  // ----- restore (the demo keeps the bucket list under "bucket") -----
+  rows(table) { return (this.db[table === "bucket_items" ? "bucket" : table] ||= []); }
+  async listDeleted(since = null) { return structuredClone((this.db.deleted_items || []).filter((d) => !since || d.at > since)); }
+  async existingKeys(table, keyCols, rows) {
+    const want = new Set(rows.map((r) => keyCols.map((c) => r[c] ?? "").join("|")));
+    return new Set(this.rows(table).map((r) => keyCols.map((c) => r[c] ?? "").join("|")).filter((k) => want.has(k)));
+  }
+  async putBack(table, rows, keyCols) {
+    const have = await this.existingKeys(table, keyCols, rows);
+    this.rows(table).push(...structuredClone(rows.filter((r) => !have.has(keyCols.map((c) => r[c] ?? "").join("|")))));
+    this.save();
+  }
+  async putBackFile(path, blob) { await forgetBlob(path); await cachedBlob(path, async () => blob); }
+  async handOver(rows) {
+    (this.db.handovers ||= []).push(...rows.map((r) => ({ id: crypto.randomUUID(), from_user: ME, created_at: new Date().toISOString(), ...r })));
+    this.save();
+  }
+  async listHandovers() { return structuredClone(this.db.handovers || []); }
+  async dropHandovers(ids) { this.db.handovers = (this.db.handovers || []).filter((h) => !ids.includes(h.id)); this.save(); }
+  async removeFiles(paths) { paths.filter(Boolean).forEach(forgetBlob); }
+
   async loadImage(path) {
     return cachedBlob(path, async () => sceneImage("🖼️", "#eee", "#999"));
   }

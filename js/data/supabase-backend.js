@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The real backend: Supabase, shared between your two phones.
-import { PHOTO_CACHE, cachedBlob, forgetBlob, isNetworkError, keepResponse, logQuietly, memBlobs, peekBlob, typed, wait } from "./shared.js";
+import { PHOTO_CACHE, cachedBlob, forgetBlob, isNetworkError, keepResponse, logQuietly, memBlobs, peekBlob, typeFor, typed, wait } from "./shared.js";
 
 // Tables whose new rows can be given their id by the app, so a retried send can't be saved twice.
 const RETRY_TABLES = new Set(["messages", "notes", "reactions", "countdowns", "trips"]);
@@ -675,6 +675,60 @@ export class SupabaseBackend {
       const { error } = await this.sb.from(table).update({ place: null }).eq("user_id", userId).not("place", "is", null);
       if (error) throw error;
     }
+  }
+
+  // ----- restore from a phone's backup (supabase/restore.sql) -----
+
+  /** What was deleted on purpose (since a time, or all): { kind, item_key, at }. */
+  async listDeleted(since = null) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from("deleted_items").select("kind,item_key,at").order("at");
+      if (since) q = q.gt("at", since);
+      const { data, error } = await q.range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  }
+
+  /** Which of these rows are on the account now, as keys (key columns joined by "|"). */
+  async existingKeys(table, keyCols, rows) {
+    const have = new Set(), first = [...new Set(rows.map((r) => r[keyCols[0]]))];
+    for (let i = 0; i < first.length; i += 100) {
+      const { data, error } = await this.sb.from(table).select(keyCols.join(",")).in(keyCols[0], first.slice(i, i + 100));
+      if (error) throw error;
+      data.forEach((r) => have.add(keyCols.map((c) => r[c] ?? "").join("|")));
+    }
+    return have;
+  }
+
+  /** Puts rows back as they were; any already there are left alone. */
+  async putBack(table, rows, keyCols, conflict = keyCols.join(",")) {
+    const { error } = await retryNetwork(() => this.sb.from(table).upsert(rows, { onConflict: conflict, ignoreDuplicates: true }));
+    if (error) throw error;
+  }
+
+  /** Puts a file back at its old name (fine if it's still there). */
+  async putBackFile(path, blob) {
+    try { await this.putFile(path, blob, blob.type || typeFor(path), { keep: false }); }
+    catch (e) { if (!/already exists|duplicate/i.test(e?.message || "")) throw e; }
+  }
+
+  /** Leaves the other person's missing things for them to take back. */
+  async handOver(rows) {
+    const { error } = await retryNetwork(() => this.sb.from("handovers").insert(rows));
+    if (error) throw error;
+  }
+  async listHandovers() {
+    const { data, error } = await this.sb.from("handovers").select("*").order("created_at");
+    if (error) throw error;
+    return data;
+  }
+  async dropHandovers(ids) {
+    if (!ids.length) return;
+    const { error } = await this.sb.from("handovers").delete().in("id", ids);
+    if (error) throw error;
   }
 
   subscribe(onChange, extraTables = []) {

@@ -7,6 +7,6 @@ section("noaa-live", async ({ page, t, go }) => {
   await go();
   const r = await page.evaluate(async ([lat, lng]) => { const w = await import("/js/features/weather.js"); return w.weatherAt(lat, lng); }, [TEST_SPOT.latitude, TEST_SPOT.longitude]);
   t("NOAA answers", !!r, "no answer");
-  t("town is Maple Grove, FL", r?.town === "Maple Grove, FL", r?.town);
+  t("town is Tallahassee, FL", r?.town === "Tallahassee, FL", r?.town);
   t("has temp, hi/lo, rain", [r?.temp, r?.hi, r?.lo, r?.rain].every((n) => typeof n === "number"), JSON.stringify(r));
 }, { live: true });

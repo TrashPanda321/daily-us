@@ -48,6 +48,7 @@ import * as collage from "./collage.js";
 import * as compose from "./compose.js";
 import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
+import * as restore from "./restore.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
 import { addRow, keepRows, putRow, setScreen } from "./store.js";
@@ -140,7 +141,8 @@ const FEATURES = [
   collage,
   compose,
   settings,
-  savePhotos
+  savePhotos,
+  restore
 ];
 let ACTIONS = null;
 document.addEventListener("click", async (ev) => {

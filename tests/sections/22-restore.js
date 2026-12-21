@@ -1,0 +1,70 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: restore — only what's missing comes back, never anything deleted on purpose; the other person's
+// things wait for them to say yes; and the backup forgets what was deleted on purpose.
+const { section } = require("../lib");
+
+section("restore", async ({ page, t, go, db }) => {
+  await go();
+  await page.evaluate(async () => { const b = await import("/js/app/backup.js"); await b.runBackup(); });
+  // lose some things (not through the app), and delete one on purpose
+  const lost = await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("daily-us-demo"));
+    const mine = d.photos.filter((p) => p.user_id === "demo-me"), theirs = d.photos.filter((p) => p.user_id === "demo-partner");
+    const gone = [mine[0], mine[1], theirs[0]], onPurpose = mine[2];
+    d.photos = d.photos.filter((p) => ![...gone, onPurpose].includes(p));
+    (d.deleted_items ||= []).push({ kind: "photos", item_key: onPurpose.id, at: new Date().toISOString() });
+    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    return { mine: [mine[0].id, mine[1].id], theirs: theirs[0].id, onPurpose: onPurpose.id };
+  });
+  await page.reload(); await page.waitForSelector(".tabbar");
+  await page.click("[data-tab=settings]");
+  await page.click("[data-fold$='Backup on this phone']");
+  await page.click("[data-action=restore-open]");
+  await page.waitForSelector("#restore-sheet", { timeout: 15000 });
+  const sheet = await page.textContent("#restore-sheet");
+  t("shows what's missing first", /3 photos/.test(sheet), sheet);
+  t("says whose wait for the other person", /1 of these are/.test(sheet), sheet);
+  await page.click("[data-action=restore-go]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).handovers?.length, null, { timeout: 15000 });
+  const after = await db();
+  t("yours are back", lost.mine.every((id) => after.photos.some((p) => p.id === id)));
+  t("deleted on purpose stays deleted", !after.photos.some((p) => p.id === lost.onPurpose));
+  t("theirs isn't added for them", !after.photos.some((p) => p.id === lost.theirs));
+  const h = after.handovers[0];
+  t("it waits for them, files kept apart", h.to_user === "demo-partner" && h.item.id === lost.theirs && h.files.every((f) => f.at.startsWith("demo-me/handover/")), JSON.stringify(h));
+
+  // the other side: something of yours handed over by them
+  const handed = await page.evaluate(async () => {
+    const d = JSON.parse(localStorage.getItem("daily-us-demo"));
+    const p = d.photos.find((x) => x.user_id === "demo-me" && x.path);
+    d.photos = d.photos.filter((x) => x !== p);
+    d.handovers = [{ id: "h1", from_user: "demo-partner", to_user: "demo-me", kind: "photos", item: p,
+      files: [{ path: p.path, at: `demo-partner/handover/${p.path}` }], created_at: new Date().toISOString() }];
+    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    return p.id;
+  });
+  await page.reload(); await page.waitForSelector(".tabbar");
+  await page.evaluate(async () => (await import("/js/app/restore.js")).checkHandovers());
+  await page.waitForSelector("#handover-sheet");
+  t("you're asked first", /1 photos/.test(await page.textContent("#handover-sheet")));
+  await page.click("[data-action=handover-take]");
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).handovers.length, null, { timeout: 15000 });
+  t("yes puts it back", (await db()).photos.some((p) => p.id === handed));
+
+  // the backup forgets what's deleted on purpose, so it can never come back from here
+  const target = await page.evaluate(async () => {
+    const d = JSON.parse(localStorage.getItem("daily-us-demo")), b = await import("/js/app/backup.js");
+    const p = (await b.readBackup()).rows.photos.find((x) => x.path);
+    d.deleted_items.push({ kind: "photos", item_key: p.id, at: new Date(Date.now() + 1000).toISOString() });
+    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    return p;
+  });
+  await page.reload(); await page.waitForSelector(".tabbar");
+  const pruned = await page.evaluate(async (p) => {
+    const b = await import("/js/app/backup.js");
+    await b.pruneBackup();
+    const rows = (await b.readBackup()).rows.photos;
+    return { row: rows.some((x) => x.id === p.id), file: !!(await b.backupFile(p.path)) };
+  }, target);
+  t("the backup drops it, file and all", !pruned.row && !pruned.file, JSON.stringify(pruned));
+});

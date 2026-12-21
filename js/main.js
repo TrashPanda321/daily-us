@@ -25,7 +25,8 @@ import { render } from "./app/views.js";
 import { openNewOn } from "./app/earlier-new.js";
 import { reviewOnNewYear } from "./app/review.js";
 import { clearAccount, setScreen } from "./app/store.js";
-import { backupIfDue, watchBackup } from "./app/backup.js";
+import { backupOnOpen, watchBackup } from "./app/backup.js";
+import { checkHandovers } from "./app/restore.js";
 
 // ---------- startup ----------
 
@@ -61,7 +62,7 @@ async function onSignedIn() {
     "round_answers"
   ]);
   checkPush().then(render);
-  setTimeout(() => backupIfDue(), 15000); // the weekly backup on this phone, once the app has settled
+  setTimeout(() => { backupOnOpen(); checkHandovers(); }, 15000); // the weekly backup on this phone, once the app has settled
 }
 
 let signingIn = null; // avoid running the sign-in load twice at startup
@@ -100,7 +101,7 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
             setTimeout(done, 4000); });
         }).catch(logFailure("update check"));
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setUpdateCheck(check()); });
-        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.userId) backupIfDue(); });
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.userId) { backupOnOpen(); checkHandovers(); } });
       })
       .catch(logFailure("offline setup"));
     // When a new version takes over, reload once so it shows straight away, but only if this page

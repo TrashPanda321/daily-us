@@ -17,6 +17,25 @@ const cacheName = () => `${BACKUP_CACHE}-${state.userId}`;
 const WEEK = 7 * 864e5;
 const ROWS = "/__backup__/data.json", FILE = "/__backup__/file/";
 
+/** What a restore can put back: where each kind lives, whose it is, and what tells rows apart (in this order). */
+export const KINDS = [
+  { kind: "photos", table: "photos", owner: "user_id", key: ["id"], label: "photos" },
+  { kind: "extras", table: "extras", owner: "user_id", key: ["id"], label: "extra photos and clips" },
+  { kind: "countdowns", table: "countdowns", owner: "created_by", key: ["id"], label: "countdowns" },
+  { kind: "trips", table: "trips", owner: "created_by", key: ["id"], label: "trips" },
+  { kind: "dayNotes", table: "day_notes", owner: null, key: ["id"], conflict: "day", label: "day notes" },
+  { kind: "bucket", table: "bucket_items", owner: "created_by", key: ["id"], label: "bucket list items" },
+  { kind: "cycle", table: "cycle_starts", owner: "user_id", key: ["user_id", "day"], label: "period days" },
+  { kind: "pupMoments", table: "pup_moments", owner: "user_id", key: ["id"], label: "pup moments" },
+  { kind: "reactions", table: "reactions", owner: "user_id", key: ["id"], label: "reactions" },
+  { kind: "notes", table: "notes", owner: "from_user", key: ["id"], label: "love notes" },
+  { kind: "pupTags", table: "pup_tags", owner: "tagged_by", key: ["item_id"], label: "pup tags" },
+  { kind: "cdSecrets", table: "countdown_secrets", owner: "user_id", key: ["countdown_id", "user_id"], label: "countdown surprises" }
+];
+export const keyOf = (k, row) => k.key.map((c) => row[c] ?? "").join("|");
+/** Every stored file a row points to. */
+export const filesOf = (row) => [...pathsIn(row)];
+
 let running = null; // the run in progress, if any: { done, total }
 let onProgress = () => {};
 /** What to call as a run moves along (Settings redraws its card). */
@@ -25,16 +44,22 @@ export function watchBackup(fn) { onProgress = fn; }
 export const backupInfo = () => (state.userId ? readJSON(INFO_KEY, {})[state.userId] || null : null);
 export const backupRunning = () => running;
 
-/** Every stored file the account points to (photos, originals, clips, voice notes…). */
-export function backupPaths() {
-  const out = new Set();
+/** Every stored file named anywhere in a value (any field called path or …_path, however deep). */
+export function pathsIn(value, out = new Set()) {
   const walk = (v, key) => {
     if (typeof v === "string") { if (/(^|_)path$/.test(key) && v) out.add(v); return; }
     if (Array.isArray(v)) { v.forEach((x) => walk(x, key)); return; }
     if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);
   };
-  SHARED.forEach((k) => walk(state[k], k));
-  return [...out];
+  walk(value, "");
+  return out;
+}
+/** Every stored file the account points to (photos, originals, clips, voice notes…). */
+export const backupPaths = () => [...pathsIn(Object.fromEntries(SHARED.map((k) => [k, state[k]])))];
+
+/** Each time the app opens: forget what was deleted on purpose, then the weekly run if it's due. */
+export function backupOnOpen() {
+  return pruneBackup().catch(logFailure("backup: prune")).then(() => backupIfDue());
 }
 
 /** Runs the backup if the last full one is a week old (or never finished). */
@@ -86,6 +111,41 @@ async function backUp() {
   saveLocal(INFO_KEY, JSON.stringify(all));
 }
 
+/** The rows in the backup ({ savedAt, rows }), or null. */
+export async function readBackup() {
+  const res = await (await caches.open(cacheName())).match(ROWS);
+  return res ? res.json() : null;
+}
+/** A file from the backup, or null. */
+export async function backupFile(path) {
+  const res = await (await caches.open(cacheName())).match(FILE + path);
+  return res ? res.blob() : null;
+}
+
+const PRUNED_KEY = "daily-us-backup-pruned"; // { [account id]: time of the last deletion seen }
+/** Takes out of the backup whatever was deleted on purpose since last time, so a restore can't bring it back. */
+export async function pruneBackup() {
+  if (!state.userId || !globalThis.caches || !backupInfo()) return;
+  const userId = state.userId, seen = readJSON(PRUNED_KEY, {});
+  let gone;
+  try { gone = await api.listDeleted(seen[userId] || null); }
+  catch { return; } // the database update for restore isn't run yet: nothing to go by
+  if (!gone.length || state.userId !== userId) return;
+  const data = await readBackup();
+  if (data) {
+    const out = new Set(gone.map((d) => `${d.kind}:${d.item_key}`));
+    for (const k of KINDS) if (Array.isArray(data.rows[k.kind])) data.rows[k.kind] = data.rows[k.kind].filter((r) => !out.has(`${k.table}:${keyOf(k, r)}`));
+    const cache = await caches.open(cacheName()), still = pathsIn(data.rows);
+    await cache.put(new Request(ROWS), new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } }));
+    for (const r of await cache.keys()) {
+      const p = new URL(r.url).pathname;
+      if (p.startsWith(FILE) && !still.has(p.slice(FILE.length))) await cache.delete(r);
+    }
+  }
+  seen[userId] = gone.at(-1).at;
+  saveLocal(PRUNED_KEY, JSON.stringify(seen));
+}
+
 /** The files for "Save to Files": the rows as data.json, then each stored file under files/. */
 export async function backupEntries() {
   const cache = await caches.open(cacheName()), when = new Date(backupInfo()?.at || Date.now());
@@ -114,7 +174,8 @@ export function backupCard() {
       is kept, and it stays if you sign out.</p>
     <p class="small">${status}</p>
     <button class="btn" data-action="backup-now" ${r ? "disabled" : ""}>Back up now</button>
-    ${info ? html`<button class="btn" data-action="backup-save" ${r ? "disabled" : ""}>${icon("download", "⬇︎")} Save to Files</button>` : ""}
+    ${info ? html`<button class="btn" data-action="backup-save" ${r ? "disabled" : ""}>${icon("download", "⬇︎")} Save to Files</button>
+      <button class="btn" data-action="restore-open" ${r ? "disabled" : ""}>Restore…</button>` : ""}
   </div>`;
 }
 

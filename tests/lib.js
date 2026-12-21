@@ -9,7 +9,7 @@ const flag = (f) => args.includes(`--${f}`);
 const only = args.filter((a) => !a.startsWith("--"));
 const DEVICE = flag("android") ? devices["Pixel 7"] : devices["iPhone 14"];
 const SHOTS = path.join(os.tmpdir(), "daily-us-shots");
-const TEST_SPOT = { latitude: 30.4383, longitude: -84.2807 };
+const TEST_SPOT = { latitude: 30.4383, longitude: -84.2807 }; // any US spot (a state capital)
 const VERSION = fs.readFileSync(path.join(ROOT, "js/app/state.js"), "utf8").match(/APP_VERSION\s*=\s*"?(\d+)/)[1];
 
 // ---------- serving the app ----------
