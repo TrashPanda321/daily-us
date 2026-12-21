@@ -1,0 +1,58 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+   Base: colors, fonts, page */
+
+/* ==================== 1. Base: colors, fonts, page ==================== */
+
+:root {
+  --accent: #f4577e;
+  --accent-soft: #fde3ea;
+  --bg: #fff7f8;
+  --card: #ffffff;
+  --text: #2b1f24;
+  --muted: #8a7a80;
+  --line: #f0e2e6;
+  --empty: #f5eaed;
+  --danger: #d63a4a;
+  --radius: 20px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+  --accent: #ff6f92;
+  --accent-soft: #3d1d27;
+  --bg: #141012;
+  --card: #1f191c;
+  --text: #f6ecef;
+  --muted: #a8979d;
+  --line: #2e2529;
+  --empty: #2a2226;
+  --danger: #ff6b78;
+}
+
+/* page basics */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.4 "Great Vibes", cursive;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+body.no-scroll { overflow: hidden; }
+/* the app's titles: Great Vibes, a romantic script (fonts/OFL.txt) */
+@font-face { font-family: "Great Vibes"; src: url(../fonts/great-vibes.woff2) format("woff2"); font-display: swap; size-adjust: 135%; }
+/* capitals-only labels are unreadable in a script, so labels keep their own case */
+* { text-transform: none !important; }
+h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+button, input, textarea { font: inherit; color: inherit; }
+.muted { color: var(--muted); }
+
+/* loading spinner */
+.center { min-height: 100dvh; display: grid; place-items: center; }
+.spinner {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid var(--accent-soft); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

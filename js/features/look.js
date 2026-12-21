@@ -76,7 +76,7 @@ export function lookAll() {
   return LOOK_PARTS.every((p) => look(p.id) === first) ? first : "";
 }
 
-// Puts data-look-<part>="pink|satin" on <html> so styles.css can show the art. Plain parts get nothing.
+// Puts data-look-<part>="pink|satin" on <html> so the stylesheets can show the art. Plain parts get nothing.
 export function applyLook() {
   const root = document.documentElement;
   for (const p of LOOK_PARTS) {

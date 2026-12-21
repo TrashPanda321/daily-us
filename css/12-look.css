@@ -1,0 +1,272 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+   Look: the pink heart and red satin pictures, weather, shadow messages, settings groups */
+
+/* ==================== 12. Look: the pink heart and red satin pictures ==================== */
+/* look.js puts data-look-<part>="pink|satin" on <html>; a plain part has no attribute and keeps the emoji look. */
+
+/* ---------- picture sheets: 4 x 4, picked with data-i (0-15, read across) ---------- */
+.sprite { display: inline-block; background-repeat: no-repeat; background-size: 400% 400%; }
+.sprite[data-i="0"] { background-position: 0 0; }
+.sprite[data-i="1"] { background-position: 33.333% 0; }
+.sprite[data-i="2"] { background-position: 66.667% 0; }
+.sprite[data-i="3"] { background-position: 100% 0; }
+.sprite[data-i="4"] { background-position: 0 33.333%; }
+.sprite[data-i="5"] { background-position: 33.333% 33.333%; }
+.sprite[data-i="6"] { background-position: 66.667% 33.333%; }
+.sprite[data-i="7"] { background-position: 100% 33.333%; }
+.sprite[data-i="8"] { background-position: 0 66.667%; }
+.sprite[data-i="9"] { background-position: 33.333% 66.667%; }
+.sprite[data-i="10"] { background-position: 66.667% 66.667%; }
+.sprite[data-i="11"] { background-position: 100% 66.667%; }
+.sprite[data-i="12"] { background-position: 0 100%; }
+.sprite[data-i="13"] { background-position: 33.333% 100%; }
+.sprite[data-i="14"] { background-position: 66.667% 100%; }
+.sprite[data-i="15"] { background-position: 100% 100%; }
+.ic { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+:root[data-look-icons="pink"] .ic, .icons-pink { background-image: url(../art/icons-pink.webp); }
+:root[data-look-icons="satin"] .ic, .icons-satin { background-image: url(../art/icons-satin.webp); }
+:root[data-look-icons="pink"] .ic.ic2 { background-image: url(../art/icons2-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic2 { background-image: url(../art/icons2-satin.webp); }
+.ic.ic3 { display: inline-block; background: 0 0 / 600% 100% no-repeat; }
+.ic.ic3[data-i="1"] { background-position: 20% 0; }
+.ic.ic3[data-i="2"] { background-position: 40% 0; }
+.ic.ic3[data-i="3"] { background-position: 60% 0; }
+.ic.ic3[data-i="4"] { background-position: 80% 0; }
+.ic.ic3[data-i="5"] { background-position: 100% 0; }
+:root[data-look-icons="pink"] .ic.ic3 { background-image: url(../art/icons3-pink.webp); }
+.ic.ic4 { display: inline-block; background: 0 0 / 400% 100% no-repeat; }
+.ic.ic4[data-i="1"] { background-position: 33.333% 0; }
+.ic.ic4[data-i="2"] { background-position: 66.667% 0; }
+.ic.ic4[data-i="3"] { background-position: 100% 0; }
+:root[data-look-icons="pink"] .ic.ic4 { background-image: url(../art/icons4-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic4 { background-image: url(../art/icons4-satin.webp); }
+:root[data-look-icons="pink"] .ic.ic5 { background-image: url(../art/icons5-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic5 { background-image: url(../art/icons5-satin.webp); }
+.ic.ic5 { width: .95em; height: .95em; vertical-align: -.12em; background-size: 500% 100%; }
+.ic.ic5[data-i="1"] { background-position: 25% 0; }
+.ic.ic5[data-i="2"] { background-position: 50% 0; }
+.ic.ic5[data-i="3"] { background-position: 75% 0; }
+.ic.ic5[data-i="4"] { background-position: 100% 0; }
+.link .ic.ic4 { width: .8em; height: .8em; vertical-align: -.05em; }
+.chev .ic.ic4 { width: 16px; height: 16px; vertical-align: middle; opacity: .85; }
+.drag-handle .ic.ic4 { width: 22px; height: 22px; vertical-align: middle; }
+.chat-send:has(.ic4) { background: transparent; box-shadow: none; }
+.chat-send .ic.ic4 { width: 34px; height: 34px; vertical-align: middle; }
+:root[data-look-icons="satin"] .ic.ic3 { background-image: url(../art/icons3-satin.webp); }
+.tabbar .tab-icon .ic { width: 28px; height: 28px; vertical-align: top; }
+.big-emoji .ic { width: 64px; height: 64px; }
+.mb { width: 58px; height: 58px; }
+:root[data-look-badges="pink"] .mb, .badges-pink { background-image: url(../art/badges-pink.webp); }
+.rx { width: 1.25em; height: 1.25em; }
+:root[data-look-reacts="pink"] .rx, .reacts-pink { background-image: url(../art/reacts-pink.webp); }
+:root[data-look-reacts="satin"] .rx, .reacts-satin { background-image: url(../art/reacts-satin.webp); }
+:root .rx.rx-pink { background-image: url(../art/reacts-pink.webp); } /* someone else's pick */
+:root .rx.rx-satin { background-image: url(../art/reacts-satin.webp); }
+.em { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; background-repeat: no-repeat; }
+:root[data-look-badges="satin"] .mb, .badges-satin { background-image: url(../art/badges-satin.webp); }
+:root[data-look-badges] .badge span { background: none; }
+:root[data-look-badges] .badge.next span { border: 0; }
+
+/* ---------- app and chat backgrounds ---------- */
+/* The picture sits behind everything, washed with the theme's background so text stays easy to read. */
+:root { --look-wash: color-mix(in srgb, var(--bg) 80%, transparent); }
+:root.dark { --look-wash: color-mix(in srgb, var(--bg) 45%, transparent); }
+:root[data-look-bg] body:not(.chat-mode), :root[data-look-chat] body.chat-mode { background: transparent; }
+:root[data-look-bg] body:not(.chat-mode)::before, :root[data-look-chat] body.chat-mode::before {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100lvh; z-index: -1; pointer-events: none;
+  background-position: center; background-size: cover;
+}
+:root[data-look-bg="pink"] body:not(.chat-mode)::before { background-image: linear-gradient(var(--look-wash), var(--look-wash)), url(../art/bg-pink.webp); }
+:root[data-look-bg="satin"] body:not(.chat-mode)::before { background-image: linear-gradient(var(--look-wash), var(--look-wash)), url(../art/bg-satin.webp); }
+:root[data-look-chat="pink"] body.chat-mode::before { background-image: linear-gradient(rgba(18, 8, 20, .2), rgba(18, 8, 20, .45)), url(../art/chat-pink.webp); }
+:root[data-look-chat="satin"] body.chat-mode::before { background-image: linear-gradient(rgba(20, 4, 8, .35), rgba(20, 4, 8, .55)), url(../art/chat-satin.webp); }
+
+/* ---------- sealed love notes: an envelope ---------- */
+:root[data-look-notes] .note.sealed { grid-template-columns: 86px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
+:root[data-look-notes] .note.sealed .seal { grid-row: span 2; width: 86px; height: 56px; font-size: 0; background: center / contain no-repeat; }
+:root[data-look-notes] .note.sealed b { align-self: end; }
+:root[data-look-notes] .note.sealed > span:last-child { align-self: start; }
+:root[data-look-notes="pink"] .note.sealed { background: linear-gradient(135deg, #f77aa8, #cf3474); }
+:root[data-look-notes="pink"] .note.sealed .seal { background-image: url(../art/env-pink.webp); filter: drop-shadow(0 3px 6px rgba(120, 20, 60, .35)); }
+:root[data-look-notes="satin"] .note.sealed { background: linear-gradient(135deg, #9c1428, #5c0715); box-shadow: inset 0 0 0 1.5px rgba(222, 178, 92, .8); color: #fff3df; }
+:root[data-look-notes="satin"] .note.sealed .seal { background-image: url(../art/env-satin.webp); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); }
+
+/* ---------- empty photo spots ---------- */
+:root[data-look-empty="pink"] .tile.empty { background: url(../art/empty-pink.webp) center / cover; }
+:root[data-look-empty="satin"] .tile.empty { background: url(../art/empty-satin.webp) center / cover; }
+:root[data-look-empty] .tile.empty .empty-inner { color: rgba(255, 255, 255, .95); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+:root[data-look-empty] .tile.empty .empty-inner b { color: #fff; }
+:root[data-look-empty] .tile.empty .empty-inner .muted { color: rgba(255, 255, 255, .8); }
+:root[data-look-empty] .tile.empty .empty-icon { opacity: 1; }
+:root[data-look-empty] .tile-add { border: 0; }
+
+/* ---------- the Look picker in Settings ---------- */
+.look-all-plain { font-size: 20px; }
+.look-rows { display: grid; }
+.look-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.look-row:first-child { border-top: 0; }
+.look-row-all { font-size: 16px; }
+.look-opts { display: flex; gap: 6px; flex: none; }
+.look-opt { width: 48px; height: 48px; padding: 2px; border-radius: 12px; border: 2px solid transparent; background: var(--bg);
+  display: grid; place-items: center; overflow: hidden; cursor: pointer; color: var(--muted); font: inherit; }
+.look-opt.on { border-color: var(--accent); }
+.look-opt img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+.look-opt img.look-env { object-fit: contain; }
+.look-sprite { width: 36px; height: 36px; }
+.look-plain { font-size: 11px; font-weight: 700; }
+
+/* Buttons and links take the colour of the app background's art, over the colour theme. */
+:root[data-look-bg="pink"]  { --accent: #e8457f; --accent-soft: #ffe1ec; }
+:root[data-look-bg="satin"] { --accent: #b8142f; --accent-soft: #f9dfe3; }
+:root[data-look-bg="pink"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"])  { --accent: #ff6fa3; --accent-soft: #45182c; }
+:root[data-look-bg="satin"]:is(.dark, [data-theme="halloween"], [data-theme="newyear"], [data-theme="midnight"]) { --accent: #e0324d; --accent-soft: #3e1118; }
+
+/* a new version loading: fade out, then back in, instead of a jump */
+html.reloading body { opacity: 0; transition: opacity .15s ease-in; }
+html.fade-in body { animation: fade .3s ease-out; }
+
+/* ---------- weather on Today (NOAA) ---------- */
+.weather { padding: 14px 16px; }
+.wx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wx + .wx { border-left: 1px solid var(--line); padding-left: 12px; }
+.wx { min-width: 0; }
+.wx-who { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 14px; }
+.wx-who span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.wx-now { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.wx-ic { font-size: 26px; line-height: 1; }
+.wx-now b { font-size: 30px; line-height: 1.1; }
+.wx-sky { font-size: 13px; font-weight: 600; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-meta, .wx-town, .wx-age, .wx-none { font-size: 12px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-none { margin-top: 8px; }
+.wx-line { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 4px 4px; background: none; border: 0; text-align: left; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.wx-line .chev { font-size: 20px; opacity: .7; }
+.sheet .weather { margin: 4px 0 8px; }
+.wx-src { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+.wx-ping { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; margin-top: 6px; padding: 0; }
+
+/* ---------- shadow messages: blurred like a photo until tapped ---------- */
+.note-text.shadowed { display: block; position: relative; min-height: 56px; border-radius: 12px; overflow: hidden; cursor: pointer; }
+.shadowed .shadow-words { display: block; filter: blur(7px); user-select: none; -webkit-user-select: none; }
+.shadow-tag { font-size: 13px; }
+.form .blur-row { display: flex; color: var(--text); font-weight: 400; } /* the switch sits beside its words, like everywhere else */
+
+/* the "Post yours to see" lock: a picture per person, filling any size of tile */
+.lock.art-key { background: #2a0c16 url(../art/lock-key.webp) center / cover no-repeat; }
+.lock.art-steam { background: #e9a8a4 url(../art/lock-steam.webp) 30% center / cover no-repeat; }
+/* the same art covers a blurred photo, under its "Tap to peek" badge */
+.blur-cover.art-key { background: #2a0c16 var(--key, url(../art/lock-key.webp)) center / cover no-repeat; }
+.blur-cover.art-steam { background: #e9a8a4 var(--steam, url(../art/lock-steam.webp)) center / cover no-repeat; }
+
+/* the viewer's covers: wipe the steam off, or drag the key into the keyhole (js/features/cover.js) */
+.v-cover { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; touch-action: none; }
+.v-cover > img { width: 100%; height: 100%; object-fit: contain; transition: filter .6s, transform .6s; }
+.v-cover > img.blurred { filter: blur(48px) brightness(.8); transform: scale(1.3); }
+.steam-glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity .5s; }
+.v-cover:not(.ready) .steam-glass { background: #e9a8a4 var(--steam, url(../art/lock-steam.webp)) center / cover no-repeat; }
+.v-cover.open .steam-glass { opacity: 0; }
+.key-art { position: absolute; inset: 0; background: #2a0c16 var(--key, url(../art/lock-key.webp)) center / cover no-repeat;
+  transform-origin: var(--kx, 50%) var(--ky, 45%); transition: transform .7s cubic-bezier(.5,0,.8,.4), opacity .6s .1s; }
+.key-turn { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.v-cover.playing .key-turn { opacity: 1; }
+.v-cover.playing .cover-key { opacity: 0; }
+.key-glow { position: absolute; left: var(--kx, 50%); top: var(--ky, 45%); width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,235,242,.95), rgba(255,120,160,.55) 35%, transparent 70%); opacity: 0; transform: scale(.3);
+  pointer-events: none; transition: opacity .35s, transform .5s ease-out; }
+.v-cover.turn .key-glow { opacity: 1; transform: scale(1.4); }
+.v-cover.open .key-glow { opacity: 0; transform: scale(8); transition: opacity .7s, transform .7s; }
+.v-cover.open .key-art, .v-cover.open .key-turn { transform: scale(5); opacity: 0; }
+.v-cover.open .key-turn { transform: none; transition: opacity .5s; }
+.cover-key { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; perspective: 400px;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.55)); -webkit-tap-highlight-color: transparent; transition: transform .25s cubic-bezier(.3,1.3,.6,1), opacity .2s; }
+.cover-key.held { transition: none; cursor: grabbing; }
+.v-cover .cover-key img { width: 100%; height: 100%; max-width: none; max-height: none; display: block; pointer-events: none;
+  -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; transform-origin: 65.4% 50%; animation: key-bob 2.6s ease-in-out infinite; }
+.cover-key.held img, .cover-key.docked img { animation: none; }
+.v-cover.turn .cover-key img { transform: rotateY(70deg); transition: transform .35s cubic-bezier(.3,1.4,.6,1); }
+.v-cover.open .cover-key { opacity: 0; }
+@keyframes key-bob { 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .v-cover .cover-key img { animation: none; } .key-art, .steam-glass { transition-duration: .15s; } }
+
+/* hidden comments: the lock beside the comment box hides it until it's tapped */
+.c-hide { flex: none; width: 42px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; opacity: .55; cursor: pointer; }
+.comment-form.hiding .c-hide { background: var(--accent); opacity: 1; }
+/* a hidden comment: steam that says "my love" (ElevenLabs) over the words; wipe anywhere on the comment to clear it */
+.c-steam { position: relative; flex: 1; min-width: 0; border-radius: 6px; overflow: hidden; }
+.c-steam .c-words { display: block; visibility: hidden; user-select: none; -webkit-user-select: none; }
+.c-steam.ready .c-words, .c-steam.open .c-words { visibility: visible; }
+.c-steam .steam-glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.c-steam:not(.ready) .steam-glass { background: #e9a8a4 url(../art/steam-love.webp) center / cover no-repeat; }
+.c-steam.open .steam-glass { opacity: 0; }
+.comment:has(.c-steam) { touch-action: none; }
+/* the same covers on a Today tile: peek right there */
+.blur-cover.t-cover { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; display: block; pointer-events: auto; cursor: default; }
+.blur-cover.t-cover.open { background: none; pointer-events: none; }
+.blur-cover.t-cover.art-steam.ready { background: none; } /* the glass is drawn now: wiping it shows the photo */
+/* Settings: each group opens and closes by tapping its title */
+.card.fold > h2:first-child { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.card.fold > h2:first-child::after { content: ""; margin-left: auto; width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; flex: none; }
+.card.fold.folded > h2:first-child::after { transform: rotate(-45deg); }
+:root[data-look-icons="pink"] .card.fold > h2:first-child::after, :root[data-look-icons="satin"] .card.fold > h2:first-child::after {
+  border: 0; width: 16px; height: 16px; opacity: .85; transform: rotate(90deg); background: 33.333% 0 / 400% 100% no-repeat; }
+:root[data-look-icons="pink"] .card.fold > h2:first-child::after { background-image: url(../art/icons4-pink.webp); }
+:root[data-look-icons="satin"] .card.fold > h2:first-child::after { background-image: url(../art/icons4-satin.webp); }
+:root[data-look-icons="pink"] .card.fold.folded > h2:first-child::after, :root[data-look-icons="satin"] .card.fold.folded > h2:first-child::after { transform: none; }
+.card.fold.folded > :not(h2:first-child) { display: none; }
+.card.fold.folded > h2:first-child { margin-bottom: 0; }
+/* the lock screen waits for its picture before showing anything on it */
+#lock.lk-wait > * { visibility: hidden; }
+/* titles in the romantic script, set a little bigger since a script runs small */
+h1, h2, .ms-head b, .pair b { font-family: "Great Vibes", cursive; font-weight: 400; letter-spacing: 0; }
+h1 { font-size: 2.1em; }
+h2, .notif h2, .ms-head b { font-size: 1.25em; }
+/* Settings: the two of you at the top */
+.us-head { display: grid; justify-items: center; gap: 6px; padding: 18px 16px 16px; text-align: center; }
+.us-names { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-family: "Great Vibes", cursive; font-size: 1.7em; line-height: 1.15; }
+.us-heart { display: inline-flex; width: 26px; height: 24px; color: var(--accent); animation: blur-beat 2.4s ease-in-out infinite; }
+.us-heart svg { width: 100%; height: 100%; fill: currentColor; }
+.us-stats { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; color: var(--muted); font-size: 14px; font-weight: 600; }
+.us-stats .ic { width: 1.15em; height: 1.15em; }
+@media (prefers-reduced-motion: reduce) { .us-heart { animation: none; } }
+/* the install tip as the first row of the bottom list */
+.row.hint-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; text-align: left; }
+.row.hint-row > span { flex: 1; }
+.scroll-more .ic { width: 1.8em; height: 1.8em; vertical-align: -0.55em; }
+.cd-n .cd-hms { font-size: 12px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cd-acts { display: flex; gap: 14px; flex-shrink: 0; }
+.cd-tap { cursor: pointer; flex: 1; }
+.cd-n b.cd-hms-only { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.otd-pics { display: flex; gap: 4px; }
+.otd-pics .otd-img { flex: 1; min-width: 0; }
+.otd-item.two { width: 180px; }
+.otd-row:has(.two) { gap: 18px; }
+.note, .notes-card .btn { position: relative; }
+.note .new-heart, .btn .new-heart { top: -6px; right: -6px; width: 18px; height: 16px; }
+.btn .new-heart { top: 3px; right: 5px; width: 14px; height: 13px; }
+button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items: center; gap: 4px; text-align: center; cursor: pointer; }
+.ms-page { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 24px 18px; }
+.ms-page .ms-big { width: 120px; height: 120px; font-size: 64px; display: grid; place-items: center; }
+.ms-page .ms-big .mb { width: 120px; height: 120px; }
+.ms-page:not(.got) .ms-big { filter: grayscale(1); opacity: .6; }
+.ms-page h2 { margin: 0; }
+.ms-status { margin: 0; font-weight: 700; color: var(--accent); }
+.ms-bar { width: 100%; max-width: 280px; height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.ms-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+/* Today: one "Add" button that opens the photo choices */
+.add-menu { width: 100%; }
+.add-menu > summary { list-style: none; }
+.add-menu > summary::-webkit-details-marker { display: none; }
+.add-list { display: grid; margin-top: 8px; background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.add-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add-item + .add-item { border-top: 1px solid var(--line); }
+.add-item.disabled { opacity: .5; pointer-events: none; }
+.notes-menu > summary { position: relative; }
+.notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
+.add-item { position: relative; overflow: hidden; } /* keeps each item's hidden file picker inside that item */
+.cd-menu { margin-top: 10px; }
+.cd-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
+.add-item.cd-item { display: block; cursor: default; color: inherit; font-weight: inherit; }
+/* lock screen: the next countdown under the heart */
+.lk-cd { margin: 14px 0 0; text-align: center; color: #fff; }
+.lk-cd span { display: block; font-size: 17px; opacity: .85; }
+.lk-cd b { display: block; font-size: 40px; line-height: 1.2; color: #ff8fb1; font-variant-numeric: tabular-nums; }
+#lock.lk-asking .lk-cd, #lock.lk-opening .lk-cd { display: none; }

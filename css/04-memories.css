@@ -1,0 +1,91 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+   Memories: days, recaps, week and month pages, trips */
+
+/* ==================== 4. Memories: days, recaps, week and month pages, trips ==================== */
+
+/* ---------- memories ---------- */
+.days { display: grid; gap: 22px; }
+.day-row { all: unset; display: block; cursor: pointer; }
+.day-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+.empty-state { text-align: center; color: var(--muted); padding: 80px 20px; }
+.big-emoji { font-size: 52px; }
+
+/* ---------- recaps ---------- */
+.recaps { display: grid; gap: 16px; }
+.recap-card { all: unset; display: block; cursor: pointer; background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 0 var(--line); }
+.recap-head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+.chev { color: var(--muted); font-size: 24px; line-height: 1; }
+.recap-stats { font-size: 14px; margin: 2px 0 12px; }
+.week-grid, .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.wk-letter { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
+.mini { aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--empty); }
+.mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.locked-mini { display: grid; place-items: center; font-size: 12px; }
+.cal-cell { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: var(--empty); display: grid; }
+.cal-cell.two { grid-template-columns: 1fr 1fr; }
+.cal-cell img { width: 100%; height: 100%; object-fit: cover; display: block; min-width: 0; }
+.cal-cell.future { opacity: .45; }
+.cal-num { position: absolute; top: 3px; left: 5px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.cal-num.on-photo { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { background: var(--card); border-radius: 16px; padding: 14px; display: grid; gap: 2px; }
+.stat b { font-size: 26px; color: var(--accent); line-height: 1.1; }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat-link { all: unset; box-sizing: border-box; cursor: pointer; background: var(--card); border-radius: 16px; padding: 14px; display: grid; gap: 2px; }
+.stat-link:active { opacity: .7; }
+
+/* ---------- trips ---------- */
+.segmented.four { grid-template-columns: repeat(4, 1fr); }
+.trip-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.trip-dates { margin: 0 2px; }
+.small-empty { padding: 30px 20px; }
+
+/* "What we did" notes and tappable mood days */
+button.mood-cell { border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+button.mood-cell:active { transform: scale(.94); }
+/* her cycle on the month page: soft and small */
+/* her cycle on the photo month: fertile days get a pink ring, ovulation a heart, period days a dot */
+/* her cycle on the photo month, in the app's art: fertile days glow in the accent colour, period days get the flower, ovulation the heart */
+.cal-cell.cy-fertile::after, .cal-cell.cy-ovulation::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--accent) 40%, transparent), transparent 65%); }
+.cal-cell.cy-ovulation::after { box-shadow: inset 0 0 0 2px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
+.cal-cell .cy-mark { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); z-index: 1; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.cal-cell .cy-mark .ic, .cal-cell .cy-mark .em { width: 15px; height: 15px; vertical-align: 0; }
+.cal-cell .cy-mark.start .ic { width: 19px; height: 19px; }
+.cy-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--accent) 40%, transparent), transparent 65%); }
+.cy-key { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 15px; margin-top: 10px; }
+.cycle-settings .switch-row { margin-bottom: 12px; }
+.cy-log { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.cy-log input { flex: 1; min-width: 0; font: inherit; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.cy-starts { display: flex; flex-wrap: wrap; gap: 6px; }
+.cy-starts .cy-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--empty); font-size: 15px; }
+.cy-starts .cy-chip .link { padding: 2px 6px; font-size: 13px; }
+.mood-note { position: absolute; bottom: 1px; right: 2px; font-size: 10px; }
+.mood-hint { margin: 4px 0 10px; }
+.day-note-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.day-note-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; line-height: 1.45; }
+.day-note textarea { width: 100%; box-sizing: border-box; font-size: 17px; resize: vertical; margin-bottom: 10px; }
+.day-note .row-btns { justify-content: flex-end; }
+.day-note-add { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--muted, #8a7a80); font-weight: 600; cursor: pointer; }
+.sheet-head [data-action=day-back] { white-space: nowrap; }
+
+/* Week/month pages: ‹ previous · next ›, tappable days, adding a photo to a past day */
+.period-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
+.period-nav .btn { min-width: 84px; white-space: nowrap; }
+.period-nav-gap { min-width: 84px; }
+button.cal-cell, .mini-btn { border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+.mini-btn { background: none; display: block; }
+button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
+.tap-hint { margin: 10px 0 0; text-align: center; }
+.tile-add { display: block; width: 100%; box-sizing: border-box; cursor: pointer; border: 2px dashed var(--accent); }
+.tile-add .empty-icon { font-size: 40px; opacity: 1; }
+.tile-add .empty-inner b { color: var(--accent); font-size: 17px; }
+.tile-add.disabled { opacity: .5; pointer-events: none; }
+.tile-take .empty-inner b { font-size: 16px; }
+
+/* Love notes kept in Memories */
+.day-love-notes { display: grid; gap: 10px; }
+.day-love-notes .day-note-head { margin-bottom: 0; }
+.note.mine { background: var(--empty); }
+.day-notes-chip { font-size: 13px; font-weight: 600; color: var(--accent); margin-left: 6px; white-space: nowrap; }

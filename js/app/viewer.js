@@ -3,7 +3,7 @@
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state, api } from "./state.js";
 import { dayTitle, esc, partnerName, friendlyError, isHidden, itemsOf, toast } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, keyFor, lockArt, peekedAt, revealed, steamFor, toggleBlur } from "./blur.js";
+import { blurCover, blurOn, canToggleBlur, keyFor, lockArt, peekedAt, revealed, steamFor, toggleBlur, artUrl } from "./blur.js";
 import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -72,10 +72,10 @@ export function renderViewer() {
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="blur-cover puzzle-cover big"></span></button>`
         : art === "art-steam"
-        ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: url(${steamFor(item.path)})"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+        ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: ${artUrl(steamFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
         : art === "art-key"
-        ? `<div class="v-cover art-key" style="--key: url(${keyFor(item.path)})"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+        ? `<div class="v-cover art-key" style="--key: ${artUrl(keyFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>
              <button class="cover-key" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></button></div>`
         : covered

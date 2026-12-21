@@ -49,10 +49,13 @@ export function steamFor(path = "") {
   return `art/steam-day-${SAYINGS[h % SAYINGS.length]}.webp`;
 }
 /** The key cover's picture for a photo: the same saying its steam would have, over a keyhole scene. */
+/** A picture's url() for a style variable: written out in full, because a url in a variable is read
+ * from the stylesheet that uses it (css/), not from the page. */
+export const artUrl = (path) => `url('${new URL(path, document.baseURI).href}')`;
 export const keyFor = (path = "") => steamFor(path).replace("steam-day-", "key-day-");
 const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
 /** The cover over a blurred picture: its owner's art, or the "Tap to peek" badge when there's none (big: in the viewer). */
-export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}"${path ? (lockArt(uid) === "art-steam" ? ` style="--steam: url(${steamFor(path)})"` : ` style="--key: url(${keyFor(path)})"`) : ""} aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
+export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}"${path ? (lockArt(uid) === "art-steam" ? ` style="--steam: ${artUrl(steamFor(path))}"` : ` style="--key: ${artUrl(keyFor(path))}"`) : ""} aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
   `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
 // Peeked at on the front page (the key or the steam, right on the tile): showing until you leave Today or put the app away.
 const peeked = new Set();
@@ -63,8 +66,8 @@ export const peekedAt = (path) => peeked.has(path);
 /** The key or steam cover on a Today tile, the same as in the viewer. */
 function frontCover(art, path) {
   return art === "art-steam"
-    ? `<span class="blur-cover v-cover t-cover art-steam" data-art="${steamFor(path)}" style="--steam: url(${steamFor(path)})"><canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></span>`
-    : `<span class="blur-cover v-cover t-cover art-key" style="--key: url(${keyFor(path)})"><span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>` +
+    ? `<span class="blur-cover v-cover t-cover art-steam" data-art="${steamFor(path)}" style="--steam: ${artUrl(steamFor(path))}"><canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></span>`
+    : `<span class="blur-cover v-cover t-cover art-key" style="--key: ${artUrl(keyFor(path))}"><span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>` +
       `<span class="cover-key" role="button" tabindex="0" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></span></span>`;
 }
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */

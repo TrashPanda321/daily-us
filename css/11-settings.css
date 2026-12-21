@@ -1,0 +1,149 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+   Settings: names and app lock */
+
+/* ==================== 11. Settings: names and app lock ==================== */
+
+/* ---------- app lock ---------- */
+body.locked { overflow: hidden; }
+#lock {
+  position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; overflow: hidden;
+  color: #f8e9ef; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 140, 180, .16) 0 34px, transparent 70px),
+    radial-gradient(circle at 84% 34%, rgba(255, 200, 120, .10) 0 22px, transparent 56px),
+    radial-gradient(circle at 12% 78%, rgba(190, 120, 255, .14) 0 40px, transparent 84px),
+    radial-gradient(circle at 78% 86%, rgba(255, 120, 170, .12) 0 28px, transparent 64px),
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 92, 141, .30), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(150, 60, 200, .30), transparent 60%),
+    linear-gradient(170deg, #34122a 0%, #1f0b1d 45%, #120814 100%);
+  transition: opacity .45s ease;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+#lock.lk-gone { opacity: 0; pointer-events: none; }
+.lk-wrap { width: min(100%, 380px); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; }
+.lk-stage { width: min(82vw, 330px); transition: width .45s ease, margin .45s ease; margin-top: 8vh; }
+.lk-art { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 28px rgba(0, 0, 0, .45)); }
+.lk-hint { margin: 18px 0 0; font-size: 17px; opacity: .85; transition: opacity .3s; }
+.lk-entry { display: none; flex-direction: column; align-items: center; width: 100%; }
+#lock.lk-asking .lk-stage, #lock.lk-opening .lk-stage { width: min(46vw, 190px); margin-top: 3vh; }
+#lock.lk-asking .lk-hint, #lock.lk-opening .lk-hint { display: none; }
+#lock.lk-asking .lk-entry, #lock.lk-opening .lk-entry { display: flex; animation: lk-rise .35s ease both; }
+@keyframes lk-rise { from { opacity: 0; transform: translateY(16px); } }
+.lk-title { margin: 14px 0 12px; font-size: 18px; font-weight: 600; }
+.lk-dots { display: flex; gap: 16px; height: 16px; }
+.lk-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 214, 228, .85); transition: background .12s; }
+.lk-dot.on { background: #ff8fb1; border-color: #ff8fb1; box-shadow: 0 0 10px rgba(255, 120, 165, .8); }
+.lk-dots.shake { animation: lk-shake .4s; }
+@keyframes lk-shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.lk-msg { min-height: 20px; margin: 10px 0 6px; font-size: 14px; color: #ffb3c9; text-align: center; }
+.lk-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 24px; justify-content: center; }
+.lk-key {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .08); color: #fff; font: 500 28px/1 inherit; font-family: inherit;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer;
+}
+.lk-key:active { background: rgba(255, 120, 165, .45); }
+.lk-key[data-lk-key="del"] { background: none; border-color: transparent; font-size: 24px; }
+.lk-foot { min-height: 44px; margin-top: 10px; }
+.lk-link-btn { background: none; border: 0; color: #ffb3c9; font: inherit; font-size: 15px; padding: 10px; cursor: pointer; }
+
+/* the picture */
+.lk-link { fill: none; stroke: url(#lk-steel); stroke-width: 3.2; }
+.lk-link.side { stroke-width: 2.8; }
+.lk-under .lk-link { stroke: #3d3546; stroke-width: 5.4; }
+.lk-under .lk-link.side { stroke-width: 5; }
+.lk-hi .lk-link { stroke: #fff; stroke-opacity: .7; stroke-width: .9; }
+.lk-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: lk-twinkle 3.2s ease-in-out infinite; opacity: 0; }
+@keyframes lk-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45% { opacity: .95; transform: scale(1) rotate(45deg); } 60% { opacity: .9; } }
+.lk-chain-shadow, .lk-sparkles { transition: opacity .3s ease; }
+#lock.lk-unlocked .lk-chain-shadow, #lock.lk-falling .lk-chain-shadow { opacity: 0; }
+
+/* the time and date, like a phone's lock screen (only before tapping the lock) */
+.lk-clock { display: none; flex-direction: column; align-items: center; margin-top: 7vh; text-shadow: 0 2px 18px rgba(255, 92, 141, .35); }
+.lk-clock b { font-size: clamp(64px, 20vw, 88px); font-weight: 300; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lk-clock span { margin-top: 6px; font-size: 17px; font-weight: 500; opacity: .85; }
+#lock.lk-closed .lk-clock { display: flex; }
+#lock.lk-closed .lk-stage { margin-top: 3vh; }
+.lk-padlock { cursor: pointer; outline: none; }
+#lock.lk-closed .lk-padlock { animation: lk-wiggle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes lk-wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-7deg); } 84% { transform: rotate(6deg); } 92% { transform: rotate(-3deg); } }
+.lk-heart { transform-box: fill-box; transform-origin: 50% 55%; }
+
+/* unlocking: keypad clears, heart grows, padlock springs open and drops, chains fall */
+#lock.lk-opening .lk-entry { opacity: 0; transform: translateY(20px); transition: opacity .25s, transform .25s; animation: none; }
+#lock.lk-big .lk-entry { display: none; }
+#lock.lk-big .lk-stage { width: min(82vw, 330px); margin-top: 0; }
+.lk-stage { position: relative; }
+.lk-chain-a, .lk-chain-b, .lk-padlock, .lk-shackle, .lk-glow { transform-box: fill-box; }
+.lk-shackle { transform-origin: 100% 100%; transition: transform .35s cubic-bezier(.3, 1.7, .5, 1); }
+#lock.lk-unlocked .lk-shackle { transform: translateY(-17px) rotate(30deg); }
+#lock.lk-unlocked .lk-chain-a, #lock.lk-unlocked .lk-chain-b { transform: translateY(5px); transition: transform .3s ease; }
+#lock.lk-falling .lk-padlock { transform: translateY(340px) rotate(-28deg); opacity: 0; transition: transform .95s cubic-bezier(.55, 0, 1, .45), opacity .3s ease .65s; }
+#lock.lk-falling .lk-chain-a { transform-origin: 0 50%; transform: translateY(380px) rotate(18deg); opacity: 0; transition: transform 1.05s cubic-bezier(.55, 0, 1, .45) .12s, opacity .3s ease .85s; }
+#lock.lk-falling .lk-chain-b { transform-origin: 100% 50%; transform: translateY(380px) rotate(-18deg); opacity: 0; transition: transform 1.05s cubic-bezier(.55, 0, 1, .45) .22s, opacity .3s ease .95s; }
+#lock.lk-falling .lk-heart { animation: lk-beat .8s ease .45s; }
+.lk-glow { transform-origin: 50% 50%; transition: transform .8s ease, opacity .8s; }
+#lock.lk-falling .lk-glow { transform: scale(1.25); }
+@keyframes lk-beat { 25% { transform: scale(1.14); } 50% { transform: scale(.97); } 75% { transform: scale(1.06); } }
+.lk-burst { position: absolute; left: 50%; top: 45%; pointer-events: none; }
+.lk-burst span { position: absolute; font-size: calc(22px * var(--s)); opacity: 0; animation: lk-float 1.4s ease-out var(--d) forwards; animation-delay: calc(.45s + var(--d)); }
+@keyframes lk-float { 0% { opacity: 0; transform: translate(-50%, 0) scale(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -170px) scale(1); } }
+@media (max-height: 640px) {
+  .lk-keys { grid-template-columns: repeat(3, 62px); gap: 10px 22px; }
+  .lk-key { width: 62px; height: 62px; font-size: 24px; }
+  #lock.lk-asking .lk-stage { width: 130px; margin-top: 1vh; }
+}
+@media (prefers-reduced-motion: reduce) { #lock * { animation: none !important; transition: none !important; } }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn.wide { width: 100%; }
+.link.danger { color: var(--danger); }
+.lock-off { display: block; margin: 8px auto 0; font-size: 15px; }
+
+/* little chained hearts drifting down behind the lock */
+.lk-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; transition: opacity .6s; }
+.lk-wrap { position: relative; z-index: 1; }
+.lk-fall { position: absolute; top: 0; display: block; animation: lk-drop linear infinite; will-change: transform; }
+.lk-fall svg { display: block; width: 100%; height: auto; animation: lk-sway ease-in-out infinite alternate; will-change: transform; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+@keyframes lk-drop { from { transform: translateY(-12vh); } to { transform: translateY(112vh); } }
+@keyframes lk-sway { from { transform: translateX(-14px) rotate(calc(var(--tilt) * -1)); } to { transform: translateX(14px) rotate(var(--tilt)); } }
+#lock.lk-asking .lk-rain { opacity: .45; }
+#lock.lk-falling .lk-rain { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lk-rain { display: none; } }
+.exp-body { display: grid; gap: 10px; padding-bottom: 20px; }
+.exp-body p { margin: 0; }
+.exp-bar { height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.exp-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .2s; }
+.save-day-btn { width: 100%; margin-bottom: 12px; }
+.slideshow-btn + .save-day-btn { margin-top: -4px; }
+.save-day-btn.all-saved { background: var(--accent-soft); color: var(--muted); }
+.save-day-btn.in-list { margin: 8px 0 0; }
+.mood-none { opacity: .35; }
+
+/* painted lock screen pictures */
+.lk-backdrop { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.45) saturate(1.2); transform: scale(1.1); pointer-events: none; }
+.lk-wrap { position: relative; }
+#lock[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(100vw, 460px); }
+#lock.lk-asking[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage, #lock.lk-opening[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(64vw, 260px); }
+#lock.lk-big[class*="lk-art-"]:not(.lk-art-drawn) .lk-stage { width: min(100vw, 460px); }
+.lk-photo { position: relative; cursor: pointer; outline: none; transform-origin: 50% 55%; }
+.lk-photo img { display: block; width: 100%; height: auto; -webkit-user-select: none; user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 76%, transparent 100%); }
+#lock.lk-closed .lk-photo { animation: lk-breathe 3.2s ease-in-out infinite; }
+@keyframes lk-breathe { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.025); } 24% { transform: scale(1); } 36% { transform: scale(1.02); } }
+.lk-flash { position: absolute; left: 50.3%; top: 52.5%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 250, 220, .95) 0%, rgba(255, 210, 110, .6) 35%, rgba(255, 180, 80, 0) 70%); }
+#lock.lk-unlocked .lk-flash { animation: lk-flash .9s ease-out forwards; }
+@keyframes lk-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+.lk-photo img { transition: filter .6s ease; }
+#lock.lk-unlocked .lk-photo img, #lock.lk-falling .lk-photo img { filter: brightness(1.18) saturate(1.15); }
+#lock.lk-falling .lk-photo { animation: lk-beat .8s ease .1s; }
+.lk-art-satin { background: linear-gradient(170deg, #2a0b16 0%, #1a070e 50%, #0e0408 100%); }
+.lock-arts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lock-art { border: 2px solid transparent; background: var(--bg); border-radius: 14px; padding: 6px; display: grid; gap: 6px; justify-items: center; cursor: pointer; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
+.lock-art.on { border-color: var(--accent); }
+.lock-art img, .lock-art-drawn { width: 100%; aspect-ratio: 23 / 18; border-radius: 10px; object-fit: cover; display: grid; place-items: center; background: linear-gradient(170deg, #34122a, #120814); font-size: 22px; }
+.notif .lock-preview { margin: 12px 0 4px; }
+
+/* names: yours, and what you call your partner on this phone */
+.names-form h2 { margin: 0; }
+.names-form p.muted { margin: -4px 2px 2px; }

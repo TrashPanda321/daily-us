@@ -1,0 +1,107 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+   Photo viewer, slideshow and blur */
+
+/* ==================== 6. Photo viewer, slideshow and blur ==================== */
+
+/* ---------- photo viewer ---------- */
+#viewer { display: none; }
+#viewer.open {
+  display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 40;
+  background: #000; color: #fff;
+  padding: calc(var(--safe-top) + 6px) 0 calc(var(--safe-bottom) + 12px);
+}
+.v-top { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; min-height: 48px; font-weight: 600; }
+.v-btn, .v-spacer { width: 44px; height: 44px; }
+.v-btn { border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 50%; font-size: 18px; cursor: pointer; }
+/* The stage's own size sets the photo's limits (cqw/cqh), so a tall photo can't spill
+   over the buttons below it; iPhone Safari doesn't always size it from max-height: 100%. */
+.v-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; overflow: hidden; }
+.v-stage img { max-width: 100%; max-height: 100%; max-width: 100cqw; max-height: 100cqh; object-fit: contain; }
+.v-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border: 0;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 32px; border-radius: 12px; cursor: pointer;
+}
+.v-nav.prev { left: 8px; } .v-nav.next { right: 8px; }
+.v-nav .ic.ic4 { width: 26px; height: 26px; vertical-align: middle; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
+.v-bottom { position: relative; z-index: 1; background: #000; padding: 12px 18px 0; font-size: 15px; }
+.v-bottom p { margin: 6px 0 0; color: #ddd; }
+.who-reacted { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; font-size: 17px; }
+.who-reacted .rx { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+/* one slim row: a big icon with a short word under it */
+.v-actions { display: flex; justify-content: space-around; gap: 4px; margin-top: 10px; }
+.va { flex: 1 1 0; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px;
+  border: 0; border-radius: 14px; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.va:active { background: rgba(255,255,255,.12); }
+.va-ic { display: grid; place-items: center; height: 46px; min-width: 46px; padding: 0 8px; border-radius: 23px;
+  background: rgba(255,255,255,.14); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.va-ic .ic { width: 28px; height: 28px; vertical-align: middle; }
+.va-tx { white-space: nowrap; }
+.va.voice-play .va-ic { background: var(--accent); font-size: 17px; display: flex; gap: 4px; }
+.va.danger { color: #ff8b95; }
+.btn .va-ic { display: inline; background: none; height: auto; min-width: 0; padding: 0; font-size: inherit; }
+
+/* ---------- slideshow ---------- */
+.slideshow-btn { width: 100%; }
+.mini-seg { margin: 0; grid-template-columns: none; grid-auto-flow: column; padding: 3px; }
+.mini-seg button { padding: 7px 10px; font-size: 14px; }
+.notif .small { font-size: 14px; margin: -4px 0 6px; }
+.slideshow { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.ss-stage, .ss-slide { position: absolute; inset: 0; }
+.ss-slide { opacity: 0; transition: opacity 1.2s ease; overflow: hidden; }
+.ss-slide.on { opacity: 1; }
+.ss-slide img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ss-slide img.bg { object-fit: cover; filter: blur(28px) brightness(.55); transform: scale(1.15); }
+.ss-slide img.fg { object-fit: contain; }
+.ss-slide.zoom-a img.fg { animation: kb-a var(--dur, 6s) ease-out forwards; }
+.ss-slide.zoom-b img.fg { animation: kb-b var(--dur, 6s) ease-out forwards; }
+.slideshow.paused .ss-slide img.fg { animation-play-state: paused; }
+@keyframes kb-a { from { transform: scale(1); } to { transform: scale(1.07) translate(1%, -1%); } }
+@keyframes kb-b { from { transform: scale(1.07) translate(-1%, 1%); } to { transform: scale(1); } }
+.ss-progress { position: absolute; top: calc(var(--safe-top) + 4px); left: 12px; right: 12px; height: 3px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; z-index: 2; }
+.ss-progress i { display: block; height: 100%; width: 0; background: #fff; }
+.ss-top { position: absolute; top: calc(var(--safe-top) + 14px); left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 2; }
+.ss-title { font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.ss-info {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 84px); padding: 40px 20px 10px; z-index: 2;
+  background: linear-gradient(transparent, rgba(0,0,0,.55)); font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.ss-info p { margin: 6px 0 0; color: #eee; }
+.ss-count { position: absolute; right: 20px; bottom: 10px; font-size: 13px; color: #ccc; }
+.ss-controls { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 18px); display: flex; justify-content: center; align-items: center; gap: 22px; z-index: 2; }
+.v-btn.big { width: 60px; height: 60px; font-size: 24px; }
+.slideshow.paused .ss-controls .big { background: var(--accent); }
+
+/* slideshow voice notes, and small editing details */
+.ss-voice { display: inline-block; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 6px; text-shadow: none; }
+.slideshow.voice-on .ss-voice { animation: pulse 1.2s ease-in-out infinite; }
+.ss-info .ss-voice + b { display: block; }
+@keyframes pulse { 50% { opacity: .55; } }
+.edit-note { margin: -4px 2px 0; font-size: 13px; }
+.detail-actions { flex-wrap: wrap; }
+.editor-panel { grid-auto-rows: max-content; }
+
+/* ---------- blurred until tapped ---------- */
+.blur-host { position: relative; }
+img.blurred { filter: blur(26px) brightness(.85); transform: scale(1.25); }
+.blur-host, :has(> img.blurred) { overflow: hidden; }
+.blur-cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(244, 87, 126, .16); background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: #fff; pointer-events: none; text-align: center; }
+.blur-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px 6px 10px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.22), inset 0 0 0 2px rgba(255,255,255,.35); }
+.blur-heart { width: 1.15em; height: 1.15em; fill: currentColor; flex: none; animation: blur-beat 2.4s ease-in-out infinite; }
+@keyframes blur-beat { 0%, 60%, 100% { transform: scale(1); } 70% { transform: scale(1.18); } 80% { transform: scale(1); } 90% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .blur-heart { animation: none; } }
+.tile .blur-badge { font-size: 15px; padding: 8px 16px 8px 12px; }
+.mini .blur-text, .thumb .blur-text, .arr-thumb .blur-text, .otd-img .blur-text { display: none; }
+.mini .blur-badge, .thumb .blur-badge, .arr-thumb .blur-badge, .otd-img .blur-badge { padding: 6px; font-size: 12px; }
+
+/* the viewer: the whole photo blurred, tap to see */
+.v-blurred { position: relative; border: 0; padding: 0; background: none; display: block; width: 100%; height: 100%; overflow: hidden; cursor: pointer; border-radius: 12px; }
+.v-blurred img { width: 100%; height: 100%; object-fit: contain; }
+.v-blurred img.blurred { filter: blur(48px) brightness(.8); transform: scale(1.3); }
+.blur-cover.big .blur-badge { font-size: 18px; padding: 11px 22px 11px 17px; gap: 8px; }
+.blur-row { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blur-row > span { display: grid; gap: 2px; }
+.blur-row .small { font-size: 13px; }
