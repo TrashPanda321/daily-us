@@ -276,6 +276,23 @@ section("editor", async ({ page, t, go, db, img }) => {
 
 section("notes", async ({ page, t, go, db, img }) => {
   await go();
+  // open-when letters: write one sealed; open one written for you (once)
+  await page.evaluate(() => { document.querySelector(".notes-menu").open = true; document.querySelector("[data-action=open-when]").click(); });
+  await page.waitForSelector("#overlay .letters");
+  await page.click("#overlay [data-action=letter-write]"); await page.click("#overlay .lt-chip >> nth=0");
+  await page.fill("#overlay [data-letter-body]", "I miss you too. Look up at the moon tonight.");
+  await page.click("#overlay [data-action=letter-save]"); await page.waitForSelector("#overlay .lt-sent .lt-row");
+  t("a letter is written and sealed", /Open when you miss me[\s\S]*Sealed/.test(await page.textContent("#overlay .lt-sent")) && (await db()).letters?.[0]?.to_user === "demo-partner");
+  await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js");
+    api.db.letters.push({ id: "lt-for-me", from_user: "demo-partner", to_user: "demo-me", label: "you can't sleep", body: "Count my kisses 💋", opened_at: null, created_at: new Date().toISOString() }); api.save();
+    state.letters = await api.listLetters(); (await import("/js/app/letters.js")).showLetters();
+  });
+  t("one for you shows sealed, without what it says", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return !!document.querySelector("#overlay .lt-env:not(.opened)") && state.letters.find((l) => l.id === "lt-for-me").body === null; }));
+  await page.click("#overlay .lt-env"); await page.click("#overlay [data-action=letter-open]");
+  await page.waitForSelector("#overlay .lt-paper");
+  t("opening it shows the letter and marks it opened", /Count my kisses/.test(await page.textContent("#overlay .lt-body")) && !!(await db()).letters.find((l) => l.id === "lt-for-me").opened_at);
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
   t("note locked until you post", !!(await page.$(".note.locked")));
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".note.sealed");

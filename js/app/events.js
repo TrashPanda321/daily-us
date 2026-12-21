@@ -39,6 +39,7 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
+import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -68,6 +69,22 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "open-when":
+      showLetters(); break;
+    case "letter-write":
+      writeLetter(el.dataset.id || null); break;
+    case "letter-idea":
+      pickIdea(el.dataset.v); break;
+    case "letter-save":
+      saveLetter(el); break;
+    case "letter-delete":
+      deleteLetter(el.dataset.id); break;
+    case "letter-ask":
+      askLetter(el.dataset.id); break;
+    case "letter-open":
+      openLetter(el.dataset.id, el); break;
+    case "letter-read":
+      readLetter(el.dataset.id); break;
     case "play-review":
       playReview(Number(el.dataset.year)); break;
     case "earlier-see":

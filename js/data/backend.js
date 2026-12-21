@@ -580,6 +580,37 @@ class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** Open-when letters (supabase/letters.sql), with what they say where you may read it. Null until that's set up. */
+  async listLetters() {
+    const { data, error } = await this.sb.from("letters").select("id,from_user,to_user,label,opened_at,created_at").order("created_at");
+    if (error) {
+      if (["PGRST205", "42P01"].includes(error.code)) return null;
+      throw error;
+    }
+    const { data: bodies, error: e2 } = await this.sb.rpc("letter_bodies");
+    if (e2) throw e2;
+    const said = new Map((bodies || []).map((b) => [b.id, b.body]));
+    return data.map((l) => ({ ...l, body: said.get(l.id) ?? null }));
+  }
+  async writeLetter(row) {
+    const { error } = await this.sb.from("letters").insert(row);
+    if (error && error.code !== "23505") throw error; // 23505: the first try got there
+  }
+  async editLetter(id, patch) {
+    const { error } = await this.sb.from("letters").update(patch).eq("id", id);
+    if (error) throw error;
+  }
+  async deleteLetter(id) {
+    const { error } = await this.sb.from("letters").delete().eq("id", id);
+    if (error) throw error;
+  }
+  /** Opens a letter written for you; returns what it says. */
+  async openLetter(id) {
+    const { data, error } = await this.sb.rpc("open_letter", { letter: id });
+    if (error) throw error;
+    return data;
+  }
+
   /** What you've opened and solved, kept on your account (supabase/marks.sql). Null until that's set up. */
   async listMarks() {
     const rows = [];
@@ -857,6 +888,21 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listLetters() {
+    return structuredClone(this.db.letters ||= []).map((l) => (l.from_user === ME || l.opened_at ? l : { ...l, body: null }));
+  }
+  async writeLetter(row) { (this.db.letters ||= []).push({ ...row, from_user: ME, opened_at: null, created_at: new Date().toISOString() }); this.save(); }
+  async editLetter(id, patch) {
+    const l = (this.db.letters || []).find((x) => x.id === id && x.from_user === ME && !x.opened_at);
+    if (l) { Object.assign(l, patch); this.save(); }
+  }
+  async deleteLetter(id) { this.db.letters = (this.db.letters || []).filter((x) => !(x.id === id && x.from_user === ME)); this.save(); }
+  async openLetter(id) {
+    const l = (this.db.letters || []).find((x) => x.id === id && x.to_user === ME);
+    if (!l) return null;
+    l.opened_at ||= new Date().toISOString(); this.save();
+    return l.body;
+  }
   async listCycle() { return structuredClone(this.db.cycle_starts ||= []).sort((a, b) => a.day.localeCompare(b.day)); }
   async addCycleStart(day) {
     const list = (this.db.cycle_starts ||= []);

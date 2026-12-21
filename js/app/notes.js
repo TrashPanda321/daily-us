@@ -11,6 +11,7 @@ import { reactionSummary, reactionsFor, reactionsPanel } from "./reactions.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
+import { lettersMenuItem, sealedForMe } from "./letters.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
@@ -57,10 +58,11 @@ export function notesCard() {
   const sentText = sentStatus(sent);
   return `<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
     <details class="add-menu notes-menu">
-      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}</summary>
+      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length) ? newHeart("data-new-notes") : ""}${sealedForMe() ? ` <b class="lt-count">${sealedForMe()}</b>` : ""}</summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
         ${state.drawEnabled ? `<button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>` : ""}
+        ${lettersMenuItem()}
         ${moreInHistory ? `<button class="add-item" data-action="all-notes" data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
         ${state.organize ? `<button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}` : ""}
       </div>

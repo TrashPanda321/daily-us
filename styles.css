@@ -1621,3 +1621,37 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .rv-mood-row span { display: flex; gap: 14px; }
 .rv-mood-row i { font-style: normal; font-size: 34px; display: grid; justify-items: center; }
 .rv-mood-row small { font-size: 13px; opacity: .8; }
+/* open-when letters */
+.lt-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #ff2d55; color: #fff; font-size: 12px; display: inline-grid; place-items: center; box-sizing: border-box; }
+.letters h3 { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 28px; margin: 14px 0 8px; }
+.lt-empty { padding: 10px 2px; }
+.lt-envs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lt-env { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 16px 10px 12px; border-radius: 16px;
+  background: linear-gradient(160deg, #fff6f0, #ffe1e8); border: 1px solid #f3c6d2; box-shadow: 0 4px 14px rgba(226, 61, 105, .12); color: #5a2233; }
+.lt-env b { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 22px; line-height: 1.15; }
+.lt-env small { font-size: 12px; opacity: .75; }
+.lt-env .lt-seal { font-size: 30px; }
+.lt-env .lt-seal img, .lt-env .lt-seal .ic { width: 34px; height: 34px; }
+.lt-env.opened { background: var(--card); border-color: var(--line); color: var(--text); box-shadow: none; }
+.lt-sent { display: grid; gap: 8px; }
+.lt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.lt-row div { display: grid; gap: 2px; }
+.lt-row small { color: var(--muted); font-size: 12px; }
+.lt-row span { display: flex; gap: 10px; white-space: nowrap; }
+.lt-new { width: 100%; margin-top: 16px; }
+.lt-label { display: flex; align-items: center; gap: 8px; font-family: "Great Vibes", cursive; font-size: 26px; }
+.lt-label input { flex: 1; font-size: 17px; font-family: inherit; }
+.lt-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.lt-chip { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; }
+.lt-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; resize: vertical; }
+.lt-form .btn { width: 100%; }
+.lt-ask { text-align: center; padding-top: 12px; }
+.lt-big { font-size: 64px; }
+.lt-big img, .lt-big .ic { width: 84px; height: 84px; }
+.lt-ask .row-btns { justify-content: center; }
+.lt-ask .row-btns .btn { flex: 1; }
+.lt-paper { margin-top: 8px; padding: 22px 20px; border-radius: 16px; background: linear-gradient(180deg, #fffaf3, #fff1ea); color: #3b1d26; box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.lt-paper h2 { margin: 0 0 12px; }
+.lt-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; line-height: 1.55; margin: 0 0 14px; }
+.lt-sign { text-align: right; font-family: "Great Vibes", cursive; font-size: 24px; }
+.add-item .lt-count { margin-left: auto; }
