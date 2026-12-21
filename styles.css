@@ -1687,3 +1687,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .bk-when { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
 .bk-one .row-btns { justify-content: center; gap: 16px; }
 .bk-surprise .row-btns .btn { flex: 1; }
+.bucket .em, .bucket-card .em { width: 1.4em; height: 1.4em; }
+.bk-emoji .em { width: 30px; height: 30px; }
+.bk-emo .em { width: 30px; height: 30px; }
+.bk-noPic .em, .bk-big .em { width: 72px; height: 72px; vertical-align: 0; }

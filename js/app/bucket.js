@@ -4,19 +4,20 @@
 import { api, state } from "./state.js";
 import { entries, esc, fmtDay, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
+import { emojiArt, icon } from "../features/look.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 
 export const STARTERS = [
   ["🌅", "Watch the sunrise together"], ["⭐", "Stargaze somewhere dark"], ["🚗", "Take a road trip with no plan"],
   ["🏕️", "Go camping"], ["🎢", "Ride a roller coaster"], ["🍳", "Cook a fancy dinner together"],
-  ["🎈", "Hot air balloon ride"], ["🏖️", "Beach day, all day"], ["🎤", "Sing karaoke"],
-  ["🌲", "Hike to a waterfall"], ["🎨", "Paint each other"], ["🎡", "Go to a county fair"],
+  ["🎈", "Hot air balloon ride"], ["🏝️", "Beach day, all day"], ["🎤", "Sing karaoke"],
+  ["🏞️", "Hike to a waterfall"], ["🎨", "Paint each other"], ["🎡", "Go to a county fair"],
   ["🐬", "See dolphins"], ["🍷", "Wine tasting"], ["🎬", "Drive-in movie"],
   ["🛶", "Go kayaking"], ["💃", "Take a dance class"], ["✈️", "Travel somewhere new"],
   ["🧺", "Picnic in the park"], ["🌌", "See the northern lights"],
 ];
-const EMOJI = ["✨", "💕", "✈️", "🏖️", "🌅", "🎢", "🍳", "🏕️", "🎬", "🍷", "🎤", "🌲"];
+const EMOJI = ["✨", "💕", "✈️", "🏝️", "🌅", "🎢", "🍳", "🏕️", "🎬", "🍷", "🎤", "🗺️", "🚗", "🎈", "🐬", "🎡"];
 
 const todo = () => state.bucket.filter((b) => !b.done_on).sort((a, b) => a.created_at.localeCompare(b.created_at));
 const done = () => state.bucket.filter((b) => b.done_on).sort((a, b) => b.done_on.localeCompare(a.done_on));
@@ -26,7 +27,7 @@ const byWho = (id) => (id === state.userId ? "You" : partnerName());
 export function bucketButton() {
   if (!state.mods) return "";
   const n = todo().length, d = done().length;
-  return `<section class="card bucket-card"><button class="link cd-manage" data-action="bucket">🪣 Bucket list${state.bucket.length ? ` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>` : ""}</button></section>`;
+  return `<section class="card bucket-card"><button class="link cd-manage" data-action="bucket">${emojiArt("🪣")} Bucket list${state.bucket.length ? ` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>` : ""}</button></section>`;
 }
 
 const head = (title, back = false) => `<div class="sheet-head">
@@ -50,23 +51,23 @@ export function showBucket() {
   openOverlay(`${head("Bucket list")}
     <div class="bucket">
       <div class="bk-top">
-        <button class="btn primary" data-action="bucket-add">＋ Add something</button>
-        ${left.length ? `<button class="btn" data-action="bucket-surprise">🎲 Surprise me</button>` : ""}
+        <button class="btn primary" data-action="bucket-add">${icon("plus", "＋")} Add something</button>
+        ${left.length ? `<button class="btn" data-action="bucket-surprise">${icon("sparkles", "🎲")} Surprise me</button>` : ""}
       </div>
       <h3>To do <span class="muted">${left.length}</span></h3>
       ${left.length ? `<div class="bk-list">${left.map((b) => `<div class="bk-row">
         <button class="bk-tick" data-action="bucket-tick" data-id="${b.id}" aria-label="Tick off ${esc(b.title)}"></button>
-        <button class="bk-item" data-action="bucket-open" data-id="${b.id}"><span class="bk-emoji">${esc(b.emoji)}</span><b>${esc(b.title)}</b></button></div>`).join("")}</div>`
+        <button class="bk-item" data-action="bucket-open" data-id="${b.id}"><span class="bk-emoji">${emojiArt(b.emoji)}</span><b>${esc(b.title)}</b></button></div>`).join("")}</div>`
         : `<p class="muted">Nothing on it yet. Add your own, or tap an idea below.</p>`}
       ${did.length ? `<h3>Done <span class="muted">${did.length}</span></h3>
       <div class="bk-done">${did.map((b) => {
         const pics = dayPhotos(b.done_on);
         return `<button class="bk-card" data-action="bucket-open" data-id="${b.id}">
-          ${pics.length ? `<span class="bk-pics">${pics.map((p) => `<img alt="" data-path="${esc(p.path)}">`).join("")}</span>` : `<span class="bk-pics bk-noPic">${esc(b.emoji)}</span>`}
-          <b>✅ ${esc(b.title)}</b><small>${esc(fmtDay(b.done_on))}</small></button>`;
+          ${pics.length ? `<span class="bk-pics">${pics.map((p) => `<img alt="" data-path="${esc(p.path)}">`).join("")}</span>` : `<span class="bk-pics bk-noPic">${emojiArt(b.emoji)}</span>`}
+          <b>${emojiArt("✅")} ${esc(b.title)}</b><small>${esc(fmtDay(b.done_on))}</small></button>`;
       }).join("")}</div>` : ""}
       ${starters.length ? `<h3>Ideas</h3>
-      <div class="bk-ideas">${starters.map(([e, t]) => `<button class="lt-chip" data-action="bucket-starter" data-e="${esc(e)}" data-t="${esc(t)}">${e} ${esc(t)}</button>`).join("")}</div>` : ""}
+      <div class="bk-ideas">${starters.map(([e, t]) => `<button class="lt-chip" data-action="bucket-starter" data-e="${esc(e)}" data-t="${esc(t)}">${emojiArt(e)} ${esc(t)}</button>`).join("")}</div>` : ""}
     </div>`);
 }
 
@@ -76,7 +77,7 @@ export function bucketForm(id = null) {
   const pick = b?.emoji || EMOJI[0];
   openOverlay(`${head(b ? "Change it" : "Add to the list", true)}
     <div class="bucket bk-form" data-id="${b ? b.id : ""}">
-      <div class="bk-emojis">${EMOJI.map((e) => `<button class="bk-emo ${e === pick ? "on" : ""}" data-action="bucket-emoji" data-e="${e}">${e}</button>`).join("")}</div>
+      <div class="bk-emojis">${EMOJI.map((e) => `<button class="bk-emo ${e === pick ? "on" : ""}" data-action="bucket-emoji" data-e="${e}">${emojiArt(e)}</button>`).join("")}</div>
       <input data-bucket-title maxlength="120" placeholder="Something to do together…" value="${esc(b?.title || "")}">
       <button class="btn primary" data-action="bucket-save">${b ? "Save" : "Add it"}</button>
     </div>`);
@@ -118,9 +119,9 @@ export function openBucket(id) {
   const b = state.bucket.find((x) => x.id === id);
   if (!b) return;
   const pics = b.done_on ? dayPhotos(b.done_on) : [];
-  openOverlay(`${head(b.done_on ? "Done ✅" : "Bucket list", true)}
+  openOverlay(`${head(b.done_on ? "Done" : "Bucket list", true)}
     <div class="bucket bk-one" data-id="${b.id}">
-      <div class="bk-big">${esc(b.emoji)}</div><h2>${esc(b.title)}</h2>
+      <div class="bk-big">${emojiArt(b.emoji)}</div><h2>${esc(b.title)}</h2>
       ${b.done_on ? `
         <p class="muted">${esc(byWho(b.done_by))} ticked it off · ${esc(fmtDay(b.done_on))}</p>
         ${pics.length ? `<button class="bk-pics big" data-action="open-day" data-day="${b.done_on}">${pics.map((p) => `<img alt="" data-path="${esc(p.path)}">`).join("")}</button>` : `<p class="muted small">No photos that day.</p>`}
@@ -128,7 +129,7 @@ export function openBucket(id) {
       : `
         <label class="bk-when"><span>We did it on</span><input type="date" data-bucket-day max="${today()}" value="${today()}"></label>
         <p class="muted small">That day's photos go with it.</p>
-        <button class="btn primary" data-action="bucket-done" data-id="${b.id}">✅ We did it!</button>`}
+        <button class="btn primary" data-action="bucket-done" data-id="${b.id}">${emojiArt("✅")} We did it!</button>`}
       <div class="row-btns"><button class="link small" data-action="bucket-edit" data-id="${b.id}">Change</button>
         <button class="link small" data-action="bucket-delete" data-id="${b.id}">Take it off the list</button></div>
     </div>`);
@@ -142,7 +143,7 @@ export async function markBucket(id, btn, on) {
   try {
     await api.updateBucket(id, { done_on: day });
     Object.assign(b, { done_on: day, done_by: day ? state.userId : null });
-    if (day) toast("Ticked off ✅");
+    if (day) toast("Ticked off!");
     if (day && document.querySelector(".bk-one")) openBucket(id); else showBucket();
   } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); }
 }
@@ -165,8 +166,8 @@ export function surpriseBucket(lastId = "") {
   openOverlay(`${head("Surprise me", true)}
     <div class="bucket bk-one bk-surprise">
       <p class="muted">How about…</p>
-      <div class="bk-big">${esc(b.emoji)}</div><h2>${esc(b.title)}</h2>
-      <div class="row-btns">${left.length > 1 ? `<button class="btn" data-action="bucket-surprise" data-last="${b.id}">🎲 Another</button>` : ""}
+      <div class="bk-big">${emojiArt(b.emoji)}</div><h2>${esc(b.title)}</h2>
+      <div class="row-btns">${left.length > 1 ? `<button class="btn" data-action="bucket-surprise" data-last="${b.id}">${icon("sparkles", "🎲")} Another</button>` : ""}
         <button class="btn primary" data-action="bucket-open" data-id="${b.id}">Let's do it</button></div>
     </div>`);
 }

@@ -38,6 +38,8 @@ const EMOJI = [
   "🥺", "💋", "👑", "🎉", "🎈", "🌻", "💐", "🍀", "🍕", "🍰",
   "🍷", "🐱", "🦋", "🐻", "✈️",
 ];
+// Bucket list art (art/bucket-*.webp: 4 x 4, read across).
+const BUCKET = ["🚗", "🏕️", "🎢", "🍳", "🎤", "🏞️", "🎡", "🐬", "🎬", "🛶", "💃", "🧺", "🌌", "🪣", "✅", "🗺️"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "⭐": "star", "🌙": "moon", "☀️": "sun", "🔥": "fire" };
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
@@ -112,6 +114,8 @@ function emojiCell(e) {
   const at = (src, n, cols, rows) => ({ src: `art/${src}-${style}.webp`, i: n % cols, j: Math.floor(n / cols), cols, rows });
   const n = EMOJI.indexOf(e);
   if (n >= 0) return at("emoji", n, 10, 8);
+  const b = BUCKET.indexOf(e);
+  if (b >= 0) return at("bucket", b, 4, 4);
   const name = EMOJI_ICONS[e];
   if (name) return ICONS.includes(name) ? at("icons", ICONS.indexOf(name), 4, 4) : at("icons2", ICONS2.indexOf(name), 4, 4);
   const r = REACTS.indexOf(e);

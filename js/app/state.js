@@ -74,4 +74,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 195; // keep in step with VERSION in sw.js
+export const APP_VERSION = 196; // keep in step with VERSION in sw.js
