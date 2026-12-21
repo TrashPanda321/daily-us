@@ -39,6 +39,7 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
+import { boardMove, huntPic, huntReady, newRound, sendSentence, showRound, triviaAnswer, triviaMark, triviaSave, triviaSend, triviaWrite, ttPick } from "./rounds.js";
 import { flipCard, gmPick, sendKnow, sendWyr, showGames, showKnow, showWyr, startMemory } from "./games.js";
 import { deleteMoment, momentForm, momentPhoto, openPupPhoto, pupPicPicked, saveMoment, togglePup } from "./pups.js";
 import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
@@ -76,6 +77,28 @@ document.addEventListener("click", async (ev) => {
       document.querySelector("#overlay .recap-all")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
     case "games":
       showGames(); break;
+    case "round-open":
+      showRound(el.dataset.kind); break;
+    case "round-new":
+      newRound(el.dataset.kind, el); break;
+    case "board-move":
+      boardMove(el); break;
+    case "sentence-send":
+      sendSentence(el); break;
+    case "tt-pick":
+      ttPick(el); break;
+    case "hunt-ready":
+      huntReady(el); break;
+    case "trivia-write":
+      triviaWrite(); break;
+    case "trivia-save":
+      triviaSave(el); break;
+    case "trivia-answer":
+      triviaAnswer(el.dataset.id); break;
+    case "trivia-send":
+      triviaSend(el); break;
+    case "trivia-mark":
+      triviaMark(el); break;
     case "game-know":
       showKnow(); break;
     case "game-wyr":
@@ -491,6 +514,7 @@ document.addEventListener("change", async (ev) => {
   const cdForm = ev.target.closest?.("[data-countdown-form]");
   if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.matches("[data-pup-pic]")) { pupPicPicked(ev.target); return; }
+  if (ev.target.matches("[data-hunt-pic]")) { huntPic(ev.target); return; }
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;
     if (t === "draft" && draft) draft.blur = on;

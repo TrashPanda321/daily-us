@@ -1769,3 +1769,46 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 /* a card that's one button: the whole card taps */
 .card.card-tap { padding: 0; }
 .card-tap > button { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 16px; margin: 0; text-align: left; min-height: 56px; }
+/* games in rounds */
+.rd { display: grid; gap: 10px; }
+.rd .btn { width: 100%; }
+.rd textarea, .rd input:not(.file) { width: 100%; box-sizing: border-box; font-size: 17px; }
+.rd-turn { text-align: center; margin: 0; font-weight: 600; color: var(--muted); }
+.rd-h { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 26px; margin: 8px 0 0; }
+.gm-turn { color: var(--accent) !important; font-weight: 700; }
+.rd-legend { display: flex; justify-content: center; gap: 22px; font-weight: 600; }
+.rd-legend .ic { width: 26px; height: 26px; }
+.rd-ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 320px); margin: 0 auto; }
+.rd-cell { all: unset; cursor: pointer; aspect-ratio: 1; border-radius: 16px; background: var(--accent-soft); display: grid; place-items: center; font-size: 44px; }
+.rd-cell .ic { width: 64px; height: 64px; }
+.rd-cell[disabled] { cursor: default; }
+.rd-four { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 8px; border-radius: 16px; background: var(--accent-soft); }
+.rd-slot { all: unset; cursor: pointer; aspect-ratio: 1; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 22px; }
+.rd-slot .ic { width: 80%; height: 80%; }
+.rd-slot[disabled] { cursor: default; }
+.tt-head, .tt-row { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 6px; text-align: center; }
+.tt-head { grid-template-columns: 1fr 1fr; color: var(--muted); }
+.tt-row { padding: 8px; border-radius: 12px; background: var(--bg); }
+.tt-row.same { background: var(--accent-soft); }
+.tt-row i { font-style: normal; }
+.tt-row .em { width: 24px; height: 24px; }
+.hn-ready { display: flex; justify-content: space-around; font-weight: 600; }
+.hn-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); cursor: pointer; position: relative; }
+.hn-item b { flex: 1; }
+.hn-item img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+.hn-cam { width: 52px; height: 52px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; font-size: 24px; }
+.hn-item.got i { font-style: normal; color: var(--accent); font-weight: 800; }
+.hn-row p { margin: 6px 0; font-weight: 600; }
+.hn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hn-pair img, .hn-none { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: grid; place-items: center; background: var(--bg); color: var(--muted); }
+.tv-row { all: unset; box-sizing: border-box; display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+.tv-row.tv-new { cursor: pointer; box-shadow: 0 0 0 2px var(--accent) inset; }
+.tv-row small { color: var(--muted); }
+.tv-row p { margin: 0; }
+.tv-row .row-btns .btn { flex: 1; width: auto; }
+.tv-form label { display: grid; gap: 6px; font-weight: 600; color: var(--muted); }
+/* sheets whose content can run past the screen scroll inside the sheet */
+.sheet > .games, .sheet > .bucket, .sheet > .letters, .sheet > .pup-form, .sheet > .pup-big {
+  overflow-y: auto; min-height: 0; flex: 0 1 auto; align-content: start; margin: 0 -18px; padding: 0 18px 40px; -webkit-overflow-scrolling: touch; }
+.rd .lt-big { text-align: center; }
+.rd .lt-big .em, .rd .lt-big .ic { width: 84px; height: 84px; }

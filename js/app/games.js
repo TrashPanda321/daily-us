@@ -8,6 +8,7 @@ import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { emojiArt, icon } from "../features/look.js";
 import { openViewer } from "./viewer.js";
+import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
 
 // [question about yourself, four answers]
 const KNOW = [
@@ -61,12 +62,13 @@ export const knowFor = (d) => KNOW[(dayN(d) * 5 % KNOW.length + KNOW.length) % K
 export const wyrFor = (d) => WYR[(dayN(d) * 3 % WYR.length + WYR.length) % WYR.length];
 const mine = (game, d = today()) => state.gameAnswers.find((a) => a.game === game && a.day === d && a.user_id === state.userId);
 const theirs = (game, d = today()) => state.gameAnswers.find((a) => a.game === game && a.day === d && a.user_id !== state.userId);
-const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !mine(g)).length;
+const yourTurn = () => (state.gamesEnabled ? ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !mine(g)).length : 0)
+  + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
 /** The button on Today. */
 export function gamesButton() {
   if (!state.mods) return "";
-  const n = state.gamesEnabled ? yourTurn() : 0;
+  const n = yourTurn();
   return `<section class="card card-tap games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? ` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
 }
 
@@ -91,6 +93,8 @@ export function showGames() {
         <span><b>Would you rather</b><small>${status("wyr")}</small></span><span class="chev">›</span></button>
       <button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
         <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span><span class="chev">›</span></button>
+      ${state.mods ? ROUND_GAMES.map(([k, name, e]) => `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
+        <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span><span class="chev">›</span></button>`).join("") : ""}
     </div>`);
 }
 

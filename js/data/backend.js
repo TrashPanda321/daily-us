@@ -604,6 +604,40 @@ class SupabaseBackend {
     const { error } = await this.sb.from("letters").delete().eq("id", id);
     if (error) throw error;
   }
+  /** Games played in rounds (supabase/rounds.sql). Null until that's set up. */
+  async listRounds() {
+    const since = new Date(Date.now() - 120 * 864e5).toISOString(); // the last few months is plenty
+    const [rounds, events, answers, answered] = await Promise.all([
+      this.sb.from("game_rounds").select("id,kind,started_by,state,finished_at,created_at").gte("created_at", since).order("created_at"),
+      this.sb.from("round_events").select("id,round_id,user_id,kind,data,created_at").gte("created_at", since).order("created_at"),
+      this.sb.from("round_answers").select("id,round_id,user_id,answer,created_at").gte("created_at", since),
+      this.sb.rpc("rounds_answered")]);
+    const error = rounds.error || events.error || answers.error || answered.error;
+    if (error) {
+      if (["PGRST205", "42P01", "PGRST202", "42883"].includes(error.code)) return null;
+      throw error;
+    }
+    return { rounds: rounds.data, events: events.data, answers: answers.data, answered: answered.data || [] };
+  }
+  async startRound(row) {
+    const { error } = await this.sb.from("game_rounds").insert(row);
+    if (error && error.code !== "23505") throw error;
+  }
+  async finishRound(id) {
+    const { error } = await this.sb.from("game_rounds").update({ finished_at: new Date().toISOString() }).eq("id", id).is("finished_at", null);
+    if (error) throw error;
+  }
+  async roundEvent(row) {
+    const { error } = await this.sb.from("round_events").insert(row);
+    if (error && error.code !== "23505") throw error;
+  }
+  async answerRound(row) {
+    const { error } = await this.sb.from("round_answers").insert(row);
+    if (error && error.code !== "23505") throw error;
+  }
+  async uploadGamePhoto(blob) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt");
+  }
   /** Daily games (supabase/games.sql): the answers you may see, and which of today's your partner has done. Null until set up. */
   async listGames(day) {
     const [rows, waiting] = await Promise.all([
@@ -956,6 +990,27 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listRounds() {
+    const db = this.db;
+    const rounds = db.game_rounds ||= [], events = db.round_events ||= [], answers = db.round_answers ||= [];
+    const mine = (r) => answers.some((a) => a.round_id === r && a.user_id === ME);
+    return { rounds: structuredClone(rounds), events: structuredClone(events),
+      answers: structuredClone(answers.filter((a) => a.user_id === ME || mine(a.round_id))),
+      answered: answers.map((a) => ({ round_id: a.round_id, user_id: a.user_id })) };
+  }
+  async startRound(row) { (this.db.game_rounds ||= []).push({ state: {}, ...row, started_by: ME, finished_at: null, created_at: new Date().toISOString() }); this.save(); }
+  async finishRound(id) { const r = (this.db.game_rounds || []).find((x) => x.id === id); if (r && !r.finished_at) { r.finished_at = new Date().toISOString(); this.save(); } }
+  async roundEvent(row) { (this.db.round_events ||= []).push({ data: {}, ...row, user_id: ME, created_at: new Date().toISOString() }); this.save(); }
+  async answerRound(row) {
+    const all = this.db.round_answers ||= [];
+    if (!all.some((a) => a.round_id === row.round_id && a.user_id === ME)) all.push({ ...row, user_id: ME, created_at: new Date().toISOString() });
+    this.save();
+  }
+  async uploadGamePhoto(blob) {
+    const path = `${ME}/hunt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
   async listGames(day) {
     const all = this.db.game_answers ||= [];
     const mine = (g, d) => all.some((x) => x.user_id === ME && x.game === g && x.day === d);

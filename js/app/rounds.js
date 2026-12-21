@@ -1,0 +1,399 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Games played in rounds, any time (supabase/rounds.sql): Finish my sentence, This or that,
+// Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Couple trivia.
+// Hidden answers come from round_answers: your partner's only once you've answered that round too.
+import { api, state } from "./state.js";
+import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
+import { openOverlay } from "./compose.js";
+import { preparePhoto } from "./media.js";
+import { emojiArt, icon } from "../features/look.js";
+
+export const ROUND_GAMES = [
+  ["sentence", "Finish my sentence", "💌"], ["thisthat", "This or that", "🤪"], ["hunt", "Photo hunt", "📸"],
+  ["ttt", "Tic-tac-toe", "⭐"], ["four", "Four in a row", "💗"], ["trivia", "Couple trivia", "🧸"],
+];
+const NAME = Object.fromEntries(ROUND_GAMES.map(([k, n]) => [k, n]));
+
+const STARTERS = [
+  "The best day we ever had was…", "I knew I loved you when…", "If we won the lottery, the first thing we'd do is…",
+  "You're the cutest when…", "In 10 years we'll be…", "The funniest thing you ever did was…", "Our dream house has…",
+  "I can't wait until we…", "The first time I saw you I thought…", "Our perfect lazy Sunday is…",
+  "If we were in a movie it would be called…", "You always make me laugh when…", "Our next adventure should be…",
+  "If the pups could talk they'd say…", "I feel the most loved when you…", "The best meal we ever had was…",
+  "Our song is…", "If we had a theme party it would be…", "The thing I'd never get tired of is…",
+  "Our love story in three words is…", "The weirdest thing we both love is…", "If I could plan our day tomorrow, we'd…",
+  "Something you do that nobody else knows about is…", "Our couple superpower is…",
+];
+const THISTHAT = [
+  ["Coffee", "Tea"], ["Sunrise", "Sunset"], ["Beach", "Mountains"], ["Pizza", "Burgers"], ["Texting", "Calling"],
+  ["Movies", "TV shows"], ["Sweet", "Salty"], ["Morning", "Night"], ["Cats", "Dogs"], ["Summer", "Winter"],
+  ["Books", "Movies"], ["City", "Country"], ["Pancakes", "Waffles"], ["Rain", "Sun"], ["Hugs", "Kisses"],
+  ["Fries", "Onion rings"], ["Cake", "Pie"], ["Stay in", "Go out"], ["Car", "Plane"], ["Chocolate", "Vanilla"],
+  ["Sneakers", "Sandals"], ["Ketchup", "Mustard"], ["Spicy", "Mild"], ["Early bird", "Night owl"], ["Bath", "Shower"],
+  ["Pool", "Ocean"], ["Cook", "Takeout"], ["Text", "Voice note"], ["Big party", "Small group"], ["Hoodie", "Sweater"],
+  ["Breakfast", "Dinner"], ["Comedy", "Horror"], ["Board games", "Video games"], ["Road trip", "Flight"],
+  ["Ice cream", "Cookies"], ["Pickles", "Olives"], ["Cuddle all night", "Room to sleep"], ["Fall", "Spring"],
+  ["Tacos", "Burritos"], ["Candles", "Fairy lights"],
+];
+const HUNT = [
+  "Something red", "A heart shape", "A sign with a number", "Something that smells good", "Something soft",
+  "Your shoes", "Something round", "A plant", "Something blue", "Your favorite snack", "Something that reminds you of me",
+  "A reflection", "Something tiny", "Your funniest face", "The sky right now", "Something with stripes",
+  "Something shiny", "Something you'd buy me", "Your cozy spot", "Something sweet", "An animal", "Something with wheels",
+  "Your view right now", "Something yellow", "A cup or mug", "Something old", "Something that makes noise", "A shadow",
+  "A letter of my name", "Something that makes you smile",
+];
+
+// ---------- the data ----------
+const R = () => state.rounds;
+const other = () => partner()?.user_id;
+const roundsOf = (kind) => R().rounds.filter((r) => r.kind === kind).sort((a, b) => a.created_at.localeCompare(b.created_at));
+const latest = (kind) => roundsOf(kind).at(-1) || null;
+const eventsOf = (id, kind) => R().events.filter((e) => e.round_id === id && (!kind || e.kind === kind)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+const answeredBy = (id, uid) => R().answered.some((a) => a.round_id === id && a.user_id === uid) || R().answers.some((a) => a.round_id === id && a.user_id === uid);
+const answerOf = (id, uid) => R().answers.find((a) => a.round_id === id && a.user_id === uid)?.answer || null;
+const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice(0, n);
+
+async function reload() {
+  const got = await api.listRounds().catch(() => null);
+  if (got) state.rounds = got;
+}
+
+async function step(fn, btn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); await reload(); return true; } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
+}
+
+const head = (title) => `<div class="sheet-head"><button class="link" data-action="games">‹ Back</button><b>${esc(title)}</b>
+  <button class="link strong" data-action="close-overlay">Done</button></div>`;
+
+// ---------- board games ----------
+const LINES3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function board(r) {
+  const moves = eventsOf(r.id, "move");
+  const firstP = r.started_by, secondP = firstP === state.userId ? other() : state.userId;
+  const cells = r.kind === "ttt" ? Array(9).fill(null) : Array(42).fill(null); // four: 6 rows x 7 columns, row 0 on top
+  for (const [k, m] of moves.entries()) {
+    const who = k % 2 ? secondP : firstP;
+    if (r.kind === "ttt") cells[m.data.i] = who;
+    else { const c = m.data.col; for (let row = 5; row >= 0; row--) if (!cells[row * 7 + c]) { cells[row * 7 + c] = who; break; } }
+  }
+  const winner = r.kind === "ttt" ? win3(cells) : win4(cells);
+  const full = cells.every(Boolean);
+  const next = moves.length % 2 ? secondP : firstP;
+  return { cells, moves, winner, draw: !winner && full, next, firstP, over: !!winner || full };
+}
+function win3(c) { for (const [a, b, d] of LINES3) if (c[a] && c[a] === c[b] && c[a] === c[d]) return c[a]; return null; }
+function win4(c) {
+  const at = (r, k) => (r >= 0 && r < 6 && k >= 0 && k < 7 ? c[r * 7 + k] : null);
+  for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) {
+    const p = at(r, k);
+    if (!p) continue;
+    for (const [dr, dk] of [[0, 1], [1, 0], [1, 1], [1, -1]]) if ([1, 2, 3].every((n) => at(r + dr * n, k + dk * n) === p)) return p;
+  }
+  return null;
+}
+const piece = (b, who) => (who === b.firstP ? icon("hearts", "💞") : icon("star", "⭐"));
+const whoName = (uid) => (uid === state.userId ? "You" : esc(partnerName()));
+
+function showBoard(kind) {
+  const r = latest(kind);
+  if (!r || (r.finished_at && board(r).over)) {
+    const last = r ? board(r) : null;
+    openOverlay(`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
+      ${last ? `<p class="gm-verdict">${last.winner ? `${whoName(last.winner)} won! ${emojiArt("🎉")}` : "A tie!"}</p>` : `<p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="${kind}">${last ? "Rematch" : "Start a game"}</button></div>`);
+    return;
+  }
+  const b = board(r);
+  const mine = b.next === state.userId && !b.over;
+  const grid = kind === "ttt"
+    ? `<div class="rd-ttt">${b.cells.map((c, i) => `<button class="rd-cell" ${!c && mine ? `data-action="board-move" data-i="${i}"` : "disabled"}>${c ? piece(b, c) : ""}</button>`).join("")}</div>`
+    : `<div class="rd-four">${b.cells.map((c, i) => `<button class="rd-slot" ${mine && !b.cells[i % 7] ? `data-action="board-move" data-col="${i % 7}"` : "disabled"}>${c ? piece(b, c) : ""}</button>`).join("")}</div>`;
+  openOverlay(`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
+    <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, b.firstP === state.userId ? other() : state.userId)} ${whoName(b.firstP === state.userId ? other() : state.userId)}</span></div>
+    <p class="rd-turn">${b.over ? (b.winner ? `${whoName(b.winner)} won! ${emojiArt("🎉")}` : "A tie!") : mine ? "Your move" : `${esc(partnerName())}'s move`}</p>
+    ${grid}
+    ${b.over ? `<button class="btn primary" data-action="round-new" data-kind="${kind}">Rematch</button>` : ""}
+  </div>`);
+}
+
+export async function boardMove(el) {
+  const kind = document.querySelector("[data-round-live]")?.dataset.roundLive;
+  const r = latest(kind);
+  if (!r) return;
+  const b = board(r);
+  if (b.over || b.next !== state.userId) return;
+  const data = kind === "ttt" ? { i: Number(el.dataset.i) } : { col: Number(el.dataset.col) };
+  // what the board looks like after this move, to say if it ends the game
+  const after = { ...r };
+  const fake = { id: "x", round_id: r.id, kind: "move", data, user_id: state.userId, created_at: "9999" };
+  R().events.push(fake);
+  const nb = board(after);
+  R().events.splice(R().events.indexOf(fake), 1);
+  if (nb.over) data.end = nb.winner ? "win" : "draw";
+  if (await step(async () => {
+    await api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "move", data });
+    if (nb.over) await api.finishRound(r.id);
+  }, el)) showRound(kind);
+}
+
+// ---------- Finish my sentence ----------
+function showSentence() {
+  const r = latest("sentence");
+  const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
+  if (!r || (me && them)) {
+    openOverlay(`${head(NAME.sentence)}<div class="games rd">
+      ${r ? `<h2>${esc(STARTERS[r.state.s] || "")}</h2>
+        <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
+        <div class="gm-res"><b>${esc(partnerName())}</b><span>${esc(them.text)}</span></div>` : `<p class="muted">You both finish the same sentence, then see each other's.</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="sentence">${r ? "Another one" : "Start"}</button></div>`);
+    return;
+  }
+  if (me) {
+    openOverlay(`${head(NAME.sentence)}<div class="games rd" data-round-live="sentence"><h2>${esc(STARTERS[r.state.s] || "")}</h2>
+      <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
+    return;
+  }
+  openOverlay(`${head(NAME.sentence)}<div class="games rd">
+    <h2>${esc(STARTERS[r.state.s] || "")}</h2>
+    <textarea data-sentence rows="4" maxlength="500" placeholder="Finish it…"></textarea>
+    <p class="muted small">${answeredBy(r.id, other()) ? `${esc(partnerName())} already answered. ` : ""}You'll see each other's once you've both answered.</p>
+    <button class="btn primary" data-action="sentence-send">Send</button></div>`);
+}
+
+export async function sendSentence(btn) {
+  const r = latest("sentence");
+  const text = document.querySelector("[data-sentence]")?.value.trim();
+  if (!r || !text) { toast("Finish the sentence first"); return; }
+  if (await step(async () => {
+    await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer: { text } });
+    if (answeredBy(r.id, other())) await api.finishRound(r.id);
+  }, btn)) showSentence();
+}
+
+// ---------- This or that ----------
+let ttPicks = [];
+function showThisThat() {
+  const r = latest("thisthat");
+  const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
+  if (!r || (me && them)) {
+    const rows = r ? r.state.qs.map((q, i) => {
+      const [a, b] = THISTHAT[q] || ["", ""];
+      const m = me.picks[i], t = them.picks[i];
+      return `<div class="tt-row ${m === t ? "same" : ""}"><span>${esc(m ? b : a)}</span><i>${m === t ? emojiArt("💞") : "·"}</i><span>${esc(t ? b : a)}</span></div>`;
+    }).join("") : "";
+    const same = r ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
+    openOverlay(`${head(NAME.thisthat)}<div class="games rd">
+      ${r ? `<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>
+        <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}` : `<p class="muted">10 quick picks each. See how many you match.</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="thisthat">${r ? "Play again" : "Start"}</button></div>`);
+    return;
+  }
+  if (me) {
+    openOverlay(`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
+    return;
+  }
+  if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; }
+  const i = ttPicks.length;
+  const [a, b] = THISTHAT[r.state.qs[i]] || ["", ""];
+  openOverlay(`${head(NAME.thisthat)}<div class="games rd">
+    <p class="rd-turn">${i + 1} / ${r.state.qs.length}</p>
+    <div class="gm-ab"><button class="gm-choice" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
+      <button class="gm-choice" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
+}
+
+export async function ttPick(el) {
+  const r = latest("thisthat");
+  if (!r || ttPicks.round !== r.id) return;
+  ttPicks.push(Number(el.dataset.v));
+  if (ttPicks.length < r.state.qs.length) { showThisThat(); return; }
+  const picks = [...ttPicks];
+  if (await step(async () => {
+    await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer: { picks } });
+    if (answeredBy(r.id, other())) await api.finishRound(r.id);
+  }, el)) showThisThat();
+  else ttPicks.pop(); // try the last one again
+}
+
+// ---------- Photo hunt ----------
+function hunt(r) {
+  const ev = eventsOf(r.id);
+  const ready = (uid) => ev.some((e) => e.kind === "ready" && e.user_id === uid);
+  const found = (uid) => { const m = {}; ev.filter((e) => e.kind === "found" && e.user_id === uid).forEach((e) => { m[e.data.n] = e.data.path; }); return m; };
+  const done = ev.find((e) => e.kind === "done");
+  return { meReady: ready(state.userId), themReady: ready(other()), mine: found(state.userId), theirs: found(other()), winner: done?.user_id || null };
+}
+
+function showHunt() {
+  const r = latest("hunt");
+  const h = r && hunt(r);
+  if (!r || h.winner) {
+    openOverlay(`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+      ${r ? `<p class="gm-verdict">${whoName(h.winner)} found all 5 first! ${emojiArt("🎉")}</p>
+        <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>
+        ${r.state.items.map((it, n) => `<div class="hn-row"><p>${esc(HUNT[it] || "")}</p><div class="hn-pair">
+          ${[h.mine[n], h.theirs[n]].map((p) => (p ? `<img alt="" data-path="${esc(p)}">` : `<span class="hn-none">—</span>`)).join("")}</div></div>`).join("")}`
+        : `<p class="muted">You both get the same 5 things to find. It starts when you're both ready; first to snap all 5 wins.</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="hunt">${r ? "New hunt" : "Start a hunt"}</button></div>`);
+    return;
+  }
+  if (!h.meReady || !h.themReady) {
+    openOverlay(`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+      <div class="lt-big">${emojiArt("📸")}</div>
+      <p class="rd-turn">5 things to find. They show when you're both ready.</p>
+      <div class="hn-ready"><span>You: ${h.meReady ? "ready ✓" : "not yet"}</span><span>${esc(partnerName())}: ${h.themReady ? "ready ✓" : "not yet"}</span></div>
+      ${h.meReady ? `<p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>` : `<button class="btn primary" data-action="hunt-ready">I'm ready</button>`}
+    </div>`);
+    return;
+  }
+  const mineN = Object.keys(h.mine).length, theirN = Object.keys(h.theirs).length;
+  openOverlay(`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
+    <div class="hn-ready"><span>You ${mineN}/5</span><span>${esc(partnerName())} ${theirN}/5</span></div>
+    ${r.state.items.map((it, n) => `<label class="hn-item ${h.mine[n] ? "got" : ""}">
+      ${h.mine[n] ? `<img alt="" data-path="${esc(h.mine[n])}">` : `<span class="hn-cam">${icon("camera", "📷")}</span>`}
+      <b>${esc(HUNT[it] || "")}</b>${h.mine[n] ? "<i>✓</i>" : ""}
+      <input class="file" type="file" accept="image/*" capture="environment" data-hunt-pic data-n="${n}"></label>`).join("")}
+  </div>`);
+}
+
+export async function huntReady(btn) {
+  const r = latest("hunt");
+  if (r && await step(() => api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "ready", data: {} }), btn)) showHunt();
+}
+
+export async function huntPic(input) {
+  const file = input.files?.[0];
+  const r = latest("hunt");
+  if (!file || !r) return;
+  const n = Number(input.dataset.n);
+  toast("Adding your photo…", 60000);
+  const ok = await step(async () => {
+    const path = await api.uploadGamePhoto(await preparePhoto(file));
+    await api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "found", data: { n, path } });
+    R().events.push({ id: "local", round_id: r.id, user_id: state.userId, kind: "found", data: { n, path }, created_at: new Date().toISOString() });
+    const h = hunt(r);
+    if (Object.keys(h.mine).length >= r.state.items.length && !h.winner) {
+      await api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "done", data: {} });
+      await api.finishRound(r.id);
+    }
+  });
+  if (ok) { toast("Got it ✓"); showHunt(); }
+}
+
+// ---------- Couple trivia ----------
+function trivia() {
+  const all = roundsOf("trivia").reverse();
+  const mark = (r) => eventsOf(r.id, "mark")[0]?.data || null;
+  return { all, mark, forMe: all.filter((r) => r.started_by !== state.userId), byMe: all.filter((r) => r.started_by === state.userId) };
+}
+
+function showTrivia() {
+  const t = trivia();
+  const score = (rs) => rs.filter((r) => t.mark(r)?.right).length;
+  const row = (r, mine) => {
+    const q = esc(r.state.q || ""), m = t.mark(r);
+    const theirAns = answerOf(r.id, mine ? other() : state.userId), writer = answerOf(r.id, r.started_by);
+    if (mine) {
+      if (!answeredBy(r.id, other())) return `<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")} · waiting for ${esc(partnerName())}</small></div>`;
+      if (!m) return `<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}: “${esc(theirAns?.text || "")}”</p>
+        <div class="row-btns"><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="1">✓ Right</button><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="0">✗ Wrong</button></div></div>`;
+      return `<div class="tv-row"><b>${q}</b><small>${esc(partnerName())}: “${esc(theirAns?.text || "")}” ${m.right ? "✅" : "❌"}</small></div>`;
+    }
+    if (!answeredBy(r.id, state.userId)) return `<button class="tv-row tv-new" data-action="trivia-answer" data-id="${r.id}"><b>${q}</b><small>Tap to answer</small></button>`;
+    return `<div class="tv-row"><b>${q}</b><small>You: “${esc(theirAns?.text || "")}” ${m ? (m.right ? "✅" : `❌ · it was “${esc(writer?.text || "")}”`) : `· waiting for ${esc(partnerName())} to mark it`}</small></div>`;
+  };
+  openOverlay(`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
+    <button class="btn primary" data-action="trivia-write">${icon("pencil", "✏️")} Write a question for ${esc(partnerName())}</button>
+    ${t.all.some((r) => t.mark(r)) ? `<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right answers</small></div>` : ""}
+    <h3 class="rd-h">For you</h3>${t.forMe.length ? t.forMe.slice(0, 20).map((r) => row(r, false)).join("") : `<p class="muted">Nothing yet.</p>`}
+    <h3 class="rd-h">You wrote</h3>${t.byMe.length ? t.byMe.slice(0, 20).map((r) => row(r, true)).join("") : `<p class="muted">Nothing yet.</p>`}
+  </div>`);
+}
+
+export function triviaWrite() {
+  openOverlay(`${head(NAME.trivia)}<div class="games rd tv-form">
+    <label><span>Question</span><input data-tv-q maxlength="200" placeholder="Where was our first date?"></label>
+    <label><span>The answer</span><input data-tv-a maxlength="200" placeholder="Only you see this until they answer"></label>
+    <button class="btn primary" data-action="trivia-save">Send it</button></div>`);
+}
+
+export async function triviaSave(btn) {
+  const q = document.querySelector("[data-tv-q]")?.value.trim(), a = document.querySelector("[data-tv-a]")?.value.trim();
+  if (!q || !a) { toast("Write the question and its answer"); return; }
+  const id = crypto.randomUUID();
+  if (await step(async () => {
+    await api.startRound({ id, kind: "trivia", state: { q } });
+    await api.answerRound({ id: crypto.randomUUID(), round_id: id, answer: { text: a } });
+  }, btn)) { toast(`Sent to ${partnerName()} 🎮`); showTrivia(); }
+}
+
+export function triviaAnswer(id) {
+  const r = R().rounds.find((x) => x.id === id);
+  if (!r) return;
+  openOverlay(`${head(NAME.trivia)}<div class="games rd tv-form" data-id="${r.id}"><h2>${esc(r.state.q || "")}</h2>
+    <input data-tv-guess maxlength="200" placeholder="Your answer">
+    <button class="btn primary" data-action="trivia-send">Answer</button></div>`);
+}
+
+export async function triviaSend(btn) {
+  const id = document.querySelector(".tv-form")?.dataset.id, text = document.querySelector("[data-tv-guess]")?.value.trim();
+  if (!id || !text) { toast("Type your answer"); return; }
+  if (await step(() => api.answerRound({ id: crypto.randomUUID(), round_id: id, answer: { text } }), btn)) showTrivia();
+}
+
+export async function triviaMark(el) {
+  const id = el.dataset.id;
+  if (await step(async () => {
+    await api.roundEvent({ id: crypto.randomUUID(), round_id: id, kind: "mark", data: { right: el.dataset.right === "1" } });
+    await api.finishRound(id);
+  }, el)) showTrivia();
+}
+
+// ---------- shared ----------
+export function showRound(kind) {
+  if (!state.roundsEnabled) { openOverlay(`${head(NAME[kind])}<p class="muted games">This game needs a quick database update (supabase/rounds.sql).</p>`); return; }
+  ({ sentence: showSentence, thisthat: showThisThat, hunt: showHunt, ttt: () => showBoard("ttt"), four: () => showBoard("four"), trivia: showTrivia })[kind]?.();
+}
+
+export async function newRound(kind, btn) {
+  const st = kind === "sentence" ? { s: pick(STARTERS, 1)[0] } : kind === "thisthat" ? { qs: pick(THISTHAT, 10) } : kind === "hunt" ? { items: pick(HUNT, 5) } : {};
+  // an unfinished one of the same game is closed first, so there's only ever one going
+  const open = latest(kind);
+  if (await step(async () => {
+    if (open && !open.finished_at) await api.finishRound(open.id);
+    await api.startRound({ id: crypto.randomUUID(), kind, state: st });
+  }, btn)) showRound(kind);
+}
+
+/** What's waiting on you in each game: the Games button counts them. */
+export function roundTurn(kind) {
+  if (!state.roundsEnabled || !other()) return false;
+  if (kind === "trivia") {
+    const t = trivia();
+    return t.forMe.some((r) => !answeredBy(r.id, state.userId)) || t.byMe.some((r) => answeredBy(r.id, other()) && !t.mark(r));
+  }
+  const r = latest(kind);
+  if (!r || r.finished_at) return false;
+  if (kind === "sentence" || kind === "thisthat") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
+  if (kind === "hunt") { const h = hunt(r); return !h.winner && h.themReady; }
+  const b = board(r);
+  return !b.over && b.next === state.userId && (b.moves.length > 0 || r.started_by === state.userId);
+}
+
+export function roundStatus(kind) {
+  if (!state.roundsEnabled) return "Needs the update";
+  if (roundTurn(kind)) return "Your turn";
+  const r = latest(kind);
+  if (!r) return { sentence: "Finish the same sentence", thisthat: "10 quick picks: do you match?", hunt: "Race to snap 5 things", ttt: "Three in a row", four: "Four in a row", trivia: "Questions about you two" }[kind];
+  if (kind === "trivia") return "Write or answer a question";
+  return r.finished_at ? "Play again" : `Waiting for ${esc(partnerName())}`;
+}
+
+/** When the other one moves while a game is open, show it (not while you're typing). */
+export function refreshOpenRound() {
+  const live = document.querySelector("#overlay.open [data-round-live]");
+  if (live) showRound(live.dataset.roundLive);
+}
