@@ -645,7 +645,7 @@ class SupabaseBackend {
       this.sb.from("game_answers").select(`${cols},n`).order("day"),
       this.sb.rpc("games_waiting", { d: day })]);
     let five = true;
-    if (rows.error?.code === "42703") { // no n column yet: one "know me" question a day until supabase/know-five.sql is run
+    if (rows.error?.code === "42703") { // no n column yet: one question a day for each daily game until the five-a-day update is run
       five = false;
       rows = await this.sb.from("game_answers").select(cols).order("day");
     }

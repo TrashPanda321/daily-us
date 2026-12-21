@@ -63,7 +63,7 @@ export async function loadAll() {
       state.mods ? api.listGames(today()).catch(() => undefined) : undefined,
       state.mods ? api.listRounds().catch(() => undefined) : undefined]);
     if (rounds !== undefined) { Object.assign(state, { roundsEnabled: rounds !== null, rounds: rounds || { rounds: [], events: [], answers: [], answered: [] } }); refreshOpenRound(); }
-    if (games !== undefined) Object.assign(state, { gamesEnabled: games !== null, knowFive: !!games?.five, gameAnswers: games?.answers || [], gamesWaiting: games?.waiting || [] });
+    if (games !== undefined) Object.assign(state, { gamesEnabled: games !== null, gamesFive: !!games?.five, gameAnswers: games?.answers || [], gamesWaiting: games?.waiting || [] });
     if (pups !== undefined) Object.assign(state, { pupsEnabled: pups !== null, pupTags: pups?.tags || [], pupMoments: pups?.moments || [] });
     if (bucket !== undefined) Object.assign(state, { bucketEnabled: bucket !== null, bucket: bucket || [] });
     if (letters !== undefined) Object.assign(state, { lettersEnabled: letters !== null, letters: letters || [] });

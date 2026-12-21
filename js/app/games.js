@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Games: "How well do you know me?" (five questions a day) and "Would you rather" (one a day), the same
+// Games: "How well do you know me?" and "Would you rather" (five a day each), the same
 // for both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
 import { $overlay, api, state } from "./state.js";
 import { esc, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
@@ -11,38 +11,34 @@ import { openViewer } from "./viewer.js";
 import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
 import { KNOW, KNOW_FIRST } from "./know-questions.js";
+import { WYR, WYR_FIRST } from "./wyr-questions.js";
 
-const WYR = [
-  ["Beach vacation", "Mountain cabin"], ["Breakfast for dinner", "Dinner for breakfast"], ["Be able to fly", "Be invisible"],
-  ["Always hot", "Always cold"], ["Night out", "Night in"], ["Dogs", "Cats"], ["Live in the past", "Live in the future"],
-  ["Only sweet food", "Only salty food"], ["Road trip", "Plane trip"], ["Rich & busy", "Broke & free"],
-  ["No phone for a week", "No TV for a month"], ["Know the future", "Change the past"], ["Sunrise", "Sunset"],
-  ["Pizza forever", "Tacos forever"], ["Big wedding", "Run away & elope"], ["Read minds", "Talk to animals"],
-  ["Cook together", "Order in"], ["Summer forever", "Winter forever"], ["Talk to your younger self", "Talk to your older self"],
-  ["Live by the ocean", "Live in the city"], ["Snow day", "Beach day"], ["Lose your keys", "Lose your phone"],
-  ["Breakfast in bed", "Dinner by candlelight"], ["Horror movie", "Comedy"], ["Be famous", "Be rich"],
-  ["Matching tattoos", "Matching outfits"], ["Never sleep", "Never eat"], ["Teleport anywhere", "Pause time"],
-  ["Dance badly in public", "Sing badly in public"], ["One long vacation", "Lots of little ones"],
-  ["Coffee", "Tea"], ["Fancy dinner", "Drive-thru & a parked car"], ["Camping", "Glamping"],
-  ["Always be 10 minutes late", "Always be 20 minutes early"], ["Slow dance in the kitchen", "Stargaze on the roof"],
-];
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
 const dayN = (d) => { const [y, m, n] = d.split("-").map(Number); return Math.floor(Date.UTC(y, m - 1, n) / 864e5); };
-// Five a day from FIVE_FROM on (once the database takes more than one: state.knowFive); one a day before.
-const FIVE_FROM = "2026-12-22";
-const knowCount = (d = today()) => (state.knowFive && d >= FIVE_FROM ? 5 : 1);
+// Five a day of each from FIVE_FROM on (once the database takes more than one: state.gamesFive); one a day before.
+const FIVE_FROM = "2026-12-21";
+// one-a-day picks, for the days before (and as the first of FIVE_FROM's five, so that day's answer still counts)
+const oneKnow = (d) => (dayN(d) * 5 % KNOW_FIRST + KNOW_FIRST) % KNOW_FIRST;
+const oneWyr = (d) => (dayN(d) * 3 % WYR_FIRST + WYR_FIRST) % WYR_FIRST;
+const perDay = (d = today()) => (state.gamesFive && d >= FIVE_FROM ? 5 : 1);
 /** The day's questions, [question, answers] each, the same for both of you. */
 export function knowSet(d) {
-  if (d < FIVE_FROM) return [KNOW[(dayN(d) * 5 % KNOW_FIRST + KNOW_FIRST) % KNOW_FIRST]];
-  const start = (dayN(d) - dayN(FIVE_FROM)) * 5;
-  return Array.from({ length: knowCount(d) }, (_, i) => KNOW[(start + i) % KNOW.length]);
+  if (d < FIVE_FROM) return [KNOW[oneKnow(d)]];
+  const start = (dayN(d) - dayN(FIVE_FROM)) * 5 + oneKnow(FIVE_FROM);
+  return Array.from({ length: perDay(d) }, (_, i) => KNOW[(start + i) % KNOW.length]);
 }
-export const wyrFor = (d) => WYR[(dayN(d) * 3 % WYR.length + WYR.length) % WYR.length];
+/** The day's "Would you rather" pairs, the same for both of you. */
+export function wyrSet(d) {
+  if (d < FIVE_FROM) return [WYR[oneWyr(d)]];
+  const start = (dayN(d) - dayN(FIVE_FROM)) * 5 + oneWyr(FIVE_FROM);
+  return Array.from({ length: perDay(d) }, (_, i) => WYR[(start + i) % WYR.length]);
+}
 const mine = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id === state.userId);
 const theirs = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id !== state.userId);
-const knowLeft = () => Array.from({ length: knowCount() }, (_, n) => n).filter((n) => !mine("know", today(), n));
-const done = (g) => (g === "know" ? !knowLeft().length : !!mine(g));
+const leftToday = (g) => Array.from({ length: perDay() }, (_, n) => n).filter((n) => !mine(g, today(), n));
+const knowLeft = () => leftToday("know");
+const done = (g) => !leftToday(g).length;
 const yourTurn = () => (state.gamesEnabled ? ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length : 0)
   + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
@@ -59,9 +55,9 @@ const head = (title, back = false) => `<div class="sheet-head">
 
 function status(game) {
   if (!state.gamesEnabled) return "Needs the update";
-  if (game === "know" && knowCount() > 1) {
-    const left = knowLeft().length;
-    if (left) return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : left === 5 ? "Today's 5 questions" : `${left} of 5 left`;
+  if (perDay() > 1) {
+    const left = leftToday(game).length;
+    if (left) return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : left === 5 ? `Today's 5 ${game === "know" ? "questions" : "picks"}` : `${left} of 5 left`;
     const both = Array.from({ length: 5 }, (_, n) => theirs(game, today(), n)).filter(Boolean).length;
     return both === 5 ? "See how you did" : `Waiting for ${esc(partnerName())}`;
   }
@@ -126,7 +122,7 @@ async function answer(row, btn) {
     await api.answerGame(row);
     // now your partner's answer may be handed over
     const got = await api.listGames(today()).catch(() => null);
-    if (got) Object.assign(state, { knowFive: !!got.five, gameAnswers: got.answers, gamesWaiting: got.waiting });
+    if (got) Object.assign(state, { gamesFive: !!got.five, gameAnswers: got.answers, gamesWaiting: got.waiting });
     else state.gameAnswers.push({ ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
   } catch (e) { if (btn) btn.disabled = false; toast(friendlyError(e)); return false; }
@@ -157,7 +153,7 @@ function knowResult(n) {
 
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
-  const count = knowCount(), set = knowSet(today()), left = knowLeft();
+  const count = perDay(), set = knowSet(today()), left = knowLeft();
   const step = (n) => (count > 1 ? `<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
   if (show == null && left.length) {
     const n = left[0], [q, opts] = set[n];
@@ -197,36 +193,46 @@ export async function sendKnow(btn) {
 
 // ---------- Would you rather ----------
 function wyrMatches() {
-  let matched = 0, days = 0;
+  let matched = 0, qs = 0;
   for (const a of state.gameAnswers.filter((x) => x.game === "wyr" && x.user_id === state.userId)) {
-    const b = theirs("wyr", a.day);
+    const b = theirs("wyr", a.day, a.n || 0);
     if (!b) continue;
-    days++;
+    qs++;
     if (a.answer === b.answer) matched++;
   }
-  return { matched, days };
+  return { matched, qs };
 }
 
-export function showWyr() {
-  const pair = wyrFor(today());
-  const m = mine("wyr"), t = theirs("wyr");
-  const s = wyrMatches();
+/** One pair: the two choices, who picked which, and whether you matched. */
+function wyrPair(n) {
+  const pair = wyrSet(today())[n], m = mine("wyr", today(), n), t = theirs("wyr", today(), n);
+  return `<div class="gm-ab">${pair.map((o, i) => {
+      const v = String(i);
+      const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).join(" & ");
+      return `<button class="gm-choice ${m?.answer === v ? "on" : ""}" ${m ? "disabled" : `data-action="gm-wyr" data-n="${n}" data-v="${v}"`}><b>${esc(o)}</b>${who ? `<small>${who}</small>` : ""}</button>${i ? "" : `<span class="gm-or">or</span>`}`;
+    }).join("")}</div>
+    ${m ? (t ? `<p class="gm-verdict">${m.answer === t.answer ? `You matched! ${emojiArt("💞")}` : `You picked differently ${emojiArt("🤪")}`}</p>` : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to pick this one.</p>`) : ""}`;
+}
+
+/** The next pair to pick, or how the one just picked went ("show"), or all of today's. */
+export function showWyr(show) {
+  const count = perDay(), left = leftToday("wyr"), s = wyrMatches();
+  const step = (n) => (count > 1 ? `<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
+  const shown = show == null && left.length ? [left[0]] : show != null && left.length ? [show] : Array.from({ length: count }, (_, n) => n);
+  const picking = show == null && left.length;
   openOverlay(`${head("Would you rather", true)}
     <div class="games gm-wyr">
-      <div class="gm-ab">${pair.map((o, i) => {
-        const v = String(i);
-        const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).join(" & ");
-        return `<button class="gm-choice ${m?.answer === v ? "on" : ""}" ${m ? "disabled" : `data-action="gm-wyr" data-v="${v}"`}><b>${esc(o)}</b>${who ? `<small>${who}</small>` : ""}</button>${i ? "" : `<span class="gm-or">or</span>`}`;
-      }).join("")}</div>
-      ${m ? (t ? `<p class="gm-verdict">${m.answer === t.answer ? `You matched! ${emojiArt("💞")}` : `You picked differently ${emojiArt("🤪")}`}</p>` : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to pick. You'll get a notification.</p>`) : ""}
-      ${s.days ? `<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.days} day${s.days === 1 ? "" : "s"}</span></div>` : ""}
-      ${m ? `<p class="muted small gm-next">A new one tomorrow.</p>` : ""}
+      ${shown.map((n) => `${step(n)}${wyrPair(n)}`).join("")}
+      ${!picking && left.length ? `<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
+      ${s.qs ? `<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
+      ${left.length ? "" : `<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
     </div>`);
 }
 
 export async function sendWyr(el) {
-  if (mine("wyr")) return;
-  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: today(), answer: el.dataset.v }, el)) showWyr();
+  const n = Number(el.dataset.n) || 0;
+  if (mine("wyr", today(), n)) return;
+  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: today(), ...(n ? { n } : {}), answer: el.dataset.v }, el)) showWyr(n);
 }
 
 // ---------- Memory match ----------
