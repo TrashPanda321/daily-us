@@ -59,7 +59,7 @@ export function saveSetButton(id, inList = false) {
   const done = items.length - fresh;
   const waiting = daySave?.id === id;
   const label = waiting ? `${icon("phone", "📲")} Tap to save ${daySave.files.length} to Photos`
-    : !fresh ? `✓ All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
+    : !fresh ? `${icon("check", "✓")} All ${items.length > 1 ? `${items.length} ` : ""}saved to Photos`
     : fresh > SAVE_BATCH ? `${icon("phone", "📲")} Save ${SAVE_BATCH} to Photos · ${fresh} to go`
     : done ? `${icon("phone", "📲")} Save ${fresh} new to Photos · ${done} already saved`
     : `${icon("phone", "📲")} Save ${SET_WORD[setKind(id)]} to Photos${items.length > 1 ? ` · ${items.length}` : ""}`;
@@ -147,6 +147,6 @@ export async function savePhoto(path, day, btn) {
   if (how === "blocked") { toast("It's ready. Tap Save again 💗", 3500); return; }
   if (how === "cancelled") return;
   markSaved([path]);
-  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = `<b class="va-ic">✓</b><span class="va-tx">Saved</span>`; else btn.textContent = "✓ Saved to Photos"; }
+  if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = `<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`; else btn.textContent = "✓ Saved to Photos"; }
   refreshSaveButtons();
 }

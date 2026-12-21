@@ -51,7 +51,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
 
 export function thumb(item, attrs = "") {
   const src = imageUrls.get(item.path) || "";
-  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">${icon("mic", "🎙️")}</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">${icon("music", "🎵")}</span>` : ""}${item.video_path ? `<span class="play-badge">▶</span>` : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
+  return `<button class="thumb" ${attrs}><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.audio_path ? `<span class="voice-badge small">${icon("mic", "🎙️")}</span>` : ""}${photoMusicOf(item) ? `<span class="music-badge small">${icon("music", "🎵")}</span>` : ""}${item.video_path ? `<span class="play-badge">${icon("play", "▶")}</span>` : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */

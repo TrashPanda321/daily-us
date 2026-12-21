@@ -29,7 +29,7 @@ export function dayNoteCard(day, editing = false) {
     return `<div class="card day-note editing" id="day-note" data-day="${day}">
       <div class="day-note-head"><b>${icon("memo", "📝")} What we did</b></div>
       <textarea id="day-note-text" rows="5" maxlength="2000" placeholder="Dinner at our spot, a walk, a movie…">${esc(draft.day === day && draft.text !== undefined ? draft.text : n?.body || "")}</textarea>
-      ${isDrawing(d) ? `<div class="day-note-drawing-row">${drawingBox(day, true)}<button class="link small" data-action="day-note-undraw" data-day="${day}">✕ Take the drawing off</button></div>` : ""}
+      ${isDrawing(d) ? `<div class="day-note-drawing-row">${drawingBox(day, true)}<button class="link small" data-action="day-note-undraw" data-day="${day}">${icon("close", "✕")} Take the drawing off</button></div>` : ""}
       <div class="row-btns">
         <button class="btn small" data-action="day-note-draw" data-day="${day}">${icon("pencil", "✏️")} ${isDrawing(d) ? "Redraw" : "Draw"}</button>
         <span class="row-gap"></span>
@@ -123,7 +123,7 @@ export function openDay(day, back) {
       ${photo && !hidden && photo.caption ? `<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden ? `<div class="detail-meta">${photo.mood ? `<span>${emojiArt(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>` : ""}
       ${photo && !hidden ? `<div class="detail-actions">
-          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? "✓ Saved to Photos" : `${icon("phone", "📲")} Save to Photos`}</button>
+          <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path) ? `${icon("check", "✓")} Saved to Photos` : `${icon("phone", "📲")} Save to Photos`}</button>
           ${isMine ? `<button class="btn small" data-action="edit-item" data-id="${photo.id}" data-kind="main">${icon("pencil", "✏️")} Edit</button>` : ""}
           ${isMine ? `<button class="btn small danger" data-action="delete-photo" data-id="${photo.id}">Delete</button>` : ""}
         </div>` : ""}

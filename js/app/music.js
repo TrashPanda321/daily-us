@@ -52,12 +52,12 @@ export function pickPhotoMusic(id, target) {
 }
 
 // short, so it fits on the row under the photo: "▶ 🎹 Play" / "■ 🎹 Stop"
-export const tuneButtonText = (id, playing) => `${playing ? "■" : "▶"} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
+export const tuneButtonText = (id, playing) => `${playing ? icon("stop", "■") : icon("play", "▶")} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
 export function togglePhotoMusic(btn) {
-  if (viewerMusic) { stopViewerMusic(); btn.textContent = tuneButtonText(btn.dataset.music, false); return; }
+  if (viewerMusic) { stopViewerMusic(); btn.innerHTML = tuneButtonText(btn.dataset.music, false); return; }
   viewerMusic = createMusic(btn.dataset.music);
   viewerMusic?.start();
-  btn.textContent = tuneButtonText(btn.dataset.music, true);
+  btn.innerHTML = tuneButtonText(btn.dataset.music, true);
 }
 
 export function stopClipPreview() { clipPreview?.stop(); clipPreview = null; }

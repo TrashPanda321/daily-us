@@ -13,7 +13,7 @@ export function arrangeDay(day) {
   const ex = extrasOf(day, state.userId);
   const pic = (item) => {
     const src = imageUrls.get(item.path) || "";
-    return `<span class="arr-thumb"><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.video_path ? `<span class="play-badge">▶</span>` : ""}</span>`;
+    return `<span class="arr-thumb"><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.video_path ? `<span class="play-badge">${icon("play", "▶")}</span>` : ""}</span>`;
   };
   const label = (item) => esc(item.caption || (item.video_path ? "Video" : "Photo"));
   openOverlay(`

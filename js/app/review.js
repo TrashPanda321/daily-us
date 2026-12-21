@@ -81,7 +81,7 @@ export function playReview(y) {
   root = document.createElement("div");
   root.id = "review";
   root.innerHTML = `<div class="rv-bars">${list.map(() => `<i><b></b></i>`).join("")}</div>
-    <button class="rv-close" data-rv="close" aria-label="Close">✕</button>
+    <button class="rv-close" data-rv="close" aria-label="Close">${icon("close", "✕")}</button>
     <div class="rv-stage">${list.join("")}</div>`;
   document.body.appendChild(root);
   document.body.classList.add("no-scroll");

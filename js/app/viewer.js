@@ -60,12 +60,12 @@ export function renderViewer() {
   ].join("").trim();
   $viewer.innerHTML = `
     <div class="v-top">
-      <button class="v-btn" data-action="viewer-close" aria-label="Close">✕</button>
+      <button class="v-btn" data-action="viewer-close" aria-label="Close">${icon("close", "✕")}</button>
       <span>${viewer.index + 1} / ${viewer.items.length}</span>
       ${photoMusicOf(item) ? `<button class="photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}" aria-label="Play ${esc(musicLabel(photoMusicOf(item)))}">${tuneButtonText(photoMusicOf(item), false)}</button>` : `<span class="v-spacer"></span>`}
     </div>
     <div class="v-stage">
-      ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">‹</button>` : ""}
+      ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">${icon("back", "‹")}</button>` : ""}
       ${puzzle
         ? `<button class="v-blurred v-puzzle" data-action="${mineItem ? "unblur" : "puzzle"}" data-id="${item.id}" aria-label="${mineItem ? "Puzzle-locked photo. Tap to see it" : "Puzzle photo. Solve it to see it"}">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
@@ -83,9 +83,9 @@ export function renderViewer() {
              ${blurCover(true, item.user_id)}</button>`
         : item.video_path
         ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
-           ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">▶ Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
+           ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">${icon("play", "▶")} Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
         : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
-      ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">›</button>` : ""}
+      ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">${icon("chev", "›")}</button>` : ""}
     </div>
     <div class="v-bottom">
       ${covered ? "" : whoReacted(item)}
@@ -94,7 +94,7 @@ export function renderViewer() {
       ${placeLine(item)}
       <div class="v-actions">
         ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
-        ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">✓</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
+        ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
         ${covered || puzzle ? "" : pupButton(item)}
         ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
         ${mineItem && item.video_path && state.editEnabled ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}

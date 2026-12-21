@@ -663,6 +663,7 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
   background: rgba(255,255,255,.12); color: #fff; font-size: 32px; border-radius: 12px; cursor: pointer;
 }
 .v-nav.prev { left: 8px; } .v-nav.next { right: 8px; }
+.v-nav .ic.ic4 { width: 26px; height: 26px; vertical-align: middle; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
 .v-bottom { position: relative; z-index: 1; background: #000; padding: 12px 18px 0; font-size: 15px; }
 .v-bottom p { margin: 6px 0 0; color: #ddd; }
 .who-reacted { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; font-size: 17px; }
@@ -1316,6 +1317,9 @@ body.locked { overflow: hidden; }
 .ic.ic4[data-i="3"] { background-position: 100% 0; }
 :root[data-look-icons="pink"] .ic.ic4 { background-image: url(art/icons4-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic4 { background-image: url(art/icons4-satin.webp); }
+:root[data-look-icons="pink"] .ic.ic5 { background-image: url(art/icons5-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic5 { background-image: url(art/icons5-satin.webp); }
+.ic.ic5 { width: .95em; height: .95em; vertical-align: -.12em; }
 .link .ic.ic4 { width: .8em; height: .8em; vertical-align: -.05em; }
 .chev .ic.ic4 { width: 16px; height: 16px; vertical-align: middle; opacity: .85; }
 .drag-handle .ic.ic4 { width: 22px; height: 22px; vertical-align: middle; }

@@ -174,7 +174,7 @@ export function showKnow() {
     return;
   }
   const s = knowScore();
-  const line = (who, ans, guess, right) => `<div class="gm-res"><b>${who}</b><span>${esc(opts[ans] ?? "")}</span><small>${guess == null ? "" : right ? "Guessed right ✓" : `Guessed “${esc(opts[guess] ?? "")}” ✗`}</small></div>`;
+  const line = (who, ans, guess, right) => `<div class="gm-res"><b>${who}</b><span>${esc(opts[ans] ?? "")}</span><small>${guess == null ? "" : right ? `Guessed right ${icon("check", "✓")}` : `Guessed “${esc(opts[guess] ?? "")}” ✗`}</small></div>`;
   openOverlay(`${head("How well do you know me?", true)}
     <div class="games gm-know"><h2>${esc(q)}</h2>
       ${line("You", m.answer, m.guess, t && m.guess === t.answer)}

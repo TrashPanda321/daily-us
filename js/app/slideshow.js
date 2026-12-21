@@ -78,7 +78,7 @@ export function slideshowCard() {
     <div class="switch-row"><span>Sound</span>
       <span class="sound-pick">
         <select data-slide-music>${MUSIC_STYLES.map((m) => `<option value="${m.id}" ${p.music === m.id ? "selected" : ""}>${m.label}</option>`).join("")}</select>
-        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? "■ Stop" : `${icon("sound", "▶")} Preview`}</button>` : ""}
+        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? `${icon("stop", "■")} Stop` : `${icon("sound", "▶")} Preview`}</button>` : ""}
       </span>
     </div>
   </div>`;

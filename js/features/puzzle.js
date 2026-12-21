@@ -25,7 +25,7 @@ export function openPuzzle(src, { onSolved = () => {}, title = "Puzzle" } = {}) 
   const img = new Image();
   const ov = document.createElement("div");
   ov.className = "puzzle-ov";
-  ov.innerHTML = `<div class="pz-top"><button class="v-btn pz-close" aria-label="Close">✕</button><b>${icon("puzzle", "🧩")} ${title}</b><span class="pz-count">0 / 12</span></div>
+  ov.innerHTML = `<div class="pz-top"><button class="v-btn pz-close" aria-label="Close">${icon("close", "✕")}</button><b>${icon("puzzle", "🧩")} ${title}</b><span class="pz-count">0 / 12</span></div>
     <div class="pz-area"><div class="pz-board"></div></div>`;
   document.body.appendChild(ov);
   const area = ov.querySelector(".pz-area"), board = ov.querySelector(".pz-board"), count = ov.querySelector(".pz-count");

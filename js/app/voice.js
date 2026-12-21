@@ -12,7 +12,7 @@ export const voiceAvailable = () => state.voiceEnabled && canRecord();
 
 export function voiceButton(audio, attrs) {
   if (!voiceAvailable()) return "";
-  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? `${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ✓` : `${icon("mic", "🎙️")} Voice note ✓`) : `${icon("mic", "🎙️")} Voice note`}</button>`;
+  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? `${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ${icon("check", "✓")}` : `${icon("mic", "🎙️")} Voice note ${icon("check", "✓")}`) : `${icon("mic", "🎙️")} Voice note`}</button>`;
 }
 
 export async function recordFor(target, rerender) {
@@ -30,7 +30,7 @@ export function refreshComposeVoice() {
 /** A voice note button's inside: the icon on top and a short word under it (or side by side on a wide button). */
 export const voiceLabel = (state = "play") => state === "playing"
   ? `<b class="va-ic">⏸ ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
-  : `<b class="va-ic">▶ ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
+  : `<b class="va-ic">${icon("play", "▶")} ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
 
 export let playingNote = null; // { audio, button }
 export async function toggleVoiceNote(path, button) {

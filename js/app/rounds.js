@@ -244,7 +244,7 @@ function showHunt() {
     openOverlay(`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
       <div class="lt-big">${emojiArt("📸")}</div>
       <p class="rd-turn">5 things to find. They show when you're both ready.</p>
-      <div class="hn-ready"><span>You: ${h.meReady ? "ready ✓" : "not yet"}</span><span>${esc(partnerName())}: ${h.themReady ? "ready ✓" : "not yet"}</span></div>
+      <div class="hn-ready"><span>You: ${h.meReady ? `ready ${icon("check", "✓")}` : "not yet"}</span><span>${esc(partnerName())}: ${h.themReady ? `ready ${icon("check", "✓")}` : "not yet"}</span></div>
       ${h.meReady ? `<p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>` : `<button class="btn primary" data-action="hunt-ready">I'm ready</button>`}
     </div>`);
     return;
@@ -254,7 +254,7 @@ function showHunt() {
     <div class="hn-ready"><span>You ${mineN}/5</span><span>${esc(partnerName())} ${theirN}/5</span></div>
     ${r.state.items.map((it, n) => `<label class="hn-item ${h.mine[n] ? "got" : ""}">
       ${h.mine[n] ? `<img alt="" data-path="${esc(h.mine[n])}">` : `<span class="hn-cam">${icon("camera", "📷")}</span>`}
-      <b>${esc(HUNT[it] || "")}</b>${h.mine[n] ? "<i>✓</i>" : ""}
+      <b>${esc(HUNT[it] || "")}</b>${h.mine[n] ? `<i>${icon("check", "✓")}</i>` : ""}
       <input class="file" type="file" accept="image/*" capture="environment" data-hunt-pic data-n="${n}"></label>`).join("")}
   </div>`);
 }
@@ -299,7 +299,7 @@ function showTrivia() {
     if (mine) {
       if (!answeredBy(r.id, other())) return `<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")} · waiting for ${esc(partnerName())}</small></div>`;
       if (!m) return `<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}: “${esc(theirAns?.text || "")}”</p>
-        <div class="row-btns"><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="1">✓ Right</button><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="0">✗ Wrong</button></div></div>`;
+        <div class="row-btns"><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="1">${icon("check", "✓")} Right</button><button class="btn small" data-action="trivia-mark" data-id="${r.id}" data-right="0">${icon("close", "✕")} Wrong</button></div></div>`;
       return `<div class="tv-row"><b>${q}</b><small>${esc(partnerName())}: “${esc(theirAns?.text || "")}” ${m.right ? "✅" : "❌"}</small></div>`;
     }
     if (!answeredBy(r.id, state.userId)) return `<button class="tv-row tv-new" data-action="trivia-answer" data-id="${r.id}"><b>${q}</b><small>Tap to answer</small></button>`;

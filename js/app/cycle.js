@@ -73,7 +73,7 @@ export function cycleSettingsCard() {
       ? `<p class="muted small">${esc(partnerName())} logs it${s.length ? `: usually about ${usualCycle()} days` : ""}.</p>`
       : `<p class="muted small">Log the day a period starts. The app works out the rest from your usual cycle${s.length > 1 ? ` (about ${usualCycle()} days)` : ""}. Only you can change it; ${partner() ? esc(partnerName()) : "your partner"} can see it.</p>
         <div class="cy-log"><input type="date" data-cycle-date max="${today()}" value="${today()}"><button class="btn small primary" data-action="cycle-add">Log period</button></div>
-        ${s.length ? `<div class="cy-starts">${s.slice(-6).reverse().map((d) => `<span class="cy-chip">${esc(parseDay(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}<button class="link" data-action="cycle-remove" data-day="${d}" aria-label="Remove">✕</button></span>`).join("")}</div>` : ""}`}
+        ${s.length ? `<div class="cy-starts">${s.slice(-6).reverse().map((d) => `<span class="cy-chip">${esc(parseDay(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}<button class="link" data-action="cycle-remove" data-day="${d}" aria-label="Remove">${icon("close", "✕")}</button></span>`).join("")}</div>` : ""}`}
   </div>`;
 }
 

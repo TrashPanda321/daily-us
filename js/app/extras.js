@@ -51,9 +51,9 @@ export function renderExtrasReview() {
       ${p.items.map((it, i) => `
         <div class="review-item">
           <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
-          <span class="review-badge">${it.edit ? "✓ Decorated" : `${icon("sparkles", "✨")} Decorate`}</span>
+          <span class="review-badge">${it.edit ? `${icon("check", "✓")} Decorated` : `${icon("sparkles", "✨")} Decorate`}</span>
           ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio ? `${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}` : icon("mic", "🎙️")}</button>` : ""}
-          ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">✕</button>` : ""}
+          ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">${icon("close", "✕")}</button>` : ""}
         </div>`).join("")}
     </div></div>
     ${metaBox(p, { mood: false })}
