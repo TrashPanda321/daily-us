@@ -28,6 +28,37 @@ section("draw", async ({ page, t, go, db }) => {
   t("opens on the paper you used last", await page.$eval("[data-dp-bg=blush]", (b) => b.classList.contains("on")));
   await page.click("[data-dp=cancel]"); await page.waitForSelector(".draw-pad", { state: "detached" });
   t("sticker moved, shape made bigger, words kept", st?.e === "🥰" && st.p[0] < 400 && sh?.z > 200 && saved.drawing.s[4].t === "Love you", JSON.stringify(saved?.drawing.s.slice(2).map(({ p, ...x }) => ({ ...x, at: p.slice(0, 2) }))));
+  // a shape turned, made smaller, outlined and recoloured with a picked colour; words changed as you type; a sticker removed
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=draw-note]").click()); await page.waitForSelector(".draw-pad canvas");
+  await page.click("[data-dp-tab=shape]"); await page.click("[data-dp-shape=star]");
+  await page.click("[data-dp=turn]"); await page.click("[data-dp=smaller]"); await page.click("[data-panel=shape] [data-dp-fill='0']");
+  await page.$eval("[data-panel=shape] [data-dp-ink]", (i) => { i.value = "#123456"; i.dispatchEvent(new Event("input")); });
+  t("a picked colour shows on its button", await page.$eval("[data-panel=shape] .dp-ink-custom", (b) => b.classList.contains("on")));
+  // two fingers spread apart and turned: the chosen shape grows and turns with them
+  { const b = await (await page.$(".draw-pad canvas")).boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height * 0.5;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    await touch("touchStart", [[cx - 10, cy], [cx + 10, cy]]);
+    for (let i = 1; i <= 5; i++) await touch("touchMove", [[cx - 10 - i * 8, cy - i * 4], [cx + 10 + i * 8, cy + i * 4]]);
+    await touch("touchEnd", []);
+    await cdp.detach(); }
+  await page.click("[data-dp-tab=text]"); await page.fill(".dp-text", "Hi"); await page.click("[data-dp=add-text]");
+  t("chosen words: the button starts new ones", (await page.textContent("[data-dp=add-text]")).trim() === "New");
+  await page.fill(".dp-text", "Hey you");
+  await page.click("[data-dp-tab=sticker]"); await page.click('[data-dp-sticker="🥰"]'); await page.click("[data-dp=remove]");
+  t("nothing chosen after removing", !(await page.isVisible("[data-dp=remove]")));
+  await page.click("[data-dp=send]"); await page.waitForSelector(".draw-pad", { state: "detached" });
+  const two = (await db()).notes.filter((n) => n.drawing).at(-1)?.drawing.s || [];
+  t("turned, smaller, pinched bigger and turned, outlined, recoloured; words edited; sticker gone",
+    two.length === 2 && two[0].k === "sh" && two[0].h === "star" && two[0].r > 15 && two[0].z > 167 && two[0].f === 0 && two[0].c === "#123456" && two[1].t === "Hey you" && two[1].c === "#123456",
+    JSON.stringify(two.map(({ p, ...x }) => x)));
+  // clear empties it; an empty pad cancels without asking
+  await page.evaluate(() => document.querySelector(".notes-card [data-action=draw-note]").click()); await page.waitForSelector(".draw-pad canvas");
+  await stroke([[0.3, 0.3], [0.6, 0.6]]);
+  t("send on once there's a stroke", !(await page.$eval("[data-dp=send]", (b) => b.disabled)));
+  await page.click("[data-dp=clear]");
+  t("clear empties the drawing", await page.$eval("[data-dp=send]", (b) => b.disabled) && await page.$eval("[data-dp=undo]", (b) => b.disabled));
+  await page.click("[data-dp=cancel]"); await page.waitForSelector(".draw-pad", { state: "detached" });
   // Sam sends one back: it pops up and plays
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); const m = d.notes.find((n) => n.drawing); d.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
   await page.reload(); await page.waitForSelector(".draw-view canvas", { timeout: 15000 });
@@ -39,7 +70,7 @@ section("draw", async ({ page, t, go, db }) => {
   await page.evaluate(async () => { await (await import("/js/app/state.js")).afterUpdateCheck(); await new Promise((r) => setTimeout(r, 100)); }); // the pop-up waits for this
   t("no pop-up the second time", !(await page.$(".draw-view")));
   await page.evaluate(() => document.querySelector(".notes-card [data-action=all-notes]").click()); await page.waitForSelector(".notes-history");
-  t("both drawings in the list", (await page.$$(".notes-history > *")).length === 2);
+  t("every drawing in the list", (await page.$$(".notes-history > *")).length === 3);
   await page.click(".notes-history [data-action=view-drawing] >> nth=0"); await page.waitForSelector(".draw-view");
   t("list opens the drawing", true);
 });
