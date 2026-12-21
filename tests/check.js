@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us checks: the whole app in guest (demo) mode, one section per part, run side by side.
 //   node tests/check.js                 every section
 //   node tests/check.js notes chat      just those sections
@@ -61,7 +62,7 @@ export default [{ files: ["**/*.js"], languageOptions: { ecmaVersion: "latest", 
   rules: { "no-undef": "error", "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }], "no-redeclare": "error", "no-dupe-keys": "error", "no-import-assign": "error" } }];`);
   fs.rmSync(path.join(dir, "src"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "js"), path.join(dir, "src"), { recursive: true, filter: (f) => !f.includes(`${path.sep}vendor`) }); // eslint only lints under its own folder
-  try { execSync("npx eslint src", { cwd: dir, stdio: "pipe" }); return { name: "lint", checks: [{ label: "eslint", pass: true }], ms: 0 }; }
+  try { execSync("npx eslint src --max-warnings 0", { cwd: dir, stdio: "pipe" }); return { name: "lint", checks: [{ label: "eslint", pass: true }], ms: 0 }; }
   catch (e) { return { name: "lint", checks: [{ label: "eslint", pass: false, got: String(e.stdout).trim().split("\n").filter((l) => /error|warning/.test(l)).slice(0, 5).join(" | ") }], ms: 0 }; }
 }
 

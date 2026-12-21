@@ -20,6 +20,12 @@ section("modules", async ({ page, t, go }) => {
   const walkDir = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkDir(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const missing = [...walkDir("js"), ...walkDir("css")].filter((f) => /\.(js|css)$/.test(f) && !listed.has(f));
   t("every app file is in the SHELL", !missing.length, missing.join(", "));
+  // no line runs past 200 characters
+  const long = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l])).filter(([, , l]) => l.length > 200).map(([f, n]) => `${f}:${n}`);
+  t("no line over 200 characters", !long.length, long.join(", "));
+  // every file carries the copyright line
+  const unmarked = files.filter((f) => !fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").slice(0, 2).some((l) => l.includes("All rights reserved")));
+  t("every file has the copyright line", !unmarked.length, unmarked.join(", "));
   // a failure that's ignored says why on its line; the rest go to the problem log (logFailure)
   const quiet = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /catch\s*(\(\w*\))?\s*\{\s*\}|\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(l) && !/\/\/|\/\*/.test(l.split(/catch/).pop()))

@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // "Download all our photos": builds .zip files in the browser.
 // Photos and videos are already compressed, so files are stored as they are (no deflate),
 // which keeps this small and fast. Each zip is kept under PART_BYTES so a phone has

@@ -155,8 +155,10 @@ export function openDay(day, back) {
         : html`<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine
           ? html` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">↕ Arrange</button>`
           : ""}</div>
-           <div class="extras-grid">${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).joinHtml("")}</div>`) : ""}
-      ${isMine && (photo || day >= today()) ? html`<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos or videos to this day
+           <div class="extras-grid">${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}"
+             data-user="${userId}" data-id="${e.id}"`)).joinHtml("")}</div>`) : ""}
+      ${isMine && (photo || day >= today()) ? html`<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")}
+        Add photos or videos to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };
@@ -165,7 +167,13 @@ export function openDay(day, back) {
       ? html`<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>`
       : html`<span></span>`}<b>${esc(dayTitle(day))}</b><button
         class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${dayLoveNotes(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
+    <div class="sheet-scroll">${
+      slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
+      dayItems(day).length ? saveDayButton(day) : ""}${
+      dayNoteCard(day)}${
+      dayLoveNotes(day)}${
+      part(mine, "You", state.userId, true)}${
+      part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
 // ---------- taps (data-action) ----------

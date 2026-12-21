@@ -151,7 +151,9 @@ export function rain(count = 16, symbol = "lk-mini") {
   return Array.from({ length: count }, () => {
     const size = r(20, 46), dur = r(9, 17);
     const near = size > 36; // bigger ones look closer: brighter and a little faster
-    return html`<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}"><svg
+    return html`<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${
+      (near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${
+      (near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}"><svg
         viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use
         href="#${symbol}"/></svg></span>`;
   }).joinHtml("");

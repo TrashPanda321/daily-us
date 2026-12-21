@@ -22,7 +22,10 @@ function part(v) {
   if (Array.isArray(v)) return v.map(part).join(","); // as a plain template would (lists of page code use .joinHtml(""))
   const s = String(v);
   // In the checks, page code that was turned into text by mistake shows up here (it would show as <span…> on screen).
-  if (globalThis.__htmlSlips && MARKUP.test(s) && !s.includes("xss-check")) globalThis.__htmlSlips.push(`${s.slice(0, 60)} @ ${(new Error().stack || "").split("\n").filter((l) => /\.js/.test(l) && !/html\.js/.test(l))[0]?.trim().replace(/^.*\/js\//, "") || "?"}`);
+  if (globalThis.__htmlSlips && MARKUP.test(s) && !s.includes("xss-check")) {
+    const from = (new Error().stack || "").split("\n").filter((l) => /\.js/.test(l) && !/html\.js/.test(l))[0];
+    globalThis.__htmlSlips.push(`${s.slice(0, 60)} @ ${from?.trim().replace(/^.*\/js\//, "") || "?"}`);
+  }
   return text(s);
 }
 

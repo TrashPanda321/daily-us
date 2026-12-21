@@ -333,7 +333,8 @@ export function dayLoveNotes(day) {
       if (day === today() && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
           class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
       if (!n.opened_at) return html`<button class="note sealed"
-          data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
+          data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap
+            to open</span></button>`;
       return html`<button class="note open tappable" data-action="note-sheet" data-id="${n.id}" data-from-day="${day}">
         <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}</span>${noteText(n)}${noteReactLine(n)}</button>`;
     }

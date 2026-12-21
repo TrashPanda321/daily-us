@@ -73,7 +73,9 @@ export function cycleSettingsCard() {
       <input type="checkbox" class="switch" data-cycle-show ${shown ? "checked" : ""}></label>
     ${theirs
       ? html`<p class="muted small">${esc(partnerName())} logs it${s.length ? `: usually about ${usualCycle()} days` : ""}.</p>`
-      : html`<p class="muted small">Log the day a period starts. The app works out the rest from your usual cycle${s.length > 1 ? ` (about ${usualCycle()} days)` : ""}. Only you can change it; ${partner() ? esc(partnerName()) : "your partner"} can see it.</p>
+      : html`<p class="muted small">Log the day a period starts. The app works out the rest from your
+        usual cycle${s.length > 1 ? ` (about ${usualCycle()} days)` : ""}. Only you can change it; ${partner() ? esc(partnerName()) : "your partner"}
+        can see it.</p>
         <div class="cy-log"><input type="date" data-cycle-date
             max="${today()}" value="${today()}"><button class="btn small primary"
             data-action="cycle-add">Log period</button></div>

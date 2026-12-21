@@ -120,8 +120,9 @@ function showBoard(kind) {
     : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" ${mine && !b.cells[i % 7]
       ? html`data-action="board-move" data-col="${i % 7}"`
       : "disabled"}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
+  const second = b.firstP === state.userId ? other() : state.userId; // who plays second
   openOverlay(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
-    <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, b.firstP === state.userId ? other() : state.userId)} ${whoName(b.firstP === state.userId ? other() : state.userId)}</span></div>
+    <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, second)} ${whoName(second)}</span></div>
     <p class="rd-turn">${b.over
       ? (b.winner
       ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}`
@@ -247,6 +248,7 @@ function hunt(r) {
 function showHunt() {
   const r = latest("hunt");
   const h = r && hunt(r);
+  const readyText = (yes) => (yes ? html`ready ${icon("check", "✓")}` : "not yet");
   if (!r || h.winner) {
     openOverlay(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
       ${r ? html`<p class="gm-verdict">${whoName(h.winner)} found all 5 first! ${emojiArt("🎉")}</p>
@@ -263,7 +265,7 @@ function showHunt() {
     openOverlay(html`${head(NAME.hunt)}<div class="games rd" data-round-live="hunt">
       <div class="lt-big">${emojiArt("📸")}</div>
       <p class="rd-turn">5 things to find. They show when you're both ready.</p>
-      <div class="hn-ready"><span>You: ${h.meReady ? html`ready ${icon("check", "✓")}` : "not yet"}</span><span>${esc(partnerName())}: ${h.themReady ? html`ready ${icon("check", "✓")}` : "not yet"}</span></div>
+      <div class="hn-ready"><span>You: ${readyText(h.meReady)}</span><span>${esc(partnerName())}: ${readyText(h.themReady)}</span></div>
       ${h.meReady
         ? html`<p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>`
         : html`<button class="btn primary" data-action="hunt-ready">I'm ready</button>`}
@@ -318,8 +320,10 @@ function showTrivia() {
     const q = esc(r.state.q || ""), m = t.mark(r);
     const theirAns = answerOf(r.id, mine ? other() : state.userId), writer = answerOf(r.id, r.started_by);
     if (mine) {
-      if (!answeredBy(r.id, other())) return html`<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")} · waiting for ${esc(partnerName())}</small></div>`;
-      if (!m) return html`<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}: “${esc(theirAns?.text || "")}”</p>
+      if (!answeredBy(r.id, other())) return html`<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")}
+        · waiting for ${esc(partnerName())}</small></div>`;
+      if (!m) return html`<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}:
+        “${esc(theirAns?.text || "")}”</p>
         <div class="row-btns"><button class="btn small" data-action="trivia-mark"
             data-id="${r.id}" data-right="1">${icon("check", "✓")} Right</button><button
             class="btn small" data-action="trivia-mark" data-id="${r.id}"
@@ -335,7 +339,8 @@ function showTrivia() {
   openOverlay(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
     <button class="btn primary" data-action="trivia-write">${icon("pencil", "✏️")} Write a question for ${esc(partnerName())}</button>
     ${t.all.some((r) => t.mark(r))
-      ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right answers</small></div>`
+      ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right
+        answers</small></div>`
       : ""}
     <h3 class="rd-h">For you</h3>${t.forMe.length ? t.forMe.slice(0, 20).map((r) => row(r, false)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}
     <h3 class="rd-h">You wrote</h3>${t.byMe.length ? t.byMe.slice(0, 20).map((r) => row(r, true)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}

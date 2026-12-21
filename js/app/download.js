@@ -54,7 +54,8 @@ export function exportCard() {
   const total = state.photos.length + state.extras.length;
   if (!total) return "";
   return html`<div class="card notif"><h2>${icon("box", "📦")} Download all our photos</h2>
-    <p class="muted small">Saves every photo, clip and voice note from both of you as .zip files, with a folder for each day and a list of your captions. Big collections come in parts of up to ${fmtBytes(PART_BYTES)}.</p>
+    <p class="muted small">Saves every photo, clip and voice note from both of you as .zip files, with
+      a folder for each day and a list of your captions. Big collections come in parts of up to ${fmtBytes(PART_BYTES)}.</p>
     <button class="btn" data-action="export-start">${icon("download", "⬇︎")} Download all our photos</button>
   </div>`;
 }
@@ -75,7 +76,8 @@ export function exportSheet() {
          ? "The next part gets ready once this one is saved."
          : ""}</p>`
     : done
-      ? html`<p><b>All done 💗</b></p><p class="muted small">${j.saved} file${j.saved === 1 ? "" : "s"} saved${j.part > 2 ? ` in ${j.part - 1} parts` : ""}.${j.failed
+      ? html`<p><b>All done 💗</b></p><p class="muted small">${j.saved} file${j.saved === 1 ? "" : "s"}
+        saved${j.part > 2 ? ` in ${j.part - 1} parts` : ""}.${j.failed
         ? ` ${j.failed} couldn't be downloaded. Try again later to get them.`
         : ""}</p>`
       : html`<p>Getting your photos ready…</p>

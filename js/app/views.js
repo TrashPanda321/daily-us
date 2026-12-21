@@ -186,7 +186,8 @@ export function viewToday() {
     </section>`}
     ${notesCard()}
     ${!partner()
-      ? html`<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>`
+      ? html`<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your
+        partner so they can create their account. You'll see their photos here once they post.</span></div>`
       : ""}
     ${countdownsCard()}
     ${bucketButton()}
@@ -205,7 +206,9 @@ export function memoriesSwitcher() {
 }
 
 export function statsLine(st) {
-  return html`${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount} photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? html` · ${icon("fire", "🔥")} ${st.best}` : ""}`;
+  return html`${st.together} of ${st.elapsed} day${st.elapsed === 1 ? "" : "s"} together · ${st.photoCount}
+    photo${st.photoCount === 1 ? "" : "s"}${st.best > 1 ? html`
+    · ${icon("fire", "🔥")} ${st.best}` : ""}`;
 }
 
 /** The two photos of one day for recap grids, respecting today's lock. */
@@ -348,7 +351,8 @@ export function viewSettings() {
     <section class="card us-head">
       <div class="us-names"><span>${esc(me()?.display_name || "You")}</span><span
           class="us-heart">${HEART_SVG}</span><span>${partner() ? esc(partnerName()) : "…"}</span></div>
-      <div class="us-stats">${run ? html`<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos} photo${photos === 1 ? "" : "s"}</span></div>
+      <div class="us-stats">${run ? html`<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos}
+        photo${photos === 1 ? "" : "s"}</span></div>
     </section>
     <form id="name-form" class="card form names-form">
       <h2>${icon("pencil", "✏️")} Names</h2>
@@ -375,7 +379,8 @@ export function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? html`<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Version ${APP_VERSION}<br>Signed in as ${esc(state.email)}<br>Daily Us · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
+    <p class="footnote muted">Version ${APP_VERSION}<br>Signed in as ${esc(state.email)}<br>Daily Us
+      · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
 export function isStandalone() {
@@ -393,7 +398,8 @@ export function installHint(always = false, row = false) {
   }
   if (ios) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, tap <b>Share</b> <span
       class="share-glyph">⬆︎</span> then <b>Add to Home Screen</b>.</span></div>`);
-  if (always) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon, open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`);
+  if (always) return card(html`<div class="card hint"><span>${icon("phone", "📲")} To get the app icon,
+    open your browser menu <b>⋮</b> and tap <b>Add to Home screen</b> or <b>Install app</b>.</span></div>`);
   return "";
 }
 

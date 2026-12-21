@@ -32,7 +32,8 @@ export function viewChat() {
       const mine = m.from_user === state.userId;
       return html`<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
         <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? ` · ${m.read_at ? "Seen 💕" : "Sent"}` : ""}</span></div>`;
-    }).joinHtml("") : html`<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
+    }).joinHtml("") : html`<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say
+      something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
     <form class="chat-compose" data-chat-form>
       <input id="chat-input" name="m" maxlength="1000" placeholder="Message ${name}…" autocomplete="off" enterkeyhint="send" value="${esc(state.chatDraft)}">
       <button class="chat-send" type="submit" aria-label="Send">${icon("send", "➤")}</button>

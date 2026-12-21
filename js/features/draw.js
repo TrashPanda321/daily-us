@@ -104,10 +104,6 @@ export function upright(d) {
   return out;
 }
 
-function pointCount(d) {
-  return d.s.reduce((n, st) => n + st.p.length / 3, 0);
-}
-
 /** Draws part of a stroke: points [0, upto) of it. */
 function strokePath(ctx, st, upto, scale, bg) {
   const p = st.p, n = Math.min(upto, p.length / 3);
@@ -356,4 +352,3 @@ export function showDrawing(d, { title = "", replay = true, below = null, side =
   });
 }
 
-export { pointCount }; // for the checks

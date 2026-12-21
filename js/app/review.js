@@ -50,7 +50,10 @@ function slides(y) {
     if (best) months.push({ m, best });
   }
   if (months.length) out.push(html`<div class="rv-slide rv-months"><h2>Month by month</h2>
-    <div class="rv-grid">${months.map(({ m, best }) => html`<figure>${pic(best)}<figcaption>${new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short" })}</figcaption></figure>`).joinHtml("")}</div></div>`);
+    <div class="rv-grid">${months.map(({ m, best }) => {
+      const month = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short" });
+      return html`<figure>${pic(best)}<figcaption>${month}</figcaption></figure>`;
+    }).joinHtml("")}</div></div>`);
   // 4. places
   const towns = new Map();
   for (const i of items) if (i.place?.lat != null) { const t = townText(i.place); towns.set(t, (towns.get(t) || 0) + 1); }
@@ -66,7 +69,10 @@ function slides(y) {
   };
   const people = [["You", moodsOf(state.userId)], [partnerName(), partner() ? moodsOf(partner().user_id) : []]].filter(([, m]) => m.length);
   if (people.length) out.push(html`<div class="rv-slide rv-list rv-moods"><h2>Our moods</h2>
-    ${people.map(([name, ms]) => html`<div class="rv-mood-row"><b>${esc(name)}</b><span>${ms.map(([e, n]) => html`<i>${emojiArt(e)}<small>${n}</small></i>`).joinHtml("")}</span></div>`).joinHtml("")}</div>`);
+    ${people.map(([name, ms]) => {
+      const moods = ms.map(([e, n]) => html`<i>${emojiArt(e)}<small>${n}</small></i>`).joinHtml("");
+      return html`<div class="rv-mood-row"><b>${esc(name)}</b><span>${moods}</span></div>`;
+    }).joinHtml("")}</div>`);
   // 6. the end
   out.push(html`<div class="rv-slide rv-intro rv-end">
     <div class="rv-mosaic">${[...items].sort(byLove).slice(9, 18).map((i) => pic(i)).joinHtml("")}</div>

@@ -1,6 +1,19 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
-import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays, THEME_KEY, applyTheme, pauseHoliday, toggleHolidaySkip } from "../features/daily.js";
+import {
+  THEMES,
+  activeHoliday,
+  currentTheme,
+  holidayAutoOn,
+  holidayOn,
+  shownTheme,
+  skippedHolidays,
+  upcomingHolidays,
+  THEME_KEY,
+  applyTheme,
+  pauseHoliday,
+  toggleHolidaySkip
+} from "../features/daily.js";
 import { clearLock, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setupLock } from "../features/lock.js";
 import { LOCK_ARTS, lockArt, setLockArt } from "../features/lock-art.js";
 import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll, setLook } from "../features/look.js";
@@ -48,7 +61,9 @@ export async function signOutNow() {
 export function privacyCard() {
   const n = [...state.photos, ...state.extras].filter((x) => x.user_id === state.userId && x.place).length;
   return html`<div class="card notif"><h2>${icon("pin", "📍")} Location privacy</h2>
-    <p class="muted small">Places are only added when you tap ${icon("pin", "📍")}, and only you two can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is removed from every photo and video before it's sent.</p>
+    <p class="muted small">Places are only added when you tap ${icon("pin", "📍")}, and only you two
+      can see them. They're saved to about 1 km (the town, not your street). Hidden GPS data is
+      removed from every photo and video before it's sent.</p>
     ${n
       ? html`<button class="btn" data-action="clear-places">Remove my locations (${n})</button>`
       : html`<p class="muted small">None of your photos have a location.</p>`}
@@ -146,7 +161,9 @@ export function themeCard() {
         class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
       <input type="checkbox" class="switch" data-holiday-auto ${auto ? "checked" : ""}></label>
     ${active
-      ? html`<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")} time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one instead.</p>`
+      ? html`<p class="holiday-now">${themeOf(active.id)?.icon || "🎉"} It's ${esc(themeOf(active.id)?.label || "holiday")}
+        time, back to ${esc(usual.label)} after ${md(active.end)}. Tap any theme to keep that one
+        instead.</p>`
       : ""}
     ${paused ? html`<p class="holiday-now">You picked your own theme, so ${esc(themeOf(paused.id)?.label || "this holiday")} is off until next time.</p>` : ""}
     ${auto ? html`<div class="holiday-list"><div class="muted small">Tap to leave a holiday out:</div>

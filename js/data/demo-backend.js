@@ -212,7 +212,8 @@ export class DemoBackend {
   }
   async answerGame(row) {
     const all = this.db.game_answers ||= [];
-    if (!all.some((x) => x.user_id === ME && x.game === row.game && x.day === row.day && (x.n || 0) === (row.n || 0))) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
+    const same = (x) => x.user_id === ME && x.game === row.game && x.day === row.day && (x.n || 0) === (row.n || 0);
+    if (!all.some(same)) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
     this.save();
   }
   async logErrors(rows) {

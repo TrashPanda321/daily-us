@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // App lock: a 4-digit passcode, kept on this device and on your account (app/prefs.js).
 // The passcode itself is never stored: only a salted PBKDF2 hash of it.
 import { html } from "./html.js";

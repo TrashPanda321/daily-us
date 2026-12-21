@@ -156,11 +156,13 @@ export function countdownsCard() {
     return html`<div class="cd" role="button" tabindex="0" data-action="edit-countdown"
         data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span
         class="cd-emoji">${esc(c.emoji)}</span>
-      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
+      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html`
+        · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
   };
   if (!up.length) return html`<section class="card card-tap countdowns">
-    <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…</button></section>`;
+    <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown:
+      your next date, a trip, an anniversary…</button></section>`;
   const more = up.length - 1;
   // the next one stays out; the rest fold into one button
   return html`<section class="card countdowns">

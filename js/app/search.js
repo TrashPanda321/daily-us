@@ -125,7 +125,10 @@ export function runSearch(q) {
       const lines = r.snippets.filter((s) => words.some((w) => norm(s.art ? s.art.join(" ") : s.text).includes(w))).slice(0, 2);
       return html`<button class="search-hit" data-action="open-day" data-day="${r.day}">
         <span class="sh-pics">${pics.map((p) => html`<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).joinHtml("")}</span>
-        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => html`<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}${l.art ? html` ${joinHtml(l.art.map(art), "")}` : ""}</small>`).joinHtml("")}</span></button>`;
+        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => {
+          const pre = l.pre ? `${l.pre} ` : "", pics = l.art ? html` ${joinHtml(l.art.map(art), "")}` : "";
+          return html`<small>${pre}${mark(short(l.text))}${pics}</small>`;
+        }).joinHtml("")}</span></button>`;
     }
     const label = {
       note: html`${icon("letter", "💌")} Love note from ${esc(r.from)}`,

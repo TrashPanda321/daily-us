@@ -1,3 +1,4 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Photos your partner added to an earlier day: a pop-up when you open the app,
 // and a notification about one opens it straight away.
 import { $overlay, afterUpdateCheck, isReloading, state } from "./state.js";

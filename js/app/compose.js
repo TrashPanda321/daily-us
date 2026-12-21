@@ -70,7 +70,8 @@ export function openCompose(blob, day = null, keep = null) {
       ${voiceButton(draft.audio, html`data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html` · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html`
+      · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
     ${blurSwitch(draft.blur, "draft")}
     ${puzzleSwitch(draft.puzzle, "draft")}`);

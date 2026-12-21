@@ -47,7 +47,8 @@ function falling(n, glyphs, salt, { size = [5, 9], dur = [6, 11], cls = "fall", 
     const s = size[0] + rand(i, salt) * (size[1] - size[0]);
     const d = dur[0] + rand(i, salt + 1) * (dur[1] - dur[0]);
     const c = colors ? `;--c:${colors[i % colors.length]}` : "";
-    return html`<i class="${cls}" style="--x:${pct(rand(i, salt + 2))};--s:${s.toFixed(1)}cqmin;--d:${sec(d)};--l:${sec(-rand(i, salt + 3) * d)};--r:${Math.round(rand(i, salt + 4) * 360)}deg${c}">${g}</i>`;
+    return html`<i class="${cls}" style="--x:${pct(rand(i, salt + 2))};--s:${s.toFixed(1)}cqmin;--d:${sec(d)};--l:${
+      sec(-rand(i, salt + 3) * d)};--r:${Math.round(rand(i, salt + 4) * 360)}deg${c}">${g}</i>`;
   }).joinHtml("");
 }
 
@@ -61,8 +62,11 @@ const daisy = () => html`<span class="daisy">${Array.from({ length: 12 }, (_, k)
 function egg(i, x) {
   const looks = [
     ["#ff9ec7", "repeating-linear-gradient(0deg, #ff9ec7 0 18%, #fff 18% 26%, #8fd3ff 26% 44%, #fff 44% 52%)"],
-    ["#b7f0a1", "radial-gradient(circle at 30% 35%, #fff 0 9%, transparent 10%), radial-gradient(circle at 68% 60%, #fff 0 9%, transparent 10%), radial-gradient(circle at 40% 78%, #fff 0 8%, transparent 9%), #8ad97a"],
-    ["#ffe27a", "linear-gradient(135deg, transparent 40%, #ff8fb1 40% 50%, transparent 50%) 0 0 / 34% 34%, linear-gradient(45deg, transparent 40%, #ff8fb1 40% 50%, transparent 50%) 0 0 / 34% 34%, #ffd84d"],
+    ["#b7f0a1", "radial-gradient(circle at 30% 35%, #fff 0 9%, transparent 10%), "
+      + "radial-gradient(circle at 68% 60%, #fff 0 9%, transparent 10%), "
+      + "radial-gradient(circle at 40% 78%, #fff 0 8%, transparent 9%), #8ad97a"],
+    ["#ffe27a", "linear-gradient(135deg, transparent 40%, #ff8fb1 40% 50%, transparent 50%) 0 0 / 34% 34%, "
+      + "linear-gradient(45deg, transparent 40%, #ff8fb1 40% 50%, transparent 50%) 0 0 / 34% 34%, #ffd84d"],
     ["#c9b5ff", "repeating-linear-gradient(-30deg, #b59cff 0 12%, #fff 12% 20%), #b59cff"],
     ["#8fd3ff", "radial-gradient(circle at 50% 50%, #ffe27a 0 14%, transparent 15%) 0 0 / 50% 40%, #6cc4ff"],
   ];
@@ -132,7 +136,8 @@ function fireworks(n, salt) {
   return Array.from({ length: n }, (_, i) => {
     const c = colors[(i + salt) % colors.length];
     const sparks = Array.from({ length: 16 }, (_, k) => html`<b style="--a:${k * 22.5}deg"></b>`).joinHtml("");
-    return html`<span class="burst" style="left:${pct(0.15 + rand(i, salt) * 0.7)};top:${pct(0.1 + rand(i, salt + 1) * 0.45)};--c:${c};--d:${sec(2.2 + rand(i, salt + 2) * 1.2)};--l:${sec(-i * 0.9)};--r:${(14 + rand(i, salt + 3) * 10).toFixed(1)}cqmin">${sparks}</span>`;
+    return html`<span class="burst" style="left:${pct(0.15 + rand(i, salt) * 0.7)};top:${pct(0.1 + rand(i, salt + 1) * 0.45)};--c:${c};--d:${
+      sec(2.2 + rand(i, salt + 2) * 1.2)};--l:${sec(-i * 0.9)};--r:${(14 + rand(i, salt + 3) * 10).toFixed(1)}cqmin">${sparks}</span>`;
   }).joinHtml("");
 }
 
@@ -194,7 +199,11 @@ export function effectHTML(id) {
     case "skeletons": inner = html`${skeleton(0.2, 46, 0)}${skeleton(0.8, 46, -0.35)}${skeleton(0.5, 32, -0.6)}${html`<i
         class="pumpkin" style="left:4%;--s:9cqmin;--l:-.4s">🎃</i>`}`; break;
     case "trees":
-      inner = html`${tree(0.14, 52, 0, ["#e8731c", "#c8401c", "#f2b134"])}${tree(0.86, 58, -1.8, ["#d9521f", "#f29b30", "#a8321a"])}${tree(0.5, 40, -0.9, ["#f2b134", "#e8731c", "#c96b16"])}${falling(10, ["🍂", "🍁"], 16, { size: [4, 7], dur: [8, 13] })}`;
+      inner = html`${
+        tree(0.14, 52, 0, ["#e8731c", "#c8401c", "#f2b134"])}${
+        tree(0.86, 58, -1.8, ["#d9521f", "#f29b30", "#a8321a"])}${
+        tree(0.5, 40, -0.9, ["#f2b134", "#e8731c", "#c96b16"])}${
+        falling(10, ["🍂", "🍁"], 16, { size: [4, 7], dur: [8, 13] })}`;
       break;
     case "birthday":
       inner = html`${html`<div class="bday"><span>Happy</span><span>Birthday</span></div>`}${twinkles(14, "✨", 17, { size: [3, 7], area: [0.05, 0.95, 0.04, 0.42] })}${confetti(14)}`;

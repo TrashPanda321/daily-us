@@ -56,7 +56,8 @@ export function viewTrips() {
           : html`<p class="muted">No photos in these dates yet.</p>`}
       </button>`;
     }).joinHtml("") : html`<div class="empty-state small-empty"><div
-        class="big-emoji">${icon("suitcase", "🧳")}</div><p>Add a trip and every photo from those days becomes its own album, with places and a slideshow.</p></div>`}
+        class="big-emoji">${icon("suitcase", "🧳")}</div><p>Add a trip and every photo from those days
+          becomes its own album, with places and a slideshow.</p></div>`}
   </section>`;
 }
 

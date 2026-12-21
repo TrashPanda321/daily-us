@@ -192,7 +192,8 @@ export function showKnow(show) {
       ${shown.map((n) => html`${step(n)}${knowResult(n)}`).joinHtml("")}
       ${left.length ? html`<button class="btn primary" data-action="game-know">Next question ${icon("chev", "›")}</button>` : ""}
       ${s.qs
-        ? html`<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>`
+        ? html`<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right
+          guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>`
         : ""}
       ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
     </div>`);
@@ -336,7 +337,8 @@ function memoryWon() {
   const record = !best || result.moves < best.moves || (result.moves === best.moves && result.secs < best.secs);
   if (record) { saveLocal(MEMORY_KEY, JSON.stringify(result)); }
   const bar = document.querySelector(".gm-mem-bar");
-  if (bar) bar.insertAdjacentHTML("afterend", html`<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? html` · new best! ${emojiArt("🎉")}` : ""}</p><p
+  if (bar) bar.insertAdjacentHTML("afterend", html`<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? html`
+    · new best! ${emojiArt("🎉")}` : ""}</p><p
       class="muted small gm-next">Tap a photo to see all of it.</p>`);
 }
 

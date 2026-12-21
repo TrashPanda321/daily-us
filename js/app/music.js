@@ -37,7 +37,8 @@ export function musicPicker(current, target) {
   return html`<div class="photo-music"><h3 class="clip-h">${icon("music", "🎵")} Add a tune</h3>
     <div class="clip-music">${MUSIC_STYLES.map((m) => html`<button
         class="chip ${(current || "off") === m.id ? "on" : ""}"
-        data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? html`${icon("mute", "🔇")} None` : m.label}</button>`).joinHtml("")}</div>
+        data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? html`${icon("mute", "🔇")}
+          None` : m.label}</button>`).joinHtml("")}</div>
     <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;
 }
 

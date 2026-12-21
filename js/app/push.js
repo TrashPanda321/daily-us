@@ -94,7 +94,8 @@ export function notificationsCard() {
   let inner;
   switch (state.push) {
     case "needs-install":
-      inner = html`<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
+      inner = html`<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen.
+        Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
       break;
     case "unsupported":
       inner = html`<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;
