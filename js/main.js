@@ -24,12 +24,13 @@ import { closeViewer } from "./app/viewer.js";
 import { render } from "./app/views.js";
 import { openNewOn } from "./app/earlier-new.js";
 import { reviewOnNewYear } from "./app/review.js";
+import { clearAccount, setScreen } from "./app/store.js";
 
 // ---------- startup ----------
 
 async function onSignedIn() {
-  state.userId = await api.getUserId();
-  state.email = await api.getEmail();
+  setScreen({ userId: await api.getUserId() });
+  setScreen({ email: await api.getEmail() });
   try {
     await loadAll();
   } catch (e) {
@@ -68,22 +69,7 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
-    Object.assign(state, {
-      userId: null,
-      members: [],
-      photos: [],
-      extras: [],
-      reactions: [],
-      notes: [],
-      countdowns: [],
-      trips: [],
-      messages: [],
-      dayNotes: [],
-      weather: {},
-      chatDraft: "",
-      tab: "today",
-      loadError: null
-    });
+    clearAccount();
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone
     closeViewer(); closeOverlay(); render();

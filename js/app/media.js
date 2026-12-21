@@ -10,7 +10,7 @@ import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { addRow } from "./store.js";
+import { addRow, setScreen } from "./store.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -115,7 +115,7 @@ export async function reviewClip(file, day) {
 
 export async function addVideo(file, day, edit = null) {
   if (state.adding) return;
-  state.adding = true; render();
+  setScreen({ adding: true }); render();
   toast("Getting your clip ready…", 120000);
   try {
     const { poster, video } = file instanceof Blob ? await prepareVideo(file) : file;
@@ -127,7 +127,7 @@ export async function addVideo(file, day, edit = null) {
   } catch (e) {
     toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000);
   } finally {
-    state.adding = false; render();
+    setScreen({ adding: false }); render();
   }
 }
 

@@ -6,6 +6,7 @@ import { isStandalone, render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
+import { setScreen } from "./store.js";
 
 // ---------- push notifications ----------
 
@@ -23,24 +24,24 @@ export async function swRegistration() {
 
 export async function checkPush() {
   try {
-    if (isIOS && !isStandalone()) state.push = "needs-install";
-    else if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) state.push = "unsupported";
-    else if (Notification.permission === "denied") state.push = "denied";
-    else if (Notification.permission !== "granted") state.push = "off";
+    if (isIOS && !isStandalone()) setScreen({ push: "needs-install" });
+    else if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) setScreen({ push: "unsupported" });
+    else if (Notification.permission === "denied") setScreen({ push: "denied" });
+    else if (Notification.permission !== "granted") setScreen({ push: "off" });
     else {
       const sub = await (await swRegistration()).pushManager.getSubscription();
-      state.push = sub || api.mode === "demo" ? "on" : "off";
+      setScreen({ push: sub || api.mode === "demo" ? "on" : "off" });
       if (sub) api.savePushSubscription(sub).catch(logFailure("push: refresh")); // keep the server's copy fresh
     }
   } catch {
-    state.push = "unsupported";
+    setScreen({ push: "unsupported" });
   }
 }
 
 export async function enablePush() {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    state.push = permission === "denied" ? "denied" : "off";
+    setScreen({ push: permission === "denied" ? "denied" : "off" });
     return render();
   }
   try {
@@ -51,7 +52,7 @@ export async function enablePush() {
       await api.savePushSubscription(sub);
     }
     await savePrefs({});
-    state.push = "on";
+    setScreen({ push: "on" });
     localStorage.removeItem("daily-us-push-nudge-dismissed");
     toast("Notifications on 🔔");
   } catch (e) {
@@ -68,7 +69,7 @@ export async function disablePush() {
       await sub.unsubscribe();
     }
   } catch (e) { logFailure("push: turn off")(e); }
-  state.push = "off";
+  setScreen({ push: "off" });
   render();
   toast("Notifications off on this phone");
 }

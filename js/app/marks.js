@@ -4,12 +4,13 @@
 // down, this phone's copy is used; what didn't make it up goes the next time the app loads.
 import { api, state } from "./state.js";
 import { logFailure } from "./errors.js";
+import { setScreen } from "./store.js";
 
 const takers = []; // (rows, push) => void, one per kind of mark: merge what's on the account, send up what's only here
 export function onMarks(take) { takers.push(take); }
 /** rows: everything on your account. New marks go up once this has run. */
 export function syncMarks(rows) {
-  state.marksSynced = true;
+  setScreen({ marksSynced: true });
   const up = [];
   for (const take of takers) take(rows, (r) => up.push(r));
   if (up.length) api.addMarks(up).catch(logFailure("marks: send what's only here"));

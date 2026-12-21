@@ -37,3 +37,22 @@ export function setKey(name, key, value) { state[name] = { ...state[name], [key]
 
 /** Changes fields of a row in place (screens holding the row see it too). */
 export function updateRow(row, fields) { return Object.assign(row, fields); }
+
+/** Screen and session fields: which tab is open, "posting…", who's signed in. Not account data. */
+export const SCREEN = ["tab", "authMode", "posting", "adding", "installPrompt", "loadError", "push", "memView", "openDayKey", "dayBack",
+  "chatDraft", "pupView", "weatherEnabled", "marksSynced", "userId", "email"];
+
+/** Changes screen fields, e.g. setScreen({ tab: "chat" }). A name that isn't one of them is a mistake. */
+export function setScreen(fields) {
+  for (const k of Object.keys(fields)) if (!SCREEN.includes(k)) throw new Error(`setScreen: "${k}" isn't a screen field`);
+  Object.assign(state, fields);
+}
+
+// What every kind of account data looks like before anything has loaded, kept for signing out.
+const EMPTY = structuredClone(Object.fromEntries(SHARED.map((k) => [k, state[k]])));
+
+/** Signing out: every kind of account data goes back to empty, and the screen back to the start. */
+export function clearAccount() {
+  Object.assign(state, structuredClone(EMPTY));
+  setScreen({ userId: null, email: null, chatDraft: "", tab: "today", loadError: null, marksSynced: false, openDayKey: null, dayBack: null });
+}

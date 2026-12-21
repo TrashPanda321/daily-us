@@ -6,7 +6,7 @@ import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows } from "./store.js";
+import { addRow, keepRows, updateRow } from "./store.js";
 
 const IDEAS = [
   "you miss me",
@@ -86,7 +86,7 @@ export async function saveLetter(btn) {
   try {
     if (id) {
       await api.editLetter(id, { label, body });
-      Object.assign(state.letters.find((x) => x.id === id) || {}, { label, body });
+      updateRow(state.letters.find((x) => x.id === id) || {}, { label, body });
     } else {
       const row = { id: crypto.randomUUID(), to_user: partner().user_id, label, body };
       await api.writeLetter(row);
@@ -125,8 +125,7 @@ export async function openLetter(id, btn) {
   if (!l) return;
   btn.disabled = true;
   try {
-    l.body = await api.openLetter(id);
-    l.opened_at ||= new Date().toISOString();
+    updateRow(l, { body: await api.openLetter(id), opened_at: l.opened_at || new Date().toISOString() });
     readLetter(id);
   } catch (e) { btn.disabled = false; toast(friendlyError(e)); }
 }

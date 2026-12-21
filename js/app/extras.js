@@ -15,7 +15,7 @@ import { voiceAvailable, recordFor } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
-import { addRow } from "./store.js";
+import { addRow, setScreen } from "./store.js";
 
 // ---------- extras ----------
 
@@ -70,7 +70,7 @@ export function renderExtrasReview() {
     ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
     ${puzzleSwitch(p.puzzle, "extras")}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
-  state.openDayKey = p.returnTo;
+  setScreen({ openDayKey: p.returnTo });
 }
 
 export async function decorateExtra(i) {
@@ -97,7 +97,7 @@ export async function addExtras() {
   pendingExtras = null;
   closeOverlay();
   const { day, items } = p;
-  state.adding = true;
+  setScreen({ adding: true });
   render();
   let done = 0;
   try {
@@ -115,7 +115,7 @@ export async function addExtras() {
     toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}. The rest are still here, tap Add to try again.`, 6000);
     pendingExtras = { ...p, items: items.slice(done) }; // the ones that didn't go, ready to try again
   } finally {
-    state.adding = false;
+    setScreen({ adding: false });
     render();
     if (pendingExtras) renderExtrasReview();
     else if (p.returnTo) openDay(p.returnTo);

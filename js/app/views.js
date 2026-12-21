@@ -31,6 +31,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { cycleSettingsCard } from "./cycle.js";
 import { reviewCard } from "./review.js";
 import { html, raw } from "../features/html.js";
+import { setScreen } from "./store.js";
 
 // ---------- views ----------
 
@@ -431,7 +432,7 @@ export function render({ quiet = false } = {}) {
   } else if (!isMember()) {
     setHTML($app, viewNotMember()); drawnTab = null;
   } else {
-    if (state.tab === "chat" && !partner()) state.tab = "today";
+    if (state.tab === "chat" && !partner()) setScreen({ tab: "today" });
     const chatFocused = document.activeElement?.id === "chat-input";
     const body = state.tab === "memories" ? viewMemories() : state.tab === "settings" ? viewSettings() : state.tab === "chat" ? viewChat() : viewToday();
     const page = html`${api.mode === "demo" ? html`<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}

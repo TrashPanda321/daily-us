@@ -31,7 +31,7 @@ import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
 import { html } from "../features/html.js";
 import { logFailure, showProblemLog } from "./errors.js";
-import { updateRow } from "./store.js";
+import { setScreen, updateRow } from "./store.js";
 
 // ---------- app lock and privacy cards ----------
 export function lockCard() {
@@ -257,7 +257,7 @@ export const actions = {
     await api.resetDemo(); location.reload();
   },
   "install": () => {
-    state.installPrompt?.prompt(); state.installPrompt = null; render();
+    state.installPrompt?.prompt(); setScreen({ installPrompt: null }); render();
   },
   "ping-weather": (el) => { pingWeather(el); },
   "open-weather": () => { openWeather(); },

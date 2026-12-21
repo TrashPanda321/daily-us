@@ -13,7 +13,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { editing } from "./edit.js";
 import { html } from "../features/html.js";
-import { putRow } from "./store.js";
+import { putRow, setScreen } from "./store.js";
 
 // ---------- background music on clips ----------
 // Saved as extras.edit = { music, sound }: a music style from the slideshow list,
@@ -89,7 +89,7 @@ export function openClipSheet(opts) {
       <p class="muted small">Tap a song to hear it with your clip. It plays for both of you, in the viewer and in slideshows.</p>
     </div>
     <button class="btn primary" data-action="clip-save">${esc(c.saveLabel)}</button>`);
-  state.openDayKey = c.returnTo || null;
+  setScreen({ openDayKey: c.returnTo || null });
   const v = $overlay.querySelector(".clip-preview");
   v.muted = !c.sound;
   v.onplay = () => clipPreview?.start();

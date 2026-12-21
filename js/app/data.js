@@ -12,7 +12,7 @@ import { showNewDrawings } from "./notes.js";
 import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
-import { setRows } from "./store.js";
+import { setRows, setScreen } from "./store.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -37,7 +37,7 @@ export async function loadAll() {
     setRows("members", members);
     setRows("photos", photos);
     setRows("extras", extras);
-    state.loadError = null;
+    setScreen({ loadError: null });
     setWeather(weather);
     if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover]))); // a failed read keeps what's showing
     const [reactions, notes, countdowns, trips, messages, dayNotes] = rows;
@@ -48,8 +48,8 @@ export async function loadAll() {
     if (secrets) setRows("cdSecrets", secrets);
     if (surprises) setRows("cdSurprises", surprises);
     if (rounds) { setRows("rounds", rounds); refreshOpenRound(); }
-    if (games) Object.assign(state, { gameAnswers: games.answers, gamesWaiting: games.waiting });
-    if (pups) Object.assign(state, { pupTags: pups.tags, pupMoments: pups.moments });
+    if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
+    if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); }
     if (bucket) setRows("bucket", bucket);
     if (letters) setRows("letters", letters);
     if (reactLooks) { setRows("reactLooks", reactLooks); shareReactLook(); }
@@ -58,7 +58,7 @@ export async function loadAll() {
     if (dayNotes) setRows("dayNotes", dayNotes);
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
-    if (!state.members.length) state.loadError = friendlyError(e);
+    if (!state.members.length) setScreen({ loadError: friendlyError(e) });
     throw e;
   }
 }

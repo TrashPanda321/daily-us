@@ -16,7 +16,7 @@ import { openDrawPad } from "../features/draw-pad.js";
 import { arrangeDay, makeMain } from "./arrange.js";
 import { openRecap } from "./collage.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows } from "./store.js";
+import { addRow, keepRows, setScreen } from "./store.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -118,9 +118,9 @@ export async function saveDayNote(day, btn) {
 }
 
 export function openDay(day, back) {
-  if (back !== undefined) state.dayBack = back ? { day, back } : null;
+  if (back !== undefined) setScreen({ dayBack: back ? { day, back } : null });
   const backTo = state.dayBack?.day === day ? state.dayBack.back : null;
-  state.openDayKey = day;
+  setScreen({ openDayKey: day });
   const { mine, theirs } = entries(day);
   const locked = day === today() && !mine;
   const part = (photo, name, userId, isMine) => {
@@ -182,7 +182,7 @@ export const actions = {
   "open-day-again": (el) => { openDay(el.dataset.day); },
   "day-back": () => {
     const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
-    state.dayBack = null;
+    setScreen({ dayBack: null });
     openRecap(kind, key);
   },
   "day-note-draw": (el) => { drawDayNote(el.dataset.day); },

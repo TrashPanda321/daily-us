@@ -15,6 +15,7 @@ import { render } from "./views.js";
 import { voiceButton } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { setScreen } from "./store.js";
 
 // ---------- editing a photo you already shared ----------
 
@@ -64,7 +65,7 @@ export function renderEditItem() {
     ${blurSwitch(e.blur, "edit")}
     ${e.item.video_path ? "" : puzzleSwitch(e.puzzle, "edit")}
   `);
-  state.openDayKey = e.returnTo;
+  setScreen({ openDayKey: e.returnTo });
 }
 
 export async function editDecorate() {
@@ -118,7 +119,7 @@ export async function saveEdit() {
   editing = null;
   closeOverlay();
   if (!Object.keys(changes).length) { if (e.returnTo) openDay(e.returnTo); return; }
-  state.posting = true;
+  setScreen({ posting: true });
   render();
   toast("Saving…", 60000);
   try {
@@ -133,7 +134,7 @@ export async function saveEdit() {
     if (changes.caption !== undefined) e.pendingCaption = changes.caption;
     editing = e; // keep the changes, ready to try again
   } finally {
-    state.posting = false;
+    setScreen({ posting: false });
     render();
     if (editing === e) renderEditItem();
     else if (e.returnTo) openDay(e.returnTo);

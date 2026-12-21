@@ -13,6 +13,7 @@ import { noteHistory } from "./notes.js";
 import { isDrawing } from "../features/draw.js";
 import { hydrateImages } from "./media.js";
 import { html, joinHtml, raw } from "../features/html.js";
+import { setScreen } from "./store.js";
 
 // Words for the moods, so "tired" finds 😴.
 const MOOD_WORDS = {
@@ -94,7 +95,7 @@ let rows = [];
 /** Open the search sheet. */
 export function openSearch() {
   rows = index();
-  state.openDayKey = null; // a love note opened from here doesn't go back to an old day page
+  setScreen({ openDayKey: null }); // a love note opened from here doesn't go back to an old day page
   openOverlay(html`<div class="sheet-head"><span></span><b>Search</b><button class="link strong" data-action="close-overlay">Done</button></div>
     <label class="search-box">${emojiArt("🔍")}<input id="search-q"
         type="search" placeholder="A word, a place, a month…"

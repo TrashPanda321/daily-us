@@ -7,7 +7,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
-import { addRow, keepRows, updateRow } from "./store.js";
+import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
 // ---------- vanishing chat ----------
 // A message vanishes once the person it's for has read it and left the chat.
@@ -125,7 +125,7 @@ export async function sendChat(text) {
   if (!partner() || !text) return;
   const m = await api.insert("messages", { from_user: state.userId, to_user: partner().user_id, body: text });
   addRow("messages", m);
-  state.chatDraft = "";
+  setScreen({ chatDraft: "" });
   render();
   document.getElementById("chat-input")?.focus();
 }

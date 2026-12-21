@@ -11,7 +11,7 @@ import { openViewer, renderViewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
 import { render } from "./views.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows } from "./store.js";
+import { addRow, keepRows, setScreen } from "./store.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -124,7 +124,7 @@ export function momentPhoto(id) {
 // ---------- taps (data-action) ----------
 export const actions = {
   "pup-view": (el) => {
-    state.pupView = el.dataset.view; render();
+    setScreen({ pupView: el.dataset.view }); render();
   },
   "pup-open": (el) => { openPupPhoto(Number(el.dataset.index) || 0); },
   "pup-tag": (el) => {
@@ -135,6 +135,6 @@ export const actions = {
   "pup-moment-delete": (el) => { deleteMoment(el.dataset.id, render); },
   "pup-moment-pic": (el) => { momentPhoto(el.dataset.id); },
   "search-pups": () => {
-    closeOverlay(); state.memView = "pups"; render();
+    closeOverlay(); setScreen({ memView: "pups" }); render();
   },
 };

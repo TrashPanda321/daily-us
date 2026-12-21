@@ -201,11 +201,11 @@ export function showStar(n) {
 export async function starNote(id) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
-  n.starred = !n.starred;
+  updateRow(n, { starred: !n.starred });
   showStar(n);
   if (n.starred && !$overlay.querySelector(".notes-history")) toast("Saved to Favorites ⭐");
   try { await api.update("notes", id, { starred: n.starred }); }
-  catch (e) { n.starred = !n.starred; showStar(n); toast(friendlyError(e)); }
+  catch (e) { updateRow(n, { starred: !n.starred }); showStar(n); toast(friendlyError(e)); }
 }
 
 /** A note was dragged to a new place: give it a key between its new neighbours (in its own group). */
@@ -217,10 +217,10 @@ export async function moveNote(ids, movedId) {
   const prev = same[i - 1], next = same[i + 1];
   const position = prev && next ? (noteKey(prev) + noteKey(next)) / 2 : prev ? noteKey(prev) + 1 : next ? noteKey(next) - 1 : 0;
   const before = n.position;
-  n.position = position;
+  updateRow(n, { position });
   allNotes(notesView.show, true);
   try { await api.update("notes", movedId, { position }); }
-  catch (e) { n.position = before; allNotes(notesView.show, true); toast(friendlyError(e)); }
+  catch (e) { updateRow(n, { position: before }); allNotes(notesView.show, true); toast(friendlyError(e)); }
 }
 
 export let drawingShowing = false;

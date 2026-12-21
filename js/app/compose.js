@@ -20,7 +20,7 @@ import { viewer } from "./viewer.js";
 import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows, setRows } from "./store.js";
+import { addRow, keepRows, setRows, setScreen } from "./store.js";
 
 // ---------- overlays ----------
 
@@ -35,7 +35,7 @@ export function openOverlay(content) {
 export function closeOverlay() {
   closeClipSheet();
   if (!viewer) commentsOpen.clear(); // hidden comments on a love note or drawing blur again
-  state.openDayKey = null;
+  setScreen({ openDayKey: null });
   $overlay.classList.remove("open");
   $overlay.innerHTML = "";
   document.body.classList.remove("no-scroll");
@@ -109,7 +109,7 @@ export async function post() {
   const day = draft.day || today();
   const sending = draft;
   let failed = false;
-  state.posting = true;
+  setScreen({ posting: true });
   closeOverlay();
   render();
   toast("Sharing…", 60000);
@@ -131,7 +131,7 @@ export async function post() {
     failed = true;
     toast(`Couldn't share: ${friendlyError(e)}. Your photo is still here, tap Share to try again.`, 6000);
   } finally {
-    state.posting = false;
+    setScreen({ posting: false });
     draft = null;
     render();
     // a send that failed keeps the photo, its decorations and the caption, ready to try again

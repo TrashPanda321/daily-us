@@ -8,7 +8,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows } from "./store.js";
+import { addRow, keepRows, updateRow } from "./store.js";
 
 export const STARTERS = [
   ["🌅", "Watch the sunrise together"], ["⭐", "Stargaze somewhere dark"], ["🚗", "Take a road trip with no plan"],
@@ -110,7 +110,7 @@ export async function saveBucket(btn) {
     const id = form.dataset.id;
     if (id) {
       await api.updateBucket(id, { title, emoji });
-      Object.assign(state.bucket.find((x) => x.id === id) || {}, { title, emoji });
+      updateRow(state.bucket.find((x) => x.id === id) || {}, { title, emoji });
     } else await add(title, emoji);
     showBucket();
   } catch (e) { btn.disabled = false; toast(friendlyError(e)); }

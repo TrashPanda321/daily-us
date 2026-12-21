@@ -8,7 +8,7 @@ import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { html } from "../features/html.js";
-import { setKey, setRows } from "./store.js";
+import { setKey, setRows, setScreen } from "./store.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -16,7 +16,7 @@ let updating = false;
 /** Rows from the database → state (null rows: weather isn't set up yet). */
 export function setWeather(rows) {
   if (rows === null && state.weatherEnabled) return; // a failed read keeps what's showing
-  state.weatherEnabled = rows !== null;
+  setScreen({ weatherEnabled: rows !== null });
   setRows("weather", Object.fromEntries((rows || []).filter((r) => r.weather && typeof r.weather === "object").map((r) => [r.user_id, r.weather])));
 }
 

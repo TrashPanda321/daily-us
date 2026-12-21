@@ -30,14 +30,18 @@ section("modules", async ({ page, t, go }) => {
   const quiet = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /catch\s*(\(\w*\))?\s*\{\s*\}|\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(l) && !/\/\/|\/\*/.test(l.split(/catch/).pop()))
     .map(([f, n]) => `${f}:${n}`);
-  // shared data (what's on the account) changes only through app/store.js
-  const SHARED = fs.readFileSync(path.join(ROOT, "js/app/store.js"), "utf8").match(/SHARED = \[([^\]]+)\]/)[1].match(/\w+/g);
-  const S = SHARED.join("|");
-  const direct = new RegExp(`state\\.(${S})(\\[[^\\]]*\\]|\\.\\w+)*\\s*(=(?![=>])|\\+=|-=|\\|\\|=|\\?\\?=)|state\\.(${S})(\\.\\w+)*\\.(push|unshift|splice|pop|shift|sort|reverse)\\(|delete state\\.(${S})`);
+  // state (account data and screen fields) changes only through app/store.js
+  const store = fs.readFileSync(path.join(ROOT, "js/app/store.js"), "utf8");
+  const SHARED = store.match(/SHARED = \[([^\]]+)\]/)[1].match(/\w+/g), SCREEN = store.match(/SCREEN = \[([^\]]+)\]/)[1].match(/\w+/g);
+  const direct = /state\.\w+(\??\.\w+|\[[^\]]*\])*\s*(=(?![=>])|\+=|-=|\+\+|--|\|\|=|\?\?=|&&=)|state\.\w+(\.\w+)*\.(push|unshift|splice|pop|shift|sort|reverse)\(|delete state\.|Object\.assign\(state\b/;
   const writes = files.filter((f) => !/app\/(store|state)\.js$/.test(f))
     .flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => direct.test(l)).map(([f, n]) => `${f}:${n}`);
-  t(`shared data (${SHARED.length} kinds) changes only through store.js`, SHARED.length > 10 && !writes.length, writes.join(", "));
+  t(`state (${SHARED.length} kinds of data, ${SCREEN.length} screen fields) changes only through store.js`, SHARED.length > 10 && SCREEN.length > 10 && !writes.length, writes.join(", "));
+  // every field of state is one or the other
+  const fields = Object.keys(await page.evaluate(async () => (await import("/js/app/state.js")).state));
+  const loose = fields.filter((k) => !SHARED.includes(k) && !SCREEN.includes(k));
+  t("every field of state is account data or a screen field", !loose.length, loose.join(", "));
   t("every ignored failure says why", !quiet.length, quiet.join(", "));
   const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
   t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);

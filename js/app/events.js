@@ -50,7 +50,7 @@ import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
-import { addRow, keepRows, putRow } from "./store.js";
+import { addRow, keepRows, putRow, setScreen } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -62,7 +62,7 @@ function goTab(to) {
   // each tab comes back where you left it (tapping the tab you're on goes to the top; chat opens at the newest)
   const from = state.tab;
   tabScroll.set(from, window.scrollY);
-  state.tab = to; render();
+  setScreen({ tab: to }); render();
   window.scrollTo(0, to === "chat" ? document.body.scrollHeight : to === from ? 0 : tabScroll.get(to) || 0);
 }
 
@@ -88,7 +88,7 @@ const coreActions = {
     if (Date.now() - tabTapAt < 700) return; // already switched on the finger lifting
     goTab(el.dataset.tab);
   },
-  "toggle-auth": () => { state.authMode = state.authMode === "signin" ? "signup" : "signin"; render(); },
+  "toggle-auth": () => { setScreen({ authMode: state.authMode === "signin" ? "signup" : "signin" }); render(); },
   "open-new": (el) => {
     const items = newItems();
     if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
@@ -97,7 +97,7 @@ const coreActions = {
   "earlier-see": (el) => { seeEarlier(Number(el.dataset.index) || 0); },
   "seen-all": () => { markSeen(newItems().map((i) => i.id)); toast("All caught up 💗"); },
   "search": () => { openSearch(); },
-  "mem-view": (el) => { state.memView = el.dataset.view; render(); },
+  "mem-view": (el) => { setScreen({ memView: el.dataset.view }); render(); },
   "close-overlay": () => {
     // Done on a countdown you changed saves it, so a new time or message isn't lost
     const cd = document.querySelector("[data-countdown-form][data-dirty]");
@@ -220,7 +220,7 @@ document.addEventListener("change", async (ev) => {
 document.addEventListener("input", (ev) => {
   const cdForm = ev.target.closest?.("[data-countdown-form]");
   if (cdForm) cdForm.dataset.dirty = "1";
-  if (ev.target.id === "chat-input") state.chatDraft = ev.target.value;
+  if (ev.target.id === "chat-input") setScreen({ chatDraft: ev.target.value });
   if (ev.target.matches?.("[data-search]")) runSearch(ev.target.value);
   if (ev.target.closest("[data-place-form]")) setPlaceNote(ev.target.value.trim());
 });
@@ -320,7 +320,7 @@ document.addEventListener("submit", async (ev) => {
       if (state.authMode === "signup") {
         const { needsConfirmation } = await api.signUp(data.email.trim(), data.password, data.name.trim());
         if (needsConfirmation) {
-          state.authMode = "signin"; render();
+          setScreen({ authMode: "signin" }); render();
           toast("Check your email to confirm your account, then sign in here.", 8000);
         }
       } else {
@@ -345,7 +345,7 @@ document.addEventListener("submit", async (ev) => {
 
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  state.installPrompt = e;
+  setScreen({ installPrompt: e });
   if (state.userId) render();
 });
 
