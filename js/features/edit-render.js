@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — turning a photo's edit (banners, stickers, frames, filters, effects) into the finished picture.
 // The same drawing is used for the editor's preview, so what you see is what's saved. The editor screen is editor.js.
-import { frameBox, drawFrameUnder, drawPhoto } from "./frames.js";
+import { frameBox, frameEmoji, drawFrameUnder, drawPhoto } from "./frames.js";
 import { filtered } from "./filters.js";
 import { emojiArtReady, emojiImage } from "./look.js";
 
@@ -207,7 +207,7 @@ export function drawScene(ctx, img, edit) {
 export const emojiOf = (edit) => (edit?.layers || []).filter((l) => l.kind === "emoji").map((l) => l.text);
 
 export async function renderEdit(source, edit) {
-  await emojiArtReady(emojiOf(edit));
+  await emojiArtReady([...emojiOf(edit), ...frameEmoji(edit.frame)]);
   const img = await createImageBitmap(source);
   const f = frameBox(edit.frame, img.width, img.height);
   const canvas = document.createElement("canvas");

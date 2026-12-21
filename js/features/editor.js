@@ -3,7 +3,7 @@
 // Everything is drawn on a canvas (edit-render.js), so the preview is exactly what gets shared.
 // The canvas and fingers are in editor-canvas.js; the panel under the photo in editor-panel.js.
 // Every part shares one state object, `e` (made in openEditor).
-import { frameBox } from "./frames.js";
+import { FRAMES, frameBox } from "./frames.js";
 import { overlayEffect } from "./effects.js";
 import { emojiArtReady } from "./look.js";
 import { html } from "./html.js";
@@ -34,7 +34,7 @@ const MARKUP = html`
  */
 export function openEditor(source, { edit: initial, phrases = [] } = {}) {
   return new Promise(async (resolve) => {
-    await emojiArtReady([...STICKERS, ...emojiOf(initial)]);
+    await emojiArtReady([...STICKERS, ...emojiOf(initial), ...FRAMES.flatMap((f) => f.emoji || [])]); // so frames show their pictures straight away
     const img = await createImageBitmap(source);
     const edit = initial ? structuredClone(initial) : { frame: "none", layers: [] };
     const root = document.createElement("div");

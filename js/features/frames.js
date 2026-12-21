@@ -1,6 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — photo frames and holiday decoration sets.
 
+import { emojiImage } from "./look.js";
+
 const EMOJI = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
 
 // kind: plain | polaroid | film | deco. deco frames scatter emoji in the border.
@@ -49,6 +51,8 @@ export const FRAMES = [
 ];
 
 const byId = Object.fromEntries(FRAMES.map((f) => [f.id, f]));
+/** The emoji a frame scatters round its border (so their pictures can be loaded before drawing). */
+export const frameEmoji = (frame) => byId[frame]?.emoji || [];
 
 export function frameBox(frame, w, h) {
   const spec = byId[frame];
@@ -142,7 +146,9 @@ export function drawFrameUnder(ctx, f) {
       ctx.rotate((rnd() - 0.5) * 0.6);
       ctx.font = `${size}px ${EMOJI}`;
       ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.shadowColor = "transparent"; // never tint the emoji
-      ctx.fillText(s.emoji[i % s.emoji.length], 0, size * 0.05);
+      const e = s.emoji[i % s.emoji.length], art = emojiImage(e); // the Look's picture of it, when there is one
+      if (art) ctx.drawImage(art.img, art.sx, art.sy, art.sw, art.sh, -size * 0.55, -size * 0.55, size * 1.1, size * 1.1);
+      else ctx.fillText(e, 0, size * 0.05);
       ctx.restore();
     };
     let i = 0;

@@ -52,6 +52,9 @@ const WEATHER = ["🌦️", "🌧️", "⛈️", "🌨️", "🌫️", "💨", "
 const EXTRAS = ["🎄", "🕎", "🎆", "💘", "☘️", "🐣", "🎃", "🦃", "🏖️", "🏔️", "🌴", "🏙️", "🚢", "💍", "🎂", "🎟️"];
 // The last ones: the rest of the falling holiday bits and a few screen emoji (art/extras2-*.webp, 4 x 4).
 const EXTRAS2 = ["🥂", "🪙", "🌷", "🥚", "🐰", "🦇", "🍂", "👻", "🍁", "🧩", "😜", "❌", "🎮", "⚠️", "👋", "🎹"];
+// Photo frames and their stickers (art/extras3-*.webp and extras4-*.webp, 4 x 4).
+const EXTRAS3 = ["☃️", "⛄", "🎅", "🤶", "🦌", "🍪", "🥛", "🧦", "🌟", "🕯️", "🧣", "🎇", "🍾", "🎊", "🕛", "🪩"];
+const EXTRAS4 = ["💝", "🍫", "🍺", "💚", "🐥", "🍔", "🌭", "🍉", "🦅", "🇺🇸", "🕷️", "🕸️", "🧙", "🍭", "🌕", "💀"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
   "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
@@ -66,7 +69,7 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
-const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...WEATHER]);
+const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...EXTRAS3, ...EXTRAS4, ...WEATHER]);
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -152,6 +155,10 @@ function emojiCell(e, weather = false) {
   if (x >= 0) return at("extras", x, 4, 4);
   const x2 = EXTRAS2.indexOf(e);
   if (x2 >= 0) return at("extras2", x2, 4, 4);
+  const x3 = EXTRAS3.indexOf(e);
+  if (x3 >= 0) return at("extras3", x3, 4, 4);
+  const x4 = EXTRAS4.indexOf(e);
+  if (x4 >= 0) return at("extras4", x4, 4, 4);
   const w2 = WEATHER.indexOf(e);
   return w2 >= 0 ? at("weather", w2, 4, 4) : null;
 }
@@ -167,7 +174,7 @@ export function emojiArt(e, weather = false) {
 }
 
 // Any emoji, with or without the hidden style mark, alone or joined (👨‍👩‍👧).
-const ANY_EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const ANY_EMOJI = /[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 /** Plain text with every emoji that has a picture drawn as that picture (the rest stays text, escaped). */
 export function paintText(text) {
   const s = String(text ?? ""), parts = [];
@@ -211,7 +218,7 @@ export function emojiImage(e) {
 // bucket-list idea, a toast, a game). Rather than trust each place to remember, this watches the page and
 // swaps any emoji that has a picture for that picture. Typed text (boxes, editable notes) is left alone.
 const SKIP = "input, textarea, select, option, script, style, svg, canvas, title, [contenteditable], .share-glyph, [data-plain]";
-const ONE_EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const ONE_EMOJI = /[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 
 /** The picture for an emoji as a page element, or null when it has none (or icons are plain). */
 function emojiEl(e) {
@@ -228,7 +235,7 @@ function emojiEl(e) {
 
 function paintNode(t) {
   const s = t.nodeValue;
-  if (!s || !/\p{Extended_Pictographic}/u.test(s) || t.parentElement?.closest(SKIP)) return;
+  if (!s || !/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(s) || t.parentElement?.closest(SKIP)) return;
   const frag = document.createDocumentFragment();
   let at = 0, swapped = false;
   for (const m of s.matchAll(ONE_EMOJI)) {
