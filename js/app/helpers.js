@@ -7,10 +7,10 @@ import { reactionsPanel } from "./reactions.js";
 import { renderViewer, viewer } from "./viewer.js";
 import { render } from "./views.js";
 import { reportError } from "./errors.js";
+export { esc } from "../features/html.js"; // text shown as text (see features/html.js)
 
 // ---------- helpers ----------
 
-export const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const today = () => dayKey(new Date());
 
 export function parseDay(key) {

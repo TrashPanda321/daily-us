@@ -3,8 +3,9 @@
 
 import { overlayEffect } from "./effects.js";
 import { icon } from "./look.js";
+import { esc } from "./html.js";
+import { html } from "./html.js";
 
-const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export const SLIDE_PREFS_KEY = "daily-us-slideshow";
 export const MUSIC_STYLES = [
@@ -326,13 +327,13 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
 
   const root = document.createElement("div");
   root.className = "slideshow";
-  root.innerHTML = `
+  root.innerHTML = html`
     <div class="ss-stage"><div class="ss-slide"></div><div class="ss-slide"></div></div>
     <div class="ss-progress"><i></i></div>
     <div class="ss-top">
       <button class="v-btn" data-ss="close" aria-label="Close">${icon("close", "✕")}</button>
       <span class="ss-title">${esc(title)}</span>
-      ${player || hasClipMusic ? `<button class="v-btn" data-ss="mute" aria-label="Sound">🔊</button>` : `<span class="v-spacer"></span>`}
+      ${player || hasClipMusic ? html`<button class="v-btn" data-ss="mute" aria-label="Sound">🔊</button>` : html`<span class="v-spacer"></span>`}
     </div>
     <div class="ss-info"></div>
     <div class="ss-controls">
@@ -428,7 +429,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     front = 1 - front;
     const el = slides[front];
     slideFx[front]?.();
-    el.innerHTML = url ? `<img class="bg" src="${url}" alt=""><img class="fg" src="${url}" alt="">` : "";
+    el.innerHTML = url ? html`<img class="bg" src="${url}" alt=""><img class="fg" src="${url}" alt="">` : "";
     slideFx[front] = items[index].effect ? overlayEffect(el.querySelector("img.fg"), items[index].effect) : null;
     el.classList.remove("on", "zoom-a", "zoom-b");
     void el.offsetWidth; // restart animations
@@ -436,7 +437,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
     el.classList.add("on", index % 2 ? "zoom-a" : "zoom-b");
     slides[1 - front].classList.remove("on");
     const it = items[index];
-    info.innerHTML = `${it.video ? `<span class="ss-voice">🎬 Clip</span>` : it.audio ? `<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? `<p>${esc(it.caption)}</p>` : ""}
+    info.innerHTML = html`${it.video ? html`<span class="ss-voice">🎬 Clip</span>` : it.audio ? html`<span class="ss-voice">🎙️ Voice note</span>` : ""}<b>${esc(it.who)}</b> · ${esc(it.when)}${it.caption ? html`<p>${esc(it.caption)}</p>` : ""}
       <span class="ss-count">${index + 1} / ${items.length}</span>`;
     if (it.audio || it.video) playVoice(it, my, el);
     else if (playing) arm(delay);

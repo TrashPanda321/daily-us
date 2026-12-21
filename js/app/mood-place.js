@@ -7,19 +7,20 @@ import { draft } from "./compose.js";
 import { editing } from "./edit.js";
 import { pendingExtras } from "./extras.js";
 import { emojiArt, icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- mood & place on a photo ----------
 export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
 
 export function metaBox(target, { mood = true } = {}) {
   if (!target) return "";
-  return `<div id="meta-box" class="meta-box">
-    ${mood ? `<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => `<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${emojiArt(m)}</button>`).join("")}</div>` : ""}
+  return html`<div id="meta-box" class="meta-box">
+    ${mood ? html`<div class="mood-row" role="group" aria-label="Mood">${MOODS.map((m) => html`<button class="mood ${target.mood === m ? "on" : ""}" data-action="set-mood" data-v="${m}">${emojiArt(m)}</button>`).joinHtml("")}</div>` : ""}
     <div class="place-row">
       <form class="place-form" data-place-form><input name="p" maxlength="80" value="${esc(placeNote(target.place))}" placeholder="Add a note or place" aria-label="Add a note or place (optional)" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
       ${target.place?.lat != null
-        ? `<span class="place-at">${placeLine({ place: { ...target.place, name: townText(target.place) } }, "place-tag")}<button class="link" data-action="clear-place">Remove</button></span>`
-        : `<button class="locate" data-action="locate" aria-label="Use my location" title="Use my location">${icon("pin", "📍")}</button>`}</div>
+        ? html`<span class="place-at">${placeLine({ place: { ...target.place, name: townText(target.place) } }, "place-tag")}<button class="link" data-action="clear-place">Remove</button></span>`
+        : html`<button class="locate" data-action="locate" aria-label="Use my location" title="Use my location">${icon("pin", "📍")}</button>`}</div>
   </div>`;
 }
 
@@ -67,7 +68,7 @@ export function placeLine(item, cls = "place-link") {
   const p = item?.place;
   if (!p?.name) return "";
   const link = mapsLink(p);
-  if (!link) return `<span class="${cls} place-note">${esc(p.name)}</span>`;
+  if (!link) return html`<span class="${cls} place-note">${esc(p.name)}</span>`;
   const note = placeNote(p);
-  return `<span class="place-wrap" data-geo="${p.lat},${p.lng}"><a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener">${icon("pin", "📍")} <span class="pl-name">${esc(townText(p))}</span></a>${note ? `<span class="place-note">${esc(note)}</span>` : ""}</span>`;
+  return html`<span class="place-wrap" data-geo="${p.lat},${p.lng}"><a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener">${icon("pin", "📍")} <span class="pl-name">${esc(townText(p))}</span></a>${note ? html`<span class="place-note">${esc(note)}</span>` : ""}</span>`;
 }

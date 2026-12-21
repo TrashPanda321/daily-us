@@ -11,6 +11,7 @@ import { townText } from "../features/places.js";
 import { noteHistory } from "./notes.js";
 import { isDrawing } from "../features/draw.js";
 import { hydrateImages } from "./media.js";
+import { html, raw } from "../features/html.js";
 
 // Words for the moods, so "tired" finds 😴.
 const MOOD_WORDS = {
@@ -64,7 +65,7 @@ let rows = [];
 export function openSearch() {
   rows = index();
   state.openDayKey = null; // a love note opened from here doesn't go back to an old day page
-  openOverlay(`<div class="sheet-head"><span></span><b>Search</b><button class="link strong" data-action="close-overlay">Done</button></div>
+  openOverlay(html`<div class="sheet-head"><span></span><b>Search</b><button class="link strong" data-action="close-overlay">Done</button></div>
     <label class="search-box">${emojiArt("🔍")}<input id="search-q" type="search" placeholder="A word, a place, a month…" autocomplete="off" enterkeyhint="search" data-search></label>
     <div class="sheet-scroll search-results"><p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p></div>`);
   setTimeout(() => document.getElementById("search-q")?.focus(), 50);
@@ -75,23 +76,23 @@ export function runSearch(q) {
   const box = $overlay.querySelector(".search-results");
   if (!box) return;
   const words = norm(q).split(/\s+/).filter(Boolean);
-  if (!words.length) { box.innerHTML = `<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
+  if (!words.length) { box.innerHTML = html`<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
   const hits = rows.filter((r) => words.every((w) => r.words.includes(w)));
-  const mark = (text) => { let s = esc(text); for (const w of words) s = s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>"); return s; };
+  const mark = (text) => { let s = esc(text); for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>")); return s; }; // s is escaped text: only <mark> is added
   const short = (t) => (t.length > 110 ? `${t.slice(0, 110)}…` : t);
-  box.innerHTML = hits.length ? hits.slice(0, LIMIT).map((r) => {
+  box.innerHTML = hits.length ? html`${hits.slice(0, LIMIT).map((r) => {
     if (r.kind === "day") {
       const { mine, theirs } = entries(r.day);
       const pics = [mine, theirs].filter((p) => p && !isHidden(p));
       const lines = r.snippets.filter((s) => words.some((w) => norm(s.text).includes(w))).slice(0, 2);
-      return `<button class="search-hit" data-action="open-day" data-day="${r.day}">
-        <span class="sh-pics">${pics.map((p) => `<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).join("")}</span>
-        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => `<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}</small>`).join("")}</span></button>`;
+      return html`<button class="search-hit" data-action="open-day" data-day="${r.day}">
+        <span class="sh-pics">${pics.map((p) => html`<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).joinHtml("")}</span>
+        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => html`<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}</small>`).joinHtml("")}</span></button>`;
     }
-    const label = { note: `${icon("letter", "💌")} Love note from ${esc(r.from)}`, trip: `${icon("suitcase", "🧳")} Trip`, pup: `${emojiArt("🐶")} Pups`, bucket: `${emojiArt("🪣")} Bucket list` }[r.kind];
-    const action = { note: `data-action="open-note" data-id="${r.id}"`, trip: `data-action="open-trip" data-id="${r.id}"`, pup: `data-action="search-pups"`, bucket: `data-action="bucket"` }[r.kind];
-    return `<button class="search-hit" ${action}><span class="sh-text"><b>${label}</b><small>${mark(short(r.text))}</small></span></button>`;
-  }).join("") + (hits.length > LIMIT ? `<p class="muted small search-hint">${hits.length - LIMIT} more: add another word</p>` : "")
-    : `<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`;
+    const label = { note: html`${icon("letter", "💌")} Love note from ${esc(r.from)}`, trip: html`${icon("suitcase", "🧳")} Trip`, pup: html`${emojiArt("🐶")} Pups`, bucket: html`${emojiArt("🪣")} Bucket list` }[r.kind];
+    const action = { note: html`data-action="open-note" data-id="${r.id}"`, trip: html`data-action="open-trip" data-id="${r.id}"`, pup: html`data-action="search-pups"`, bucket: html`data-action="bucket"` }[r.kind];
+    return html`<button class="search-hit" ${action}><span class="sh-text"><b>${label}</b><small>${mark(short(r.text))}</small></span></button>`;
+  }).joinHtml("")}${hits.length > LIMIT ? html`<p class="muted small search-hint">${hits.length - LIMIT} more: add another word</p>` : ""}`
+    : html`<p class="muted search-hint">Nothing found for “${esc(q.trim())}”.</p>`;
   hydrateImages(box); // blurred ones stay covered
 }

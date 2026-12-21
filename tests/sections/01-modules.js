@@ -15,6 +15,11 @@ section("modules", async ({ page, t, go }) => {
   t("sw.js VERSION matches APP_VERSION", sw.includes(`daily-us-v${VERSION}"`), `APP_VERSION ${VERSION}`);
   const shell = [...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !fs.existsSync(path.join(ROOT, f)));
   t("every SHELL file exists", !shell.length, shell.join(", "));
+  // every app file and stylesheet is kept on the phone, so the app opens offline
+  const listed = new Set([...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]));
+  const walkDir = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkDir(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+  const missing = [...walkDir("js"), ...walkDir("css")].filter((f) => /\.(js|css)$/.test(f) && !listed.has(f));
+  t("every app file is in the SHELL", !missing.length, missing.join(", "));
   const csp = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/connect-src[^;"]*/)?.[0] || "";
   t("CSP allows Supabase + NOAA", /supabase\.co/.test(csp) && /api\.weather\.gov/.test(csp), csp);
 });

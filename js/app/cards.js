@@ -7,38 +7,39 @@ import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 import { render } from "./views.js";
+import { html } from "../features/html.js";
 
 // ---------- question of the day ----------
 /** A question with its emoji at the end shown as art. */
 function questionArt(q) {
   const m = /^(.*\S)\s+(\S+)$/.exec(q);
-  return m ? `${esc(m[1])} ${emojiArt(m[2])}` : esc(q);
+  return m ? html`${esc(m[1])} ${emojiArt(m[2])}` : esc(q);
 }
 
 export function questionCard() {
-  return `<section class="card question"><div class="eyebrow">Today's question</div><b>${questionArt(questionFor(today()))}</b></section>`;
+  return html`<section class="card question"><div class="eyebrow">Today's question</div><b>${questionArt(questionFor(today()))}</b></section>`;
 }
 
 // ---------- on this day ----------
 export function onThisDayCard() {
   const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d));
   if (!hits.length) return "";
-  return `<section class="card otd"><b>On this day</b>
+  return html`<section class="card otd"><b>On this day</b>
     <div class="otd-row">${hits.map((h) => {
       const { mine, theirs } = entries(h.day);
       const pics = [mine, theirs].filter(Boolean); // a photo from each of you, side by side
-      return `<button class="otd-item${pics.length > 1 ? " two" : ""}" data-action="open-day" data-day="${h.day}">
-        <div class="otd-pics">${pics.map((ph) => `<div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? `src="${imageUrls.get(ph.path)}"` : ""}></div>`).join("")}</div>
+      return html`<button class="otd-item${pics.length > 1 ? " two" : ""}" data-action="open-day" data-day="${h.day}">
+        <div class="otd-pics">${pics.map((ph) => html`<div class="otd-img"><img alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? html`src="${imageUrls.get(ph.path)}"` : ""}></div>`).joinHtml("")}</div>
         <span>${h.label}</span></button>`;
-    }).join("")}</div></section>`;
+    }).joinHtml("")}</div></section>`;
 }
 
 // ---------- countdowns ----------
 /** Cards stacked as usual; past a few, they sit in a box you scroll up and down so Today stays short. */
 export function scrollBox(itemsHtml, count, kind) {
   const limit = kind === "notes" ? 2 : 3;
-  if (count <= limit) return `<div class="stack-box">${itemsHtml}</div>`;
-  return `<div class="stack-box scroll ${kind}" aria-label="${count} ${kind}, scroll for more">${itemsHtml}</div>
+  if (count <= limit) return html`<div class="stack-box">${itemsHtml}</div>`;
+  return html`<div class="stack-box scroll ${kind}" aria-label="${count} ${kind}, scroll for more">${itemsHtml}</div>
     <div class="scroll-more muted">${icon("scroll", "↕️")} Scroll for all ${count}</div>`;
 }
 
@@ -50,12 +51,12 @@ const fmtTime = (at) => new Date(`2000-01-01T${at.slice(0, 5)}:00`).toLocaleTime
 /** The days left, then hours, minutes and seconds, or "Today!" once it's reached. */
 function cdLeft(target) {
   const ms = target - Date.now();
-  if (ms <= 0) return "<b>Today! 🎉</b>";
+  if (ms <= 0) return html`<b>Today! 🎉</b>`;
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
   const pad = (n) => String(n).padStart(2, "0");
   const hms = `${h}h ${pad(m)}m ${pad(s % 60)}s`;
-  if (!d) return `<b class="cd-hms-only">${hms}</b>`; // under a day: just the hours, minutes and seconds
-  return `<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${hms}</span>`;
+  if (!d) return html`<b class="cd-hms-only">${hms}</b>`; // under a day: just the hours, minutes and seconds
+  return html`<b>${d}</b><span>day${d === 1 ? "" : "s"}</span><span class="cd-hms">${hms}</span>`;
 }
 
 // Ticks every second while a countdown is on screen; only the numbers change.
@@ -88,12 +89,12 @@ function celebrate() {
   const bits = ["💖", "💕", "🎉", "✨", "💗", c.emoji];
   const el = document.createElement("div");
   el.className = "cd-party";
-  el.innerHTML = `${calm ? "" : Array.from({ length: 36 }, (_, i) => `<span class="cd-bit" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.25}s;animation-duration:${3 + (i % 5) * 0.6}s">${esc(bits[i % bits.length])}</span>`).join("")}
+  el.innerHTML = html`${calm ? "" : Array.from({ length: 36 }, (_, i) => html`<span class="cd-bit" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.25}s;animation-duration:${3 + (i % 5) * 0.6}s">${esc(bits[i % bits.length])}</span>`).joinHtml("")}
     <div class="cd-party-card" role="dialog" aria-label="${esc(c.title)} is here">
       <div class="cd-party-emoji">${esc(c.emoji)}</div>
       <b class="cd-party-title">${esc(c.title)}</b>
       <span class="cd-party-sub">It's here! 🎉</span>
-      ${hasSecret(c) ? `<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open your surprise</button>` : ""}
+      ${hasSecret(c) ? html`<button class="btn primary" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open your surprise</button>` : ""}
       <button class="btn" data-action="cd-party-close">Yay! 💗</button>
     </div>`;
   document.body.appendChild(el);
@@ -107,13 +108,13 @@ export async function openSurprise(id) {
   closeParty();
   try { state.cdSecrets = await api.listSecrets(); } catch {} // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll cd-surprise">
-      ${rows.length ? rows.map((s) => `<div class="cd-surprise-one">
-        <span class="muted">${icon("letter", "💌")} ${s.user_id === state.userId ? "Your surprise" : `A surprise from ${esc(partnerName())}`}</span>
-        ${s.path ? `<img class="cd-secret-img" alt="" data-path="${esc(s.path)}" ${imageUrls.get(s.path) ? `src="${imageUrls.get(s.path)}"` : ""}>` : ""}
-        ${s.body ? `<p class="cd-secret-text">${esc(s.body)}</p>` : ""}</div>`).join("") : `<p class="muted">Couldn't open it right now. Try again in a moment.</p>`}
+      ${rows.length ? rows.map((s) => html`<div class="cd-surprise-one">
+        <span class="muted">${icon("letter", "💌")} ${s.user_id === state.userId ? "Your surprise" : html`A surprise from ${esc(partnerName())}`}</span>
+        ${s.path ? html`<img class="cd-secret-img" alt="" data-path="${esc(s.path)}" ${imageUrls.get(s.path) ? html`src="${imageUrls.get(s.path)}"` : ""}>` : ""}
+        ${s.body ? html`<p class="cd-secret-text">${esc(s.body)}</p>` : ""}</div>`).joinHtml("") : html`<p class="muted">Couldn't open it right now. Try again in a moment.</p>`}
     </div>`);
 }
 
@@ -134,20 +135,20 @@ export function countdownsCard() {
   saveNextCountdown(up);
   const row = (c) => {
     const at = cdTarget(c);
-    const secret = hasSecret(c) ? (cdReached(c) ? `<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open the surprise</button>` : `<span class="muted"> · ${icon("lock", "🔒")} surprise from ${esc(fromWho(surpriseFrom(c)))}</span>`) : "";
-    return `<div class="cd" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span class="cd-emoji">${esc(c.emoji)}</span>
-      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? ` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
+    const secret = hasSecret(c) ? (cdReached(c) ? html`<button class="link cd-open" data-action="cd-surprise" data-id="${c.id}">${icon("letter", "💌")} Open the surprise</button>` : html`<span class="muted"> · ${icon("lock", "🔒")} surprise from ${esc(fromWho(surpriseFrom(c)))}</span>`) : "";
+    return html`<div class="cd" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span class="cd-emoji">${esc(c.emoji)}</span>
+      <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
       <div class="cd-n" data-at="${at}">${cdLeft(at)}</div></div>`;
   };
-  if (!up.length) return `<section class="card card-tap countdowns">
+  if (!up.length) return html`<section class="card card-tap countdowns">
     <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown: your next date, a trip, an anniversary…</button></section>`;
   const more = up.length - 1;
   // the next one stays out; the rest fold into one button
-  return `<section class="card countdowns">
+  return html`<section class="card countdowns">
     <div class="stack-box">${row(up[0])}</div>
     <details class="add-menu cd-menu">
       <summary class="btn">${icon("hourglass", "⏳")} ${more ? `${more} more countdown${more === 1 ? "" : "s"}` : "Countdowns"}</summary>
-      <div class="add-list">${up.slice(1).map((c) => `<div class="add-item cd-item">${row(c)}</div>`).join("")}
+      <div class="add-list">${up.slice(1).map((c) => html`<div class="add-item cd-item">${row(c)}</div>`).joinHtml("")}
         <button class="add-item" data-action="manage-countdowns">${icon("pencil", "✏️")} Manage countdowns</button></div>
     </details>
   </section>`;
@@ -161,30 +162,30 @@ export function manageCountdowns(editId) {
   const emojis = ed && !CD_EMOJI.includes(ed.emoji) ? [...CD_EMOJI, ed.emoji] : CD_EMOJI;
   const pick = ed ? ed.emoji : CD_EMOJI[0];
   const all = state.countdowns.slice().sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
-      ${all.length ? `<div class="card list">${all.map((c) => {
+      ${all.length ? html`<div class="card list">${all.map((c) => {
         const n = daysUntil(c.day, t);
-        return `<div class="row"><span class="cd-tap" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}">${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? ` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
+        return html`<div class="row"><span class="cd-tap" role="button" tabindex="0" data-action="edit-countdown" data-id="${c.id}">${esc(c.emoji)} ${esc(c.title)} <span class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? html` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
           <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
           <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
-      }).join("")}</div>` : ""}
-      <form class="card form" data-countdown-form ${ed ? `data-id="${ed.id}"` : ""}>
-        ${ed ? `<b>Editing ${esc(ed.title)}</b>` : ""}
+      }).joinHtml("")}</div>` : ""}
+      <form class="card form" data-countdown-form ${ed ? html`data-id="${ed.id}"` : ""}>
+        ${ed ? html`<b>Editing ${esc(ed.title)}</b>` : ""}
         <label>What are you counting down to?<input name="title" maxlength="80" placeholder="Seeing each other" value="${ed ? esc(ed.title) : ""}" required></label>
-        <label>Date<input name="day" type="date" ${ed ? `value="${esc(ed.day)}"` : `min="${t}"`} required></label>
+        <label>Date<input name="day" type="date" ${ed ? html`value="${esc(ed.day)}"` : html`min="${t}"`} required></label>
         <label>Time <span class="muted">(optional, blank is midnight)</span><input name="at_time" type="time" value="${ed?.at_time ? esc(ed.at_time.slice(0, 5)) : ""}"></label>
-        <div class="emoji-pick">${emojis.map((e) => `<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).join("")}</div>
+        <div class="emoji-pick">${emojis.map((e) => html`<label><input type="radio" name="emoji" value="${esc(e)}" ${e === pick ? "checked" : ""}><span>${esc(e)}</span></label>`).joinHtml("")}</div>
         ${(() => {
           const mine = mySecret(ed), theirs = ed && surpriseFrom(ed).some((u) => u !== state.userId);
-          return `${theirs ? `<p class="muted small">${icon("lock", "🔒")} ${esc(partnerName())} hid a surprise in this one too. It opens when it hits zero.</p>` : ""}
+          return html`${theirs ? html`<p class="muted small">${icon("lock", "🔒")} ${esc(partnerName())} hid a surprise in this one too. It opens when it hits zero.</p>` : ""}
             <label>${icon("letter", "💌")} Your hidden message <span class="muted">(optional, only you see it until it hits zero)</span><textarea name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${mine?.body ? esc(mine.body) : ""}</textarea></label>
             <label class="cd-secret-pick">📷 ${mine?.path ? "Change your hidden photo" : "Add a hidden photo"} <span class="muted">(optional)</span><input name="secret_photo" type="file" accept="image/*"></label>
-            ${mine?.path ? `<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;
+            ${mine?.path ? html`<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;
         })()}
         <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
-        ${ed ? `<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
+        ${ed ? html`<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
       </form>
     </div>`);
 }
@@ -206,9 +207,9 @@ export function milestonesCard() {
   const got = ms.filter((m) => m.got);
   const left = ms.filter((m) => !m.got); // the ones you don't have yet: scroll along to see them all
   if (!got.length && !left.length) return "";
-  return `<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
-    <div class="ms-row">${got.map((m) => `<button class="badge" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${esc(m.title)}</small></button>`).join("")}
-    ${left.map((m, i) => `<button class="badge next" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${i ? "" : "Next: "}${esc(m.title)}</small></button>`).join("")}</div></section>`;
+  return html`<section class="card milestones"><div class="ms-head"><b>Milestones</b><span class="muted">${got.length} / ${ms.length}</span></div>
+    <div class="ms-row">${got.map((m) => html`<button class="badge" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${esc(m.title)}</small></button>`).joinHtml("")}
+    ${left.map((m, i) => html`<button class="badge next" data-action="milestone" data-id="${m.id}"><span>${badgeArt(m.id, m.icon)}</span><small>${i ? "" : "Next: "}${esc(m.title)}</small></button>`).joinHtml("")}</div></section>`;
 }
 
 /** A badge's own page: what it is, and how close you are. */
@@ -242,12 +243,12 @@ export function openMilestone(id) {
   if (!m) return;
   const have = Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
   const on = m.got ? earnedOn(m) : "";
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><span></span><b>Milestone</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll"><div class="card ms-page ${m.got ? "got" : ""}">
       <span class="ms-big">${badgeArt(m.id, m.icon)}</span>
       <h2>${esc(m.title)}</h2>
-      <p class="ms-status">${m.got ? `Earned 🎉${on ? ` on ${esc(on)}` : ""}` : "Not yet"}</p>
+      <p class="ms-status">${m.got ? html`Earned 🎉${on ? html` on ${esc(on)}` : ""}` : "Not yet"}</p>
       <div class="ms-bar"><i style="width:${pct}%"></i></div>
       <p class="muted">${esc(m.how)}: <b>${m.have.toLocaleString()}</b> of ${m.goal.toLocaleString()}</p>
     </div></div>`);
@@ -273,7 +274,7 @@ export function confetti() {
   const box = document.createElement("div");
   box.className = "confetti";
   box.innerHTML = Array.from({ length: 36 }, (_, i) =>
-    `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;background:${["#f4577e", "#ffd23f", "#4fc3f7", "#7ed957", "#b388ff"][i % 5]}"></i>`).join("");
+    html`<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;background:${["#f4577e", "#ffd23f", "#4fc3f7", "#7ed957", "#b388ff"][i % 5]}"></i>`).joinHtml("");
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 3500);
 }

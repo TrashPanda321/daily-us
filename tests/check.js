@@ -25,6 +25,8 @@ async function run(browser, base, img, name) {
   const ctx = await browser.newContext({ ...DEVICE, deviceScaleFactor: 1, serviceWorkers: opts.sw ? "allow" : "block", geolocation: TEST_SPOT });
   await ctx.grantPermissions(["geolocation", ...(opts.media ? ["microphone"] : [])], { origin: base });
   if (!flag("live") && !opts.live) await noaa(ctx);
+  // Page code turned into text by mistake (it would show as <span…> on screen) is collected here: see js/features/html.js.
+  await ctx.addInitScript(() => { globalThis.__htmlSlips = []; });
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const errors = [], checks = [];
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do
@@ -39,6 +41,9 @@ async function run(browser, base, img, name) {
   try { await fn({ ctx, page, t, go, db, put, img, base }); }
   catch (e) { crash = e.message.split("\n")[0]; }
   if ((flag("shots") || crash) && !page.isClosed()) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}); }
+  const slips = [];
+  for (const p of ctx.pages()) slips.push(...(await p.evaluate(() => globalThis.__htmlSlips || []).catch(() => [])));
+  if (slips.length) checks.push({ label: "page code shown as page code, not as text", pass: false, got: [...new Set(slips)].slice(0, 3).join(" | ") });
   await ctx.close();
   if (errors.length) checks.push({ label: "no page errors", pass: false, got: [...new Set(errors)].slice(0, 3).join(" | ") });
   return { name, checks, crash, ms: Date.now() - t0 };

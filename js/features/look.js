@@ -1,5 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The "Look" pictures: each part of the app can stay plain or use the pink heart or red satin art,
+import { esc } from "./html.js";
+import { html } from "./html.js";
 // the same two styles as the lock screen. Saved on this phone only.
 const KEY = "daily-us-look";
 
@@ -90,14 +92,14 @@ export function applyLook() {
 export function icon(name, emoji) {
   if (look("icons") === "plain") return emoji;
   const i = ICONS.indexOf(name), j = ICONS2.indexOf(name);
-  if (i >= 0) return `<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
-  if (j >= 0) return `<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
+  if (i >= 0) return html`<i class="ic sprite" data-i="${i}" aria-hidden="true"></i>`;
+  if (j >= 0) return html`<i class="ic ic2 sprite" data-i="${j}" aria-hidden="true"></i>`;
   const n = ICONS3.indexOf(name);
-  if (n >= 0) return `<i class="ic ic3" data-i="${n}" aria-hidden="true"></i>`;
+  if (n >= 0) return html`<i class="ic ic3" data-i="${n}" aria-hidden="true"></i>`;
   const m = ICONS4.indexOf(name);
-  if (m >= 0) return `<i class="ic ic4" data-i="${m}" aria-hidden="true"></i>`;
+  if (m >= 0) return html`<i class="ic ic4" data-i="${m}" aria-hidden="true"></i>`;
   const k = ICONS5.indexOf(name);
-  if (k >= 0) return `<i class="ic ic4 ic5" data-i="${k}" aria-hidden="true"></i>`;
+  if (k >= 0) return html`<i class="ic ic4 ic5" data-i="${k}" aria-hidden="true"></i>`;
   return emoji;
 }
 
@@ -105,14 +107,14 @@ export function icon(name, emoji) {
 export function reactArt(emoji, style = null) {
   const i = REACTS.indexOf(emoji), st = style || look("reacts");
   if (i < 0 || st === "plain" || !LOOK_STYLES.some((x) => x.id === st)) return emoji;
-  return `<i class="rx sprite${style ? ` rx-${st}` : ""}" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
+  return html`<i class="rx sprite${style ? ` rx-${st}` : ""}" data-i="${i}" role="img" aria-label="${emoji}"></i>`;
 }
 
 // A milestone badge's picture, or its emoji when badges are plain.
 export function badgeArt(id, emoji) {
   const i = BADGES.indexOf(id);
   if (i < 0 || look("badges") === "plain") return emoji;
-  return `<i class="mb sprite" data-i="${i}" aria-hidden="true"></i>`;
+  return html`<i class="mb sprite" data-i="${i}" aria-hidden="true"></i>`;
 }
 
 // Where an emoji's picture sits: which sheet, its column and row, and the sheet's size. Null when it has none or icons are plain.
@@ -130,14 +132,13 @@ function emojiCell(e) {
   return r >= 0 ? at("reacts", r, 4, 4) : null;
 }
 
-const escText = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** An emoji (a mood, a sticker, a question's) as the picked art; anything else comes back as escaped text. */
 export function emojiArt(e) {
   const c = emojiCell(e);
-  if (!c) return escText(e || "");
+  if (!c) return esc(e || "");
   const pos = (k, n) => (n > 1 ? (k / (n - 1)) * 100 : 0);
-  return `<i class="em" role="img" aria-label="${escText(e)}" style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
+  return html`<i class="em" role="img" aria-label="${esc(e)}" style="background-image: url(${c.src}); background-size: ${c.cols * 100}% ${c.rows * 100}%; background-position: ${pos(c.i, c.cols)}% ${pos(c.j, c.rows)}%"></i>`;
 }
 
 // The sheets, loaded once, for drawing stickers on a canvas.

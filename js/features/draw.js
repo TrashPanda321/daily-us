@@ -11,6 +11,7 @@
 // Stickers, shapes and words are one point each, centred on x, y, so they play back in turn.
 import { STICKERS } from "./editor.js";
 import { emojiArt, emojiArtReady, emojiImage, icon } from "./look.js";
+import { html } from "./html.js";
 
 emojiArtReady(STICKERS); // so drawings show their stickers as art straight away
 
@@ -301,7 +302,7 @@ export function showDrawing(d, { title = "", replay = true, below = null, side =
   return new Promise((resolve) => {
     const root = document.createElement("div");
     root.className = "editor draw-view";
-    root.innerHTML = `
+    root.innerHTML = html`
       <div class="editor-head"><span></span><b></b><button class="link strong" data-dv="close">Close</button></div>
       <div class="editor-stage"><canvas></canvas></div>
       <div class="draw-view-actions"><button class="btn" data-dv="replay">↺ Watch again</button></div>`;
@@ -357,12 +358,12 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
     const ic = (pair) => (pair[0] ? icon(pair[0], pair[1]) : pair[1]);
     const TABS = [["brush", "Brush", ["pencil", "✏️"]], ["sticker", "Stickers", ["hearts", "🧸"]], ["shape", "Shapes", ["star", "⭐"]],
       ["text", "Words", ["memo", "📝"]], ["paper", "Paper", ["scroll", "📜"]]];
-    const colours = `<div class="dp-row">${DRAW_COLORS.map((c) => `<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).join("")}
+    const colours = html`<div class="dp-row">${DRAW_COLORS.map((c) => html`<button class="dp-color" data-dp-color="${c}" style="background:${c}" aria-label="Colour"></button>`).joinHtml("")}
           <label class="dp-color dp-ink-custom" aria-label="Pick any colour"><input type="color" data-dp-ink value="#ff69b4"></label></div>`;
-    const sizes = `${PENS.map((w, i) => `<button class="dp-pen" data-dp-pen="${w}" aria-label="${["Thin", "Medium", "Thick", "Extra thick"][i]}"><i style="width:${5 + i * 5}px;height:${5 + i * 5}px"></i></button>`).join("")}`;
+    const sizes = html`${PENS.map((w, i) => html`<button class="dp-pen" data-dp-pen="${w}" aria-label="${["Thin", "Medium", "Thick", "Extra thick"][i]}"><i style="width:${5 + i * 5}px;height:${5 + i * 5}px"></i></button>`).joinHtml("")}`;
     const root = document.createElement("div");
     root.className = "editor draw-pad";
-    root.innerHTML = `
+    root.innerHTML = html`
       <div class="editor-head">
         <button class="link" data-dp="cancel">Cancel</button>
         <b>Draw${to ? " for " : ""}<span class="dp-to"></span></b>
@@ -381,15 +382,15 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
         <button class="dp-mini wide" data-dp="clear">Clear</button>
       </div>
       <div class="draw-tools">
-        <div class="dp-tabs">${TABS.map(([id, label, i]) => `<button class="dp-tab" data-dp-tab="${id}">${ic(i)}<span>${label}</span></button>`).join("")}</div>
+        <div class="dp-tabs">${TABS.map(([id, label, i]) => html`<button class="dp-tab" data-dp-tab="${id}">${ic(i)}<span>${label}</span></button>`).joinHtml("")}</div>
         <div class="dp-panel" data-panel="brush">
-          <div class="dp-grid">${BRUSHES.map((x) => `<button class="dp-pick" data-dp-brush="${x.id}">${ic(x.ic)}<span>${x.label}</span></button>`).join("")}</div>
+          <div class="dp-grid">${BRUSHES.map((x) => html`<button class="dp-pick" data-dp-brush="${x.id}">${ic(x.ic)}<span>${x.label}</span></button>`).joinHtml("")}</div>
           ${colours}
           <div class="dp-row">${sizes}</div>
         </div>
-        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => `<button data-dp-sticker="${e}">${emojiArt(e)}</button>`).join("")}</div></div>
+        <div class="dp-panel" data-panel="sticker"><div class="dp-stickers">${STICKERS.map((e) => html`<button data-dp-sticker="${e}">${emojiArt(e)}</button>`).joinHtml("")}</div></div>
         <div class="dp-panel" data-panel="shape">
-          <div class="dp-row">${SHAPES.map((h) => `<button class="dp-shape" data-dp-shape="${h}" aria-label="${h}"><canvas width="64" height="64"></canvas></button>`).join("")}</div>
+          <div class="dp-row">${SHAPES.map((h) => html`<button class="dp-shape" data-dp-shape="${h}" aria-label="${h}"><canvas width="64" height="64"></canvas></button>`).joinHtml("")}</div>
           ${colours}
           <div class="dp-row"><button class="ed-chip" data-dp-fill="1">Filled</button><button class="ed-chip" data-dp-fill="0">Outline</button><span class="dp-gap"></span>${sizes}</div>
         </div>
@@ -398,7 +399,7 @@ export function openDrawPad({ to = "", done = "Send" } = {}) {
           ${colours}
         </div>
         <div class="dp-panel" data-panel="paper">
-          <div class="dp-grid four">${DRAW_PAPERS.map((p) => `<button class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i><span>${p.label}</span></button>`).join("")}
+          <div class="dp-grid four">${DRAW_PAPERS.map((p) => html`<button class="dp-pick" data-dp-bg="${p.id}"><i class="dp-swatch" style="background:${p.color}"></i><span>${p.label}</span></button>`).joinHtml("")}
             <label class="dp-pick dp-custom" aria-label="Pick any background colour"><i class="dp-swatch dp-swatch-pick"></i><span>Custom</span><input type="color" data-dp-picker value="${HEX.test(d.bg) ? d.bg : "#cde7ff"}"></label>
           </div>
         </div>

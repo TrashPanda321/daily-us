@@ -1,5 +1,6 @@
 // App lock: a 4-digit passcode, kept on this device and on your account (app/prefs.js).
 // The passcode itself is never stored: only a salted PBKDF2 hash of it.
+import { html } from "./html.js";
 
 const KEY = "daily-us-lock";        // { v, salt, hash, it }
 const TRIES_KEY = "daily-us-lock-tries"; // { n, until }
@@ -49,9 +50,9 @@ function chainLinks(x1, y1, x2, y2, n) {
   let out = "";
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
-    out += i % 2
-      ? `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="2.6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link side"/>`
-      : `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10.5" ry="6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link"/>`;
+    out = html`${out}${i % 2
+      ? html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="2.6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link side"/>`
+      : html`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10.5" ry="6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="lk-link"/>`}`;
   }
   return out;
 }
@@ -59,30 +60,30 @@ function chainLinks(x1, y1, x2, y2, n) {
 function feathers() {
   const [x0, y0, x1, y1] = [34, 236, 262, 46];
   const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len;
-  const at = (t, side = 0, w = 0, back = 0) => [x0 + dx * (t - back) - dy * side * w, y0 + dy * (t - back) + dx * side * w].map((v) => v.toFixed(1)).join(" ");
-  return [1, -1].map((side) => `
+  const at = (t, side = 0, w = 0, back = 0) => [x0 + dx * (t - back) - dy * side * w, y0 + dy * (t - back) + dx * side * w].map((v) => v.toFixed(1)).joinHtml(" ");
+  return [1, -1].map((side) => html`
     <path d="M${at(2)} L${at(2, side, 13, 8)} Q${at(18, side, 15, 8)} ${at(34, side, 12, 6)} L${at(36)} Z" fill="url(#lk-feather)" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
-    <path d="M${at(6, side, 3)} L${at(30, side, 6, 2)}" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>`).join("");
+    <path d="M${at(6, side, 3)} L${at(30, side, 6, 2)}" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>`).joinHtml("");
 }
 // The arrowhead: a small gold point at the top right end of the shaft.
 function arrowhead() {
   const dx = 0.768, dy = -0.640, nx = 0.640, ny = 0.768; // along the shaft, and across it
   const tip = [262 + dx * 8, 46 + dy * 8], base = [tip[0] - dx * 26, tip[1] - dy * 26];
-  const p = (pt) => pt.map((v) => v.toFixed(1)).join(" ");
+  const p = (pt) => pt.map((v) => v.toFixed(1)).joinHtml(" ");
   const w1 = [base[0] + nx * 10, base[1] + ny * 10], w2 = [base[0] - nx * 10, base[1] - ny * 10], notch = [base[0] + dx * 7, base[1] + dy * 7];
-  return `<path d="M${p(tip)} L${p(w1)} L${p(notch)} L${p(w2)} Z" fill="url(#lk-gold)" stroke="#8a5a12" stroke-width="1.2" stroke-linejoin="round"/>
+  return html`<path d="M${p(tip)} L${p(w1)} L${p(notch)} L${p(w2)} Z" fill="url(#lk-gold)" stroke="#8a5a12" stroke-width="1.2" stroke-linejoin="round"/>
     <path d="M${p(tip)} L${p(notch)}" stroke="#fff6d6" stroke-opacity=".8" stroke-width="1.2"/>`;
 }
 function chain(cls, x1, y1, x2, y2) {
   const links = chainLinks(x1, y1, x2, y2, 20);
   // dark edge underneath, steel on top, and a thin shine on each link
-  return `<g class="${cls}"><g class="lk-under">${links}</g><g>${links}</g><g class="lk-hi" transform="translate(-0.7 -0.8)">${links}</g></g>`;
+  return html`<g class="${cls}"><g class="lk-under">${links}</g><g>${links}</g><g class="lk-hi" transform="translate(-0.7 -0.8)">${links}</g></g>`;
 }
 // little four-point twinkles around the heart
-const twinkle = (x, y, r, d) => `<path class="lk-twinkle" style="animation-delay:${d}s" d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#fff"/>`;
+const twinkle = (x, y, r, d) => html`<path class="lk-twinkle" style="animation-delay:${d}s" d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#fff"/>`;
 const HEART = "M150 236 C 64 178 34 126 62 84 C 88 46 134 50 150 88 C 166 50 212 46 238 84 C 266 126 236 178 150 236 Z";
 const LOCK_HEART = "M150 210 C 121 193 112 178 116 165 C 120 151 140 149 150 162 C 160 149 180 151 184 165 C 188 178 179 193 150 210 Z";
-const ART = `
+const ART = html`
 <svg class="lk-art" viewBox="0 0 300 290" role="img" aria-label="A heart with an arrow through it, chained shut with a heart-shaped padlock">
   <defs>
     <radialGradient id="lk-heart-shade" cx=".6" cy=".95" r=".6"><stop offset="0" stop-color="#5a0626" stop-opacity=".55"/><stop offset="1" stop-color="#5a0626" stop-opacity="0"/></radialGradient>
@@ -136,7 +137,7 @@ const ART = `
 </svg>`;
 
 // ---------- little chained hearts falling in the background ----------
-const MINI = `
+const MINI = html`
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="lk-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff86ab"/><stop offset=".5" stop-color="#f23d71"/><stop offset="1" stop-color="#9c0f45"/></linearGradient>
@@ -163,10 +164,8 @@ function rain(count = 16, symbol = "lk-mini") {
   return Array.from({ length: count }, () => {
     const size = r(20, 46), dur = r(9, 17);
     const near = size > 36; // bigger ones look closer: brighter and a little faster
-    return `<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;` +
-      `animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}">` +
-      `<svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#${symbol}"/></svg></span>`;
-  }).join("");
+    return html`<span class="lk-fall" style="left:${r(-4, 96).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${(near ? dur * 0.8 : dur).toFixed(1)}s;animation-delay:-${r(0, dur).toFixed(1)}s;opacity:${(near ? r(.55, .8) : r(.25, .45)).toFixed(2)}${size < 28 ? ";filter:blur(1.5px)" : ""}"><svg viewBox="0 0 60 58" style="animation-duration:${r(2.6, 4.6).toFixed(1)}s;animation-delay:-${r(0, 4).toFixed(1)}s;--tilt:${r(8, 22).toFixed(0)}deg"><use href="#${symbol}"/></svg></span>`;
+  }).joinHtml("");
 }
 
 // ---------- which picture: the drawn one, or one of the painted ones ----------
@@ -178,9 +177,9 @@ export const LOCK_ARTS = [
 ];
 export const lockArt = () => LOCK_ARTS.find((a) => a.id === localStorage.getItem(ART_KEY)) || LOCK_ARTS[0];
 export function setLockArt(id) { localStorage.setItem(ART_KEY, id); }
-const photoArt = (a) => `<div class="lk-photo" data-lk="open" role="button" tabindex="0" aria-label="Unlock">
+const photoArt = (a) => html`<div class="lk-photo" data-lk="open" role="button" tabindex="0" aria-label="Unlock">
   <img src="${a.src}" alt="A heart with an arrow through it, chained shut with a heart-shaped padlock" draggable="false">
-  ${a.clip ? `<video class="lk-clip" muted playsinline preload="auto" aria-hidden="true"></video>` : ""}
+  ${a.clip ? html`<video class="lk-clip" muted playsinline preload="auto" aria-hidden="true"></video>` : ""}
   <span class="lk-flash"></span></div>`;
 
 // The unlocking clip (ElevenLabs): the padlock opens and the chains fall. Loaded whole, as the key clip is,
@@ -193,11 +192,11 @@ let root = null;
 let busy = false;
 
 function dots(n) {
-  return Array.from({ length: LEN }, (_, i) => `<span class="lk-dot ${i < n ? "on" : ""}"></span>`).join("");
+  return Array.from({ length: LEN }, (_, i) => html`<span class="lk-dot ${i < n ? "on" : ""}"></span>`).joinHtml("");
 }
 function keypad() {
-  const k = (d, label = d) => `<button type="button" class="lk-key" data-lk-key="${d}" aria-label="${label}">${d === "del" ? "⌫" : d}</button>`;
-  return `<div class="lk-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => k(String(d))).join("")}<span></span>${k("0")}${k("del", "Delete")}</div>`;
+  const k = (d, label = d) => html`<button type="button" class="lk-key" data-lk-key="${d}" aria-label="${label}">${d === "del" ? "⌫" : d}</button>`;
+  return html`<div class="lk-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => k(String(d))).joinHtml("")}<span></span>${k("0")}${k("del", "Delete")}</div>`;
 }
 
 /**
@@ -227,9 +226,9 @@ function showScreen(mode, { onForgot } = {}) {
     const title = () => mode === "set" ? (first ? "Type it again" : "Choose a 4-digit passcode")
       : mode === "check" ? "Enter your passcode" : "Enter your passcode";
 
-    root.innerHTML = `
+    root.innerHTML = html`
       ${MINI}
-      ${art.src ? `<div class="lk-backdrop" style="background-image:url('${art.src}')"></div>` : ""}
+      ${art.src ? html`<div class="lk-backdrop" style="background-image:url('${art.src}')"></div>` : ""}
       <div class="lk-rain" aria-hidden="true">${rain(art.rain ? 14 : 16, art.rain)}</div>
       <div class="lk-wrap">
         <div class="lk-clock" aria-hidden="true"><b></b><span></span></div>
@@ -242,8 +241,8 @@ function showScreen(mode, { onForgot } = {}) {
           <p class="lk-msg" aria-live="polite"></p>
           ${keypad()}
           <div class="lk-foot">
-            ${mode === "unlock" && onForgot ? `<button type="button" class="lk-link-btn" data-lk="forgot">Forgot passcode?</button>` : ""}
-            ${mode !== "unlock" ? `<button type="button" class="lk-link-btn" data-lk="cancel">Cancel</button>` : ""}
+            ${mode === "unlock" && onForgot ? html`<button type="button" class="lk-link-btn" data-lk="forgot">Forgot passcode?</button>` : ""}
+            ${mode !== "unlock" ? html`<button type="button" class="lk-link-btn" data-lk="cancel">Cancel</button>` : ""}
           </div>
         </div>
       </div>`;
@@ -414,8 +413,8 @@ function burst(el) {
   b.className = "lk-burst";
   b.innerHTML = Array.from({ length: 9 }, (_, i) => {
     const x = (i - 4) * 28 + (i % 2 ? 8 : -8);
-    return `<span style="--x:${x}px;--d:${(i % 3) * 0.12}s;--s:${0.8 + (i % 4) * 0.15}">💗</span>`;
-  }).join("");
+    return html`<span style="--x:${x}px;--d:${(i % 3) * 0.12}s;--s:${0.8 + (i % 4) * 0.15}">💗</span>`;
+  }).joinHtml("");
   stage.appendChild(b);
 }
 

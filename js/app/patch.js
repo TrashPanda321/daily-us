@@ -17,7 +17,7 @@ const isTyping = (el) => el.tagName === "TEXTAREA" || (el.tagName === "INPUT" &&
 // (a text box's starting value doesn't count: what's typed in it is what matters)
 const openTag = (el) => { const c = el.cloneNode(false); if (isTyping(el)) c.removeAttribute("value"); return c.outerHTML; };
 const kids = (el) => [...el.children];
-const texts = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("\u0000");
+const texts = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).joinHtml("\u0000");
 
 /** Remember what these elements (and theirs, a few levels down) were drawn from. */
 function remember(el, depth) {
@@ -77,6 +77,7 @@ function patchChildren(live, fresh, depth) {
 
 /** Replace everything (a tap, a new tab): as before, and remember it for next time. */
 export function setHTML(root, html) {
+  html = String(html);
   const t = document.createElement("template");
   t.innerHTML = html;
   for (const c of t.content.children) remember(c, 1);
@@ -85,6 +86,7 @@ export function setHTML(root, html) {
 
 /** A background update: change only what's different. */
 export function patchHTML(root, html) {
+  html = String(html);
   const t = document.createElement("template");
   t.innerHTML = html;
   patchChildren(root, t.content, 1);
@@ -92,6 +94,7 @@ export function patchHTML(root, html) {
 
 /** Bring one element up to date with new HTML for it, keeping whatever's the same. */
 export function patchElement(el, html) {
+  html = String(html);
   const t = document.createElement("template");
   t.innerHTML = html.trim();
   const n = t.content.firstElementChild;

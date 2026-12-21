@@ -7,6 +7,7 @@ import { icon } from "../features/look.js";
 import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
+import { html } from "../features/html.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -57,7 +58,7 @@ function age(at) {
   return mins < 60 * 24 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
 }
 
-const pingBtn = () => `<button class="link wx-ping" data-action="ping-weather">${icon("pin", "📍")} Ping</button>`;
+const pingBtn = () => html`<button class="link wx-ping" data-action="ping-weather">${icon("pin", "📍")} Ping</button>`;
 
 /** Ask the other phone for its weather: it gets a notification that opens the app. */
 export async function pingWeather(button) {
@@ -79,16 +80,16 @@ export async function pingWeather(button) {
 }
 
 function side(who, w, ping = false) {
-  if (!w) return `<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
+  if (!w) return html`<div class="wx"><div class="wx-who"><b>${esc(who)}</b></div><div class="wx-none muted">No weather yet</div>${ping ? pingBtn() : ""}</div>`;
   const time = localTime(w.tz), old = age(w.at);
   const rain = Number(w.rain) || 0;
-  return `<div class="wx">
-    <div class="wx-who"><b>${esc(who)}</b>${time ? `<span>${esc(time)}</span>` : ""}</div>
+  return html`<div class="wx">
+    <div class="wx-who"><b>${esc(who)}</b>${time ? html`<span>${esc(time)}</span>` : ""}</div>
     <div class="wx-now"><span class="wx-ic">${skyEmoji(String(w.sky || ""), w.day !== false)}</span><b>${deg(w.temp)}°</b></div>
     <div class="wx-sky">${esc(w.sky || "")}</div>
     <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? ` · ☔ ${deg(rain)}%` : ""}</div>
-    ${w.town ? `<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
-    ${old ? `<div class="wx-age">Updated ${old}</div>` : ""}
+    ${w.town ? html`<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
+    ${old ? html`<div class="wx-age">Updated ${old}</div>` : ""}
     ${ping && old ? pingBtn() : ""}
   </div>`;
 }
@@ -99,9 +100,9 @@ function lineText(a, b) {
   const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
   const d = Math.round(Number(b.temp) - Number(a.temp));
   if (wetA && wetB) return "Rain for both of you today. Cuddle weather 🌧️💕";
-  if (wetB) return `Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
-  if (wetA) return `Rain's on your side today, ${n} has it drier ☀️`;
-  if (Math.abs(d) >= 3) return `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
+  if (wetB) return html`Rain's headed ${n}'s way. Maybe send a cozy note ☔`;
+  if (wetA) return html`Rain's on your side today, ${n} has it drier ☀️`;
+  if (Math.abs(d) >= 3) return html`It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? "☀️" : "🧥"}`;
   if (Number.isFinite(d)) return "Same weather, same sky 💕";
   return "🌤️ Today's weather";
 }
@@ -110,14 +111,14 @@ function lineText(a, b) {
 export function weatherLine() {
   if (!state.weatherEnabled || !partner()) return "";
   const text = lineText(state.weather?.[state.userId], state.weather?.[partner().user_id]);
-  return `<button class="wx-line" data-action="open-weather">${text}<span class="chev">${icon("chev", "›")}</span></button>`;
+  return html`<button class="wx-line" data-action="open-weather">${text}<span class="chev">${icon("chev", "›")}</span></button>`;
 }
 
 /** Both of your weather, from NOAA. */
 export function openWeather() {
   const mine = state.weather?.[state.userId];
   const theirs = partner() && state.weather?.[partner().user_id];
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><span></span><b>Weather</b><button class="link" data-action="close-overlay">Done</button></div>
     <section class="card weather" aria-label="Weather">
       <div class="wx-pair">${side("You", mine)}${partner() ? side(partnerName(), theirs, true) : ""}</div>

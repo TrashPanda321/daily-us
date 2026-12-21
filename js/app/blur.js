@@ -8,6 +8,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 import { puzzlePaths } from "./puzzles.js";
+import { html } from "../features/html.js";
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
@@ -55,8 +56,7 @@ export const artUrl = (path) => `url('${new URL(path, document.baseURI).href}')`
 export const keyFor = (path = "") => steamFor(path).replace("steam-day-", "key-day-");
 const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
 /** The cover over a blurred picture: its owner's art, or the "Tap to peek" badge when there's none (big: in the viewer). */
-export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? `<span class="blur-cover ${lockArt(uid)}"${path ? (lockArt(uid) === "art-steam" ? ` style="--steam: ${artUrl(steamFor(path))}"` : ` style="--key: ${artUrl(keyFor(path))}"`) : ""} aria-label="Blurred photo"></span>` : `<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">` +
-  `<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`;
+export const blurCover = (big = false, uid = null, path = "") => (uid && lockArt(uid)) ? html`<span class="blur-cover ${lockArt(uid)}"${path ? (lockArt(uid) === "art-steam" ? html` style="--steam: ${artUrl(steamFor(path))}"` : html` style="--key: ${artUrl(keyFor(path))}"`) : ""} aria-label="Blurred photo"></span>` : html`${html`<span class="blur-cover${big ? " big" : ""}" aria-label="Blurred photo"><span class="blur-badge">`}${html`<svg class="blur-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg><span class="blur-text">Tap to peek</span></span></span>`}`;
 // Peeked at on the front page (the key or the steam, right on the tile): showing until you leave Today or put the app away.
 const peeked = new Set();
 const frontCovers = new Map(); // a mounted front-page cover → its cleanup
@@ -66,9 +66,8 @@ export const peekedAt = (path) => peeked.has(path);
 /** The key or steam cover on a Today tile, the same as in the viewer. */
 function frontCover(art, path) {
   return art === "art-steam"
-    ? `<span class="blur-cover v-cover t-cover art-steam" data-art="${steamFor(path)}" style="--steam: ${artUrl(steamFor(path))}"><canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></span>`
-    : `<span class="blur-cover v-cover t-cover art-key" style="--key: ${artUrl(keyFor(path))}"><span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>` +
-      `<span class="cover-key" role="button" tabindex="0" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></span></span>`;
+    ? html`<span class="blur-cover v-cover t-cover art-steam" data-art="${steamFor(path)}" style="--steam: ${artUrl(steamFor(path))}"><canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></span>`
+    : html`${html`<span class="blur-cover v-cover t-cover art-key" style="--key: ${artUrl(keyFor(path))}"><span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>`}${html`<span class="cover-key" role="button" tabindex="0" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></span></span>`}`;
 }
 /** Blurs every hidden picture in root: tiles, thumbnails, calendars, trips… */
 export function applyBlur(root) {
@@ -85,7 +84,7 @@ export function applyBlur(root) {
     if (on && !cover && host.querySelectorAll(":scope > img").length === 1) {
       if (getComputedStyle(host).position === "static") host.classList.add("blur-host");
       const art = img.closest(".pair .tile-btn") && lockArt(ownerOf(path));
-      if (puzzles.has(path)) img.insertAdjacentHTML("afterend", `<span class="blur-cover puzzle-cover" aria-label="Puzzle photo"></span>`);
+      if (puzzles.has(path)) img.insertAdjacentHTML("afterend", html`<span class="blur-cover puzzle-cover" aria-label="Puzzle photo"></span>`);
       else if (art) {
         img.insertAdjacentHTML("afterend", frontCover(art, path));
         const el = img.nextElementSibling;
@@ -96,7 +95,7 @@ export function applyBlur(root) {
   });
 }
 export function blurSwitch(on, target, label = "Blur until tapped") {
-  return `<label class="switch-row blur-row"><span><b>${icon("lock", "🔒")} ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
+  return html`<label class="switch-row blur-row"><span><b>${icon("lock", "🔒")} ${label}</b><span class="muted small">Stays blurred until it's tapped, so it won't pop up when the app opens.</span></span>
     <input type="checkbox" class="switch" data-blur-for="${target}" ${on ? "checked" : ""}></label>`;
 }
 /** From the viewer: blur or unblur a photo for both of you, yours or your partner's. */

@@ -35,7 +35,7 @@ section("today", async ({ page, t, go, db, img }) => {
     const { emojiArt, setLook, look } = await import("/js/features/look.js"), { render } = await import("/js/app/views.js");
     const was = look("icons"); setLook("icons", "satin"); render();
     const ok = !!document.querySelector(".question b .em") && /emoji-satin/.test(emojiArt("😊")) && /icons-satin/.test(emojiArt("📸"))
-      && emojiArt("<b>") === "&#60;b&#62;";
+      && String(emojiArt("<b>")) === "&lt;b&gt;";
     setLook("icons", was); render();
     return ok;
   }));

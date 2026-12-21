@@ -12,6 +12,7 @@ import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
 import { KNOW, KNOW_FIRST } from "./know-questions.js";
 import { WYR, WYR_FIRST } from "./wyr-questions.js";
+import { html, raw } from "../features/html.js";
 
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
 
@@ -45,22 +46,22 @@ const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes
 /** The button on Today. */
 export function gamesButton() {
   const n = yourTurn();
-  return `<section class="card card-tap games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? ` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
+  return html`<section class="card card-tap games-card"><button class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n ? html` <b class="lt-count">${n}</b> <span class="muted">your turn</span>` : ""}</button></section>`;
 }
 
-const head = (title, back = false) => `<div class="sheet-head">
-  ${back ? `<button class="link" data-action="games">${icon("back", "‹")} Back</button>` : `<span></span>`}<b>${title}</b>
+const head = (title, back = false) => html`<div class="sheet-head">
+  ${back ? html`<button class="link" data-action="games">${icon("back", "‹")} Back</button>` : html`<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 function status(game) {
   if (perDay() > 1) {
     const left = leftToday(game).length;
-    if (left) return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : left === 5 ? `Today's 5 ${game === "know" ? "questions" : "picks"}` : `${left} of 5 left`;
+    if (left) return state.gamesWaiting.includes(game) ? html`${esc(partnerName())} answered · your turn` : left === 5 ? `Today's 5 ${game === "know" ? "questions" : "picks"}` : `${left} of 5 left`;
     const both = Array.from({ length: 5 }, (_, n) => theirs(game, today(), n)).filter(Boolean).length;
-    return both === 5 ? "See how you did" : `Waiting for ${esc(partnerName())}`;
+    return both === 5 ? "See how you did" : html`Waiting for ${esc(partnerName())}`;
   }
-  if (mine(game)) return theirs(game) ? "See how you did" : `Waiting for ${esc(partnerName())}`;
-  return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : "Today's question";
+  if (mine(game)) return theirs(game) ? "See how you did" : html`Waiting for ${esc(partnerName())}`;
+  return state.gamesWaiting.includes(game) ? html`${esc(partnerName())} answered · your turn` : "Today's question";
 }
 
 const ORDER_KEY = "daily-us-games-order", FAV_KEY = "daily-us-games-fav"; // your own, kept on the account (prefs.js)
@@ -71,19 +72,19 @@ let editing = false;
 function gameRows() {
   const best = memoryBest();
   const rows = [
-    ["know", `<button class="gm-row" data-action="game-know"><span class="gm-ic">${emojiArt("💑")}</span>
+    ["know", html`<button class="gm-row" data-action="game-know"><span class="gm-ic">${emojiArt("💑")}</span>
       <span><b>How well do you know me?</b><small>${status("know")}</small></span>`],
-    ["wyr", `<button class="gm-row" data-action="game-wyr"><span class="gm-ic">${emojiArt("💭")}</span>
+    ["wyr", html`<button class="gm-row" data-action="game-wyr"><span class="gm-ic">${emojiArt("💭")}</span>
       <span><b>Would you rather</b><small>${status("wyr")}</small></span>`],
-    ["memory", `<button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
+    ["memory", html`<button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
       <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span>`],
-    ...ROUND_GAMES.map(([k, name, e]) => [k, `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
+    ...ROUND_GAMES.map(([k, name, e]) => [k, html`<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
       <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]),
   ];
   // your order, then any game you haven't placed yet; favorites go first
   const order = readList(ORDER_KEY), favs = readList(FAV_KEY);
   const pos = (k) => { const i = order.indexOf(k); return i < 0 ? 1e3 + rows.findIndex((r) => r[0] === k) : i; };
-  return rows.map(([k, html]) => ({ k, html, fav: favs.includes(k) }))
+  return rows.map(([k, code]) => ({ k, html: code, fav: favs.includes(k) }))
     .sort((a, b) => (b.fav - a.fav) || (pos(a.k) - pos(b.k)));
 }
 
@@ -91,15 +92,15 @@ export function showGames() { editing = false; renderGames(); }
 
 function renderGames() {
   const rows = gameRows();
-  openOverlay(`<div class="sheet-head">
+  openOverlay(html`<div class="sheet-head">
       <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
       <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games">
       <div class="gm-list">${rows.map((r) => editing
-        ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
+        ? html`<div class="gm-item" data-id="${r.k}">${raw(r.html.replace("<button ", '<button tabindex="-1" '))}</button>
             <button class="gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
             <span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span></div>`
-        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">${icon("chev", "›")}</span></button>`).join("")}</div>
+        : html`${raw(r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? html` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`))}<span class="chev">${icon("chev", "›")}</span></button>`).joinHtml("")}</div>
     </div>`);
   if (editing) makeSortable($overlay.querySelector(".gm-list"), ".gm-item", ".drag-handle", (ids) => { writeList(ORDER_KEY, ids); renderGames(); });
 }
@@ -144,41 +145,41 @@ function knowResult(n) {
   const m = mine("know", today(), n), t = theirs("know", today(), n), them = esc(partnerName());
   const opt = (v) => esc(opts[v] ?? "");
   const mark = (right) => icon(right ? "check" : "close", right ? "✓" : "✗");
-  const row = (who, what, right) => `<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : ` ${mark(right)}`}</b></div>`;
-  return `<h2>${esc(q)}</h2>
+  const row = (who, what, right) => html`<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : html` ${mark(right)}`}</b></div>`;
+  return html`<h2>${esc(q)}</h2>
     <div class="gm-about"><p class="gm-about-h">About you</p>
       ${row("You said", opt(m.answer))}
-      ${t ? row(`${them} guessed`, opt(t.guess), t.guess === m.answer) : row(`${them} guessed`, "…")}</div>
+      ${t ? row(html`${them} guessed`, opt(t.guess), t.guess === m.answer) : row(html`${them} guessed`, "…")}</div>
     <div class="gm-about"><p class="gm-about-h">About ${them}</p>
-      ${t ? row(`${them} said`, opt(t.answer)) : row(`${them} said`, "…")}
+      ${t ? row(html`${them} said`, opt(t.answer)) : row(html`${them} said`, "…")}
       ${row("You guessed", opt(m.guess), t ? m.guess === t.answer : null)}</div>
-    ${t ? "" : `<p class="muted gm-wait">Waiting for ${them} to answer this one.</p>`}`;
+    ${t ? "" : html`<p class="muted gm-wait">Waiting for ${them} to answer this one.</p>`}`;
 }
 
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
   const count = perDay(), set = knowSet(today()), left = knowLeft();
-  const step = (n) => (count > 1 ? `<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
+  const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
   if (show == null && left.length) {
     const n = left[0], [q, opts] = set[n];
-    openOverlay(`${head("How well do you know me?", true)}
+    openOverlay(html`${head("How well do you know me?", true)}
       <div class="games gm-know">${step(n)}
         <p class="gm-step">1. About you</p><h2>${esc(q)}</h2>
-        <div class="gm-opts" data-gm="answer">${opts.map((o, i) => `<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).join("")}</div>
+        <div class="gm-opts" data-gm="answer">${opts.map((o, i) => html`<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).joinHtml("")}</div>
         <p class="gm-step">2. Guess ${esc(partnerName())}'s answer</p>
-        <div class="gm-opts" data-gm="guess">${opts.map((o, i) => `<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).join("")}</div>
+        <div class="gm-opts" data-gm="guess">${opts.map((o, i) => html`<button class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
       </div>`);
     return;
   }
   const s = knowScore();
   const shown = show != null && left.length ? [show] : set.map((_, n) => n).filter((n) => mine("know", today(), n));
-  openOverlay(`${head("How well do you know me?", true)}
+  openOverlay(html`${head("How well do you know me?", true)}
     <div class="games gm-know">
-      ${shown.map((n) => `${step(n)}${knowResult(n)}`).join("")}
-      ${left.length ? `<button class="btn primary" data-action="game-know">Next question ${icon("chev", "›")}</button>` : ""}
-      ${s.qs ? `<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>` : ""}
-      ${left.length ? "" : `<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
+      ${shown.map((n) => html`${step(n)}${knowResult(n)}`).joinHtml("")}
+      ${left.length ? html`<button class="btn primary" data-action="game-know">Next question ${icon("chev", "›")}</button>` : ""}
+      ${s.qs ? html`<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>` : ""}
+      ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
     </div>`);
 }
 
@@ -210,26 +211,26 @@ function wyrMatches() {
 /** One pair: the two choices, who picked which, and whether you matched. */
 function wyrPair(n) {
   const pair = wyrSet(today())[n], m = mine("wyr", today(), n), t = theirs("wyr", today(), n);
-  return `<div class="gm-ab">${pair.map((o, i) => {
+  return html`<div class="gm-ab">${pair.map((o, i) => {
       const v = String(i);
-      const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).join(" & ");
-      return `<button class="gm-choice ${m?.answer === v ? "on" : ""}" ${m ? "disabled" : `data-action="gm-wyr" data-n="${n}" data-v="${v}"`}><b>${esc(o)}</b>${who ? `<small>${who}</small>` : ""}</button>${i ? "" : `<span class="gm-or">or</span>`}`;
-    }).join("")}</div>
-    ${m ? (t ? `<p class="gm-verdict">${m.answer === t.answer ? `You matched! ${emojiArt("💞")}` : `You picked differently ${emojiArt("🤪")}`}</p>` : `<p class="muted gm-wait">Waiting for ${esc(partnerName())} to pick this one.</p>`) : ""}`;
+      const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).joinHtml(" & ");
+      return html`<button class="gm-choice ${m?.answer === v ? "on" : ""}" ${m ? "disabled" : html`data-action="gm-wyr" data-n="${n}" data-v="${v}"`}><b>${esc(o)}</b>${who ? html`<small>${who}</small>` : ""}</button>${i ? "" : html`<span class="gm-or">or</span>`}`;
+    }).joinHtml("")}</div>
+    ${m ? (t ? html`<p class="gm-verdict">${m.answer === t.answer ? html`You matched! ${emojiArt("💞")}` : html`You picked differently ${emojiArt("🤪")}`}</p>` : html`<p class="muted gm-wait">Waiting for ${esc(partnerName())} to pick this one.</p>`) : ""}`;
 }
 
 /** The next pair to pick, or how the one just picked went ("show"), or all of today's. */
 export function showWyr(show) {
   const count = perDay(), left = leftToday("wyr"), s = wyrMatches();
-  const step = (n) => (count > 1 ? `<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
+  const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
   const shown = show == null && left.length ? [left[0]] : show != null && left.length ? [show] : Array.from({ length: count }, (_, n) => n);
   const picking = show == null && left.length;
-  openOverlay(`${head("Would you rather", true)}
+  openOverlay(html`${head("Would you rather", true)}
     <div class="games gm-wyr">
-      ${shown.map((n) => `${step(n)}${wyrPair(n)}`).join("")}
-      ${!picking && left.length ? `<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
-      ${s.qs ? `<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
-      ${left.length ? "" : `<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
+      ${shown.map((n) => html`${step(n)}${wyrPair(n)}`).joinHtml("")}
+      ${!picking && left.length ? html`<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
+      ${s.qs ? html`<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
+      ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
     </div>`);
 }
 
@@ -255,17 +256,17 @@ export function startMemory() {
   clearInterval(mem?.timer);
   const pics = memoryPhotos().sort(() => Math.random() - 0.5).slice(0, 6);
   if (pics.length < 6) {
-    openOverlay(`${head("Memory match", true)}<p class="muted games">Post a few more photos first: it needs 6.</p>`);
+    openOverlay(html`${head("Memory match", true)}<p class="muted games">Post a few more photos first: it needs 6.</p>`);
     mem = null;
     return;
   }
   const cards = [...pics, ...pics].map((p, i) => ({ item: p, path: p.path, pair: i % 6 })).sort(() => Math.random() - 0.5);
   mem = { cards, open: [], done: new Set(), moves: 0, start: 0, timer: null };
-  openOverlay(`${head("Memory match", true)}
+  openOverlay(html`${head("Memory match", true)}
     <div class="games gm-mem">
       <div class="gm-mem-bar"><span data-mem-moves>0 moves</span><span data-mem-time>0s</span></div>
-      <div class="gm-grid">${cards.map((c, i) => `<button class="gm-card" data-action="gm-flip" data-i="${i}" aria-label="Card ${i + 1}">
-        <span class="gm-back">${icon("hearts", "💞")}</span><span class="gm-face"><img alt="" data-path="${esc(c.path)}"></span></button>`).join("")}</div>
+      <div class="gm-grid">${cards.map((c, i) => html`<button class="gm-card" data-action="gm-flip" data-i="${i}" aria-label="Card ${i + 1}">
+        <span class="gm-back">${icon("hearts", "💞")}</span><span class="gm-face"><img alt="" data-path="${esc(c.path)}"></span></button>`).joinHtml("")}</div>
       <button class="btn" data-action="game-memory">Shuffle again</button>
     </div>`);
 }
@@ -312,7 +313,7 @@ function memoryWon() {
   const record = !best || result.moves < best.moves || (result.moves === best.moves && result.secs < best.secs);
   if (record) { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(result)); } catch {} }
   const bar = document.querySelector(".gm-mem-bar");
-  if (bar) bar.insertAdjacentHTML("afterend", `<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? ` · new best! ${emojiArt("🎉")}` : ""}</p><p class="muted small gm-next">Tap a photo to see all of it.</p>`);
+  if (bar) bar.insertAdjacentHTML("afterend", html`<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? html` · new best! ${emojiArt("🎉")}` : ""}</p><p class="muted small gm-next">Tap a photo to see all of it.</p>`);
 }
 
 // ---------- taps (data-action) ----------

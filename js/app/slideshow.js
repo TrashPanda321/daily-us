@@ -9,13 +9,14 @@ import { clipMusicOf } from "./music.js";
 import { placeName } from "../features/places.js";
 import { icon } from "../features/look.js";
 import { render, timeOf } from "./views.js";
+import { html } from "../features/html.js";
 
 // ---------- slideshow ----------
 
 export const SLIDESHOW_MIN = 6; // offered when there are more than 5 photos
 
 export function slideshowButton(count, attrs) {
-  return count >= SLIDESHOW_MIN ? `<button class="btn primary slideshow-btn" ${attrs}>${icon("clapper", "▶")} Play slideshow · ${count} photos</button>` : "";
+  return count >= SLIDESHOW_MIN ? html`<button class="btn primary slideshow-btn" ${attrs}>${icon("clapper", "▶")} Play slideshow · ${count} photos</button>` : "";
 }
 
 export function playSlideshow(items, title) {
@@ -69,16 +70,16 @@ export function togglePreview() {
 
 export function slideshowCard() {
   const p = slidePrefs();
-  return `<div class="card notif">
+  return html`<div class="card notif">
     <h2>${icon("clapper", "🎬")} Slideshow</h2>
     <p class="muted small">Days, weeks and months with more than 5 photos get a ${icon("clapper", "▶")} Play slideshow button.</p>
     <div class="switch-row"><span>Time per photo</span>
-      <div class="segmented mini-seg">${[3, 4, 5].map((n) => `<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).join("")}</div>
+      <div class="segmented mini-seg">${[3, 4, 5].map((n) => html`<button class="${p.delay === n ? "on" : ""}" data-action="slide-delay" data-v="${n}">${n}s</button>`).joinHtml("")}</div>
     </div>
     <div class="switch-row"><span>Sound</span>
       <span class="sound-pick">
-        <select data-slide-music>${MUSIC_STYLES.map((m) => `<option value="${m.id}" ${p.music === m.id ? "selected" : ""}>${m.label}</option>`).join("")}</select>
-        ${p.music !== "off" ? `<button class="btn small" data-action="preview-sound">${preview ? `${icon("stop", "■")} Stop` : `${icon("sound", "▶")} Preview`}</button>` : ""}
+        <select data-slide-music>${MUSIC_STYLES.map((m) => html`<option value="${m.id}" ${p.music === m.id ? "selected" : ""}>${m.label}</option>`).joinHtml("")}</select>
+        ${p.music !== "off" ? html`<button class="btn small" data-action="preview-sound">${preview ? html`${icon("stop", "■")} Stop` : html`${icon("sound", "▶")} Preview`}</button>` : ""}
       </span>
     </div>
   </div>`;

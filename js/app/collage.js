@@ -10,6 +10,7 @@ import { SLIDESHOW_MIN, slideshowButton, playSlideshow } from "./slideshow.js";
 import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.js";
 import { icon } from "../features/look.js";
 import { cycleKey, cycleMarks, cycleMonthsAhead } from "./cycle.js";
+import { html } from "../features/html.js";
 
 // ---------- recaps ----------
 
@@ -21,14 +22,14 @@ export function openRecap(kind, key) {
     .filter((i) => !isHidden(i))
     .sort((a, b) => a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at));
   state.recapItems = all;
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><span></span><b>${esc(periodTitle(kind, key))}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
       ${periodNav(kind, key)}
       <div class="stat-tiles">
         <div class="stat"><b>${st.together}</b><span>day${st.together === 1 ? "" : "s"} together</span></div>
-        ${all.length ? `<button class="stat stat-link" data-action="recap-all"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"} ${icon("chev", "›")}</span></button>`
-          : `<div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>`}
+        ${all.length ? html`<button class="stat stat-link" data-action="recap-all"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"} ${icon("chev", "›")}</span></button>`
+          : html`<div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>`}
         <div class="stat"><b>${st.best}</b><span>best streak</span></div>
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
@@ -36,11 +37,11 @@ export function openRecap(kind, key) {
         ${kind === "month" && Object.keys(cycleMarks()).some((d) => d.startsWith(key)) ? cycleKey() : ""}
         <p class="muted small-text tap-hint">Tap a day to open it or add photos 📷</p></div>
       ${kind === "month" ? moodCalendar(key) : ""}
-      ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
-      ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
+      ${slideshowButton(all.length, html`data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
+      ${all.length ? html`<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}
-      ${all.length ? `<div class="extras-head muted recap-all">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
-        <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
+      ${all.length ? html`<div class="extras-head muted recap-all">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
+        <div class="extras-grid">${all.map((it, i) => thumb(it, html`data-action="open-recap-photo" data-index="${i}"`)).joinHtml("")}</div>` : ""}
     </div>`);
 }
 
@@ -53,9 +54,9 @@ export function periodNav(kind, key) {
   const short = (k) => kind === "month"
     ? parseDay(`${k}-01`).toLocaleDateString(undefined, { month: "short", year: k.slice(0, 4) === today().slice(0, 4) ? undefined : "numeric" })
     : fmtDay(k);
-  return `<div class="period-nav">
+  return html`<div class="period-nav">
     <button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${prev}">${icon("back", "‹")} ${esc(short(prev))}</button>
-    ${atNow ? `<span class="period-nav-gap"></span>` : `<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ${icon("chev", "›")}</button>`}
+    ${atNow ? html`<span class="period-nav-gap"></span>` : html`<button class="btn small" data-action="period-go" data-kind="${kind}" data-key="${next}">${esc(short(next))} ${icon("chev", "›")}</button>`}
   </div>`;
 }
 
@@ -65,7 +66,7 @@ export async function saveRecap(kind, key, button) {
   const name = `daily-us-${kind}-${key}.jpg`;
   if (readyCollage?.name === name) {
     const how = await saveBlob(readyCollage.blob, name);
-    if (how !== "blocked") { readyCollage = null; button.innerHTML = `${icon("phone", "📲")} Save collage to Photos`; }
+    if (how !== "blocked") { readyCollage = null; button.innerHTML = html`${icon("phone", "📲")} Save collage to Photos`; }
     return;
   }
   button.disabled = true;
@@ -95,7 +96,7 @@ export async function saveRecap(kind, key, button) {
     if (await saveBlob(blob, name) === "blocked") {
       readyCollage = { name, blob };
       button.disabled = false;
-      button.innerHTML = `${icon("phone", "📲")} Tap to save collage`;
+      button.innerHTML = html`${icon("phone", "📲")} Tap to save collage`;
       return;
     }
   } catch (e) {

@@ -4,6 +4,7 @@
 // (Settings → Problem log).
 // Kept on the phone until it gets through; nothing is lost while offline.
 import { APP_VERSION, api, state } from "./state.js";
+import { html } from "../features/html.js";
 
 const QUEUE_KEY = "daily-us-errors";
 const MAX_QUEUE = 20, MAX_A_SESSION = 20;
@@ -68,22 +69,22 @@ addEventListener("unhandledrejection", (e) => reportError("promise", e.reason));
 export async function showProblemLog() {
   const { openOverlay } = await import("./compose.js");
   const { esc, partnerName, friendlyError } = await import("./helpers.js");
-  const head = `<div class="sheet-head"><span></span><b>Problem log</b><button class="link strong" data-action="close-overlay">Done</button></div>`;
-  openOverlay(`${head}<p class="muted pl-empty">Loading…</p>`);
+  const head = html`<div class="sheet-head"><span></span><b>Problem log</b><button class="link strong" data-action="close-overlay">Done</button></div>`;
+  openOverlay(html`${head}<p class="muted pl-empty">Loading…</p>`);
   await flushErrors();
   let rows;
-  try { rows = await api.listErrors(); } catch (e) { openOverlay(`${head}<p class="muted pl-empty">Couldn't load it: ${esc(friendlyError(e))}</p>`); return; }
+  try { rows = await api.listErrors(); } catch (e) { openOverlay(html`${head}<p class="muted pl-empty">Couldn't load it: ${esc(friendlyError(e))}</p>`); return; }
   const waiting = readQueue().length;
   const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown" };
-  openOverlay(`${head}
+  openOverlay(html`${head}
     <div class="sheet-scroll problem-log">
-      ${!rows.length ? `<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
-      ${rows.map((r) => `<div class="pl-row">
+      ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days 💗</p>` : ""}
+      ${rows.map((r) => html`<div class="pl-row">
         <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
         <div class="pl-msg"><span class="pl-kind">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
-      </div>`).join("")}
-      ${waiting ? `<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
+      </div>`).joinHtml("")}
+      ${waiting ? html`<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
     </div>`);
 }

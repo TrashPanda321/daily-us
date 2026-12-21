@@ -17,6 +17,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { pupButton } from "./pups.js";
 import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn, startPuzzle, togglePuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
+import { html } from "../features/html.js";
 
 // ---------- photo viewer ----------
 
@@ -51,57 +52,57 @@ export function renderViewer() {
   const puzzle = puzzleLocked(item) || (mineItem && puzzleOn(item) && !revealed.has(item.id)); // your own: the cover shows it's locked; a tap opens it
   const covered = puzzle || (blurOn(item) && !revealed.has(item.id));
   const art = covered && !puzzle ? lockArt(item.user_id) : "";
-  const src = imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : "";
+  const src = imageUrls.get(item.path) ? html`src="${imageUrls.get(item.path)}"` : "";
   $viewer.className = "open";
   const more = [
     puzzle || item.video_path ? "" : puzzleButton(item),
     canTogglePuzzle(item) ? puzzleLockButton(item) : "",
-    canToggleBlur(item) ? `<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? `<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : `<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : "",
-    mineItem && item.kind === "extra" ? `<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : "",
-  ].join("").trim();
-  $viewer.innerHTML = `
+    canToggleBlur(item) ? html`<button class="va" data-action="toggle-blur" data-id="${item.id}">${blurOn(item) ? html`<b class="va-ic">${icon("sparkles", "✨")}</b><span class="va-tx">Unblur</span>` : html`<b class="va-ic">${icon("lock", "🔒")}</b><span class="va-tx">Blur</span>`}</button>` : "",
+    mineItem && item.kind === "extra" ? html`<button class="va danger" data-action="delete-extra" data-id="${item.id}"><b class="va-ic">${icon("trash", "🗑️")}</b><span class="va-tx">Delete</span></button>` : "",
+  ].joinHtml("").trim();
+  $viewer.innerHTML = html`
     <div class="v-top">
       <button class="v-btn" data-action="viewer-close" aria-label="Close">${icon("close", "✕")}</button>
       <span>${viewer.index + 1} / ${viewer.items.length}</span>
-      ${photoMusicOf(item) ? `<button class="photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}" aria-label="Play ${esc(musicLabel(photoMusicOf(item)))}">${tuneButtonText(photoMusicOf(item), false)}</button>` : `<span class="v-spacer"></span>`}
+      ${photoMusicOf(item) ? html`<button class="photo-play" data-action="photo-play" data-music="${esc(photoMusicOf(item))}" aria-label="Play ${esc(musicLabel(photoMusicOf(item)))}">${tuneButtonText(photoMusicOf(item), false)}</button>` : html`<span class="v-spacer"></span>`}
     </div>
     <div class="v-stage">
-      ${viewer.index > 0 ? `<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">${icon("back", "‹")}</button>` : ""}
+      ${viewer.index > 0 ? html`<button class="v-nav prev" data-action="viewer-prev" aria-label="Previous">${icon("back", "‹")}</button>` : ""}
       ${puzzle
-        ? `<button class="v-blurred v-puzzle" data-action="${mineItem ? "unblur" : "puzzle"}" data-id="${item.id}" aria-label="${mineItem ? "Puzzle-locked photo. Tap to see it" : "Puzzle photo. Solve it to see it"}">
+        ? html`<button class="v-blurred v-puzzle" data-action="${mineItem ? "unblur" : "puzzle"}" data-id="${item.id}" aria-label="${mineItem ? "Puzzle-locked photo. Tap to see it" : "Puzzle photo. Solve it to see it"}">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="blur-cover puzzle-cover big"></span></button>`
         : art === "art-steam"
-        ? `<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: ${artUrl(steamFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+        ? html`<div class="v-cover art-steam" data-art="${steamFor(item.path)}" style="--steam: ${artUrl(steamFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
         : art === "art-key"
-        ? `<div class="v-cover art-key" style="--key: ${artUrl(keyFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
+        ? html`<div class="v-cover art-key" style="--key: ${artUrl(keyFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>
              <button class="cover-key" aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></button></div>`
         : covered
-        ? `<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
-             <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>
+        ? html`<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
+             <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? html`src="${imageUrls.get(item.path)}"` : ""}>
              ${blurCover(true, item.user_id)}</button>`
         : item.video_path
-        ? `<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? `data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
-           ${clipMusicOf(item) ? `<button class="clip-play" data-action="clip-play">${icon("play", "▶")} Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
-        : `<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? `src="${imageUrls.get(item.path)}"` : ""}>`}
-      ${viewer.index < viewer.items.length - 1 ? `<button class="v-nav next" data-action="viewer-next" aria-label="Next">${icon("chev", "›")}</button>` : ""}
+        ? html`<video class="v-video" controls playsinline data-video-path="${esc(item.video_path)}" poster="${imageUrls.get(item.path) || ""}" ${clipMusicOf(item) ? html`data-music="${esc(item.edit.music)}" data-sound="${clipMusicOf(item).sound ? "on" : "off"}"` : ""}></video>
+           ${clipMusicOf(item) ? html`<button class="clip-play" data-action="clip-play">${icon("play", "▶")} Play with ${esc(musicLabel(item.edit.music))}</button>` : ""}`
+        : html`<img alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? html`src="${imageUrls.get(item.path)}"` : ""}>`}
+      ${viewer.index < viewer.items.length - 1 ? html`<button class="v-nav next" data-action="viewer-next" aria-label="Next">${icon("chev", "›")}</button>` : ""}
     </div>
     <div class="v-bottom">
       ${covered ? "" : whoReacted(item)}
       <div><b>${esc(who)} ${emojiArt(item.mood)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main" ? " · main photo" : item.video_path ? " · clip" : ""}</div>
-      ${item.caption ? `<p>${esc(item.caption)}</p>` : ""}
+      ${item.caption ? html`<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
       <div class="v-actions">
-        ${item.audio_path ? `<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
-        ${covered ? "" : `<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? `<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>` : `<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
+        ${item.audio_path ? html`<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
+        ${covered ? "" : html`<button class="va" data-action="save-photo" data-path="${esc(mediaPath(item))}" data-day="${item.day}">${isSaved(mediaPath(item)) ? html`<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>` : html`<b class="va-ic">${icon("phone", "📲")}</b><span class="va-tx">Save</span>`}</button>`}
         ${covered || puzzle ? "" : pupButton(item)}
-        ${mineItem && !item.video_path ? `<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
-        ${mineItem && item.video_path ? `<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
-        ${more ? `<button class="va ${moreFor === item.id ? "on" : ""}" data-action="viewer-more" aria-expanded="${moreFor === item.id}"><b class="va-ic">⋯</b><span class="va-tx">More</span></button>` : ""}
+        ${mineItem && !item.video_path ? html`<button class="va" data-action="edit-item" data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>` : ""}
+        ${mineItem && item.video_path ? html`<button class="va" data-action="clip-change-music" data-id="${item.id}"><b class="va-ic">${icon("music", "🎵")}</b><span class="va-tx">Music</span></button>` : ""}
+        ${more ? html`<button class="va ${moreFor === item.id ? "on" : ""}" data-action="viewer-more" aria-expanded="${moreFor === item.id}"><b class="va-ic">⋯</b><span class="va-tx">More</span></button>` : ""}
       </div>
-      ${more ? `<div class="v-actions v-more" ${moreFor === item.id ? "" : "hidden"}>${more}</div>` : ""}
+      ${more ? html`<div class="v-actions v-more" ${moreFor === item.id ? "" : "hidden"}>${more}</div>` : ""}
       ${reactionsPanel(item, { counts: false })}
     </div>`;
   hydrateImages($viewer);

@@ -11,6 +11,7 @@ import { $viewer, closeViewer } from "./viewer.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { editing } from "./edit.js";
+import { html } from "../features/html.js";
 
 // ---------- background music on clips ----------
 // Saved as extras.edit = { music, sound }: a music style from the slideshow list,
@@ -31,8 +32,8 @@ export const decoOf = (edit) => (edit && Array.isArray(edit.layers) ? (({ music,
 export const withMusic = (deco, music) => (deco || music ? { ...(deco || {}), ...(music ? { music } : {}) } : null);
 
 export function musicPicker(current, target) {
-  return `<div class="photo-music"><h3 class="clip-h">${icon("music", "🎵")} Add a tune</h3>
-    <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? `${icon("mute", "🔇")} None` : m.label}</button>`).join("")}</div>
+  return html`<div class="photo-music"><h3 class="clip-h">${icon("music", "🎵")} Add a tune</h3>
+    <div class="clip-music">${MUSIC_STYLES.map((m) => html`<button class="chip ${(current || "off") === m.id ? "on" : ""}" data-action="photo-music" data-for="${target}" data-v="${m.id}">${m.id === "off" ? html`${icon("mute", "🔇")} None` : m.label}</button>`).joinHtml("")}</div>
     <p class="muted small-text">Plays when ${esc(partnerName())} opens the photo.</p></div>`;
 }
 
@@ -51,7 +52,7 @@ export function pickPhotoMusic(id, target) {
 }
 
 // short, so it fits on the row under the photo: play or stop, the instrument, then the word
-export const tuneButtonText = (id, playing) => `${playing ? icon("stop", "■") : icon("play", "▶")} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
+export const tuneButtonText = (id, playing) => html`${playing ? icon("stop", "■") : icon("play", "▶")} ${musicLabel(id).split(" ")[0]} ${playing ? "Stop" : "Play"}`;
 export function togglePhotoMusic(btn) {
   if (viewerMusic) { stopViewerMusic(); btn.innerHTML = tuneButtonText(btn.dataset.music, false); return; }
   viewerMusic = createMusic(btn.dataset.music);
@@ -66,7 +67,7 @@ export function stopViewerMusic() { viewerMusic?.stop(); viewerMusic = null; }
 export function openClipSheet(opts) {
   clipSheet = { music: null, sound: true, ...opts };
   const c = clipSheet;
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="clip-cancel">Cancel</button>
       <b>${esc(c.title)}</b>
@@ -75,7 +76,7 @@ export function openClipSheet(opts) {
     <div class="sheet-scroll">
       <video class="clip-preview" playsinline controls loop src="${c.url}" ${c.sound ? "" : "muted"}></video>
       <h3 class="clip-h">${icon("music", "🎵")} Background music</h3>
-      <div class="clip-music">${MUSIC_STYLES.map((m) => `<button class="chip ${(c.music || "off") === m.id ? "on" : ""}" data-action="clip-music" data-v="${m.id}">${m.id === "off" ? `${icon("mute", "🔇")} None` : m.label}</button>`).join("")}</div>
+      <div class="clip-music">${MUSIC_STYLES.map((m) => html`<button class="chip ${(c.music || "off") === m.id ? "on" : ""}" data-action="clip-music" data-v="${m.id}">${m.id === "off" ? html`${icon("mute", "🔇")} None` : m.label}</button>`).joinHtml("")}</div>
       <label class="switch-row clip-sound"><span>${icon("sound", "🔊")} Keep the clip's own sound</span><input type="checkbox" class="switch" data-clip-sound ${c.sound ? "checked" : ""}></label>
       <p class="muted small">Tap a song to hear it with your clip. It plays for both of you, in the viewer and in slideshows.</p>
     </div>

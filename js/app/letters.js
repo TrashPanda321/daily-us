@@ -5,42 +5,43 @@ import { api, state } from "./state.js";
 import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 const IDEAS = ["you miss me", "you can't sleep", "you're sad", "you need a laugh", "we just had a fight", "you're proud of yourself", "you're stressed", "you need a hug"];
 const forMe = () => state.letters.filter((l) => l.to_user === state.userId);
 const fromMe = () => state.letters.filter((l) => l.from_user === state.userId);
 export const sealedForMe = () => forMe().filter((l) => !l.opened_at).length;
-const when = (l) => `Open when ${esc(l.label)}`;
+const when = (l) => html`Open when ${esc(l.label)}`;
 const opened = (l) => new Date(l.opened_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /** The line in the love notes menu. */
 export function lettersMenuItem() {
   if (!partner()) return "";
   const n = sealedForMe();
-  return `<button class="add-item" data-action="open-when">${icon("letter", "💌")} Open when…${n ? ` <b class="lt-count">${n}</b>` : ""}</button>`;
+  return html`<button class="add-item" data-action="open-when">${icon("letter", "💌")} Open when…${n ? html` <b class="lt-count">${n}</b>` : ""}</button>`;
 }
 
-const head = (title, back = false) => `<div class="sheet-head">
-  ${back ? `<button class="link" data-action="open-when">${icon("back", "‹")} Back</button>` : `<span></span>`}<b>${title}</b>
+const head = (title, back = false) => html`<div class="sheet-head">
+  ${back ? html`<button class="link" data-action="open-when">${icon("back", "‹")} Back</button>` : html`<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 /** The list: sealed ones for you, and the ones you wrote. */
 export function showLetters() {
   const mine = forMe().sort((a, b) => (!a.opened_at === !b.opened_at ? b.created_at.localeCompare(a.created_at) : a.opened_at ? 1 : -1));
   const wrote = fromMe().sort((a, b) => b.created_at.localeCompare(a.created_at));
-  openOverlay(`${head("Open when…")}
+  openOverlay(html`${head("Open when…")}
     <div class="letters">
       <h3>For you</h3>
-      ${mine.length ? `<div class="lt-envs">${mine.map((l) => `<button class="lt-env ${l.opened_at ? "opened" : ""}" data-action="${l.opened_at ? "letter-read" : "letter-ask"}" data-id="${l.id}">
+      ${mine.length ? html`<div class="lt-envs">${mine.map((l) => html`<button class="lt-env ${l.opened_at ? "opened" : ""}" data-action="${l.opened_at ? "letter-read" : "letter-ask"}" data-id="${l.id}">
         <span class="lt-seal">${l.opened_at ? icon("letter", "💌") : icon("lock", "🔒")}</span><b>${when(l)}</b>
-        <small>${l.opened_at ? `Opened ${opened(l)}` : `From ${esc(partnerName())} · sealed`}</small></button>`).join("")}</div>`
-        : `<p class="muted">Nothing yet. When ${esc(partnerName())} writes you one, it waits here, sealed.</p>`}
+        <small>${l.opened_at ? `Opened ${opened(l)}` : html`From ${esc(partnerName())} · sealed`}</small></button>`).joinHtml("")}</div>`
+        : html`<p class="muted">Nothing yet. When ${esc(partnerName())} writes you one, it waits here, sealed.</p>`}
       <h3>You wrote</h3>
-      ${wrote.length ? `<div class="lt-sent">${wrote.map((l) => `<div class="lt-row"><div><b>${when(l)}</b>
-        <small>${l.opened_at ? `${esc(partnerName())} opened it ${opened(l)} 💗` : "Sealed"}</small></div>
-        <span>${l.opened_at ? `<button class="link small" data-action="letter-read" data-id="${l.id}">Read</button>` : `<button class="link small" data-action="letter-write" data-id="${l.id}">Edit</button>`}
-        <button class="link small" data-action="letter-delete" data-id="${l.id}">Delete</button></span></div>`).join("")}</div>`
-        : `<p class="muted">You haven't written any yet.</p>`}
+      ${wrote.length ? html`<div class="lt-sent">${wrote.map((l) => html`<div class="lt-row"><div><b>${when(l)}</b>
+        <small>${l.opened_at ? html`${esc(partnerName())} opened it ${opened(l)} 💗` : "Sealed"}</small></div>
+        <span>${l.opened_at ? html`<button class="link small" data-action="letter-read" data-id="${l.id}">Read</button>` : html`<button class="link small" data-action="letter-write" data-id="${l.id}">Edit</button>`}
+        <button class="link small" data-action="letter-delete" data-id="${l.id}">Delete</button></span></div>`).joinHtml("")}</div>`
+        : html`<p class="muted">You haven't written any yet.</p>`}
       <button class="btn primary lt-new" data-action="letter-write">${icon("pencil", "✏️")} Write a letter for ${esc(partnerName())}</button>
     </div>`);
 }
@@ -48,10 +49,10 @@ export function showLetters() {
 /** Write a new letter, or change one that's still sealed. */
 export function writeLetter(id = null) {
   const l = id ? state.letters.find((x) => x.id === id) : null;
-  openOverlay(`${head(l ? "Change your letter" : "A letter for later", true)}
+  openOverlay(html`${head(l ? "Change your letter" : "A letter for later", true)}
     <div class="letters lt-form" data-id="${l ? l.id : ""}">
       <label class="lt-label"><span>Open when</span><input data-letter-label maxlength="70" placeholder="you miss me" value="${esc(l?.label || "")}"></label>
-      <div class="lt-ideas">${IDEAS.map((t) => `<button class="lt-chip" data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <div class="lt-ideas">${IDEAS.map((t) => html`<button class="lt-chip" data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).joinHtml("")}</div>
       <textarea data-letter-body rows="9" maxlength="4000" placeholder="Write it for that moment…">${esc(l?.body || "")}</textarea>
       <p class="muted small">${esc(partnerName())} sees only "Open when …" until they open it. It opens once.</p>
       <button class="btn primary" data-action="letter-save">${icon("lock", "🔒")} ${l ? "Save" : "Seal it"}</button>
@@ -96,7 +97,7 @@ export async function deleteLetter(id) {
 export function askLetter(id) {
   const l = state.letters.find((x) => x.id === id);
   if (!l) return;
-  openOverlay(`${head("Open when…", true)}
+  openOverlay(html`${head("Open when…", true)}
     <div class="letters lt-ask"><div class="lt-big">${icon("letter", "💌")}</div>
       <h2>${when(l)}</h2><p class="muted">From ${esc(partnerName())}. Is it time?</p>
       <div class="row-btns"><button class="btn" data-action="open-when">Not yet</button>
@@ -118,7 +119,7 @@ export function readLetter(id) {
   const l = state.letters.find((x) => x.id === id);
   if (!l) return;
   const from = l.from_user === state.userId ? "You" : partnerName();
-  openOverlay(`${head("Open when…", true)}
+  openOverlay(html`${head("Open when…", true)}
     <article class="letters lt-paper"><h2>${when(l)}</h2>
       <p class="lt-body">${esc(l.body || "")}</p>
       <div class="lt-sign">— ${esc(from)}${l.opened_at ? ` · opened ${opened(l)}` : ""}</div></article>`);

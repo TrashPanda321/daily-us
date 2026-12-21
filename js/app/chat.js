@@ -4,6 +4,7 @@ import { api, state } from "./state.js";
 import { esc, partner, partnerName } from "./helpers.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- vanishing chat ----------
 // A message vanishes once the person it's for has read it and left the chat.
@@ -22,13 +23,13 @@ export function viewChat() {
   const list = visibleMessages();
   const lastMine = [...list].reverse().find((m) => m.from_user === state.userId);
   const time = (m) => esc(new Date(m.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
-  return `<div class="chat-view">
+  return html`<div class="chat-view">
     <header class="chat-head"><h1>${name} <span>💕</span></h1><p>Messages vanish once they've been read 🌙</p></header>
     <div class="chat-list">${list.length ? list.map((m) => {
       const mine = m.from_user === state.userId;
-      return `<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
+      return html`<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
         <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? ` · ${m.read_at ? "Seen 💕" : "Sent"}` : ""}</span></div>`;
-    }).join("") : `<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
+    }).joinHtml("") : html`<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
     <form class="chat-compose" data-chat-form>
       <input id="chat-input" name="m" maxlength="1000" placeholder="Message ${name}…" autocomplete="off" enterkeyhint="send" value="${esc(state.chatDraft)}">
       <button class="chat-send" type="submit" aria-label="Send">${icon("send", "➤")}</button>

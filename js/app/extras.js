@@ -13,6 +13,7 @@ import { preparePhoto } from "./media.js";
 import { render } from "./views.js";
 import { voiceAvailable, recordFor } from "./voice.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- extras ----------
 
@@ -40,7 +41,7 @@ export function renderExtrasReview() {
   const p = pendingExtras;
   if (!p) return;
   const n = p.items.length;
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="extras-cancel">Cancel</button>
       <b>${n} photo${n === 1 ? "" : "s"}</b>
@@ -48,13 +49,13 @@ export function renderExtrasReview() {
     </div>
     <p class="muted review-hint">Tap a photo to decorate it${voiceAvailable() ? ", or 🎙️ to add a voice note" : ""}.</p>
     <div class="sheet-scroll"><div class="review-grid ${n === 1 ? "single" : ""}">
-      ${p.items.map((it, i) => `
+      ${p.items.map((it, i) => html`
         <div class="review-item">
           <button class="review-img" data-action="extras-decorate" data-i="${i}"><img src="${it.url}" alt=""></button>
-          <span class="review-badge">${it.edit ? `${icon("check", "✓")} Decorated` : `${icon("sparkles", "✨")} Decorate`}</span>
-          ${voiceAvailable() ? `<button class="review-voice ${it.audio ? "has" : ""}" aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio ? `${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}` : icon("mic", "🎙️")}</button>` : ""}
-          ${n > 1 ? `<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">${icon("close", "✕")}</button>` : ""}
-        </div>`).join("")}
+          <span class="review-badge">${it.edit ? html`${icon("check", "✓")} Decorated` : html`${icon("sparkles", "✨")} Decorate`}</span>
+          ${voiceAvailable() ? html`<button class="review-voice ${it.audio ? "has" : ""}" aria-label="Voice note" data-action="extras-voice" data-i="${i}">${it.audio ? html`${icon("mic", "🎙️")} ${fmtTime(it.audio.seconds || 0)}` : icon("mic", "🎙️")}</button>` : ""}
+          ${n > 1 ? html`<button class="review-x" data-action="extras-remove" data-i="${i}" aria-label="Remove">${icon("close", "✕")}</button>` : ""}
+        </div>`).joinHtml("")}
     </div></div>
     ${metaBox(p, { mood: false })}
     ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}

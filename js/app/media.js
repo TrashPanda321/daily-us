@@ -9,6 +9,7 @@ import { reviewExtras } from "./extras.js";
 import { clipEdit, openClipSheet, wireClipMusic } from "./music.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -70,7 +71,7 @@ export const isAndroid = /Android/i.test(navigator.userAgent);
 export function askPhotoOrVideo() { return isAndroid; }
 
 export function openTakeChoice(day) {
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
     <div class="take-choice">
       <label class="btn primary">${icon("camera", "📷")} Photo

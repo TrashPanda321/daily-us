@@ -6,6 +6,7 @@ import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
 import { tabBar, thumb } from "./views.js";
 import { hydrateImages } from "./media.js";
 import { onMarks, pushMarks } from "./marks.js";
+import { html } from "../features/html.js";
 
 // ---------- new from your partner: a heart on what you haven't opened yet ----------
 // Kept on this phone and on your account (marks.js). Anything already there the first time this runs counts as seen.
@@ -29,9 +30,9 @@ export function isNew(item) {
   return unseen(item) && !isHidden(item);
 }
 /** The heart for a photo: your partner's new photo, or a new reaction on yours. */
-export const itemHeart = (item) => newHeart(item.user_id === state.userId ? `data-new-react="${item.id}"` : `data-new-id="${item.id}"`);
+export const itemHeart = (item) => newHeart(item.user_id === state.userId ? html`data-new-react="${item.id}"` : html`data-new-id="${item.id}"`);
 /** A heart on a note or drawing you sent once your partner reacts or comments. */
-export const noteHeart = (n) => (n.from_user === state.userId && newReacts(n.id).length ? newHeart(`data-new-react="${n.id}"`) : "");
+export const noteHeart = (n) => (n.from_user === state.userId && newReacts(n.id).length ? newHeart(html`data-new-react="${n.id}"`) : "");
 /** Mark what's been looked at: the item itself and any new reactions on it. */
 export const markItemSeen = (id) => markSeen([id, ...newReacts(id).map((r) => r.id)]);
 /** Everything new from your partner, newest first. */
@@ -43,8 +44,8 @@ export function newItems() {
     .filter(isNew).sort((a, b) => b.day.localeCompare(a.day) || (b.created_at || "").localeCompare(a.created_at || ""));
 }
 export const dayHasNew = (day, userId = partner()?.user_id) => !!userId && itemsOf(day, userId).some(isNew);
-export const newHeart = (attrs) => `<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
-export const HEART_SVG = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
+export const newHeart = (attrs) => html`<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
+export const HEART_SVG = html`<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21s-8.5-5.3-10.6-10.2C-.2 6.9 2.3 2 6.7 2c2.4 0 4 1.3 5.3 3.1C13.3 3.3 14.9 2 17.3 2c4.4 0 6.9 4.9 5.3 8.8C20.5 15.7 12 21 12 21z"/></svg>`;
 
 export function markSeen(ids) {
   let changed = false;
@@ -87,12 +88,12 @@ export function refreshHearts() {
 
 export function newCard() {
   const items = newItems();
-  if (!items.length) return `<div id="new-card" hidden></div>`;
+  if (!items.length) return html`<div id="new-card" hidden></div>`;
   const shown = items.slice(0, 6);
-  return `<section class="card new-card" id="new-card">
+  return html`<section class="card new-card" id="new-card">
     <div class="new-head"><b>${HEART_SVG} New from ${esc(partnerName())} · ${items.length}</b>
       <button class="link small" data-action="seen-all">Mark all seen</button></div>
-    <div class="strip">${shown.map((it, i) => thumb(it, `data-action="open-new" data-index="${i}"`)).join("")}
-      ${items.length > shown.length ? `<button class="thumb more" data-action="open-new" data-index="${shown.length}">+${items.length - shown.length}</button>` : ""}</div>
+    <div class="strip">${shown.map((it, i) => thumb(it, html`data-action="open-new" data-index="${i}"`)).joinHtml("")}
+      ${items.length > shown.length ? html`<button class="thumb more" data-action="open-new" data-index="${shown.length}">+${items.length - shown.length}</button>` : ""}</div>
   </section>`;
 }

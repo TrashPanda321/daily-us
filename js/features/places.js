@@ -63,7 +63,7 @@ export function placeNote(p) {
 export function placeName(p) {
   if (!p?.name) return "";
   if (!located(p)) return p.name;
-  return [`📍 ${townText(p)}`, placeNote(p)].filter(Boolean).join(" · ");
+  return [`📍 ${townText(p)}`, placeNote(p)].filter(Boolean).joinHtml(" · ");
 }
 
 /** Places on screen still showing numbers get their town filled in when it arrives. */

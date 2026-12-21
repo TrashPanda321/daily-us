@@ -30,7 +30,7 @@ export function pointAt(lat, lng) {
     asking.set(k, nws(`${NWS}/points/${coarsen(lat)},${coarsen(lng)}`).then((p) => {
       const where = p?.relativeLocation?.properties;
       if (!p?.forecastHourly) return null;
-      const info = { town: where?.city ? [where.city, where.state].filter(Boolean).join(", ") : null, forecast: p.forecast, hourly: p.forecastHourly, tz: p.timeZone };
+      const info = { town: where?.city ? [where.city, where.state].filter(Boolean).joinHtml(", ") : null, forecast: p.forecast, hourly: p.forecastHourly, tz: p.timeZone };
       points[k] = info;
       try { localStorage.setItem(POINTS_KEY, JSON.stringify(points)); } catch {}
       return info;

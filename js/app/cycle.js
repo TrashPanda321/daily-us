@@ -6,6 +6,7 @@ import { api, state } from "./state.js";
 import { esc, friendlyError, parseDay, partner, partnerName, toast, today } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
 import { emojiArt, icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 export const CYCLE_KEY = "daily-us-cycle-show"; // "1": show it on the month (kept on the account too: prefs.js)
 const PERIOD_DAYS = 5, LUTEAL = 14, DEFAULT_CYCLE = 28;
@@ -58,20 +59,20 @@ export const cycleMarks = () => (cycleShown() ? cycleDays() : {});
 export const cycleStarts = () => new Set(starts());
 
 /** What the marks on the month mean, under the month when any show. */
-export const cycleKey = () => `<div class="cy-key muted"><span>${icon("flower", "🌸")} Period</span><span><i class="cy-swatch"></i> Fertile</span><span>${emojiArt("💗")} Ovulation</span></div>`;
+export const cycleKey = () => html`<div class="cy-key muted"><span>${icon("flower", "🌸")} Period</span><span><i class="cy-swatch"></i> Fertile</span><span>${emojiArt("💗")} Ovulation</span></div>`;
 
 // ---------- Settings ----------
 export function cycleSettingsCard() {
   const shown = cycleShown(), s = starts();
   const theirs = keeper() && !mine();
-  return `<div class="card notif cycle-settings"><h2>${icon("flower", "🌸")} Cycle</h2>
+  return html`<div class="card notif cycle-settings"><h2>${icon("flower", "🌸")} Cycle</h2>
     <label class="switch-row holiday-auto"><span><b>Show on the month calendar</b><span class="muted small">Period, fertile days and ovulation on each month in Memories. Only changes it for you.</span></span>
       <input type="checkbox" class="switch" data-cycle-show ${shown ? "checked" : ""}></label>
     ${theirs
-      ? `<p class="muted small">${esc(partnerName())} logs it${s.length ? `: usually about ${usualCycle()} days` : ""}.</p>`
-      : `<p class="muted small">Log the day a period starts. The app works out the rest from your usual cycle${s.length > 1 ? ` (about ${usualCycle()} days)` : ""}. Only you can change it; ${partner() ? esc(partnerName()) : "your partner"} can see it.</p>
+      ? html`<p class="muted small">${esc(partnerName())} logs it${s.length ? `: usually about ${usualCycle()} days` : ""}.</p>`
+      : html`<p class="muted small">Log the day a period starts. The app works out the rest from your usual cycle${s.length > 1 ? ` (about ${usualCycle()} days)` : ""}. Only you can change it; ${partner() ? esc(partnerName()) : "your partner"} can see it.</p>
         <div class="cy-log"><input type="date" data-cycle-date max="${today()}" value="${today()}"><button class="btn small primary" data-action="cycle-add">Log period</button></div>
-        ${s.length ? `<div class="cy-starts">${s.slice(-6).reverse().map((d) => `<span class="cy-chip">${esc(parseDay(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}<button class="link" data-action="cycle-remove" data-day="${d}" aria-label="Remove">${icon("close", "✕")}</button></span>`).join("")}</div>` : ""}`}
+        ${s.length ? html`<div class="cy-starts">${s.slice(-6).reverse().map((d) => html`<span class="cy-chip">${esc(parseDay(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}<button class="link" data-action="cycle-remove" data-day="${d}" aria-label="Remove">${icon("close", "✕")}</button></span>`).joinHtml("")}</div>` : ""}`}
   </div>`;
 }
 

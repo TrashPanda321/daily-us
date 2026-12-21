@@ -14,6 +14,7 @@ import { closeViewer } from "./viewer.js";
 import { render } from "./views.js";
 import { voiceButton } from "./voice.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- editing a photo you already shared ----------
 
@@ -46,7 +47,7 @@ export function renderEditItem() {
   if (!e) return;
   const audio = e.audio !== undefined ? e.audio : e.existingAudio;
   const caption = document.getElementById("edit-caption")?.value ?? e.pendingCaption ?? e.item.caption ?? "";
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="edit-cancel">Cancel</button>
       <b>Edit photo</b>
@@ -55,10 +56,10 @@ export function renderEditItem() {
     <img class="preview" src="${e.url}" alt="Preview">
     <div class="compose-tools">
       <button class="btn decorate-btn" data-action="edit-decorate">${icon("sparkles", "✨")} ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
-      ${voiceButton(audio, `data-action="edit-voice"`)}
+      ${voiceButton(audio, html`data-action="edit-voice"`)}
     </div>
     ${metaBox(e, { mood: e.kind === "main" })}
-    ${e.kind === "main" ? `<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
+    ${e.kind === "main" ? html`<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
     ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
     ${blurSwitch(e.blur, "edit")}
     ${e.item.video_path ? "" : puzzleSwitch(e.puzzle, "edit")}

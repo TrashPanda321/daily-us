@@ -5,6 +5,7 @@ import { api, imageUrls } from "./state.js";
 import { friendlyError, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- voice notes ----------
 
@@ -12,7 +13,7 @@ export const voiceAvailable = () => canRecord();
 
 export function voiceButton(audio, attrs) {
   if (!voiceAvailable()) return "";
-  return `<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? `${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ${icon("check", "✓")}` : `${icon("mic", "🎙️")} Voice note ${icon("check", "✓")}`) : `${icon("mic", "🎙️")} Voice note`}</button>`;
+  return html`<button class="btn voice-btn ${audio ? "has" : ""}" ${attrs}>${audio ? (audio.seconds ? html`${icon("mic", "🎙️")} ${fmtTime(audio.seconds)} ${icon("check", "✓")}` : html`${icon("mic", "🎙️")} Voice note ${icon("check", "✓")}`) : html`${icon("mic", "🎙️")} Voice note`}</button>`;
 }
 
 export async function recordFor(target, rerender) {
@@ -24,13 +25,13 @@ export async function recordFor(target, rerender) {
 
 export function refreshComposeVoice() {
   const b = document.querySelector('[data-action="record-voice"]');
-  if (b) b.outerHTML = voiceButton(draft?.audio, `data-action="record-voice"`);
+  if (b) b.outerHTML = voiceButton(draft?.audio, html`data-action="record-voice"`);
 }
 
 /** A voice note button's inside: the icon on top and a short word under it (or side by side on a wide button). */
 export const voiceLabel = (state = "play") => state === "playing"
-  ? `<b class="va-ic">${icon("pause", "⏸")} ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
-  : `<b class="va-ic">${icon("play", "▶")} ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
+  ? html`<b class="va-ic">${icon("pause", "⏸")} ${icon("mic", "🎙️")}</b><span class="va-tx">Playing…</span>`
+  : html`<b class="va-ic">${icon("play", "▶")} ${icon("mic", "🎙️")}</b><span class="va-tx">Voice note</span>`;
 
 export let playingNote = null; // { audio, button }
 export async function toggleVoiceNote(path, button) {
@@ -41,7 +42,7 @@ export async function toggleVoiceNote(path, button) {
     playingNote = null;
     if (same) return;
   }
-  button.innerHTML = `<b class="va-ic">…</b><span class="va-tx">Loading</span>`;
+  button.innerHTML = html`<b class="va-ic">…</b><span class="va-tx">Loading</span>`;
   try {
     if (!imageUrls.has(path)) imageUrls.set(path, URL.createObjectURL(await api.loadImage(path)));
     const audio = new Audio(imageUrls.get(path));

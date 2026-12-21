@@ -19,11 +19,12 @@ import { commentsOpen } from "./reactions.js";
 import { viewer } from "./viewer.js";
 import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- overlays ----------
 
-export function openOverlay(html) {
-  $overlay.innerHTML = `<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${html}</div>`;
+export function openOverlay(content) {
+  $overlay.innerHTML = html`<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${content}</div>`;
   $overlay.classList.add("open");
   document.body.classList.add("no-scroll");
   hydrateImages($overlay);
@@ -56,19 +57,19 @@ export function openCompose(blob, day = null, keep = null) {
   if (draft && draft !== keep) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
   draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false, puzzle: false };
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
-      <b>${day ? `Photo for ${esc(fmtDay(day))}` : "Today's photo"}</b>
+      <b>${day ? html`Photo for ${esc(fmtDay(day))}` : "Today's photo"}</b>
       <button class="link strong" data-action="post">Share</button>
     </div>
     <img class="preview" id="compose-preview" src="${draft.url}" alt="Preview">
     <div class="compose-tools">
       <button class="btn decorate-btn" data-action="decorate">${icon("sparkles", "✨")} Decorate</button>
-      ${voiceButton(draft.audio, `data-action="record-voice"`)}
+      ${voiceButton(draft.audio, html`data-action="record-voice"`)}
     </div>
     ${metaBox(draft)}
-    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : ` · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
+    <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html` · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
     ${blurSwitch(draft.blur, "draft")}
     ${puzzleSwitch(draft.puzzle, "draft")}`);

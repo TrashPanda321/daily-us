@@ -4,6 +4,7 @@ import { api, isIOS, state } from "./state.js";
 import { esc, friendlyError, me, partnerName, toast } from "./helpers.js";
 import { isStandalone, render } from "./views.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- push notifications ----------
 
@@ -79,12 +80,12 @@ export async function savePrefs(prefs) {
 }
 
 export function hourOptions(selected) {
-  let html = `<option value="" ${selected == null ? "selected" : ""}>Off</option>`;
+  let opts = html`<option value="" ${selected == null ? "selected" : ""}>Off</option>`;
   for (let h = 6; h <= 23; h++) {
     const label = new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" });
-    html += `<option value="${h}" ${selected === h ? "selected" : ""}>${esc(label)}</option>`;
+    opts = html`${opts}${html`<option value="${h}" ${selected === h ? "selected" : ""}>${esc(label)}</option>`}`;
   }
-  return html;
+  return opts;
 }
 
 export function notificationsCard() {
@@ -92,18 +93,18 @@ export function notificationsCard() {
   let inner;
   switch (state.push) {
     case "needs-install":
-      inner = `<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
+      inner = html`<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
       break;
     case "unsupported":
-      inner = `<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;
+      inner = html`<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;
       break;
     case "denied":
-      inner = `<p class="muted">Notifications are blocked for Daily Us. ${isIOS
-        ? "Open the iPhone <b>Settings</b> app → <b>Notifications</b> → <b>Daily Us</b> and allow them."
-        : "Long-press the Daily Us icon → <b>App info</b> → <b>Notifications</b> and allow them."}</p>`;
+      inner = html`<p class="muted">Notifications are blocked for Daily Us. ${isIOS
+        ? html`Open the iPhone <b>Settings</b> app → <b>Notifications</b> → <b>Daily Us</b> and allow them.`
+        : html`Long-press the Daily Us icon → <b>App info</b> → <b>Notifications</b> and allow them.`}</p>`;
       break;
     case "on":
-      inner = `
+      inner = html`
         <label class="switch-row"><span>When ${esc(partnerName())} posts</span>
           <input type="checkbox" class="switch" data-pref="notify_partner" ${m.notify_partner !== false ? "checked" : ""}></label>
         <label class="switch-row"><span>Daily reminder</span>
@@ -115,15 +116,15 @@ export function notificationsCard() {
         </div>`;
       break;
     default:
-      inner = `<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
+      inner = html`<p class="muted">Get a nudge when ${esc(partnerName())} posts, and an optional daily reminder.</p>
         <button class="btn primary" data-action="push-on">${icon("bell", "🔔")} Turn on notifications</button>`;
   }
-  return `<div class="card notif"><h2>${icon("bell", "🔔")} Notifications</h2>${inner}</div>`;
+  return html`<div class="card notif"><h2>${icon("bell", "🔔")} Notifications</h2>${inner}</div>`;
 }
 
 export function pushNudge() {
   if (state.push !== "off" || localStorage.getItem("daily-us-push-nudge-dismissed")) return "";
-  return `<div class="card hint"><span>${icon("bell", "🔔")} Want to know when ${esc(partnerName())} posts?</span>
+  return html`<div class="card hint"><span>${icon("bell", "🔔")} Want to know when ${esc(partnerName())} posts?</span>
     <button class="btn small primary" data-action="push-on">Turn on</button>
     <button class="link" data-action="push-nudge-dismiss">Not now</button></div>`;
 }

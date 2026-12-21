@@ -10,6 +10,7 @@ import { puzzleLocked } from "./puzzles.js";
 import { openViewer, renderViewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
 import { render } from "./views.js";
+import { html } from "../features/html.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -23,7 +24,7 @@ function album() {
 /** The viewer's button: put a photo in the pups album, or take it out. */
 export function pupButton(item) {
   const on = isPup(item.id);
-  return `<button class="va ${on ? "pup-on" : ""}" data-action="pup-tag" data-id="${item.id}"><b class="va-ic">${emojiArt("🐶")}</b><span class="va-tx">${on ? "In Pups" : "Pups"}</span></button>`;
+  return html`<button class="va ${on ? "pup-on" : ""}" data-action="pup-tag" data-id="${item.id}"><b class="va-ic">${emojiArt("🐶")}</b><span class="va-tx">${on ? "In Pups" : "Pups"}</span></button>`;
 }
 
 export async function togglePup(id, rerender) {
@@ -38,23 +39,23 @@ export async function togglePup(id, rerender) {
 
 export function viewPups() {
   const tabs = [["album", "Album"], ["moments", "Funny moments"]];
-  const sub = `<div class="pup-tabs">${tabs.map(([id, label]) => `<button class="lt-chip ${state.pupView === id ? "on" : ""}" data-action="pup-view" data-view="${id}">${label}</button>`).join("")}</div>`;
+  const sub = html`<div class="pup-tabs">${tabs.map(([id, label]) => html`<button class="lt-chip ${state.pupView === id ? "on" : ""}" data-action="pup-view" data-view="${id}">${label}</button>`).joinHtml("")}</div>`;
   if (state.pupView === "moments") {
     const ms = [...state.pupMoments].sort((a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
-    return `<section class="pups">${sub}
+    return html`<section class="pups">${sub}
       <button class="btn primary pup-add" data-action="pup-moment-new">${emojiArt("🐶")} Add a funny moment</button>
-      ${ms.length ? `<div class="pup-moments">${ms.map((m) => `<article class="card pup-moment">
-        ${m.path ? `<button class="pup-moment-pic" data-action="pup-moment-pic" data-id="${m.id}"><img alt="" data-path="${esc(m.path)}"></button>` : ""}
+      ${ms.length ? html`<div class="pup-moments">${ms.map((m) => html`<article class="card pup-moment">
+        ${m.path ? html`<button class="pup-moment-pic" data-action="pup-moment-pic" data-id="${m.id}"><img alt="" data-path="${esc(m.path)}"></button>` : ""}
         <p>${esc(m.body)}</p>
         <div class="muted small pup-meta"><span>${esc(fmtDay(m.day))} · ${m.user_id === state.userId ? "You" : esc(partnerName())}</span>
-          ${m.user_id === state.userId ? `<button class="link small" data-action="pup-moment-delete" data-id="${m.id}">Delete</button>` : ""}</div>
-      </article>`).join("")}</div>` : `<p class="muted pup-none">Nothing yet. Write down the next silly thing they do.</p>`}
+          ${m.user_id === state.userId ? html`<button class="link small" data-action="pup-moment-delete" data-id="${m.id}">Delete</button>` : ""}</div>
+      </article>`).joinHtml("")}</div>` : html`<p class="muted pup-none">Nothing yet. Write down the next silly thing they do.</p>`}
     </section>`;
   }
   const items = album();
-  return `<section class="pups">${sub}
-    ${items.length ? `<div class="pup-grid">${items.map((i, n) => `<button class="pup-tile" data-action="pup-open" data-index="${n}" aria-label="${esc(fmtDay(i.day))}"><img alt="" data-path="${esc(i.path)}"></button>`).join("")}</div>`
-      : `<p class="muted pup-none">No pup photos yet. Open any photo and tap ${emojiArt("🐶")} Pups to put it here.</p>`}
+  return html`<section class="pups">${sub}
+    ${items.length ? html`<div class="pup-grid">${items.map((i, n) => html`<button class="pup-tile" data-action="pup-open" data-index="${n}" aria-label="${esc(fmtDay(i.day))}"><img alt="" data-path="${esc(i.path)}"></button>`).joinHtml("")}</div>`
+      : html`<p class="muted pup-none">No pup photos yet. Open any photo and tap ${emojiArt("🐶")} Pups to put it here.</p>`}
   </section>`;
 }
 
@@ -64,7 +65,7 @@ export function openPupPhoto(index) {
 }
 
 export function momentForm() {
-  openOverlay(`<div class="sheet-head"><span></span><b>A funny moment</b><button class="link strong" data-action="close-overlay">Cancel</button></div>
+  openOverlay(html`<div class="sheet-head"><span></span><b>A funny moment</b><button class="link strong" data-action="close-overlay">Cancel</button></div>
     <div class="pup-form">
       <textarea data-pup-body rows="5" maxlength="1000" placeholder="What did they do this time?"></textarea>
       <label class="pup-when"><span>When</span><input type="date" data-pup-day max="${today()}" value="${today()}"></label>
@@ -75,7 +76,7 @@ export function momentForm() {
 
 export function pupPicPicked(input) {
   const label = document.querySelector("[data-pup-pic-label]");
-  if (label) label.innerHTML = input.files?.[0] ? `Photo added ${icon("check", "✓")}` : "Add a photo";
+  if (label) label.innerHTML = input.files?.[0] ? html`Photo added ${icon("check", "✓")}` : "Add a photo";
 }
 
 export async function saveMoment(btn, rerender) {
@@ -107,7 +108,7 @@ export async function deleteMoment(id, rerender) {
 export function momentPhoto(id) {
   const m = state.pupMoments.find((x) => x.id === id);
   if (!m?.path) return;
-  openOverlay(`<div class="sheet-head"><span></span><b>${esc(fmtDay(m.day))}</b><button class="link strong" data-action="close-overlay">Done</button></div>
+  openOverlay(html`<div class="sheet-head"><span></span><b>${esc(fmtDay(m.day))}</b><button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="pup-big"><img alt="" data-path="${esc(m.path)}"><p>${esc(m.body)}</p></div>`);
 }
 

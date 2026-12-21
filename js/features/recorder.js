@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — record a short voice note to go with a photo.
 import { icon } from "./look.js";
+import { html } from "./html.js";
 
 export const MAX_SECONDS = 60;
 
@@ -36,7 +37,7 @@ export function openRecorder(existing = null) {
 
     const root = document.createElement("div");
     root.className = "recorder";
-    root.innerHTML = `
+    root.innerHTML = html`
       <div class="rec-card">
         <div class="rec-head"><button class="link" data-rec="cancel">Cancel</button><b>Voice note</b><button class="link strong" data-rec="save" disabled>Save</button></div>
         <canvas class="rec-wave" width="600" height="120"></canvas>

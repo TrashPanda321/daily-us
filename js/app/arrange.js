@@ -6,6 +6,7 @@ import { openOverlay } from "./compose.js";
 import { loadAll } from "./data.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
+import { html } from "../features/html.js";
 
 // ---------- arrange a day's photos ----------
 export function arrangeDay(day) {
@@ -13,18 +14,18 @@ export function arrangeDay(day) {
   const ex = extrasOf(day, state.userId);
   const pic = (item) => {
     const src = imageUrls.get(item.path) || "";
-    return `<span class="arr-thumb"><img alt="" data-path="${esc(item.path)}" ${src ? `src="${src}"` : ""}>${item.video_path ? `<span class="play-badge">${icon("play", "▶")}</span>` : ""}</span>`;
+    return html`<span class="arr-thumb"><img alt="" data-path="${esc(item.path)}" ${src ? html`src="${src}"` : ""}>${item.video_path ? html`<span class="play-badge">${icon("play", "▶")}</span>` : ""}</span>`;
   };
   const label = (item) => esc(item.caption || (item.video_path ? "Video" : "Photo"));
-  openOverlay(`
+  openOverlay(html`
     <div class="sheet-head"><button class="link" data-action="open-day-again" data-day="${day}">${icon("back", "‹")} Back</button><b>Arrange</b><span></span></div>
     <div class="sheet-scroll">
       <p class="muted small">Drag ${icon("grip", "⠿")} to change the order. “Make main” swaps a photo with your main one. Reactions stay with their photo.</p>
-      ${main ? `<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>${icon("star", "⭐")} Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
-      <div class="arr-list">${ex.map((e) => `<div class="arr-row" data-id="${e.id}">${pic(e)}
+      ${main ? html`<div class="arr-row arr-main">${pic(main)}<span class="arr-label"><b>${icon("star", "⭐")} Main photo</b><span class="muted small">${label(main)}</span></span></div>` : ""}
+      <div class="arr-list">${ex.map((e) => html`<div class="arr-row" data-id="${e.id}">${pic(e)}
         <span class="arr-label">${label(e)}</span>
-        ${main && !e.video_path ? `<button class="btn small" data-action="make-main" data-id="${e.id}" data-day="${day}">Make main</button>` : ""}
-        <span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span></div>`).join("")}</div>
+        ${main && !e.video_path ? html`<button class="btn small" data-action="make-main" data-id="${e.id}" data-day="${day}">Make main</button>` : ""}
+        <span class="drag-handle" aria-label="Drag to move">${icon("grip", "⠿")}</span></div>`).joinHtml("")}</div>
     </div>`);
   makeSortable($overlay.querySelector(".arr-list"), ".arr-row", ".drag-handle", (ids) => saveExtrasOrder(day, ids));
 }

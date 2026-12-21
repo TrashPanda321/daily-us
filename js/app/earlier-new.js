@@ -7,6 +7,7 @@ import { HEART_SVG, newItems } from "./new-hearts.js";
 import { openDay } from "./day.js";
 import { thumb } from "./views.js";
 import { openViewer } from "./viewer.js";
+import { html } from "../features/html.js";
 
 const SHOWN_KEY = "daily-us-earlier-shown"; // the ones already popped up, so each pops up once
 const shownIds = () => { try { return new Set(JSON.parse(localStorage.getItem(SHOWN_KEY) || "[]")); } catch { return new Set(); } };
@@ -22,7 +23,7 @@ let popped = []; // what the open pop-up is about
 
 const daysText = (days) => {
   const d = days.slice(0, 3).map(fmtDay);
-  const list = d.length > 1 ? `${d.slice(0, -1).join(", ")} and ${d[d.length - 1]}` : d[0];
+  const list = d.length > 1 ? `${d.slice(0, -1).joinHtml(", ")} and ${d[d.length - 1]}` : d[0];
   return days.length > 3 ? `${list} and earlier` : list;
 };
 
@@ -39,10 +40,10 @@ export async function showEarlierNew() {
   popped = items;
   const days = [...new Set(items.map((i) => i.day))];
   const n = items.length;
-  openOverlay(`<div class="earlier-new">
+  openOverlay(html`<div class="earlier-new">
     <div class="earlier-heart">${HEART_SVG}</div>
     <h2>${esc(partnerName())} added ${n === 1 ? "a photo" : `${n} photos`} to ${esc(daysText(days))}</h2>
-    <div class="strip">${items.slice(0, 4).map((it, i) => thumb(it, `data-action="earlier-see" data-index="${i}"`)).join("")}</div>
+    <div class="strip">${items.slice(0, 4).map((it, i) => thumb(it, html`data-action="earlier-see" data-index="${i}"`)).joinHtml("")}</div>
     <div class="row-btns"><button class="btn" data-action="close-overlay">Later</button>
       <button class="btn primary" data-action="earlier-see" data-index="0">See ${n === 1 ? "it" : "them"}</button></div></div>`);
 }

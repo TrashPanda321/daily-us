@@ -3,6 +3,8 @@ import { FRAMES, frameBox, drawFrameUnder, drawPhoto, holidaysInOrder } from "./
 import { EFFECTS, HOLIDAY_EFFECTS, effectLabel, overlayEffect } from "./effects.js";
 import { FILTERS, filtered } from "./filters.js";
 import { emojiArt, emojiArtReady, emojiImage, icon } from "./look.js";
+import { esc } from "./html.js";
+import { html } from "./html.js";
 // Daily Us — photo decorator: banners, stickers, frames.
 // Everything is drawn on a canvas, so the preview is exactly what gets shared.
 
@@ -30,7 +32,6 @@ export const STICKERS = [
   "🐶", "🐱", "🦋", "🐻", "🧸", "💌", "📸", "🎵", "🏡", "✈️",
 ];
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---------- geometry ----------
 
@@ -225,7 +226,7 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
 
     const root = document.createElement("div");
     root.className = "editor";
-    root.innerHTML = `
+    root.innerHTML = html`
       <div class="editor-head">
         <button class="link" data-ed="cancel">Cancel</button>
         <b>Decorate</b>
@@ -460,38 +461,38 @@ export function openEditor(source, { edit: initial, phrases = [] } = {}) {
       if (tab === "banners" || editing) {
         if (editing) root.querySelectorAll("[data-ed-tab]").forEach((b) => b.classList.toggle("on", b.dataset.edTab === "banners"));
         const current = editing ? L.style : style;
-        panel.innerHTML = `
-          <div class="ed-chips">${BANNER_STYLES.map((s) => `<button class="ed-chip ${s.id === current ? "on" : ""}" data-ed-style="${s.id}">${s.label}</button>`).join("")}</div>
+        panel.innerHTML = html`
+          <div class="ed-chips">${BANNER_STYLES.map((s) => html`<button class="ed-chip ${s.id === current ? "on" : ""}" data-ed-style="${s.id}">${s.label}</button>`).joinHtml("")}</div>
           <form class="ed-own" data-ed-form>
             <input name="t" maxlength="40" autocomplete="off" placeholder="${editing ? "Edit text" : "Type your own words…"}" value="${editing ? esc(L.text) : ""}">
             <button class="btn small" type="submit">${editing ? "Done" : "Add"}</button>
           </form>
-          ${editing ? "" : `<div class="phrases">${phrases.map((p) => `<button class="phrase" data-ed-phrase="${esc(p)}">${esc(p)}</button>`).join("")}</div>`}`;
+          ${editing ? "" : html`<div class="phrases">${phrases.map((p) => html`<button class="phrase" data-ed-phrase="${esc(p)}">${esc(p)}</button>`).joinHtml("")}</div>`}`;
       } else if (tab === "stickers") {
-        panel.innerHTML = `
+        panel.innerHTML = html`
           <button class="phrase stamp-btn" data-ed="stamp">${icon("calendar", "📅")} Date stamp</button>
-          <div class="stickers">${STICKERS.map((s) => `<button data-ed-sticker="${s}">${emojiArt(s)}</button>`).join("")}</div>`;
+          <div class="stickers">${STICKERS.map((s) => html`<button data-ed-sticker="${s}">${emojiArt(s)}</button>`).joinHtml("")}</div>`;
       } else if (tab === "filters") {
         const thumbs = filterThumbs();
-        panel.innerHTML = `<div class="filter-grid">${FILTERS.map((fl) => `
+        panel.innerHTML = html`<div class="filter-grid">${FILTERS.map((fl) => html`
           <button class="filter-btn ${fl.id === (edit.filter || "none") ? "on" : ""}" data-ed-filter="${fl.id}">
-            <img src="${thumbs[fl.id]}" alt=""><span>${fl.label}</span></button>`).join("")}</div>`;
+            <img src="${thumbs[fl.id]}" alt=""><span>${fl.label}</span></button>`).joinHtml("")}</div>`;
       } else if (tab === "holidays") {
-        panel.innerHTML = holidaysInOrder().map((h) => `
+        panel.innerHTML = holidaysInOrder().map((h) => html`
           <section class="holiday">
             <div class="holiday-head"><b>${esc(h.name)}</b>
               <span class="holiday-frames">${[h.frame, h.alt].filter(Boolean).map((id) => {
                 const fr = FRAMES.find((x) => x.id === id);
-                return `<button class="ed-chip ${id === edit.frame ? "on" : ""}" data-ed-frame="${id}">🖼 ${esc(fr.label)}</button>`;
-              }).join("")}${(HOLIDAY_EFFECTS[h.id] || []).map((id) => `<button class="ed-chip ${id === edit.effect ? "on" : ""}" data-ed-effect="${id}">${effectLabel(id)}</button>`).join("")}</span></div>
-            <div class="phrases">${h.phrases.map((p) => `<button class="phrase" data-ed-phrase="${esc(p)}" data-ed-pstyle="${h.style}">${esc(p)}</button>`).join("")}</div>
-            <div class="stickers small">${h.stickers.map((st) => `<button data-ed-sticker="${st}">${st}</button>`).join("")}</div>
-          </section>`).join("");
+                return html`<button class="ed-chip ${id === edit.frame ? "on" : ""}" data-ed-frame="${id}">🖼 ${esc(fr.label)}</button>`;
+              }).joinHtml("")}${(HOLIDAY_EFFECTS[h.id] || []).map((id) => html`<button class="ed-chip ${id === edit.effect ? "on" : ""}" data-ed-effect="${id}">${effectLabel(id)}</button>`).joinHtml("")}</span></div>
+            <div class="phrases">${h.phrases.map((p) => html`<button class="phrase" data-ed-phrase="${esc(p)}" data-ed-pstyle="${h.style}">${esc(p)}</button>`).joinHtml("")}</div>
+            <div class="stickers small">${h.stickers.map((st) => html`<button data-ed-sticker="${st}">${st}</button>`).joinHtml("")}</div>
+          </section>`).joinHtml("");
       } else {
-        panel.innerHTML = `<div class="ed-sub">✨ Animated</div>
-          <div class="frame-grid">${EFFECTS.map((fx) => `<button class="ed-chip ${fx.id === edit.effect ? "on" : ""}" data-ed-effect="${fx.id}">${fx.label}</button>`).join("")}</div>
+        panel.innerHTML = html`<div class="ed-sub">✨ Animated</div>
+          <div class="frame-grid">${EFFECTS.map((fx) => html`<button class="ed-chip ${fx.id === edit.effect ? "on" : ""}" data-ed-effect="${fx.id}">${fx.label}</button>`).joinHtml("")}</div>
           <div class="ed-sub">Frames</div>
-          <div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => `<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).join("")}</div>
+          <div class="frame-grid">${FRAMES.filter((fr) => !fr.holiday).map((fr) => html`<button class="ed-chip ${fr.id === edit.frame ? "on" : ""}" data-ed-frame="${fr.id}">${fr.label}</button>`).joinHtml("")}</div>
           <p class="muted small">Tap one again to take it off. Animations play in the app and work with any frame. More in Holidays.</p>`;
       }
     }
