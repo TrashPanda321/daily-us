@@ -51,6 +51,50 @@ export class SupabaseBackend {
     if (error) throw error;
   }
 
+  // ----- sign-in security: password and two-step sign-in (an authenticator app) -----
+  async changePassword(password) {
+    const { error } = await this.sb.auth.updateUser({ password });
+    if (error) throw error;
+  }
+  /** True when this account has two-step sign-in on and this session hasn't given its code yet. */
+  async needsCode() {
+    const { data, error } = await this.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
+    return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+  }
+  async twoStepOn() {
+    const { data, error } = await this.sb.auth.mfa.listFactors();
+    if (error) throw error;
+    return (data.totp || []).some((f) => f.status === "verified");
+  }
+  /** Starts turning it on: a QR code and key for the authenticator app (half-finished earlier tries are cleared). */
+  async startTwoStep() {
+    const { data: list, error: e1 } = await this.sb.auth.mfa.listFactors();
+    if (e1) throw e1;
+    for (const f of (list.all || []).filter((x) => x.status !== "verified")) await this.sb.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await this.sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Daily Us" });
+    if (error) throw error;
+    return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+  }
+  /** Checks a code: finishes turning it on (with factorId), or the second step of signing in. */
+  async verifyCode(code, factorId = null) {
+    if (!factorId) {
+      const { data, error } = await this.sb.auth.mfa.listFactors();
+      if (error) throw error;
+      factorId = (data.totp || []).find((f) => f.status === "verified")?.id;
+    }
+    const { error } = await this.sb.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) throw error;
+  }
+  async stopTwoStep() {
+    const { data, error } = await this.sb.auth.mfa.listFactors();
+    if (error) throw error;
+    for (const f of data.all || []) {
+      const { error: e } = await this.sb.auth.mfa.unenroll({ factorId: f.id });
+      if (e) throw e;
+    }
+  }
+
   async signOut() {
     this.unsubscribe();
     await this.sb.auth.signOut();

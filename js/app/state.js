@@ -25,6 +25,7 @@ export const state = {
   photos: [],
   tab: lastTab(),
   authMode: "signin",
+  codeNeeded: false, // signed in with the password; two-step sign-in still wants its code
   posting: false,
   installPrompt: null,
   loadError: null,
@@ -65,4 +66,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 242; // keep in step with VERSION in sw.js
+export const APP_VERSION = 243; // keep in step with VERSION in sw.js

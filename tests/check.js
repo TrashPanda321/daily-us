@@ -39,14 +39,17 @@ async function run(browser, base, img, name) {
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
   const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
   const t0 = Date.now(); let crash = null;
-  try { await fn({ ctx, page, t, go, db, put, img, base }); }
+  const expected = []; // errors a section causes on purpose (expectErrors(/…/))
+  const expectErrors = (re) => expected.push(re);
+  try { await fn({ ctx, page, t, go, db, put, img, base, expectErrors }); }
   catch (e) { crash = process.env.FULL ? e.message : e.message.split("\n")[0]; }
   if ((flag("shots") || crash) && !page.isClosed()) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}); }
   const slips = [];
   for (const p of ctx.pages()) slips.push(...(await p.evaluate(() => globalThis.__htmlSlips || []).catch(() => [])));
   if (slips.length) checks.push({ label: "page code shown as page code, not as text", pass: false, got: [...new Set(slips)].slice(0, 3).join(" | ") });
   await ctx.close();
-  if (errors.length) checks.push({ label: "no page errors", pass: false, got: [...new Set(errors)].slice(0, 3).join(" | ") });
+  const unexpected = errors.filter((e) => !expected.some((re) => re.test(e)));
+  if (unexpected.length) checks.push({ label: "no page errors", pass: false, got: [...new Set(unexpected)].slice(0, 3).join(" | ") });
   return { name, checks, crash, ms: Date.now() - t0 };
 }
 

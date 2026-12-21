@@ -1,0 +1,112 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Sign-in security: changing your password (12 characters or more) and two-step sign-in, where signing in
+// on a new phone also asks for a code from an authenticator app. The database enforces the second step
+// (public.is_member), so a password alone can't open anything once it's on.
+import { api } from "./state.js";
+import { friendlyError, toast } from "./helpers.js";
+import { closeOverlay, openOverlay } from "./compose.js";
+import { setScreen } from "./store.js";
+import { render } from "./views.js";
+import { logFailure } from "./errors.js";
+import { html } from "../features/html.js";
+
+export const MIN_PASSWORD = 12;
+let enrolling = null; // { factorId } while turning two-step sign-in on
+
+/** Settings: the card. */
+export function accountCard() {
+  return html`<div class="card"><h2>🔐 Sign-in security</h2>
+    <form id="password-form" class="form">
+      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
+      <label>Again<input name="again" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
+      <p class="muted small">At least ${MIN_PASSWORD} characters. A few random words is easy to remember and hard to guess.</p>
+      <button class="btn" type="submit">Change password</button>
+    </form>
+    <button class="btn" data-action="two-step">Two-step sign-in…</button>
+  </div>`;
+}
+
+const head = html`<div class="sheet-head"><button class="link" data-action="close-overlay">Close</button><b>Two-step sign-in</b><span></span></div>`;
+
+/** The two-step sheet: on or off, and turning it on or off. */
+async function openTwoStep() {
+  openOverlay(html`${head}<p class="muted">Checking…</p>`);
+  let on;
+  try { on = await api.twoStepOn(); } catch (e) { openOverlay(html`${head}<p class="muted">${friendlyError(e)}</p>`); return; }
+  openOverlay(html`${head}<div class="sheet-scroll exp-body">${on
+    ? html`<p><b>It's on.</b> Signing in on a new phone asks for a code from your authenticator app as well as your password.</p>
+      <button class="btn" data-action="two-step-off">Turn it off</button>`
+    : html`<p>Signing in on a new phone will also ask for a 6-digit code from an authenticator app (like Google Authenticator,
+      Microsoft Authenticator or the iPhone's built-in Passwords app), so a password alone isn't enough.</p>
+      <button class="btn primary wide" data-action="two-step-start">Turn it on</button>`}</div>`);
+}
+
+async function startTwoStep() {
+  let s;
+  try { s = await api.startTwoStep(); } catch (e) { toast(friendlyError(e), 5000); return; }
+  enrolling = { factorId: s.factorId };
+  openOverlay(html`${head}<div class="sheet-scroll exp-body">
+    <p>1. In your authenticator app, add an account by scanning this:</p>
+    <img class="qr" src="${s.qr}" alt="QR code for your authenticator app" width="200" height="200">
+    <p class="muted small">Or type this key in: <code class="secret">${s.secret}</code></p>
+    <form id="two-step-form" class="form">
+      <label>2. The 6-digit code it shows<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <button class="btn primary" type="submit">Turn it on</button>
+    </form></div>`);
+}
+
+async function stopTwoStep() {
+  if (!confirm("Turn off two-step sign-in? Signing in will only need your password.")) return;
+  try { await api.stopTwoStep(); } catch (e) { toast(friendlyError(e), 5000); return; }
+  closeOverlay(); toast("Two-step sign-in is off");
+}
+
+/** Form submits that belong here; true if it was one of them. */
+export async function accountSubmit(form, data) {
+  if (form.id === "password-form") {
+    if (data.password.length < MIN_PASSWORD) { toast(`It needs at least ${MIN_PASSWORD} characters.`); return true; }
+    if (data.password !== data.again) { toast("The two don't match."); return true; }
+    await api.changePassword(data.password);
+    form.reset(); toast("Password changed");
+    return true;
+  }
+  if (form.id === "two-step-form") {
+    await api.verifyCode(data.code.trim(), enrolling?.factorId);
+    enrolling = null; closeOverlay(); toast("Two-step sign-in is on 🔐", 4000);
+    return true;
+  }
+  if (form.id === "code-form") {
+    await api.verifyCode(data.code.trim());
+    setScreen({ codeNeeded: false });
+    document.dispatchEvent(new Event("daily-us-code-ok")); // main.js carries on signing in
+    return true;
+  }
+  return false;
+}
+
+/** Signing in: true (and the code screen shows) when this account needs its second step first. */
+export async function askForCode() {
+  const need = await api.needsCode().catch((e) => { logFailure("two-step: check")(e); return false; }); // can't tell: the database still refuses without it
+  if (need) { setScreen({ codeNeeded: true }); render(); }
+  return need;
+}
+
+/** The sign-in screen's second step. */
+export function viewCode() {
+  return html`<main class="auth">
+    <div class="logo">🔐</div>
+    <h1>One more step</h1>
+    <p class="muted">Enter the 6-digit code from your authenticator app.</p>
+    <form id="code-form" class="card form">
+      <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <button class="btn primary" type="submit">Continue</button>
+    </form>
+    <button class="link" data-action="signout">Use a different account</button>
+  </main>`;
+}
+
+export const actions = {
+  "two-step": () => { openTwoStep(); },
+  "two-step-start": () => { startTwoStep(); },
+  "two-step-off": () => { stopTwoStep(); },
+};

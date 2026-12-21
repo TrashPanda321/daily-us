@@ -27,10 +27,12 @@ import { reviewOnNewYear } from "./app/review.js";
 import { clearAccount, setScreen } from "./app/store.js";
 import { backupOnOpen, watchBackup } from "./app/backup.js";
 import { checkHandovers } from "./app/restore.js";
+import { askForCode } from "./app/account.js";
 
 // ---------- startup ----------
 
 async function onSignedIn() {
+  if (await askForCode()) return; // two-step sign-in: the code first (the code screen carries on from here)
   setScreen({ userId: await api.getUserId() });
   setScreen({ email: await api.getEmail() });
   try {
@@ -67,6 +69,7 @@ async function onSignedIn() {
 
 let signingIn = null; // avoid running the sign-in load twice at startup
 const ensureSignedIn = () => (signingIn ||= onSignedIn());
+document.addEventListener("daily-us-code-ok", () => { signingIn = null; ensureSignedIn(); });
 
 api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();

@@ -143,9 +143,23 @@ export class DemoBackend {
   }
   async signIn(email) {
     await this.ensureSeeded();
-    Object.assign(this.db, { signedIn: true, email });
+    Object.assign(this.db, { signedIn: true, email, codeOk: false }); // a new sign-in gives its code again
     this.save(); this.authCb?.("SIGNED_IN");
   }
+  // sign-in security (the demo's code is always 123456)
+  async changePassword(password) { if (password.length < 12) throw new Error("Password should be at least 12 characters."); }
+  async needsCode() { return !!this.db.twoStep && !this.db.codeOk; }
+  async twoStepOn() { return !!this.db.twoStep; }
+  async startTwoStep() {
+    const qr = "data:image/svg+xml;utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>');
+    return { factorId: "demo-factor", qr, secret: "DEMODEMODEMODEMO" };
+  }
+  async verifyCode(code) {
+    if (code !== "123456") throw new Error("Invalid TOTP code entered");
+    this.db.twoStep = true; this.db.codeOk = true; this.save();
+  }
+  async stopTwoStep() { this.db.twoStep = false; this.save(); }
+
   async signOut() { this.db.signedIn = false; this.save(); this.authCb?.("SIGNED_OUT"); }
 
   async listMembers() { return structuredClone(this.db.members); }

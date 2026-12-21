@@ -49,6 +49,8 @@ import * as compose from "./compose.js";
 import * as settings from "./settings.js";
 import * as savePhotos from "./save-photos.js";
 import * as restore from "./restore.js";
+import * as account from "./account.js";
+import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
 import { addRow, keepRows, putRow, setScreen } from "./store.js";
@@ -142,7 +144,8 @@ const FEATURES = [
   compose,
   settings,
   savePhotos,
-  restore
+  restore,
+  account
 ];
 let ACTIONS = null;
 document.addEventListener("click", async (ev) => {
@@ -318,6 +321,7 @@ document.addEventListener("submit", async (ev) => {
       render(); toast("Trip saved ✈️");
       return;
     }
+    if (await accountSubmit(form, data)) return;
     if (form.id === "auth-form") {
       if (state.authMode === "signup") {
         const { needsConfirmation } = await api.signUp(data.email.trim(), data.password, data.name.trim());

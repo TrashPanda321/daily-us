@@ -33,6 +33,7 @@ import { reviewCard } from "./review.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";
 import { backupCard, backupLink } from "./backup.js";
+import { accountCard, viewCode } from "./account.js";
 import { setScreen } from "./store.js";
 
 // ---------- views ----------
@@ -84,7 +85,7 @@ export function timeOf(photo) {
 }
 
 export function viewAuth() {
-  const signup = state.authMode === "signup";
+  const signup = state.authMode === "signup" && api.mode === "demo"; // new accounts are off on the real one
   return html`<main class="auth">
     <div class="logo">💗</div>
     <h1>Daily Us</h1>
@@ -96,7 +97,9 @@ export function viewAuth() {
       <label>Password<input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="6"></label>
       <button class="btn primary" type="submit">${signup ? "Create account" : "Sign in"}</button>
     </form>
-    <button class="link" data-action="toggle-auth">${signup ? "Already have an account? Sign in" : "New here? Create an account"}</button>
+    ${api.mode === "demo"
+      ? html`<button class="link" data-action="toggle-auth">${signup ? "Already have an account? Sign in" : "New here? Create an account"}</button>`
+      : ""}
   </main>`;
 }
 
@@ -373,6 +376,7 @@ export function viewSettings() {
     ${themeCard()}
     ${lookCard()}
     ${lockCard()}
+    ${accountCard()}
     ${exportCard()}
     ${backupCard()}
     ${privacyCard()}
@@ -440,7 +444,7 @@ function screenBody() {
 
 export function render({ quiet = false } = {}) {
   if (!state.userId) {
-    setHTML($app, viewAuth()); drawnTab = null;
+    setHTML($app, state.codeNeeded ? viewCode() : viewAuth()); drawnTab = null;
   } else if (state.loadError) {
     setHTML($app, viewLoadError()); drawnTab = null;
   } else if (!isMember()) {
