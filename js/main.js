@@ -21,6 +21,7 @@ import { checkPush } from "./app/push.js";
 import { signOutNow } from "./app/settings.js";
 import { closeViewer } from "./app/viewer.js";
 import { render } from "./app/views.js";
+import { openNewOn } from "./app/earlier-new.js";
 
 // ---------- startup ----------
 
@@ -34,6 +35,12 @@ async function onSignedIn() {
   }
   render();
   celebrateMilestones();
+  // opened from a notification about a photo on an earlier day: show it
+  const opening = new URLSearchParams(location.search).get("new");
+  if (opening) {
+    history.replaceState(null, "", location.pathname + location.search.replace(/[?&]new=[^&]*/, "").replace(/^&/, "?") + location.hash);
+    openNewOn(opening);
+  }
   showNewDrawings();
   updateMyWeather(render);
   api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : [])]);

@@ -37,6 +37,7 @@ import { render } from "./views.js";
 import { recordFor, refreshComposeVoice, toggleVoiceNote } from "./voice.js";
 import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
+import { openNewOn, seeEarlier } from "./earlier-new.js";
 
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
@@ -58,6 +59,8 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "earlier-see":
+      seeEarlier(Number(el.dataset.index) || 0); break;
     case "seen-all":
       markSeen(newItems().map((i) => i.id)); toast("All caught up 💗"); break;
     case "day-back": {
@@ -586,7 +589,10 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 
 navigator.serviceWorker?.addEventListener("message", (e) => {
-  if (e.data?.type === "refresh") { clearNotifications(); if (state.userId) refresh(); }
+  if (e.data?.type === "refresh") {
+    clearNotifications();
+    if (state.userId) refresh().then(() => { if (e.data.open) openNewOn(e.data.open); });
+  }
 });
 
 // Once the app is on screen, the notifications have done their job: clear them

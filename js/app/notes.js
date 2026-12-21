@@ -213,7 +213,7 @@ export async function showNewDrawings() {
   if (isReloading() || document.visibilityState !== "visible") return;
   if (document.querySelector(".editor") || $overlay.classList.contains("open")) return; // don't interrupt; next time
   const n = state.notes.find((x) => x.to_user === state.userId && !x.opened_at && isDrawing(x.drawing) && !drawingsSeen.has(x.id));
-  if (!n) return;
+  if (!n) { import("./earlier-new.js").then((m) => m.showEarlierNew()); return; } // then anything added to earlier days
   drawingShowing = true;
   drawingsSeen.add(n.id);
   try {

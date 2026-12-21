@@ -538,6 +538,25 @@ section("reactions", async ({ page, t, go, db, img }) => {
 
 section("memories", async ({ page, t, go, db }) => {
   await go();
+  // your partner adds to an earlier day: a pop-up on opening, and the notification opens it
+  const earlier = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    const day = state.photos.filter((p) => p.user_id === "demo-partner" && p.day < today()).map((p) => p.day).sort().pop();
+    const src = state.photos.find((p) => p.user_id === "demo-partner" && p.day === day);
+    state.extras.push({ id: "late-1", user_id: "demo-partner", day, caption: "", path: src.path, created_at: new Date(Date.now() + 2000).toISOString() });
+    return day;
+  });
+  await page.evaluate(async () => (await import("/js/app/earlier-new.js")).showEarlierNew());
+  await page.waitForSelector("#overlay .earlier-new");
+  t("pop-up names the earlier day", await page.$eval("#overlay .earlier-new h2", (h) => /added a photo to \w+ \d+/.test(h.textContent)));
+  await page.click("#overlay .earlier-new .btn.primary"); await page.waitForSelector("#viewer");
+  t("See it opens the photo", !(await page.$("#overlay .earlier-new")));
+  await page.click("[data-action=viewer-close]");
+  t("pops up only once", await page.evaluate(async () => { await (await import("/js/app/earlier-new.js")).showEarlierNew(); return !document.querySelector("#overlay .earlier-new"); }));
+  await page.evaluate(async (day) => (await import("/js/app/earlier-new.js")).openNewOn(day), earlier);
+  await page.waitForSelector("#overlay.open, #viewer");
+  t("tapping the notification opens that day", true);
+  await page.evaluate(async () => { const v = document.querySelector("[data-action=viewer-close]"); if (v) v.click(); (await import("/js/app/compose.js")).closeOverlay(); });
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
   t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 16 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
