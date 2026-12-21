@@ -314,3 +314,17 @@ function memoryWon() {
   const bar = document.querySelector(".gm-mem-bar");
   if (bar) bar.insertAdjacentHTML("afterend", `<p class="gm-verdict">All matched in ${result.moves} moves · ${result.secs}s${record ? ` · new best! ${emojiArt("🎉")}` : ""}</p><p class="muted small gm-next">Tap a photo to see all of it.</p>`);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "games": () => { showGames(); },
+  "games-edit": () => { gamesEdit(); },
+  "games-fav": (el) => { gamesFav(el.dataset.k); },
+  "game-know": () => { showKnow(); },
+  "game-wyr": () => { showWyr(); },
+  "game-memory": () => { startMemory(); },
+  "gm-pick": (el) => { gmPick(el); },
+  "gm-know-send": (el) => { sendKnow(el); },
+  "gm-wyr": (el) => { sendWyr(el); },
+  "gm-flip": (el) => { flipCard(el); },
+};

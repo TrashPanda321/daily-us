@@ -166,3 +166,19 @@ export function surpriseBucket(lastId = "") {
         <button class="btn primary" data-action="bucket-open" data-id="${b.id}">Let's do it</button></div>
     </div>`);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "bucket": () => { showBucket(); },
+  "bucket-add": () => { bucketForm(); },
+  "bucket-edit": (el) => { bucketForm(el.dataset.id); },
+  "bucket-emoji": (el) => { pickBucketEmoji(el); },
+  "bucket-save": (el) => { saveBucket(el); },
+  "bucket-starter": (el) => { addStarter(el); },
+  "bucket-open": (el) => { openBucket(el.dataset.id); },
+  "bucket-tick": (el) => { openBucket(el.dataset.id); },
+  "bucket-done": (el) => { markBucket(el.dataset.id, el, true); },
+  "bucket-undo": (el) => { markBucket(el.dataset.id, el, false); },
+  "bucket-delete": (el) => { deleteBucket(el.dataset.id); },
+  "bucket-surprise": (el) => { surpriseBucket(el.dataset.last || ""); },
+};

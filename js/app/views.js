@@ -219,7 +219,6 @@ export function moodCalendar(key) {
   const t = today();
   const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
   const pid = partner()?.user_id;
-  const any = cells.some((d) => d && (moodOf(d, state.userId) || (pid && moodOf(d, pid))));
   const back = `month:${key}`;
   return `<div class="card"><div class="ms-head"><b>Moods & what we did</b><span class="muted">you · ${esc(partnerName())}</span></div>
     <p class="muted small-text mood-hint">Tap a day to see it or write what you did 📝</p>

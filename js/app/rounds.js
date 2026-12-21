@@ -395,3 +395,18 @@ export function refreshOpenRound() {
   const live = document.querySelector("#overlay.open [data-round-live]");
   if (live) showRound(live.dataset.roundLive);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "round-open": (el) => { showRound(el.dataset.kind); },
+  "round-new": (el) => { newRound(el.dataset.kind, el); },
+  "board-move": (el) => { boardMove(el); },
+  "sentence-send": (el) => { sendSentence(el); },
+  "tt-pick": (el) => { ttPick(el); },
+  "hunt-ready": (el) => { huntReady(el); },
+  "trivia-write": () => { triviaWrite(); },
+  "trivia-save": (el) => { triviaSave(el); },
+  "trivia-answer": (el) => { triviaAnswer(el.dataset.id); },
+  "trivia-send": (el) => { triviaSend(el); },
+  "trivia-mark": (el) => { triviaMark(el); },
+};

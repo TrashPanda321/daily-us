@@ -12,6 +12,8 @@ import { dayItems, slideshowButton } from "./slideshow.js";
 import { thumb, tile, timeOf } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
 import { drawingThumb, isDrawing, openDrawPad, showDrawing, upright } from "../features/draw.js";
+import { arrangeDay, makeMain } from "./arrange.js";
+import { openRecap } from "./collage.js";
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -139,3 +141,32 @@ export function openDay(day, back) {
     <div class="sheet-head">${backTo ? `<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>` : "<span></span>"}<b>${esc(dayTitle(day))}</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">${slideshowButton(dayItems(day).length, `data-action="play-day" data-day="${day}"`)}${dayItems(day).length ? saveDayButton(day) : ""}${dayNoteCard(day)}${dayLoveNotes(day)}${part(mine, "You", state.userId, true)}${part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "open-day": (el) => { openDay(el.dataset.day, el.dataset.back || null); },
+  "open-day-again": (el) => { openDay(el.dataset.day); },
+  "day-back": () => {
+    const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
+    state.dayBack = null;
+    openRecap(kind, key);
+  },
+  "day-note-draw": (el) => { drawDayNote(el.dataset.day); },
+  "day-note-undraw": (el) => { undrawDayNote(el.dataset.day); },
+  "day-note-view-drawing": (el) => { viewDayNoteDrawing(el.dataset.day, !!el.closest(".day-note.editing")); },
+  "day-note-edit": (el) => {
+    forgetDayNoteDraft();
+    const card = document.getElementById("day-note");
+    if (card) { card.outerHTML = dayNoteCard(el.dataset.day, true); const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }
+  },
+  "day-note-cancel": (el) => {
+    forgetDayNoteDraft();
+    const card = document.getElementById("day-note");
+    if (card) card.outerHTML = dayNoteCard(el.dataset.day);
+  },
+  "day-note-save": (el) => { saveDayNote(el.dataset.day, el); },
+  "arrange-day": (el) => { arrangeDay(el.dataset.day); },
+  "make-main": (el) => {
+    if (confirm("Make this your main photo for the day? Your current main photo moves into the extras.")) makeMain(el.dataset.id, el.dataset.day);
+  },
+};

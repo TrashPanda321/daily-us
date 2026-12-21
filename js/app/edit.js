@@ -138,3 +138,16 @@ export async function saveEdit() {
     else if (e.returnTo) openDay(e.returnTo);
   }
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "edit-item": (el) => {
+    const list = el.dataset.kind === "main" ? state.photos : state.extras;
+    const found = list.find((x) => x.id === el.dataset.id);
+    if (found) openEditItem({ ...found, kind: el.dataset.kind });
+  },
+  "edit-decorate": () => { editDecorate(); },
+  "edit-voice": () => { editVoice(); },
+  "edit-save": () => { saveEdit(); },
+  "edit-cancel": () => { cancelEdit(); },
+};

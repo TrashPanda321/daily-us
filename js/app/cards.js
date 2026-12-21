@@ -2,10 +2,11 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, parseDay, partnerName, streak, toast, today } from "./helpers.js";
+import { entries, esc, fmtDay, parseDay, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
+import { render } from "./views.js";
 
 // ---------- question of the day ----------
 /** A question with its emoji at the end shown as art. */
@@ -276,3 +277,29 @@ export function confetti() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 3500);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "milestone": (el) => { openMilestone(el.dataset.id); },
+  "manage-countdowns": () => { manageCountdowns(); },
+  "edit-countdown": (el) => {
+    manageCountdowns(el.dataset.id);
+    document.querySelector("[data-countdown-form]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+  "cd-surprise": (el) => { openSurprise(el.dataset.id); },
+  "cd-party-close": () => {
+    closeParty(); render();
+  },
+  "delete-countdown": async (el) => {
+    const c = state.countdowns.find((x) => x.id === el.dataset.id);
+    if (!c || !confirm(`Delete "${c.title}"?`)) return;
+    state.countdowns = state.countdowns.filter((x) => x.id !== c.id);
+    try {
+      await api.remove("countdowns", c);
+      const mine = mySecret(c);
+      if (mine?.path) api.removeFiles?.([mine.path])?.catch(() => {});
+      state.cdSecrets = state.cdSecrets.filter((s) => s.countdown_id !== c.id);
+    } catch (e) { state.countdowns.push(c); toast(friendlyError(e)); }
+    manageCountdowns(); render();
+  },
+};

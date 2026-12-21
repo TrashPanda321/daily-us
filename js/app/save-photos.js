@@ -150,3 +150,14 @@ export async function savePhoto(path, day, btn) {
   if (btn?.isConnected) { if (btn.classList.contains("va")) btn.innerHTML = `<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`; else btn.innerHTML = `${icon("check", "✓")} Saved to Photos`; }
   refreshSaveButtons();
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "save-set": (el) => { saveSet(el.dataset.set, el); },
+  "save-set-now": async (el) => {
+    if (daySave?.id !== el.dataset.set) { saveSet(el.dataset.set, el); return; }
+    const how = await giveFiles(daySave.files);
+    if (how !== "needs-tap") setSaved(how);
+  },
+  "save-photo": (el) => { savePhoto(el.dataset.path, el.dataset.day, el); },
+};

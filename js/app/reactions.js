@@ -134,3 +134,13 @@ export async function removeReaction(rid) {
   refreshOpenViews();
   try { await api.remove("reactions", r); } catch (e) { toast(friendlyError(e)); await refresh(); }
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "react": (el) => { toggleReaction(el.dataset.id, el.dataset.kind, el.dataset.emoji); },
+  "react-voice": (el) => { voiceReaction(el.dataset.id, el.dataset.kind); },
+  "unreact": (el) => { removeReaction(el.dataset.rid); },
+  "comment-hide": (el) => {
+    toggleCommentHide(el.dataset.id); refreshOpenViews(); document.querySelector(`form[data-comment-form][data-id="${CSS.escape(el.dataset.id)}"] input`)?.focus({ preventScroll: true });
+  },
+};

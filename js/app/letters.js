@@ -128,3 +128,15 @@ export function pickIdea(v) {
   const input = document.querySelector("[data-letter-label]");
   if (input) { input.value = v; input.focus(); }
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "open-when": () => { showLetters(); },
+  "letter-write": (el) => { writeLetter(el.dataset.id || null); },
+  "letter-idea": (el) => { pickIdea(el.dataset.v); },
+  "letter-save": (el) => { saveLetter(el); },
+  "letter-delete": (el) => { deleteLetter(el.dataset.id); },
+  "letter-ask": (el) => { askLetter(el.dataset.id); },
+  "letter-open": (el) => { openLetter(el.dataset.id, el); },
+  "letter-read": (el) => { readLetter(el.dataset.id); },
+};

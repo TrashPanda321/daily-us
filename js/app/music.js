@@ -4,12 +4,13 @@ import { MUSIC_STYLES, createMusic } from "../features/slideshow.js";
 import { $overlay, api, state } from "./state.js";
 import { esc, friendlyError, partnerName, toast } from "./helpers.js";
 import { blurOn, setBlur } from "./blur.js";
-import { closeOverlay, openOverlay } from "./compose.js";
+import { closeOverlay, openOverlay, draft } from "./compose.js";
 import { openDay } from "./day.js";
 import { mediaUrl } from "./media.js";
 import { $viewer, closeViewer } from "./viewer.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
+import { editing } from "./edit.js";
 
 // ---------- background music on clips ----------
 // Saved as extras.edit = { music, sound }: a music style from the slideshow list,
@@ -166,3 +167,16 @@ export function playClipWithMusic() {
   v.currentTime = 0;
   v.play().catch(() => {});
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "clip-music": (el) => { pickClipMusic(el.dataset.v); },
+  "photo-music": (el) => {
+    { const target = el.dataset.for === "edit" ? editing : draft; if (target) pickPhotoMusic(el.dataset.v, target); }
+  },
+  "photo-play": (el) => { togglePhotoMusic(el); },
+  "clip-save": () => { finishClipSheet(true); },
+  "clip-cancel": () => { finishClipSheet(false); },
+  "clip-play": () => { playClipWithMusic(); },
+  "clip-change-music": (el) => { changeClipMusic(el.dataset.id); },
+};

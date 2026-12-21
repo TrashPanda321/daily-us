@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Voice notes on photos: recording and playing them.
 import { canRecord, fmt as fmtTime, openRecorder } from "../features/recorder.js";
-import { api, imageUrls, state } from "./state.js";
+import { api, imageUrls } from "./state.js";
 import { friendlyError, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { icon } from "../features/look.js";

@@ -12,6 +12,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
 import { lettersMenuItem, sealedForMe } from "./letters.js";
+import { openDay } from "./day.js";
 
 // ---------- love notes ----------
 // ---------- shadow messages ----------
@@ -51,7 +52,6 @@ export function notesCard() {
     return `<button class="note open tappable" data-action="note-sheet" data-id="${n.id}">
       <span class="note-from">${icon("letter", "💌")} From ${esc(partnerName())}${n.starred ? ` <span class="note-fav" aria-label="Favorite">⭐</span>` : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
   }).join("");
-  const shown = new Set(incoming.map((n) => n.id));
   const history = noteHistory();
   const moreInHistory = extra > 0 || history.length > 0;
   const sentText = sentStatus(sent);
@@ -315,3 +315,27 @@ export function dayLoveNotes(day) {
   return `<section class="card day-love-notes"><div class="day-note-head"><b>${icon("letter", "💌")} Love notes</b><span class="muted small-text">${list.length}</span></div>
     ${scrollBox(list.map(item).join(""), list.length, "notes")}</section>`;
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "write-note": () => { writeNote(); },
+  "open-note": (el) => {
+    // opened from a day page in Memories: show it opened there too
+    const onDay = el.closest("#overlay") && state.openDayKey;
+    const isText = !isDrawing(state.notes.find((x) => x.id === el.dataset.id)?.drawing);
+    Promise.resolve(openNote(el.dataset.id)).then(() => { if (onDay && isText && state.openDayKey === onDay) openDay(onDay); });
+  },
+  "draw-note": () => { drawNote(); },
+  "view-drawing": (el) => {
+    const n = state.notes.find((x) => x.id === el.dataset.id);
+    if (n && isDrawing(n.drawing)) { closeOverlay(); watchDrawing(n); }
+  },
+  "star-note": (el) => { starNote(el.dataset.id); },
+  "notes-reorder": () => { allNotes(notesView.show, !notesView.reorder); },
+  "note-sheet": (el) => { noteSheet(el.dataset.id, el.dataset.fromDay || null); },
+  "all-notes": (el) => {
+    // tabs inside the list keep "Reorder" on; the buttons on Today always open it fresh
+    allNotes(el.dataset.show || "all", notesView.reorder && !!el.dataset.show && !el.closest(".notes-card"));
+  },
+  "reveal-shadow": (el) => { revealShadow(el.dataset.shadow); },
+};

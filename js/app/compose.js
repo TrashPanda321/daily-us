@@ -9,15 +9,15 @@ import { blurSwitch, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { stopExport } from "./download.js";
-import { hydrateImages } from "./media.js";
-import { metaBox } from "./mood-place.js";
+import { hydrateImages, openTakeChoice } from "./media.js";
+import { metaBox, clearLocation, locate, metaTarget, refreshMetaBox } from "./mood-place.js";
 import { closeClipSheet, musicPicker, withMusic } from "./music.js";
 import { hydrateDrawings } from "./notes.js";
 import { forgetDaySave } from "./save-photos.js";
 import { render } from "./views.js";
 import { commentsOpen } from "./reactions.js";
 import { viewer } from "./viewer.js";
-import { voiceButton } from "./voice.js";
+import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 
 // ---------- overlays ----------
@@ -136,3 +136,20 @@ export async function post() {
     else if (day !== today()) openDay(day);
   }
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "post": () => { post(); },
+  "decorate": () => { decorate(); },
+  "record-voice": () => {
+    if (draft) recordFor(draft, refreshComposeVoice);
+  },
+  "compose-back": () => { composeBack(); },
+  "take-choice": (el) => { openTakeChoice(el.dataset.day); },
+  "set-mood": (el) => {
+    const t = metaTarget();
+    if (t) { t.mood = t.mood === el.dataset.v ? null : el.dataset.v; refreshMetaBox(); }
+  },
+  "clear-place": () => { clearLocation(); },
+  "locate": (el) => { locate(el); },
+};

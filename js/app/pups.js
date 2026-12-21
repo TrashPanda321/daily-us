@@ -7,8 +7,9 @@ import { closeOverlay, openOverlay } from "./compose.js";
 import { preparePhoto } from "./media.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
-import { openViewer } from "./viewer.js";
+import { openViewer, renderViewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
+import { render } from "./views.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -109,3 +110,21 @@ export function momentPhoto(id) {
   openOverlay(`<div class="sheet-head"><span></span><b>${esc(fmtDay(m.day))}</b><button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="pup-big"><img alt="" data-path="${esc(m.path)}"><p>${esc(m.body)}</p></div>`);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "pup-view": (el) => {
+    state.pupView = el.dataset.view; render();
+  },
+  "pup-open": (el) => { openPupPhoto(Number(el.dataset.index) || 0); },
+  "pup-tag": (el) => {
+    togglePup(el.dataset.id, () => { renderViewer(); render(); });
+  },
+  "pup-moment-new": () => { momentForm(); },
+  "pup-moment-save": (el) => { saveMoment(el, render); },
+  "pup-moment-delete": (el) => { deleteMoment(el.dataset.id, render); },
+  "pup-moment-pic": (el) => { momentPhoto(el.dataset.id); },
+  "search-pups": () => {
+    closeOverlay(); state.memView = "pups"; render();
+  },
+};

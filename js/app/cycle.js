@@ -5,7 +5,6 @@
 import { api, state } from "./state.js";
 import { esc, friendlyError, parseDay, partner, partnerName, toast, today } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
-import { monthGrid, weekdayLetters } from "../features/recaps.js";
 import { emojiArt, icon } from "../features/look.js";
 
 export const CYCLE_KEY = "daily-us-cycle-show"; // "1": show it on the month (kept on the account too: prefs.js)

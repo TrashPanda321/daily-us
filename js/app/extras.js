@@ -11,7 +11,7 @@ import { metaBox } from "./mood-place.js";
 import { openDay } from "./day.js";
 import { preparePhoto } from "./media.js";
 import { render } from "./views.js";
-import { voiceAvailable } from "./voice.js";
+import { voiceAvailable, recordFor } from "./voice.js";
 import { icon } from "../features/look.js";
 
 // ---------- extras ----------
@@ -111,3 +111,17 @@ export async function addExtras() {
     else if (p.returnTo) openDay(p.returnTo);
   }
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "extras-voice": (el) => {
+    const it = pendingExtras?.items[Number(el.dataset.i)];
+    if (it) recordFor(it, renderExtrasReview);
+  },
+  "extras-decorate": (el) => { decorateExtra(Number(el.dataset.i)); },
+  "extras-remove": (el) => {
+    pendingExtras?.items.splice(Number(el.dataset.i), 1); renderExtrasReview();
+  },
+  "extras-add": () => { addExtras(); },
+  "extras-cancel": () => { cancelExtras(); },
+};

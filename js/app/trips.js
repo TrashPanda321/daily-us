@@ -3,11 +3,12 @@
 import { dayKey } from "../data/backend.js";
 import { daysUntil } from "../features/daily.js";
 import { placeLine } from "./mood-place.js";
-import { imageUrls, state } from "./state.js";
-import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today } from "./helpers.js";
-import { openOverlay } from "./compose.js";
-import { thumb } from "./views.js";
+import { imageUrls, state, api } from "./state.js";
+import { esc, fmtDay, isHidden, itemsOf, parseDay, partner, today, friendlyError, toast } from "./helpers.js";
+import { openOverlay, closeOverlay } from "./compose.js";
+import { thumb, render } from "./views.js";
 import { icon } from "../features/look.js";
+import { playSlideshow } from "./slideshow.js";
 
 // ---------- trips ----------
 export const TRIP_EMOJI = ["✈️", "🏖️", "🏔️", "🚗", "🏕️", "🗺️", "🌴", "🏙️", "🚢", "🎢", "❄️", "🌸"];
@@ -88,3 +89,21 @@ export function openTrip(id) {
       </div>
     </div>`);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "new-trip": () => { tripForm(); },
+  "open-trip": (el) => { openTrip(el.dataset.id); },
+  "edit-trip": (el) => { tripForm(state.trips.find((x) => x.id === el.dataset.id)); },
+  "delete-trip": async (el) => {
+    const tr = state.trips.find((x) => x.id === el.dataset.id);
+    if (!tr || !confirm(`Delete the trip "${tr.name}"? Your photos stay.`)) return;
+    try { await api.remove("trips", tr); } catch (e) { toast(friendlyError(e)); return; }
+    state.trips = state.trips.filter((x) => x.id !== tr.id);
+    closeOverlay(); render();
+  },
+  "play-trip": (el) => {
+    const tr = state.trips.find((x) => x.id === el.dataset.id);
+    if (tr) playSlideshow(tripItemsOf(tr), `${tr.emoji} ${tr.name}`);
+  },
+};

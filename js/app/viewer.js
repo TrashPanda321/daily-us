@@ -1,9 +1,9 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The full-screen photo viewer.
 import { overlayEffect } from "../features/effects.js";
-import { imageUrls, state } from "./state.js";
-import { dayTitle, esc, partnerName } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, keyFor, lockArt, peekedAt, revealed, steamFor } from "./blur.js";
+import { imageUrls, state, api } from "./state.js";
+import { dayTitle, esc, partnerName, friendlyError, isHidden, itemsOf, toast } from "./helpers.js";
+import { blurCover, blurOn, canToggleBlur, keyFor, lockArt, peekedAt, revealed, steamFor, toggleBlur } from "./blur.js";
 import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -11,11 +11,12 @@ import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText 
 import { isNew, markItemSeen } from "./new-hearts.js";
 import { commentsOpen, reactionsPanel, whoReacted } from "./reactions.js";
 import { isSaved, mediaPath } from "./save-photos.js";
-import { timeOf } from "./views.js";
+import { timeOf, render } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { emojiArt, icon } from "../features/look.js";
 import { pupButton } from "./pups.js";
-import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn } from "./puzzles.js";
+import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn, startPuzzle, togglePuzzle } from "./puzzles.js";
+import { openDay } from "./day.js";
 
 // ---------- photo viewer ----------
 
@@ -133,3 +134,45 @@ $viewer.addEventListener("touchend", (e) => {
   const next = viewer.index + (dx < 0 ? 1 : -1);
   if (next >= 0 && next < viewer.items.length) { viewer.index = next; renderViewer(); }
 });
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "open-viewer": (el) => {
+    const items = itemsOf(el.dataset.day, el.dataset.user).filter((i) => !isHidden(i));
+    openViewer(items, Math.max(0, items.findIndex((i) => i.id === el.dataset.id)));
+  },
+  "open-recap-photo": (el) => { openViewer(state.recapItems || [], Number(el.dataset.index)); },
+  "viewer-more": () => { toggleViewerMore(); },
+  "viewer-close": () => { closeViewer(); },
+  "viewer-prev": () => {
+    viewer.index--; renderViewer();
+  },
+  "viewer-next": () => {
+    viewer.index++; renderViewer();
+  },
+  "unblur": (el) => {
+    revealed.add(el.dataset.id); renderViewer();
+  },
+  "toggle-blur": (el) => { toggleBlur(el.dataset.id); },
+  "toggle-puzzle": (el) => { togglePuzzle(el.dataset.id); },
+  "puzzle": (el) => {
+    const item = viewer?.items.find((x) => x.id === el.dataset.id);
+    startPuzzle(item, () => { revealed.add(item.id); render(); renderViewer(); });
+  },
+  "delete-extra": async (el) => {
+    const extra = state.extras.find((x) => x.id === el.dataset.id);
+    if (!extra || !confirm("Delete this photo?")) return;
+    try {
+      await api.deleteExtra(extra);
+      state.extras = state.extras.filter((x) => x.id !== extra.id);
+      if (viewer) {
+        viewer.items = viewer.items.filter((i) => i.id !== extra.id);
+        viewer.index = Math.min(viewer.index, viewer.items.length - 1);
+        if (!viewer.items.length) closeViewer(); else renderViewer();
+      }
+      render();
+      if (state.openDayKey) openDay(state.openDayKey);
+      toast("Deleted");
+    } catch (e) { toast(friendlyError(e)); }
+  },
+};

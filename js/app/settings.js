@@ -1,12 +1,21 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
-import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays } from "../features/daily.js";
-import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported } from "../features/lock.js";
-import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll } from "../features/look.js";
+import { THEMES, activeHoliday, currentTheme, holidayAutoOn, holidayOn, shownTheme, skippedHolidays, upcomingHolidays, THEME_KEY, applyTheme, pauseHoliday, toggleHolidaySkip } from "../features/daily.js";
+import { LOCK_ARTS, clearLock, lockArt, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setLockArt, setupLock } from "../features/lock.js";
+import { LOOK_PARTS, LOOK_STYLES, icon, look, lookAll, setLook } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
-import { swRegistration } from "./push.js";
+import { swRegistration, disablePush, enablePush } from "./push.js";
 import { render } from "./views.js";
+import { saveZip } from "../features/export.js";
+import { setSlidePrefs } from "../features/slideshow.js";
+import { closeOverlay } from "./compose.js";
+import { exportJob, runExport, startExport } from "./download.js";
+import { openWeather, pingWeather } from "./weather.js";
+import { shareReactLook } from "./reactions.js";
+import { togglePreview } from "./slideshow.js";
+import { logCycleStart, removeCycleStart } from "./cycle.js";
+import { showProblemLog } from "./errors.js";
 
 // ---------- app lock and privacy cards ----------
 export function lockCard() {
@@ -136,3 +145,74 @@ export function toggleFold(h) {
   if (openFolds.has(key)) openFolds.delete(key); else openFolds.add(key);
   foldCards(h.parentElement.parentElement);
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "fold": (el) => { toggleFold(el); },
+  "theme": (el) => {
+    localStorage.setItem(THEME_KEY, el.dataset.v); pauseHoliday(); applyTheme(); render();
+  },
+  "holiday-skip": (el) => {
+    toggleHolidaySkip(el.dataset.v); applyTheme(); render();
+  },
+  "mode": (el) => {
+    setMode(el.dataset.v); render();
+  },
+  "lock-on": async () => {
+    if (await setupLock()) { render(); toast("App lock is on 🔒"); }
+  },
+  "lock-change": async () => {
+    if (await changeLock()) { render(); toast("Passcode changed 🔒"); }
+  },
+  "lock-off": async () => {
+    if (await disableLock()) { render(); toast("App lock is off"); }
+  },
+  "lock-art": (el) => {
+    setLockArt(el.dataset.v); render();
+  },
+  "look": (el) => {
+    setLook(el.dataset.part, el.dataset.v); shareReactLook(); render();
+  },
+  "lock-preview": () => { previewLock(); },
+  "push-on": () => { enablePush(); },
+  "push-off": () => { disablePush(); },
+  "push-nudge-dismiss": () => {
+    localStorage.setItem("daily-us-push-nudge-dismissed", "1"); render();
+  },
+  "push-test": async () => {
+    try {
+      const r = await api.sendTestPush();
+      toast(r?.sent ? "Test sent. It should arrive in a moment." : "No phone is registered yet. Try turning notifications off and on.", 5000);
+    } catch (e) { toast(`Test failed: ${friendlyError(e)}`, 5000); }
+  },
+  "problem-log": () => { showProblemLog(); },
+  "signout": async () => { await signOutNow(); },
+  "export-start": () => { startExport(); },
+  "export-save": async () => {
+    const j = exportJob;
+    if (!j?.ready) return;
+    const how = await saveZip(j.ready.blob, j.ready.name);
+    if (how === "cancelled" || exportJob !== j) return;
+    j.ready = null;
+    runExport();
+  },
+  "export-cancel": () => { closeOverlay(); },
+  "clear-places": () => { clearPlaces(); },
+  "slide-delay": (el) => {
+    setSlidePrefs({ delay: Number(el.dataset.v) }); render();
+  },
+  "slide-music": (el) => {
+    setSlidePrefs({ music: el.dataset.v }); render();
+  },
+  "preview-sound": () => { togglePreview(); },
+  "cycle-add": () => { logCycleStart(document.querySelector("[data-cycle-date]")?.value, render); },
+  "cycle-remove": (el) => { removeCycleStart(el.dataset.day, render); },
+  "reset-demo": async () => {
+    await api.resetDemo(); location.reload();
+  },
+  "install": () => {
+    state.installPrompt?.prompt(); state.installPrompt = null; render();
+  },
+  "ping-weather": (el) => { pingWeather(el); },
+  "open-weather": () => { openWeather(); },
+};

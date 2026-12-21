@@ -2,7 +2,6 @@
 // Mood and place on a photo.
 import { MOODS } from "../features/daily.js";
 import { currentPlace, mapsLink, placeNote, townText } from "../features/places.js";
-import { state } from "./state.js";
 import { esc, toast } from "./helpers.js";
 import { draft } from "./compose.js";
 import { editing } from "./edit.js";

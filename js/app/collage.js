@@ -6,7 +6,7 @@ import { esc, fmtDay, friendlyError, isHidden, itemsOf, me, parseDay, partner, p
 import { blurredPaths } from "./blur.js";
 import { openOverlay } from "./compose.js";
 import { saveBlob, saveSetButton } from "./save-photos.js";
-import { SLIDESHOW_MIN, slideshowButton } from "./slideshow.js";
+import { SLIDESHOW_MIN, slideshowButton, playSlideshow } from "./slideshow.js";
 import { dayPair, monthCalendar, moodCalendar, thumb, weekGrid } from "./views.js";
 import { icon } from "../features/look.js";
 import { cycleKey, cycleMarks, cycleMonthsAhead } from "./cycle.js";
@@ -104,3 +104,16 @@ export async function saveRecap(kind, key, button) {
   button.disabled = false;
   button.innerHTML = label;
 }
+
+// ---------- taps (data-action) ----------
+export const actions = {
+  "open-recap": (el) => { openRecap(el.dataset.kind, el.dataset.key); },
+  "period-go": (el) => {
+    const scroller = document.querySelector("#overlay .sheet-scroll");
+    openRecap(el.dataset.kind, el.dataset.key);
+    if (scroller) document.querySelector("#overlay .sheet-scroll")?.scrollTo(0, 0);
+  },
+  "save-recap": (el) => { saveRecap(el.dataset.kind, el.dataset.key, el); },
+  "recap-all": () => { document.querySelector("#overlay .recap-all")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  "play-recap": (el) => { playSlideshow(state.recapItems || [], el.dataset.title); },
+};
