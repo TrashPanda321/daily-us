@@ -114,11 +114,11 @@ function renderGames() {
   openOverlay(`<div class="sheet-head">
       <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
       <button class="link strong" data-action="close-overlay">Done</button></div>
-    <div class="games${editing ? " gm-editing" : ""}">
+    <div class="games">
       ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/games.sql). Memory match works now.</p>`}
       <div class="gm-list">${rows.map((r) => editing
         ? `<div class="gm-item" data-id="${r.k}">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
-            <button class="gm-tool gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
+            <button class="gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
             <span class="drag-handle" aria-label="Drag to move">⠿</span></div>`
         : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">›</span></button>`).join("")}</div>
     </div>`);

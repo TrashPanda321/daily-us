@@ -1736,7 +1736,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .gm-edit { font-size: 15px; color: var(--muted); }
 .gm-item { display: flex; align-items: center; gap: 4px; }
 .gm-item .gm-row { flex: 1; min-width: 0; pointer-events: none; }
-.gm-tool { all: unset; cursor: pointer; width: 32px; height: 40px; display: grid; place-items: center; color: var(--muted); font-size: 13px; border-radius: 10px; }
+.gm-star { all: unset; cursor: pointer; width: 32px; height: 40px; display: grid; place-items: center; }
 .gm-list { display: grid; gap: 10px; }
 .gm-star .em { width: 22px; height: 22px; filter: grayscale(1); opacity: .35; }
 .gm-star.on .em { filter: none; opacity: 1; }
