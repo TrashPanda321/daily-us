@@ -44,7 +44,7 @@ async function onSignedIn() {
   }
   if (!reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
   updateMyWeather(render);
-  api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : []), ...(state.lettersEnabled ? ["letters"] : []), ...(state.bucketEnabled ? ["bucket_items"] : []), ...(state.pupsEnabled ? ["pup_tags", "pup_moments"] : [])]);
+  api.subscribe(() => refresh(), [...(state.chatEnabled ? ["messages"] : []), ...(state.dayNotesEnabled ? ["day_notes"] : []), ...(state.lettersEnabled ? ["letters"] : []), ...(state.bucketEnabled ? ["bucket_items"] : []), ...(state.pupsEnabled ? ["pup_tags", "pup_moments"] : []), ...(state.gamesEnabled ? ["game_answers"] : [])]);
   checkPush().then(render);
 }
 

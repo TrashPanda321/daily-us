@@ -1724,3 +1724,45 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .v-more[hidden] { display: none; }
 .va.on .va-ic { background: rgba(255,255,255,.22); }
 .va-ic { font-size: 22px; }
+/* games */
+.games { display: grid; gap: 10px; }
+.games h2 { margin: 0; text-align: center; overflow-wrap: anywhere; }
+.gm-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--bg); }
+.gm-row[disabled] { opacity: .5; cursor: default; }
+.gm-row > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.gm-row b { font-size: 17px; }
+.gm-row small { color: var(--muted); font-size: 13px; }
+.gm-ic { font-size: 30px; line-height: 1; }
+.gm-ic .em, .gm-ic .ic { width: 40px; height: 40px; vertical-align: 0; }
+.gm-step { margin: 8px 0 0; font-family: "Great Vibes", cursive; font-size: 24px; color: var(--muted); }
+.gm-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gm-opt { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 12px 8px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.gm-opt.on { background: var(--accent); color: #fff; }
+.gm-know .btn, .gm-mem .btn { width: 100%; margin-top: 6px; }
+.gm-res { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+.gm-res span { font-size: 18px; }
+.gm-res small { color: var(--muted); font-size: 13px; }
+.gm-score { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+.gm-score b { font-size: 22px; }
+.gm-score small { width: 100%; text-align: center; color: var(--muted); }
+.gm-wait, .gm-next { text-align: center; margin: 0; }
+.gm-ab { display: grid; gap: 8px; }
+.gm-choice { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 22px 14px; border-radius: 18px; background: var(--bg); border: 2px solid transparent; }
+.gm-choice b { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+.gm-choice small { color: var(--accent); font-weight: 700; font-size: 13px; }
+.gm-choice.on { border-color: var(--accent); }
+.gm-choice[disabled] { cursor: default; }
+.gm-or { text-align: center; font-family: "Great Vibes", cursive; font-size: 24px; color: var(--muted); }
+.gm-verdict { text-align: center; font-family: "Great Vibes", cursive; font-size: 30px; margin: 4px 0; }
+.gm-mem-bar { display: flex; justify-content: space-between; color: var(--muted); font-weight: 600; }
+.gm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gm-card { all: unset; cursor: pointer; position: relative; aspect-ratio: 3 / 4; border-radius: 12px; perspective: 600px; }
+.gm-card > span { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .35s; }
+.gm-back { display: grid; place-items: center; background: linear-gradient(150deg, var(--accent), var(--accent-soft)); font-size: 32px; }
+.gm-back .ic { width: 36px; height: 36px; }
+.gm-face { transform: rotateY(180deg); background: var(--bg); }
+.gm-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gm-card.up .gm-back { transform: rotateY(180deg); }
+.gm-card.up .gm-face { transform: rotateY(0); }
+.gm-card.matched { cursor: default; }
+.gm-card.matched { box-shadow: 0 0 0 3px var(--accent); }

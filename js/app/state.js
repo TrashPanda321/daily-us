@@ -49,6 +49,9 @@ export const state = {
   pupMoments: [], // the pups' funny moments
   pupsEnabled: false, // true once supabase/pups.sql has been run
   pupView: "album", // album | moments
+  gameAnswers: [], // daily game answers you may see (yours, and your partner's once you've answered)
+  gamesWaiting: [], // today's games your partner has answered
+  gamesEnabled: false, // true once supabase/games.sql has been run
   cycle: [], // { user_id, day }: the days her period started
   reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles, once supabase/reacts-look.sql has been run
   cdSecrets: [], // the surprises you can see: yours, and your partner's once their day has come
@@ -78,4 +81,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 200; // keep in step with VERSION in sw.js
+export const APP_VERSION = 201; // keep in step with VERSION in sw.js

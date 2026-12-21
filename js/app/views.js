@@ -2,6 +2,7 @@
 // The main screens: Today, Memories and Settings, the tab bar, and render().
 import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
+import { gamesButton } from "./games.js";
 import { cycleMarks, cycleStarts } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
@@ -161,6 +162,7 @@ export function viewToday() {
     ${!partner() ? `<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your partner so they can create their account. You'll see their photos here once they post.</span></div>` : ""}
     ${countdownsCard()}
     ${bucketButton()}
+    ${gamesButton()}
     ${onThisDayCard()}
     ${pushNudge()}
     ${installHint()}`;

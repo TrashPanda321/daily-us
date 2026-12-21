@@ -604,6 +604,22 @@ class SupabaseBackend {
     const { error } = await this.sb.from("letters").delete().eq("id", id);
     if (error) throw error;
   }
+  /** Daily games (supabase/games.sql): the answers you may see, and which of today's your partner has done. Null until set up. */
+  async listGames(day) {
+    const [rows, waiting] = await Promise.all([
+      this.sb.from("game_answers").select("id,user_id,game,day,answer,guess,created_at").order("day"),
+      this.sb.rpc("games_waiting", { d: day })]);
+    const error = rows.error || waiting.error;
+    if (error) {
+      if (["PGRST205", "42P01", "PGRST202", "42883"].includes(error.code)) return null;
+      throw error;
+    }
+    return { answers: rows.data, waiting: waiting.data || [] };
+  }
+  async answerGame(row) {
+    const { error } = await this.sb.from("game_answers").insert(row);
+    if (error && error.code !== "23505") throw error; // 23505: the first try got there
+  }
   /** The pups (supabase/pups.sql): tagged photo ids and funny moments. Null until that's set up. */
   async listPups() {
     const [tags, moments] = await Promise.all([
@@ -940,6 +956,17 @@ class DemoBackend {
     return path;
   }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
+  async listGames(day) {
+    const all = this.db.game_answers ||= [];
+    const mine = (g, d) => all.some((x) => x.user_id === ME && x.game === g && x.day === d);
+    return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x.game, x.day))),
+      waiting: all.filter((x) => x.user_id !== ME && x.day === day).map((x) => x.game) };
+  }
+  async answerGame(row) {
+    const all = this.db.game_answers ||= [];
+    if (!all.some((x) => x.user_id === ME && x.game === row.game && x.day === row.day)) all.push({ guess: null, ...row, user_id: ME, created_at: new Date().toISOString() });
+    this.save();
+  }
   async listPups() { return { tags: structuredClone(this.db.pup_tags ||= []), moments: structuredClone(this.db.pup_moments ||= []) }; }
   async tagPup(itemId) {
     if (!(this.db.pup_tags ||= []).some((t) => t.item_id === itemId)) this.db.pup_tags.push({ item_id: itemId, tagged_by: ME, created_at: new Date().toISOString() });

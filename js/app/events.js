@@ -39,6 +39,7 @@ import { setLook } from "../features/look.js";
 import { logCycleStart, removeCycleStart, setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
+import { flipCard, gmPick, sendKnow, sendWyr, showGames, showKnow, showWyr, startMemory } from "./games.js";
 import { deleteMoment, momentForm, momentPhoto, openPupPhoto, pupPicPicked, saveMoment, togglePup } from "./pups.js";
 import { addStarter, bucketForm, deleteBucket, markBucket, openBucket, pickBucketEmoji, saveBucket, showBucket, surpriseBucket } from "./bucket.js";
 import { askLetter, deleteLetter, openLetter, pickIdea, readLetter, saveLetter, showLetters, writeLetter } from "./letters.js";
@@ -73,6 +74,22 @@ document.addEventListener("click", async (ev) => {
     }
     case "recap-all":
       document.querySelector("#overlay .recap-all")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+    case "games":
+      showGames(); break;
+    case "game-know":
+      showKnow(); break;
+    case "game-wyr":
+      showWyr(); break;
+    case "game-memory":
+      startMemory(); break;
+    case "gm-pick":
+      gmPick(el); break;
+    case "gm-know-send":
+      sendKnow(el); break;
+    case "gm-wyr":
+      sendWyr(el); break;
+    case "gm-flip":
+      flipCard(el); break;
     case "viewer-more":
       toggleViewerMore(); break;
     case "pup-view":
@@ -212,7 +229,7 @@ document.addEventListener("click", async (ev) => {
     }
     // falls through
       if (pendingExtras) cancelExtras(); else if (editing) cancelEdit(); else if (clipSheet) finishClipSheet(false);
-      else { const wasBucket = !!document.querySelector("#overlay .bucket"); closeOverlay(); if (wasBucket) render(); } // the Today count
+      else { const wasBucket = !!document.querySelector("#overlay .bucket, #overlay .games"); closeOverlay(); if (wasBucket) render(); } // the Today count
       break;
     case "post":
       post(); break;

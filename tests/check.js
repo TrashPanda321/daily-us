@@ -307,6 +307,29 @@ section("notes", async ({ page, t, go, db, img }) => {
   t("ticking off moves it to done", (await db()).bucket.filter((b) => b.done_on && b.done_by === "demo-me").length === 1 && (await page.$$("#overlay .bk-row")).length === 1);
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
   t("the Today button counts them", /1 to go, 1 done/.test(await page.textContent(".bucket-card")));
+  // games: your partner answered today's two, so it's your turn; answer and see the results; memory match
+  await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    (api.db.game_answers ||= []).push({ id: "g1", user_id: "demo-partner", game: "know", day: today(), answer: "1", guess: "0", created_at: new Date().toISOString() },
+      { id: "g2", user_id: "demo-partner", game: "wyr", day: today(), answer: "0", guess: null, created_at: new Date().toISOString() }); api.save();
+    const g = await api.listGames(today()); Object.assign(state, { gamesEnabled: true, gameAnswers: g.answers, gamesWaiting: g.waiting });
+    (await import("/js/app/views.js")).render();
+  });
+  t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
+  t("your partner's answer stays hidden until you answer", await page.evaluate(async () => !(await import("/js/app/state.js")).state.gameAnswers.some((a) => a.user_id === "demo-partner")));
+  await page.click("[data-action=games]"); await page.click("#overlay [data-action=game-know]");
+  await page.click('#overlay [data-gm="answer"] .gm-opt >> nth=0'); await page.click('#overlay [data-gm="guess"] .gm-opt >> nth=1');
+  await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
+  t("know-me shows both answers and the score", (await page.$$("#overlay .gm-res")).length === 2 && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-wyr]");
+  await page.click("#overlay [data-action=gm-wyr][data-v='0']"); await page.waitForSelector("#overlay .gm-verdict");
+  t("would-you-rather says you matched", /matched/.test(await page.textContent("#overlay .gm-verdict")));
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
+  const pairs = await page.evaluate(() => { const m = {}; document.querySelectorAll("#overlay .gm-card").forEach((c, i) => { const p = c.querySelector("img").dataset.path; (m[p] ||= []).push(i); }); return Object.values(m); });
+  for (const [a, b] of pairs) { await page.click(`#overlay .gm-card >> nth=${a}`); await page.click(`#overlay .gm-card >> nth=${b}`); }
+  await page.waitForSelector("#overlay .gm-mem .gm-verdict");
+  t("memory match finishes in 6 moves", /6 moves/.test(await page.textContent("#overlay .gm-mem .gm-verdict")));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
   t("note locked until you post", !!(await page.$(".note.locked")));
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");
   await page.click("[data-action=post]"); await page.waitForSelector(".note.sealed");
