@@ -1,7 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Search (the 🔍 by the Memories title): find a day by what you remember. Looks through captions,
-// "What we did" notes, places, moods, dates, love notes, trips, the pups' moments and the bucket
-// list, all already on the phone. Today's photo from your partner stays hidden until you've posted,
+// "What we did" notes, places, moods, reactions, dates, love notes, trips, the pups' moments and the
+// bucket list, all already on the phone. An emoji typed from the keyboard finds the painted one, and
+// any heart finds any heart. Today's photo from your partner stays hidden until you've posted,
 // and blurred or puzzle photos stay covered in the results.
 import { $overlay, state } from "./state.js";
 import { dayTitle, entries, esc, isHidden, partnerName } from "./helpers.js";
@@ -11,7 +12,7 @@ import { townText } from "../features/places.js";
 import { noteHistory } from "./notes.js";
 import { isDrawing } from "../features/draw.js";
 import { hydrateImages } from "./media.js";
-import { html, raw } from "../features/html.js";
+import { html, joinHtml, raw } from "../features/html.js";
 
 // Words for the moods, so "tired" finds 😴.
 const MOOD_WORDS = {
@@ -20,7 +21,16 @@ const MOOD_WORDS = {
   "😎": "cool chill", "🤯": "stressed overwhelmed mind blown",
 };
 
-const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Phone keyboards add an invisible style mark (U+FE0F) and skin tones to some emoji; the app's art doesn't care.
+const EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*/gu;
+const bare = (e) => e.replace(/\uFE0F|\p{Emoji_Modifier}/gu, "");
+const HEARTS = new Set([..."❤💙💞💗💖💕💘💝💚🧡💜🖤🤍🤎💛❣💓💟♥🩷🩵🩶"]);
+const isHeart = (e) => HEARTS.has(bare(e));
+// Each emoji also gets "heart" when it's a heart, so ❤️ (or the word) finds every kind.
+const norm = (s) => String(s || "").replace(EMOJI_RE, (e) => ` ${bare(e)}${isHeart(e) ? " heart" : ""} `)
+  .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// What a typed word looks for: any heart looks for "heart".
+const want = (w) => (isHeart(w) ? "heart" : w);
 const LIMIT = 40; // results shown
 
 /** Everything that can be found, built when the sheet opens. */
@@ -42,6 +52,8 @@ function index() {
     if (p.mood) add(p.day, `${p.mood} ${MOOD_WORDS[p.mood] || ""}`, null);
     if (p.place?.name) { const town = townText(p.place); add(p.day, `${town} ${p.place.name}`, { pre: icon("pin", "📍"), text: town }); }
     add(p.day, " ", null); // every day with a photo can be found by its date
+    const reacts = [...new Set(state.reactions.filter((r) => r.item_id === p.id && r.emoji).map((r) => r.emoji))];
+    if (reacts.length) add(p.day, reacts.join(" "), { art: reacts, text: `Reactions on ${p.user_id === state.userId ? "your" : `${pName}’s`} photo` });
   }
   for (const n of state.dayNotes || []) if (n.body) add(n.day, n.body, { text: `What we did: ${n.body}` });
   for (const [day, d] of dayInfo) {
@@ -75,19 +87,23 @@ export function openSearch() {
 export function runSearch(q) {
   const box = $overlay.querySelector(".search-results");
   if (!box) return;
-  const words = norm(q).split(/\s+/).filter(Boolean);
+  const words = norm(q).split(/\s+/).filter(Boolean).map(want);
+  const hit = (e) => words.includes(bare(e)) || (isHeart(e) && words.includes("heart"));
   if (!words.length) { box.innerHTML = html`<p class="muted search-hint">Captions, “What we did”, places, moods, love notes, trips and more.</p>`; return; }
   const hits = rows.filter((r) => words.every((w) => r.words.includes(w)));
-  const mark = (text) => { let s = esc(text); for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>")); return s; }; // s is escaped text: only <mark> is added
+  const markText = (text) => { let s = esc(text); for (const w of words) s = raw(s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>")); return s; }; // s is escaped text: only <mark> is added
+  // Emoji show as the painted art, marked when they're what was looked for.
+  const art = (e) => (hit(e) ? html`<mark>${emojiArt(e)}</mark>` : emojiArt(e));
+  const mark = (text) => joinHtml(text.split(new RegExp(`(${EMOJI_RE.source})`, "u")).map((part, i) => (i % 2 ? art(part) : markText(part))), "");
   const short = (t) => (t.length > 110 ? `${t.slice(0, 110)}…` : t);
   box.innerHTML = hits.length ? html`${hits.slice(0, LIMIT).map((r) => {
     if (r.kind === "day") {
       const { mine, theirs } = entries(r.day);
       const pics = [mine, theirs].filter((p) => p && !isHidden(p));
-      const lines = r.snippets.filter((s) => words.some((w) => norm(s.text).includes(w))).slice(0, 2);
+      const lines = r.snippets.filter((s) => words.some((w) => norm(s.art ? s.art.join(" ") : s.text).includes(w))).slice(0, 2);
       return html`<button class="search-hit" data-action="open-day" data-day="${r.day}">
         <span class="sh-pics">${pics.map((p) => html`<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).joinHtml("")}</span>
-        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => html`<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}</small>`).joinHtml("")}</span></button>`;
+        <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => html`<small>${l.pre ? `${l.pre} ` : ""}${mark(short(l.text))}${l.art ? html` ${joinHtml(l.art.map(art), "")}` : ""}</small>`).joinHtml("")}</span></button>`;
     }
     const label = { note: html`${icon("letter", "💌")} Love note from ${esc(r.from)}`, trip: html`${icon("suitcase", "🧳")} Trip`, pup: html`${emojiArt("🐶")} Pups`, bucket: html`${emojiArt("🪣")} Bucket list` }[r.kind];
     const action = { note: html`data-action="open-note" data-id="${r.id}"`, trip: html`data-action="open-trip" data-id="${r.id}"`, pup: html`data-action="search-pups"`, bucket: html`data-action="bucket"` }[r.kind];

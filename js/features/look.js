@@ -55,6 +55,8 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
+const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS]);
+
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
@@ -121,6 +123,9 @@ export function badgeArt(id, emoji) {
 function emojiCell(e) {
   const style = look("icons");
   if (style === "plain" || !e) return null;
+  // the same emoji with or without the keyboard's hidden style mark (U+FE0F)
+  if (e.endsWith("\uFE0F")) { if (!ALL_ART.has(e) && ALL_ART.has(e.slice(0, -1))) e = e.slice(0, -1); }
+  else if (!ALL_ART.has(e) && ALL_ART.has(`${e}\uFE0F`)) e = `${e}\uFE0F`;
   const at = (src, n, cols, rows) => ({ src: `art/${src}-${style}.webp`, i: n % cols, j: Math.floor(n / cols), cols, rows });
   const n = EMOJI.indexOf(e);
   if (n >= 0) return at("emoji", n, 10, 8);
