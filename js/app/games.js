@@ -82,20 +82,63 @@ function status(game) {
   return state.gamesWaiting.includes(game) ? `${esc(partnerName())} answered · your turn` : "Today's question";
 }
 
-export function showGames() {
+const ORDER_KEY = "daily-us-games-order", FAV_KEY = "daily-us-games-fav"; // your own, kept on the account (prefs.js)
+const readList = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
+const writeList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let editing = false;
+
+function gameRows() {
   const best = memoryBest();
-  openOverlay(`${head("Games")}
-    <div class="games">
+  const rows = [
+    ["know", `<button class="gm-row" data-action="game-know" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💑")}</span>
+      <span><b>How well do you know me?</b><small>${status("know")}</small></span>`],
+    ["wyr", `<button class="gm-row" data-action="game-wyr" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💭")}</span>
+      <span><b>Would you rather</b><small>${status("wyr")}</small></span>`],
+    ["memory", `<button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
+      <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span>`],
+    ...(state.mods ? ROUND_GAMES.map(([k, name, e]) => [k, `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
+      <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]) : []),
+  ];
+  // your order, then any game you haven't placed yet; favorites go first
+  const order = readList(ORDER_KEY), favs = readList(FAV_KEY);
+  const pos = (k) => { const i = order.indexOf(k); return i < 0 ? 1e3 + rows.findIndex((r) => r[0] === k) : i; };
+  return rows.map(([k, html]) => ({ k, html, fav: favs.includes(k) }))
+    .sort((a, b) => (b.fav - a.fav) || (pos(a.k) - pos(b.k)));
+}
+
+export function showGames() { editing = false; renderGames(); }
+
+function renderGames() {
+  const rows = gameRows();
+  openOverlay(`<div class="sheet-head">
+      <button class="link gm-edit" data-action="games-edit">${editing ? "Save" : "Edit"}</button><b>Games</b>
+      <button class="link strong" data-action="close-overlay">Done</button></div>
+    <div class="games${editing ? " gm-editing" : ""}">
       ${state.gamesEnabled ? "" : `<p class="muted small">The daily games need a quick database update (supabase/games.sql). Memory match works now.</p>`}
-      <button class="gm-row" data-action="game-know" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💑")}</span>
-        <span><b>How well do you know me?</b><small>${status("know")}</small></span><span class="chev">›</span></button>
-      <button class="gm-row" data-action="game-wyr" ${state.gamesEnabled ? "" : "disabled"}><span class="gm-ic">${emojiArt("💭")}</span>
-        <span><b>Would you rather</b><small>${status("wyr")}</small></span><span class="chev">›</span></button>
-      <button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
-        <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span><span class="chev">›</span></button>
-      ${state.mods ? ROUND_GAMES.map(([k, name, e]) => `<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
-        <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span><span class="chev">›</span></button>`).join("") : ""}
+      ${rows.map((r, i) => editing
+        ? `<div class="gm-item">${r.html.replace("<button ", "<button tabindex=\"-1\" ")}</button>
+            <button class="gm-tool gm-star${r.fav ? " on" : ""}" data-action="games-fav" data-k="${r.k}" aria-label="Favorite">${emojiArt("⭐")}</button>
+            <button class="gm-tool" data-action="games-move" data-k="${r.k}" data-d="-1" aria-label="Move up" ${i && rows[i - 1].fav === r.fav ? "" : "disabled"}>▲</button>
+            <button class="gm-tool" data-action="games-move" data-k="${r.k}" data-d="1" aria-label="Move down" ${i < rows.length - 1 && rows[i + 1].fav === r.fav ? "" : "disabled"}>▼</button></div>`
+        : r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? ` <span class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`) + `<span class="chev">›</span></button>`).join("")}
     </div>`);
+}
+
+export function gamesEdit() { editing = !editing; renderGames(); }
+
+export function gamesFav(k) {
+  const favs = readList(FAV_KEY);
+  writeList(FAV_KEY, favs.includes(k) ? favs.filter((x) => x !== k) : [...favs, k]);
+  writeList(ORDER_KEY, gameRows().map((r) => r.k)); // keep where everything is showing now
+  renderGames();
+}
+
+export function gamesMove(k, d) {
+  const rows = gameRows(), i = rows.findIndex((r) => r.k === k), j = i + d;
+  if (i < 0 || j < 0 || j >= rows.length || rows[i].fav !== rows[j].fav) return; // favorites stay on top
+  [rows[i], rows[j]] = [rows[j], rows[i]];
+  writeList(ORDER_KEY, rows.map((r) => r.k));
+  renderGames();
 }
 
 async function answer(row, btn) {

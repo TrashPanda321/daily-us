@@ -1732,6 +1732,14 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .gm-row > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
 .gm-row b { font-size: 17px; }
 .gm-row small { color: var(--muted); font-size: 13px; }
+.gm-fav .em { width: 15px; height: 15px; vertical-align: -1px; }
+.gm-edit { font-size: 15px; color: var(--muted); }
+.gm-item { display: flex; align-items: center; gap: 4px; }
+.gm-item .gm-row { flex: 1; min-width: 0; pointer-events: none; }
+.gm-tool { all: unset; cursor: pointer; width: 32px; height: 40px; display: grid; place-items: center; color: var(--muted); font-size: 13px; border-radius: 10px; }
+.gm-tool[disabled] { opacity: .25; cursor: default; }
+.gm-star .em { width: 22px; height: 22px; filter: grayscale(1); opacity: .35; }
+.gm-star.on .em { filter: none; opacity: 1; }
 .gm-ic { font-size: 30px; line-height: 1; }
 .gm-ic .em, .gm-ic .ic { width: 40px; height: 40px; vertical-align: 0; }
 .gm-step { margin: 8px 0 0; font-family: "Great Vibes", cursive; font-size: 24px; color: var(--muted); }

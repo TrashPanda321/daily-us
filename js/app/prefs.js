@@ -14,7 +14,8 @@ import { PAPER_KEY } from "../features/draw.js";
 import { CYCLE_KEY } from "./cycle.js";
 
 const KEYS = [THEME_KEY, "daily-us-holiday-auto", "daily-us-holiday-skip", "daily-us-holiday-paused", MODE_KEY, "daily-us-look",
-  "daily-us-lock-art", "daily-us-lock", SLIDE_PREFS_KEY, MS_KEY, CELEBRATED_KEY, SAVED_KEY, "daily-us-push-nudge-dismissed", PAPER_KEY, CYCLE_KEY];
+  "daily-us-lock-art", "daily-us-lock", SLIDE_PREFS_KEY, MS_KEY, CELEBRATED_KEY, SAVED_KEY, "daily-us-push-nudge-dismissed", PAPER_KEY, CYCLE_KEY,
+  "daily-us-games-order", "daily-us-games-fav"];
 const NICK = "daily-us-partner-nick-"; // + your partner's id
 const SNAP_KEY = "daily-us-prefs-synced"; // each setting as it last was on the account
 const synced = (k) => KEYS.includes(k) || k.startsWith(NICK);
