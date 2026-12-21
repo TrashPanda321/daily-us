@@ -71,6 +71,8 @@ document.addEventListener("click", async (ev) => {
       if (items.length) openViewer(items, Math.min(Number(el.dataset.index) || 0, items.length - 1), !el.classList.contains("more"));
       break;
     }
+    case "recap-all":
+      document.querySelector("#overlay .recap-all")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
     case "viewer-more":
       toggleViewerMore(); break;
     case "pup-view":

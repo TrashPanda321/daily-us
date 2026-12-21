@@ -27,7 +27,8 @@ export function openRecap(kind, key) {
       ${periodNav(kind, key)}
       <div class="stat-tiles">
         <div class="stat"><b>${st.together}</b><span>day${st.together === 1 ? "" : "s"} together</span></div>
-        <div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>
+        ${all.length ? `<button class="stat stat-link" data-action="recap-all"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"} ›</span></button>`
+          : `<div class="stat"><b>${st.photoCount}</b><span>photo${st.photoCount === 1 ? "" : "s"}</span></div>`}
         <div class="stat"><b>${st.best}</b><span>best streak</span></div>
         <div class="stat"><b>${st.mineDays} · ${st.theirDays}</b><span>you · ${esc(partnerName())}</span></div>
       </div>
@@ -38,7 +39,7 @@ export function openRecap(kind, key) {
       ${slideshowButton(all.length, `data-action="play-recap" data-title="${esc(periodTitle(kind, key))}"`)}
       ${all.length ? `<button class="btn ${all.length >= SLIDESHOW_MIN ? "" : "primary"}" data-action="save-recap" data-kind="${kind}" data-key="${key}">${icon("phone", "📲")} Save collage to Photos</button>
       ${saveSetButton(`${kind}:${key}`)}` : ""}
-      ${all.length ? `<div class="extras-head muted">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
+      ${all.length ? `<div class="extras-head muted recap-all">All ${all.length} photo${all.length === 1 ? "" : "s"}</div>
         <div class="extras-grid">${all.map((it, i) => thumb(it, `data-action="open-recap-photo" data-index="${i}"`)).join("")}</div>` : ""}
     </div>`);
 }

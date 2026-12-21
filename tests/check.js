@@ -612,6 +612,8 @@ section("memories", async ({ page, t, go, db }) => {
   const thisMonth = () => page.evaluate(() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`).click(); }); // later months show while the cycle does
   await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await thisMonth();
   t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
+  await page.click("#overlay [data-action=recap-all]"); await page.waitForTimeout(700);
+  t("the photo count jumps to all the photos", await page.$eval("#overlay .recap-all", (h) => { const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
