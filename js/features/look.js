@@ -194,13 +194,13 @@ function sheet(src) {
 }
 
 /** Loads the sheets for these emoji, so emojiImage can draw them straight away. */
-export function emojiArtReady(list) {
-  return Promise.all([...new Set(list.map(emojiCell).filter(Boolean).map((c) => c.src))].map((src) => sheet(src).then((i) => i && loaded.set(src, i))));
+export function emojiArtReady(list, weather = false) {
+  return Promise.all([...new Set(list.map((e) => emojiCell(e, weather)).filter(Boolean).map((c) => c.src))].map((src) => sheet(src).then((i) => i && loaded.set(src, i))));
 }
 
 /** What to draw for an emoji on a canvas: the sheet and the part of it, or null to draw the emoji itself. */
-export function emojiImage(e) {
-  const c = emojiCell(e);
+export function emojiImage(e, weather = false) {
+  const c = emojiCell(e, weather);
   if (!c) return null;
   const img = loaded.get(c.src);
   if (!img) { sheet(c.src).then((i) => i && loaded.set(c.src, i)); return null; }

@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us: where the app starts. Each part of the app lives in its own file in app/.
 import "./app/guard.js"; // first, before anything else runs
+import "./app/native.js"; // inside the Android app: saving files goes through the app
 import "./app/events.js"; // taps, typing and forms all over the app
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";

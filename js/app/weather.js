@@ -107,18 +107,23 @@ function side(who, w, ping = false) {
   </div>`;
 }
 
-function lineText(a, b) {
-  const n = esc(partnerName());
-  const sun = weatherArt("☀️"), today = html`${weatherArt("⛅")} Today's weather`;
-  if (!a || !b) return today;
+/** What the weather line says, as plain words and the emoji at its end (the widget draws it too). */
+export function weatherWords(a, b) {
+  const n = partnerName();
+  if (!a || !b) return { text: "Today's weather", emoji: "⛅", lead: true };
   const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
   const d = Math.round(Number(b.temp) - Number(a.temp));
-  if (wetA && wetB) return html`Rain for both of you today. Cuddle weather ${weatherArt("🌧️")}`;
-  if (wetB) return html`Rain's headed ${n}'s way. Maybe send a cozy note ${weatherArt("☔")}`;
-  if (wetA) return html`Rain's on your side today, ${n} has it drier ${sun}`;
-  if (Math.abs(d) >= 3) return html`It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is ${d > 0 ? sun : weatherArt("🌡️")}`;
-  if (Number.isFinite(d)) return html`Same weather, same sky ${weatherArt("⛅")}`;
-  return today;
+  if (wetA && wetB) return { text: "Rain for both of you today. Cuddle weather", emoji: "🌧️" };
+  if (wetB) return { text: `Rain's headed ${n}'s way. Maybe send a cozy note`, emoji: "☔" };
+  if (wetA) return { text: `Rain's on your side today, ${n} has it drier`, emoji: "☀️" };
+  if (Math.abs(d) >= 3) return { text: `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is`, emoji: d > 0 ? "☀️" : "🌡️" };
+  if (Number.isFinite(d)) return { text: "Same weather, same sky", emoji: "⛅" };
+  return { text: "Today's weather", emoji: "⛅", lead: true };
+}
+
+function lineText(a, b) {
+  const w = weatherWords(a, b);
+  return w.lead ? html`${weatherArt(w.emoji)} ${esc(w.text)}` : html`${esc(w.text)} ${weatherArt(w.emoji)}`;
 }
 
 /** The line comparing your weather, above the photos. Tap it for the full weather. */

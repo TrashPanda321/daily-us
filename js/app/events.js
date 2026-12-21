@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Every tap, change and form in the app, routed to the code that handles it.
+import { widgetChange } from "./widget.js";
 import { THEMES, activeHoliday, applyTheme, setHolidayAuto, shownTheme } from "../features/daily.js";
 import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
@@ -43,6 +44,7 @@ import * as edit from "./edit.js";
 import * as extras from "./extras.js";
 import * as music from "./music.js";
 import * as reactions from "./reactions.js";
+import * as widget from "./widget.js";
 import * as viewerActs from "./viewer.js";
 import * as collage from "./collage.js";
 import * as compose from "./compose.js";
@@ -145,7 +147,8 @@ const FEATURES = [
   settings,
   savePhotos,
   restore,
-  account
+  account,
+  widget
 ];
 let ACTIONS = null;
 document.addEventListener("click", async (ev) => {
@@ -174,6 +177,7 @@ document.addEventListener("change", async (ev) => {
     if (t === "extras" && pendingExtras) pendingExtras.puzzle = on;
     return;
   }
+  if (ev.target.matches("[data-widget]")) { widgetChange(ev.target); render({ quiet: true }); return; }
   if (ev.target.matches("[data-cycle-show]")) {
     setCycleShown(ev.target.checked); render();
     return;

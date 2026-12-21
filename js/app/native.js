@@ -1,0 +1,68 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// The Android app: the same pages, opened inside a small app that adds home-screen widgets.
+// The app talks to these pages through one channel, `DailyUsApp`, which it only gives to this site's
+// own pages (WebViewCompat.addWebMessageListener with this origin), so no other page can use it.
+// In a browser there is no channel and everything here does nothing.
+
+const channel = typeof window !== "undefined" ? window.DailyUsApp : null;
+/** True inside the Android app. */
+export const inApp = !!(channel && typeof channel.postMessage === "function");
+
+const waiting = new Map(); // request id → resolve
+let nextId = 1;
+if (inApp) {
+  channel.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    const done = waiting.get(msg?.id);
+    if (done) { waiting.delete(msg.id); done(msg); }
+  };
+}
+
+/** Sends one message to the app; resolves with its answer (or null after a while, or outside the app). */
+export function toApp(type, data = {}, wait = 20000) {
+  if (!inApp) return Promise.resolve(null);
+  const id = nextId++;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    setTimeout(() => { if (waiting.delete(id)) resolve(null); }, wait);
+    channel.postMessage(JSON.stringify({ id, type, ...data }));
+  });
+}
+
+// ---------- saving files: the app's pages can't download or share files themselves ----------
+const CHUNK = 512 * 1024; // sent in pieces so a big zip doesn't have to fit in one message
+
+async function base64(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** Saves a file into the phone (photos and videos to Pictures/Daily Us, anything else to Downloads). */
+export async function saveToPhone(blob, name, type = blob.type || "application/octet-stream") {
+  const start = await toApp("file-start", { name: String(name).replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120), mime: type });
+  if (!start?.ok) return false;
+  for (let at = 0; at < blob.size; at += CHUNK) {
+    const r = await toApp("file-part", { file: start.file, data: await base64(blob.slice(at, at + CHUNK)) });
+    if (!r?.ok) { toApp("file-cancel", { file: start.file }); return false; }
+  }
+  return !!(await toApp("file-end", { file: start.file }, 60000))?.ok;
+}
+
+// Inside the app, "share" and downloads both save straight into the phone.
+if (inApp) {
+  navigator.canShare = (d) => !!d?.files?.length;
+  navigator.share = async (d) => {
+    for (const f of d?.files || []) if (!(await saveToPhone(f, f.name, f.type))) throw new DOMException("Couldn't save", "AbortError");
+  };
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.download && this.href.startsWith("blob:")) {
+      fetch(this.href).then((r) => r.blob()).then((b) => saveToPhone(b, this.download)).catch(() => {}); // the file was already gone: nothing to save
+      return;
+    }
+    return click.call(this);
+  };
+}

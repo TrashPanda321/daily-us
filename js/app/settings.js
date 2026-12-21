@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
+import { showWidgetPreview } from "./widget.js";
 import {
   THEMES,
   activeHoliday,
@@ -191,6 +192,7 @@ export function toggleFold(h) {
   const key = h.dataset.fold;
   if (openFolds.has(key)) openFolds.delete(key); else openFolds.add(key);
   foldCards(h.parentElement.parentElement);
+  showWidgetPreview(h.closest(".widget-card") || document.createElement("div")); // opening the widget's preview draws it
 }
 
 // ---------- taps (data-action) ----------
