@@ -7,6 +7,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
 import { setScreen } from "./store.js";
+import { inApp, toApp } from "./native.js";
 
 // ---------- push notifications ----------
 
@@ -22,8 +23,17 @@ export async function swRegistration() {
   return withTimeout(navigator.serviceWorker.ready, 5000);
 }
 
+/** The Android app's address for notifications (Firebase), or "" when it has none yet. */
+const appToken = async () => (await toApp("push-token"))?.token || "";
+
 export async function checkPush() {
   try {
+    if (inApp) { // the Android app: notifications come through the app itself, not the browser
+      const token = await appToken();
+      setScreen({ push: token ? "on" : "app-none" });
+      if (token) api.saveAppToken(token).catch(logFailure("push: app address"));
+      return;
+    }
     if (isIOS && !isStandalone()) setScreen({ push: "needs-install" });
     else if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) setScreen({ push: "unsupported" });
     else if (Notification.permission === "denied") setScreen({ push: "denied" });
@@ -39,6 +49,7 @@ export async function checkPush() {
 }
 
 export async function enablePush() {
+  if (inApp) return checkPush().then(render);
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     setScreen({ push: permission === "denied" ? "denied" : "off" });
@@ -63,6 +74,7 @@ export async function enablePush() {
 
 export async function disablePush() {
   try {
+    if (inApp) { const token = await appToken(); if (token) await api.removePushSubscription(`fcm:${token}`); setScreen({ push: "off" }); render(); return; }
     const sub = await (await swRegistration()).pushManager.getSubscription();
     if (sub) {
       await api.removePushSubscription(sub.endpoint);
@@ -97,6 +109,9 @@ export function notificationsCard() {
     case "needs-install":
       inner = html`<p class="muted">On iPhone, notifications work once Daily Us is on your Home Screen.
         Tap <b>Share</b> → <b>Add to Home Screen</b>, then open it from the icon.</p>`;
+      break;
+    case "app-none":
+      inner = html`<p class="muted">Notifications in this app aren't set up yet. Keep Daily Us in Chrome for them until then.</p>`;
       break;
     case "unsupported":
       inner = html`<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;

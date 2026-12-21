@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture the app drew, with the lights over it: still, or a few pictures flipped to twinkle. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:gravity="center" android:padding="12dp" android:text="@string/widget_empty"
+      android:textColor="#2b1f24" android:textSize="15sp" android:background="@drawable/empty_card" />
+  <ImageView android:id="@+id/base" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:scaleType="fitCenter" android:contentDescription="@string/widget_photos" android:visibility="gone" />
+  <ImageView android:id="@+id/still" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:scaleType="fitCenter" android:importantForAccessibility="no" android:visibility="gone" />
+  <ViewFlipper android:id="@+id/twinkle" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:flipInterval="650" android:autoStart="true" android:visibility="gone">
+    <ImageView android:id="@+id/light1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/light2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/light3" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+  </ViewFlipper>
+</FrameLayout>

@@ -140,6 +140,13 @@ export class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** The Android app's Firebase address, kept beside the browser ones (the server sends to it through Firebase). */
+  async saveAppToken(token) {
+    const { error } = await this.sb.from("push_subscriptions").upsert(
+      { endpoint: `fcm:${token}`, p256dh: "fcm", auth: "fcm", user_id: await this.getUserId() }, { onConflict: "endpoint" });
+    if (error) throw error;
+  }
+
   async removePushSubscription(endpoint) {
     await this.sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
   }

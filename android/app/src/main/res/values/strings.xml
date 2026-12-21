@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Daily Us</string>
+  <string name="widget_us">Us today</string>
+  <string name="widget_us_about">Both of today\'s photos and our weather</string>
+  <string name="widget_them">Their photo</string>
+  <string name="widget_them_about">Today\'s photo from your love</string>
+  <string name="widget_empty">Open Daily Us to show your photos here</string>
+  <string name="widget_photos">Today\'s photos</string>
+  <string name="offline">Can\'t reach Daily Us. Check the connection and try again.</string>
+  <string name="try_again">Try again</string>
+  <string name="channel_news">New photos and messages</string>
+  <string name="channel_widget">Updating the widget</string>
+  <!-- Firebase (for widgets that change as soon as a photo is posted): filled in from the private notes; "unset" turns it off -->
+  <string name="fb_app_id" translatable="false">unset</string>
+  <string name="fb_api_key" translatable="false">unset</string>
+  <string name="fb_project_id" translatable="false">unset</string>
+  <string name="fb_sender_id" translatable="false">unset</string>
+</resources>

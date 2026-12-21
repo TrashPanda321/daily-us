@@ -1,0 +1,51 @@
+plugins { id "com.android.application" }
+
+// The signing key lives outside this repo (see the private notes); without it, only a debug build is made.
+def keyProps = new Properties()
+def keyFile = file(System.getenv("DAILY_US_KEYS") ?: "../../../daily-us-private/android-signing/keys.properties")
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+  namespace "app.dailyus.android"
+  compileSdk 36
+  defaultConfig {
+    applicationId "app.dailyus.android"
+    minSdk 29
+    targetSdk 36
+    versionCode 1
+    versionName "1.0"
+  }
+  signingConfigs {
+    if (keyProps["storeFile"]) {
+      release {
+        storeFile file(new File(keyFile.parentFile, keyProps["storeFile"]))
+        storePassword keyProps["storePassword"]
+        keyAlias keyProps["keyAlias"]
+        keyPassword keyProps["keyPassword"]
+      }
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+      if (keyProps["storeFile"]) signingConfig signingConfigs.release
+    }
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  buildFeatures { buildConfig true }
+  lint { abortOnError true; checkReleaseBuilds true; disable "OldTargetApi", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion" }
+}
+
+dependencies {
+  implementation "androidx.webkit:webkit:1.14.0"
+  implementation "androidx.work:work-runtime:2.10.5"
+  implementation "androidx.concurrent:concurrent-futures:1.2.0"
+  implementation "androidx.core:core:1.16.0"
+  implementation "androidx.activity:activity:1.10.1"
+  implementation "com.google.firebase:firebase-messaging:24.1.2"
+}

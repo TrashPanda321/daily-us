@@ -168,6 +168,7 @@ export class DemoBackend {
   async listReactLooks() { return Object.fromEntries(this.db.members.map((m) => [m.user_id, m.reacts_look ?? null])); }
   async setReactLook(style) { this.db.members[0].reacts_look = style; this.save(); }
   async savePushSubscription() {}
+  async saveAppToken() {}
   async removePushSubscription() {}
   async sendTestPush() {
     const reg = await navigator.serviceWorker?.ready;

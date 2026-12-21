@@ -1,0 +1,231 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+package app.dailyus.android;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.FileProvider;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The app: the live Daily Us site, full screen, with the few things a web page can't do on its own. */
+public class MainActivity extends ComponentActivity {
+  /** While this is on screen, the pages keep the widgets up to date themselves. */
+  static volatile boolean onScreen = false;
+
+  private static final int PICK = 1, ASK_MEDIA = 2, ASK_PLACE = 3, ASK_CAMERA = 4, ASK_NOTIFY = 5;
+  private WebView web;
+  private Bridge bridge;
+  private View offline;
+  private ValueCallback<Uri[]> picking;
+  private Uri cameraShot;
+  private PermissionRequest mediaAsk;
+  private GeolocationPermissions.Callback placeAsk;
+  private String placeOrigin;
+
+  @SuppressLint("SetJavaScriptEnabled")
+  @Override protected void onCreate(Bundle saved) {
+    super.onCreate(saved);
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+      Toast.makeText(this, "Please update Android System WebView from the Play Store.", Toast.LENGTH_LONG).show();
+    }
+    web = new WebView(this);
+    WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+    setUp(web.getSettings());
+    bridge = new Bridge(this, null);
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.addWebMessageListener(web, "DailyUsApp", Site.ORIGINS, bridge);
+    web.setWebViewClient(new Client());
+    web.setWebChromeClient(new Chrome());
+    web.setBackgroundColor(Color.parseColor("#fff7f8"));
+    offline = offlineView();
+    FrameLayout root = new FrameLayout(this);
+    root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    root.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    setContentView(root);
+    if (saved == null || web.restoreState(saved) == null) web.loadUrl(Site.BASE);
+    askForNotifications();
+    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+      @Override public void handleOnBackPressed() { back(); }
+    });
+  }
+
+  /** The same settings for the app and the unseen widget page: no file access, no mixed content. */
+  @SuppressLint("SetJavaScriptEnabled")
+  static void setUp(WebSettings s) {
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setDatabaseEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false);
+    s.setAllowContentAccess(false);
+    s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    s.setSupportMultipleWindows(false);
+    s.setJavaScriptCanOpenWindowsAutomatically(false);
+    s.setGeolocationEnabled(true);
+    s.setSafeBrowsingEnabled(true);
+    s.setUserAgentString(s.getUserAgentString() + " DailyUsApp/1");
+  }
+
+  private View offlineView() {
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(android.view.Gravity.CENTER);
+    box.setPadding(64, 64, 64, 64);
+    box.setBackgroundColor(Color.parseColor("#fff7f8"));
+    TextView t = new TextView(this);
+    t.setText(R.string.offline);
+    t.setTextSize(18);
+    t.setTextColor(Color.parseColor("#2b1f24"));
+    t.setGravity(android.view.Gravity.CENTER);
+    Button b = new Button(this);
+    b.setText(R.string.try_again);
+    b.setOnClickListener((v) -> { box.setVisibility(View.GONE); web.reload(); });
+    box.addView(t);
+    box.addView(b);
+    box.setVisibility(View.GONE);
+    return box;
+  }
+
+  private final class Client extends WebViewClient {
+    /** The app's own pages open here; any other link opens in the phone's browser (https only). */
+    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+      Uri u = req.getUrl();
+      if (Site.ours(u)) return false;
+      if ("https".equals(u.getScheme()) && req.isForMainFrame()) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException e) { /* no browser */ }
+      }
+      return true;
+    }
+    @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+      if (req.isForMainFrame()) offline.setVisibility(View.VISIBLE);
+    }
+    @Override public void onPageFinished(WebView v, String url) {
+      if (!Site.ours(Uri.parse(url)) && !"about:blank".equals(url)) v.loadUrl(Site.BASE); // never sit on anything else
+    }
+  }
+
+  private final class Chrome extends WebChromeClient {
+    /** Picking a photo or taking one ("capture" boxes open the camera straight away). */
+    @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+      if (picking != null) picking.onReceiveValue(null);
+      picking = cb;
+      cameraShot = null;
+      boolean images = false;
+      for (String a : p.getAcceptTypes()) if (a.startsWith("image")) images = true;
+      if (p.isCaptureEnabled() && images) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.CAMERA}, ASK_CAMERA); return true; }
+        takePhoto();
+        return true;
+      }
+      try { startActivityForResult(p.createIntent(), PICK); }
+      catch (ActivityNotFoundException e) { picking = null; return false; }
+      return true;
+    }
+
+    /** The microphone for voice notes (and the camera, if a page asks), only for the app's own pages. */
+    @Override public void onPermissionRequest(PermissionRequest r) {
+      if (!Site.ORIGIN.equals(stripSlash(r.getOrigin().toString()))) { r.deny(); return; }
+      List<String> need = new ArrayList<>();
+      for (String res : r.getResources()) {
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) need.add(Manifest.permission.RECORD_AUDIO);
+        else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) need.add(Manifest.permission.CAMERA);
+        else { r.deny(); return; }
+      }
+      List<String> missing = new ArrayList<>();
+      for (String n : need) if (checkSelfPermission(n) != PackageManager.PERMISSION_GRANTED) missing.add(n);
+      if (missing.isEmpty()) { r.grant(r.getResources()); return; }
+      mediaAsk = r;
+      requestPermissions(missing.toArray(new String[0]), ASK_MEDIA);
+    }
+
+    /** Location for the weather, only for the app's own pages. */
+    @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+      if (!Site.ORIGIN.equals(stripSlash(origin))) { cb.invoke(origin, false, false); return; }
+      if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
+      placeAsk = cb; placeOrigin = origin;
+      requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, ASK_PLACE);
+    }
+  }
+
+  private static String stripSlash(String s) { return s.endsWith("/") ? s.substring(0, s.length() - 1) : s; }
+
+  private void takePhoto() {
+    try {
+      File dir = new File(getCacheDir(), "camera");
+      if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("no room");
+      File f = File.createTempFile("shot", ".jpg", dir);
+      cameraShot = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+      Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, cameraShot)
+          .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      startActivityForResult(i, PICK);
+    } catch (Exception e) {
+      if (picking != null) picking.onReceiveValue(null);
+      picking = null;
+    }
+  }
+
+  @Override protected void onActivityResult(int code, int result, Intent data) {
+    super.onActivityResult(code, result, data);
+    if (code != PICK || picking == null) return;
+    Uri[] got = null;
+    if (result == RESULT_OK) got = cameraShot != null ? new Uri[]{cameraShot} : WebChromeClient.FileChooserParams.parseResult(result, data);
+    picking.onReceiveValue(got);
+    picking = null;
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+    super.onRequestPermissionsResult(code, names, results);
+    boolean all = results.length > 0;
+    for (int r : results) all &= r == PackageManager.PERMISSION_GRANTED;
+    if (code == ASK_MEDIA && mediaAsk != null) { if (all) mediaAsk.grant(mediaAsk.getResources()); else mediaAsk.deny(); mediaAsk = null; }
+    if (code == ASK_PLACE && placeAsk != null) {
+      boolean some = false;
+      for (int r : results) some |= r == PackageManager.PERMISSION_GRANTED;
+      placeAsk.invoke(placeOrigin, some, false); placeAsk = null;
+    }
+    if (code == ASK_CAMERA && picking != null) { if (all) takePhoto(); else { picking.onReceiveValue(null); picking = null; } }
+  }
+
+  private void askForNotifications() {
+    if (android.os.Build.VERSION.SDK_INT < 33 || "unset".equals(getString(R.string.fb_app_id))) return; // older phones don't ask; no push set up yet: nothing to ask for
+    if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+      requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
+  }
+
+  private void back() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+  @Override protected void onResume() { super.onResume(); onScreen = true; web.onResume(); }
+  @Override protected void onPause() { onScreen = false; web.onPause(); super.onPause(); }
+  @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+  @Override protected void onDestroy() {
+    bridge.dropUnfinished();
+    web.destroy();
+    super.onDestroy();
+  }
+}

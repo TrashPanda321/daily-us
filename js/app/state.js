@@ -29,7 +29,7 @@ export const state = {
   posting: false,
   installPrompt: null,
   loadError: null,
-  push: "checking", // checking | unsupported | needs-install | denied | off | on
+  push: "checking", // checking | unsupported | needs-install | denied | off | on | app-none (Android app without notifications set up)
   extras: [],
   memView: "days",     // days | weeks | months | trips | pups
   openDayKey: null,

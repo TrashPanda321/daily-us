@@ -34,6 +34,7 @@ section("widget", async ({ ctx, page, t, go }) => {
   const first = (await sent())[0];
   const size = (b64) => { const b = Buffer.from(b64, "base64"); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
   t("the widgets are handed to the app", !!first);
+  t("notifications: the app has none set up yet, so it says so", await page.evaluate(async () => (await import("/js/app/state.js")).state.push) === "app-none");
   t("wide widget is 960×480", String(size(first.wide)) === "960,480", size(first.wide));
   t("small widget is 480×480", String(size(first.small)) === "480,480", size(first.small));
   fs.mkdirSync(SHOTS, { recursive: true });
