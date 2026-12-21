@@ -34,7 +34,7 @@ const MARKUP = html`
  */
 export function openEditor(source, { edit: initial, phrases = [] } = {}) {
   return new Promise(async (resolve) => {
-    await emojiArtReady([...STICKERS, ...emojiOf(initial), ...FRAMES.flatMap((f) => f.emoji || [])]); // so frames show their pictures straight away
+    await emojiArtReady(["✕", "↻", ...STICKERS, ...emojiOf(initial), ...FRAMES.flatMap((f) => f.emoji || [])]); // so frames show their pictures straight away
     const img = await createImageBitmap(source);
     const edit = initial ? structuredClone(initial) : { frame: "none", layers: [] };
     const root = document.createElement("div");

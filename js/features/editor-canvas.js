@@ -3,6 +3,7 @@
 // and handles, and moving, pinching and turning with fingers.
 // The decorator itself is editor.js; `e` is its state (see there).
 import { frameBox } from "./frames.js";
+import { emojiImage } from "./look.js";
 import { SANS, drawScene, measure } from "./edit-render.js";
 
 /** Fits the canvas to the space it has (and the frame), then draws. */
@@ -76,7 +77,9 @@ function drawSelection(e, layer) {
     ctx.font = `700 ${R * 1.1}px ${SANS}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(glyph, p.x, p.y + R * 0.05);
+    const art = emojiImage(glyph); // the Look's picture of it, when there is one
+    if (art) ctx.drawImage(art.img, art.sx, art.sy, art.sw, art.sh, p.x - R * 0.8, p.y - R * 0.8, R * 1.6, R * 1.6);
+    else ctx.fillText(glyph, p.x, p.y + R * 0.05);
   }
 }
 

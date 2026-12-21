@@ -55,6 +55,8 @@ const EXTRAS2 = ["🥂", "🪙", "🌷", "🥚", "🐰", "🦇", "🍂", "👻",
 // Photo frames and their stickers (art/extras3-*.webp and extras4-*.webp, 4 x 4).
 const EXTRAS3 = ["☃️", "⛄", "🎅", "🤶", "🦌", "🍪", "🥛", "🧦", "🌟", "🕯️", "🧣", "🎇", "🍾", "🎊", "🕛", "🪩"];
 const EXTRAS4 = ["💝", "🍫", "🍺", "💚", "🐥", "🍔", "🌭", "🍉", "🦅", "🇺🇸", "🕷️", "🕸️", "🧙", "🍭", "🌕", "💀"];
+// The rest: fall and spring bits, effects, the demo's photos, the empty favorite star and the editor's handles (art/extras5-*.webp).
+const EXTRAS5 = ["🧡", "🥧", "🌽", "🍎", "🕊️", "💒", "🌳", "🍃", "🐇", "🌇", "🍜", "🍦", "🇵🇹", "☆", "↻", "✕"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
   "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
@@ -69,7 +71,7 @@ const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
 
-const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...EXTRAS3, ...EXTRAS4, ...WEATHER]);
+const ALL_ART = new Set([...EMOJI, ...BUCKET, ...Object.keys(EMOJI_ICONS), ...REACTS, ...EXTRAS, ...EXTRAS2, ...EXTRAS3, ...EXTRAS4, ...EXTRAS5, ...WEATHER]);
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -159,6 +161,8 @@ function emojiCell(e, weather = false) {
   if (x3 >= 0) return at("extras3", x3, 4, 4);
   const x4 = EXTRAS4.indexOf(e);
   if (x4 >= 0) return at("extras4", x4, 4, 4);
+  const x5 = EXTRAS5.indexOf(e);
+  if (x5 >= 0) return at("extras5", x5, 4, 4);
   const w2 = WEATHER.indexOf(e);
   return w2 >= 0 ? at("weather", w2, 4, 4) : null;
 }

@@ -150,7 +150,7 @@ export function allNotes(show = notesView.show, reorder = false) {
   const tabs = [["all", "All"], ...(hasDrawings && hasNotes
     ? [["notes", html`${icon("letter", "💌")} Notes`], ["drawings", html`${icon("pencil", "✏️")} Drawings`]]
     : []), ["favorites", html`${icon("star", "⭐")} Favorites`]];
-  const empty = show === "favorites" ? "No favorites yet. Tap ☆ on a love note or drawing to add it here." : "Nothing here yet.";
+  const empty = show === "favorites" ? html`No favorites yet. Tap ${emojiArt("☆")} on a love note or drawing to add it here.` : "Nothing here yet.";
   const date = (n) => esc(new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(n.created_at).getFullYear() === new Date().getFullYear()
     ? undefined
     : "numeric" }));
@@ -190,10 +190,10 @@ export function allNotes(show = notesView.show, reorder = false) {
 export const canStar = (n) => n.from_user === state.userId || (n.to_user === state.userId && n.opened_at);
 export const starBtn = (n, cls = "") => html`<button class="note-star ${cls} ${n.starred ? "on" : ""}"
     data-action="star-note" data-id="${n.id}" data-star-for="${n.id}"
-  aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${n.starred ? "⭐" : "☆"}</button>`;
+  aria-pressed="${!!n.starred}" aria-label="${n.starred ? "Remove from favorites" : "Add to favorites"}">${emojiArt(n.starred ? "⭐" : "☆")}</button>`;
 export function showStar(n) {
   document.querySelectorAll(`[data-star-for="${n.id}"]`).forEach((b) => {
-    b.classList.toggle("on", !!n.starred); b.textContent = n.starred ? "⭐" : "☆";
+    b.classList.toggle("on", !!n.starred); b.innerHTML = String(emojiArt(n.starred ? "⭐" : "☆")); // a picture made here, or the plain star
     b.setAttribute("aria-pressed", String(!!n.starred)); b.setAttribute("aria-label", n.starred ? "Remove from favorites" : "Add to favorites");
   });
   if ($overlay.querySelector(".notes-history")) allNotes(notesView.show, notesView.reorder); // re-sort the list
