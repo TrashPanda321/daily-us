@@ -298,7 +298,7 @@ public class MainActivity extends ComponentActivity {
     super.onResume(); onScreen = true; web.onResume();
     getSystemService(android.app.NotificationManager.class).cancelAll(); // she's looking at it now
   }
-  @Override protected void onPause() { onScreen = false; Notices.markSeen(this); web.onPause(); super.onPause(); }
+  @Override protected void onPause() { onScreen = false; Biometric.stopListening(); Notices.markSeen(this); web.onPause(); super.onPause(); }
   @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
   @Override protected void onDestroy() {
     bridge.dropUnfinished();

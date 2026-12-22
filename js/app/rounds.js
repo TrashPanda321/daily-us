@@ -9,6 +9,7 @@ import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
+import { board, boardTurn, moveFor } from "./boards.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
@@ -37,6 +38,24 @@ const THISTHAT = [
   ["Breakfast", "Dinner"], ["Comedy", "Horror"], ["Board games", "Video games"], ["Road trip", "Flight"],
   ["Ice cream", "Cookies"], ["Pickles", "Olives"], ["Cuddle all night", "Room to sleep"], ["Fall", "Spring"],
   ["Tacos", "Burritos"], ["Candles", "Fairy lights"],
+
+  // added later: always at the end, since a round keeps the numbers of its pairs
+  ["Netflix", "YouTube"],   ["Hot chocolate", "Coffee"],   ["Snow day", "Beach day"],   ["Breakfast in bed", "Brunch out"],   ["Roller coaster", "Ferris wheel"],
+  ["Camping", "Hotel"],   ["Sushi", "Pizza"],   ["Popcorn", "Candy"],   ["Window seat", "Aisle seat"],   ["Mountains at sunrise", "Beach at sunset"],
+  ["Slow dance", "Party dance"],   ["Love letter", "Surprise gift"],   ["Movie night", "Game night"],   ["Cuddles", "Kisses"],   ["Morning walk", "Night drive"],
+  ["Puppies", "Kittens"],   ["Thunderstorm", "Sunny day"],   ["Theme park", "Museum"],   ["Spontaneous", "Planned"],   ["Sing in the car", "Quiet ride"],
+  ["Fancy dinner", "Picnic"],   ["Paris", "Tokyo"],   ["Lake", "River"],   ["Bubble bath", "Hot tub"],   ["Christmas", "Halloween"],
+  ["Fireworks", "Stargazing"],   ["Big spoon", "Little spoon"],   ["Pajamas all day", "Dressed up"],   ["Burger", "Hot dog"],   ["Strawberries", "Cherries"],
+  ["Cheesecake", "Brownies"],   ["Lemonade", "Iced tea"],   ["Mac and cheese", "Lasagna"],   ["Pancakes", "French toast"],   ["Donuts", "Muffins"],
+  ["Chips", "Pretzels"],   ["Soda", "Juice"],   ["Wings", "Nuggets"],   ["Bowling", "Mini golf"],   ["Karaoke", "Trivia night"],
+  ["Concert", "Comedy show"],   ["Zoo", "Aquarium"],   ["Hiking", "Biking"],   ["Sunglasses", "Hat"],   ["Socks on", "Socks off"],
+  ["Fan on", "Fan off"],   ["Blanket hog", "Pillow hog"],   ["Early to bed", "Up all night"],   ["Text first", "Wait for them"],   ["Selfie", "Someone takes it"],
+  ["Matching outfits", "No way"],   ["Rom-com", "Action movie"],   ["Cartoons", "Reality TV"],   ["Snowman", "Sandcastle"],   ["Rainbow", "Shooting star"],
+  ["Moon", "Sun"],   ["Ocean waves", "Rain on the roof"],   ["Roses", "Sunflowers"],   ["Gold", "Silver"],   ["Pink", "Red"],
+  ["Handwritten note", "Long text"],   ["Surprise party", "Quiet birthday"],   ["Road snacks", "Gas station food"],   ["Drive-thru", "Sit down"],   ["Cook together", "Order in"],
+  ["Clean now", "Clean later"],   ["Plan the trip", "Wing it"],   ["Old songs", "New songs"],   ["Dance in the kitchen", "Dance in the rain"],   ["Board game", "Card game"],
+  ["Puzzle", "Coloring book"],   ["Bigger house", "Better view"],   ["Farm", "Beach house"],   ["Snow cone", "Ice cream cone"],   ["Tickles", "Back rubs"],
+  ["Forehead kiss", "Cheek kiss"],   ["Holding hands", "Arm around"],   ["Couch", "Bed"],
 ];
 const HUNT = [
   "Something red", "A heart shape", "A sign with a number", "Something that smells good", "Something soft",
@@ -55,6 +74,13 @@ const latest = (kind) => roundsOf(kind).at(-1) || null;
 const eventsOf = (id, kind) => R().events.filter((e) => e.round_id === id && (!kind || e.kind === kind)).sort((a, b) => a.created_at.localeCompare(b.created_at));
 const answeredBy = (id, uid) => R().answered.some((a) => a.round_id === id && a.user_id === uid) || R().answers.some((a) => a.round_id === id && a.user_id === uid);
 const answerOf = (id, uid) => R().answers.find((a) => a.round_id === id && a.user_id === uid)?.answer || null;
+/** n This-or-that pairs neither of you has had lately: the ones in earlier rounds come back only once all the others have. */
+function freshPairs(n) {
+  const used = [];
+  for (const r of roundsOf("thisthat").reverse()) for (const q of r.state?.qs || []) if (!used.includes(q)) used.push(q); // newest first
+  const unused = pick(THISTHAT, THISTHAT.length).filter((q) => !used.includes(q));
+  return [...unused, ...used.reverse()].slice(0, n); // then the ones from longest ago
+}
 const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice(0, n);
 
 async function reload() {
@@ -71,32 +97,7 @@ async function step(fn, btn) {
 const head = (title) => html`<div class="sheet-head"><button class="link" data-action="games">${icon("back", "‹")} Back</button><b>${esc(title)}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
-// ---------- board games ----------
-const LINES3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-function board(r) {
-  const moves = eventsOf(r.id, "move");
-  const firstP = r.started_by, secondP = firstP === state.userId ? other() : state.userId;
-  const cells = r.kind === "ttt" ? Array(9).fill(null) : Array(42).fill(null); // four: 6 rows x 7 columns, row 0 on top
-  for (const [k, m] of moves.entries()) {
-    const who = k % 2 ? secondP : firstP;
-    if (r.kind === "ttt") cells[m.data.i] = who;
-    else { const c = m.data.col; for (let row = 5; row >= 0; row--) if (!cells[row * 7 + c]) { cells[row * 7 + c] = who; break; } }
-  }
-  const winner = r.kind === "ttt" ? win3(cells) : win4(cells);
-  const full = cells.every(Boolean);
-  const next = moves.length % 2 ? secondP : firstP;
-  return { cells, moves, winner, draw: !winner && full, next, firstP, over: !!winner || full };
-}
-function win3(c) { for (const [a, b, d] of LINES3) if (c[a] && c[a] === c[b] && c[a] === c[d]) return c[a]; return null; }
-function win4(c) {
-  const at = (r, k) => (r >= 0 && r < 6 && k >= 0 && k < 7 ? c[r * 7 + k] : null);
-  for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) {
-    const p = at(r, k);
-    if (!p) continue;
-    for (const [dr, dk] of [[0, 1], [1, 0], [1, 1], [1, -1]]) if ([1, 2, 3].every((n) => at(r + dr * n, k + dk * n) === p)) return p;
-  }
-  return null;
-}
+// ---------- board games (the rules are in boards.js) ----------
 const piece = (b, who) => (who === b.firstP ? icon("hearts", "💞") : icon("star", "⭐"));
 const whoName = (uid) => (uid === state.userId ? "You" : esc(partnerName()));
 
@@ -139,20 +140,11 @@ export async function boardMove(el) {
   const kind = document.querySelector("[data-round-live]")?.dataset.roundLive;
   const r = latest(kind);
   if (!r) return;
-  const b = board(r);
-  if (b.over || b.next !== state.userId) return; // not your turn: the square does nothing
-  const data = kind === "ttt" ? { i: Number(el.dataset.i) } : { col: Number(el.dataset.col) };
-  if (kind === "ttt" ? b.cells[data.i] : b.cells[data.col]) return; // taken, or the column is full
-  // what the board looks like after this move, to say if it ends the game
-  const after = { ...r };
-  const fake = { id: "x", round_id: r.id, kind: "move", data, user_id: state.userId, created_at: "9999" };
-  R().events.push(fake);
-  const nb = board(after);
-  R().events.splice(R().events.indexOf(fake), 1);
-  if (nb.over) data.end = nb.winner ? "win" : "draw";
+  const mv = moveFor(r, Number(kind === "ttt" ? el.dataset.i : el.dataset.col)); // null: not your turn, taken, or the column is full
+  if (!mv) return;
   if (await step(async () => {
-    await api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "move", data });
-    if (nb.over) await api.finishRound(r.id);
+    await api.roundEvent({ id: crypto.randomUUID(), round_id: r.id, kind: "move", data: mv.data });
+    if (mv.over) await api.finishRound(r.id);
   }, el)) showRound(kind);
 }
 
@@ -405,7 +397,7 @@ export async function newRound(kind, btn) {
   const st = kind === "sentence"
     ? { s: pick(STARTERS, 1)[0] }
     : kind === "thisthat"
-    ? { qs: pick(THISTHAT, 10) }
+    ? { qs: freshPairs(10) }
     : kind === "hunt" ? { items: pick(HUNT, 5) } : {};
   // an unfinished one of the same game is closed first, so there's only ever one going
   const open = latest(kind);
@@ -426,8 +418,7 @@ export function roundTurn(kind) {
   if (!r || r.finished_at) return false;
   if (kind === "sentence" || kind === "thisthat") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
   if (kind === "hunt") { const h = hunt(r); return !h.winner && h.themReady; }
-  const b = board(r);
-  return !b.over && b.next === state.userId && (b.moves.length > 0 || r.started_by === state.userId);
+  return boardTurn(kind);
 }
 
 export function roundStatus(kind) {

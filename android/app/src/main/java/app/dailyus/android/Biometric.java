@@ -26,7 +26,7 @@ final class Biometric {
   interface Answer { void answer(boolean passed, String why); }
 
   private static final String KEY = "daily-us-bio";
-  private static CancellationSignal asking = null;
+  private static CancellationSignal asking = null, listening = null;
 
   private Biometric() {}
 
@@ -61,8 +61,51 @@ final class Biometric {
     return c;
   }
 
+  /**
+   * The older way, with no box over the app (app 2.3): listens for her finger while the app's own lock screen shows.
+   * The same key, so the same proof: only a finger that unlocks it opens the app, and a fingerprint added later
+   * destroys it. Answers once: passed; "unsupported" (this phone won't do it without the box: she taps the
+   * fingerprint key instead); "changed"; "lockout" (too many wrong fingers); "stopped" (the lock closed or the app went away).
+   */
+  @SuppressWarnings("deprecation") // FingerprintManager: Android's box is the new way; this one still works where the phone allows it
+  static void listen(Context c, Answer done) {
+    stopListening();
+    android.hardware.fingerprint.FingerprintManager fm = c.getSystemService(android.hardware.fingerprint.FingerprintManager.class);
+    Cipher ci;
+    try {
+      if (fm == null || !fm.isHardwareDetected() || !fm.hasEnrolledFingerprints() || !ready(c)) { done.answer(false, "unsupported"); return; }
+      ci = cipher();
+    } catch (Exception e) { done.answer(false, "unsupported"); return; }
+    if (ci == null) { done.answer(false, "changed"); return; }
+    final CancellationSignal mine = new CancellationSignal();
+    listening = mine;
+    final boolean[] answered = {false};
+    Answer once = (passed, why) -> { if (answered[0]) return; answered[0] = true; if (listening == mine) listening = null; done.answer(passed, why); };
+    try {
+      fm.authenticate(new android.hardware.fingerprint.FingerprintManager.CryptoObject(ci), mine, 0,
+          new android.hardware.fingerprint.FingerprintManager.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(android.hardware.fingerprint.FingerprintManager.AuthenticationResult r) {
+              boolean real;
+              try { real = r.getCryptoObject() != null && r.getCryptoObject().getCipher().doFinal(new byte[16]).length > 0; } // only if her finger unlocked the key
+              catch (Exception e) { real = false; }
+              once.answer(real, real ? "" : "error");
+            }
+            @Override public void onAuthenticationError(int code, CharSequence msg) {
+              once.answer(false, code == android.hardware.fingerprint.FingerprintManager.FINGERPRINT_ERROR_CANCELED ? "stopped"
+                  : code == android.hardware.fingerprint.FingerprintManager.FINGERPRINT_ERROR_LOCKOUT
+                    || code == android.hardware.fingerprint.FingerprintManager.FINGERPRINT_ERROR_LOCKOUT_PERMANENT ? "lockout" : "unsupported");
+            }
+            // a finger that didn't match: it keeps listening; the phone locks it out after too many
+          }, null);
+    } catch (Exception e) { once.answer(false, "unsupported"); }
+  }
+
+  /** Stops listening (the lock opened another way, or the app went to the background). */
+  static void stopListening() { CancellationSignal s = listening; listening = null; if (s != null) s.cancel(); }
+
   /** Shows Android's prompt over the app; one at a time. setUp: makes a new key first (turning it on in Settings). */
   static void ask(Activity a, boolean setUp, Answer done) {
+    stopListening(); // one way at a time
     if (a == null || a.isFinishing() || asking != null || !ready(a)) { done.answer(false, "unavailable"); return; }
     Cipher c;
     try {

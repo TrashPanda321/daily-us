@@ -18,6 +18,7 @@ final class Site {
   static final String ORIGIN = "https://trashpanda321.github.io";
   static final String BASE = ORIGIN + "/daily-us/";
   static final String WIDGET_PAGE = BASE + "widget.html";
+  static final String GAME_PAGE = BASE + "game.html"; // the widget's game screen (GameActivity)
   /** Only pages from here get the channel to the app (the browser checks this, not the page). */
   static final Set<String> ORIGINS = Collections.singleton(ORIGIN);
 

@@ -76,7 +76,19 @@ final class Bridge implements WebViewCompat.WebMessageListener {
         case "update-offer": ok = mainPage(view) && Updater.offered(m.optString("version"), m.optString("sig")); r.put("want", ok); ok = true; break;
         case "update-part": ok = mainPage(view) && Updater.part(m.optString("data")); break;
         case "update-end": ok = mainPage(view) && Updater.finish(ctx); break;
-        case "bio-off": ok = mainPage(view); if (ok) Biometric.forget(); break;
+        case "bio-off": ok = mainPage(view); if (ok) { Biometric.stopListening(); Biometric.forget(); } break;
+        case "bio-stop": ok = mainPage(view); if (ok) Biometric.stopListening(); break;
+        case "bio-listen": { // answers later: when her finger opens it, or why it won't
+          if (!mainPage(view)) { ok = false; break; }
+          final int lid = m.optInt("id");
+          Biometric.listen(ctx, (passed, why) -> {
+            try {
+              JSONObject later = new JSONObject().put("id", lid).put("ok", true).put("passed", passed).put("why", why);
+              if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) reply.postMessage(later.toString());
+            } catch (Exception e) { /* the page has gone */ }
+          });
+          return;
+        }
         case "bio-ready": ok = mainPage(view); if (ok) r.put("ready", Biometric.ready(ctx)); break;
         case "bio-ask": // answers later, once she's used the prompt
           if (!mainPage(view)) { ok = false; break; }

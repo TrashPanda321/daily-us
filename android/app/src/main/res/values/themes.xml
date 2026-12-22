@@ -10,6 +10,16 @@
     <item name="android:windowLightStatusBar">false</item>
     <item name="android:colorAccent">@color/accent</item>
   </style>
+  <!-- the widget's game screen: a card on the dimmed home screen -->
+  <style name="Theme.DailyUs.Game" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:backgroundDimEnabled">true</item>
+    <item name="android:backgroundDimAmount">0.55</item>
+    <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
   <color name="bg">#1a0d10</color> <!-- her dark satin, so opening never flashes white before the page draws -->
   <color name="accent">#f4577e</color>
 </resources>

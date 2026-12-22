@@ -21,6 +21,11 @@ import org.json.JSONObject;
 final class WidgetStore {
   static final int WIDE_W = 960, WIDE_H = 480;
   static final String OPEN = "app.dailyus.android.OPEN"; // which half of the widget was tapped
+  static final String FLIP = "app.dailyus.android.FLIP"; // the weather side was tapped: show the forecast, or back
+  private static final String PREFS = "widget", LEFT = "left", RIGHT = "right", FLIPPED = "flipped";
+  /** What a side can be (Settings → Widget); anything else is treated as "open the app". */
+  private static final java.util.Set<String> SIDES = new java.util.HashSet<>(java.util.Arrays.asList(
+      "weather", "games", "theirs", "mine", "note", "question", "memory", "bucket", "mood", "streak", "countdown", "none"));
   private static final int MAX_B64 = 6 * 1024 * 1024; // far more than a real picture needs
   private static final int[] LIGHTS = {R.id.light1, R.id.light2, R.id.light3, R.id.light4, R.id.light5, R.id.light6, R.id.light7,
     R.id.light8, R.id.light9, R.id.light10, R.id.light11, R.id.light12, R.id.light13, R.id.light14, R.id.light15, R.id.light16};
@@ -38,9 +43,14 @@ final class WidgetStore {
     try {
       byte[] wide = png(m.getString("wide"), WIDE_W, WIDE_H);
       byte[][] wl = pngs(m.optJSONArray("wideLights"), WIDE_W, WIDE_H);
-      if (wide == null || wl == null) return false;
+      byte[] fc = m.has("forecast") ? png(m.getString("forecast"), WIDE_W, WIDE_H) : null; // the weather side's flip (pages from v285)
+      if (wide == null || wl == null || (m.has("forecast") && fc == null)) return false;
       File d = dir(c);
       write(new File(d, "wide.png"), wide);
+      writeOrDelete(new File(d, "forecast.png"), fc);
+      String left = m.optString("left"), right = m.optString("right");
+      c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+          .putString(LEFT, SIDES.contains(left) ? left : "").putString(RIGHT, SIDES.contains(right) ? right : "").apply();
       for (int i = 0; i < HALF_MAX; i++) {
         writeOrDelete(new File(d, "wide-light" + i + ".png"), i < wl.length ? wl[i] : null);
       }
@@ -85,6 +95,7 @@ final class WidgetStore {
 
   /** Forgets the pictures (signed out). */
   static synchronized void clear(Context c) {
+    c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
     File[] fs = dir(c).listFiles();
     if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
       f.delete();
@@ -96,16 +107,42 @@ final class WidgetStore {
     for (int id : wm.getAppWidgetIds(new ComponentName(c, UsWidget.class))) wm.updateAppWidget(id, views(c));
   }
 
-  /** The widget: the picture, its lights, and a tap that opens the app. */
+  /** The weather side was tapped (or the forecast, to go back): flip it. */
+  static synchronized void flip(Context c) {
+    android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    sp.edit().putBoolean(FLIPPED, !sp.getBoolean(FLIPPED, false) && new File(dir(c), "forecast.png").isFile()).apply();
+    showAll(c);
+  }
+
+  private static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+  /** What a tap on one side does: the game screen, the weather flip, or the app (whose lock comes first). */
+  private static PendingIntent tapFor(Context c, String side, String kind, boolean forecast, Intent open) {
+    int n = "left".equals(side) ? 0 : 1;
+    if ("games".equals(kind)) return PendingIntent.getActivity(c, 10 + n,
+        new Intent(c, GameActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), FLAGS);
+    if ("weather".equals(kind) && forecast) return flipTap(c, 12 + n);
+    return PendingIntent.getActivity(c, 2 + n, new Intent(open).putExtra(OPEN, side), FLAGS);
+  }
+  private static PendingIntent flipTap(Context c, int code) {
+    return PendingIntent.getBroadcast(c, code, new Intent(c, UsWidget.class).setAction(FLIP), FLAGS);
+  }
+
+  /** The widget: the picture, its lights, and what each side does when tapped. */
   static RemoteViews views(Context c) {
-    String p = "wide";
+    File d = dir(c);
+    android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    boolean forecast = new File(d, "forecast.png").isFile(), flipped = forecast && sp.getBoolean(FLIPPED, false);
+    String p = flipped ? "forecast" : "wide";
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_us);
     Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-    // each half opens its own thing (the page decides what, from her choices); the app's lock still comes first
-    v.setOnClickPendingIntent(R.id.tap_left, PendingIntent.getActivity(c, 2, new Intent(open).putExtra(OPEN, "left"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-    v.setOnClickPendingIntent(R.id.tap_right, PendingIntent.getActivity(c, 3, new Intent(open).putExtra(OPEN, "right"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-    File d = dir(c);
+    v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, open, FLAGS));
+    if (flipped) { // the forecast: a tap anywhere goes back
+      v.setOnClickPendingIntent(R.id.tap_left, flipTap(c, 14));
+      v.setOnClickPendingIntent(R.id.tap_right, flipTap(c, 15));
+    } else { // each half does its own thing, from her choices; no photos without the app (and its lock)
+      v.setOnClickPendingIntent(R.id.tap_left, tapFor(c, "left", sp.getString(LEFT, ""), forecast, open));
+      v.setOnClickPendingIntent(R.id.tap_right, tapFor(c, "right", sp.getString(RIGHT, ""), forecast, open));
+    }
     Bitmap base = BitmapFactory.decodeFile(new File(d, p + ".png").getPath());
     if (base == null) {
       v.setViewVisibility(R.id.empty, View.VISIBLE);
@@ -120,7 +157,8 @@ final class WidgetStore {
     v.setViewVisibility(R.id.taps, View.VISIBLE);
     v.setImageViewBitmap(R.id.base, base);
     int n = 0;
-    while (n < HALF_MAX && new File(d, p + "-light" + n + ".png").isFile()) n++;
+    while (!flipped && n < HALF_MAX && new File(d, "wide-light" + n + ".png").isFile()) n++; // the lights twinkle round the photos side
+    p = "wide";
     v.setViewVisibility(R.id.still, n == 1 ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.twinkle, n > 1 ? View.VISIBLE : View.GONE);
     if (n == 1) v.setImageViewBitmap(R.id.still, BitmapFactory.decodeFile(new File(d, p + "-light0.png").getPath()));

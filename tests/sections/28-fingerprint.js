@@ -10,10 +10,11 @@ const fakeApp = () => {
   window.DailyUsApp = { onmessage: null, postMessage(s) {
     const m = JSON.parse(s); globalThis.__toApp.push(m);
     const bio = JSON.parse(localStorage.getItem("__bio") || "{}"), r = { id: m.id, ok: true };
-    if (m.type === "app-version") r.version = "2.1";
+    if (m.type === "app-version") r.version = bio.version || "2.1";
     if (m.type === "bio-ready") r.ready = bio.ready !== false;
     if (m.type === "bio-ask") { r.passed = bio.passed ?? true; r.why = bio.why || ""; }
     if (m.type === "update-offer") r.want = !!bio.want;
+    if (m.type === "bio-listen") { if (!bio.listen) return; r.passed = bio.listen === "pass"; r.why = bio.listen === "pass" ? "" : bio.listen; } // no answer: still listening
     if (m.type === "update-end") r.ok = bio.endOk !== false;
     setTimeout(() => this.onmessage?.({ data: JSON.stringify(r) }), 20);
   } };
@@ -102,6 +103,28 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   t("the health line counts keypad touches against keys", / lock: opened by passcode, (\d+) of \1 keypad touches counted$/.test(line), line);
   t("only one Working line per version", (await logged()).length <= 1);
   t("the fingerprint button is gone with it", await page.evaluate(() => !document.querySelector(".lk-bio")));
+  // app 2.3: her finger on the sensor, no box: it listens as soon as the lock shows
+  await page.evaluate(() => { localStorage.setItem("daily-us-lock-bio", "1"); localStorage.setItem("__bio", JSON.stringify({ version: "2.3", listen: "pass" })); });
+  await reopen();
+  t("2.3: her finger opens it with no box and no tap", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)")
+    && globalThis.__toApp.some((m) => m.type === "bio-listen") && !globalThis.__toApp.some((m) => m.type === "bio-ask")));
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ version: "2.3" }))); // listening, no finger yet
+  await reopen();
+  t("2.3: the lock says to touch the sensor while it listens", await page.evaluate(() => document.querySelector("#lock .lk-hint")?.textContent === "Touch the fingerprint sensor"));
+  if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-clock");
+  await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
+  t("2.3: the passcode still opens it, and listening stops", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)") && globalThis.__toApp.some((m) => m.type === "bio-stop")));
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ version: "2.3", listen: "unsupported" })));
+  await reopen();
+  t("2.3: a phone that won't listen quietly stays locked, with the fingerprint key", await page.evaluate(() => !!document.querySelector("#lock:not(.lk-gone)")
+    && !document.querySelector("#lock .lk-hint")?.textContent));
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ version: "2.3", listen: "changed" })));
+  await reopen();
+  t("2.3: a fingerprint added to the phone turns it off", await page.evaluate(() => !!document.querySelector("#lock:not(.lk-gone)") && !localStorage.getItem("daily-us-lock-bio")));
+  if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-clock");
+  await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
+  await page.evaluate(() => { localStorage.setItem("__bio", "{}"); localStorage.removeItem("__fresh"); }); // back to app 2.1 for the rest
+  await page.reload(); await page.waitForSelector(".tabbar", { timeout: 15000 }); await page.waitForTimeout(500);
   // signing out or turning the lock off forgets it
   await page.evaluate(async () => { localStorage.setItem("daily-us-lock-bio", "1"); globalThis.__toApp.length = 0; (await import("/js/features/lock.js")).clearLock(); });
   await page.waitForTimeout(200);

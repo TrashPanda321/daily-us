@@ -79,9 +79,19 @@ section("widget", async ({ ctx, page, t, go }) => {
     const w = await import("/js/app/widget.js"); const r = (await w.drawWidgets({ ...w.widgetPrefs(), left: "mine", right: "theirs" })).tiles; localStorage.removeItem("daily-us-lock"); return r; });
   t("with the app lock on, both photos are covered", locked.me !== "photo" && locked.them !== "photo", JSON.stringify(locked));
   // a game waiting for you
-  const game = await page.evaluate(async () => { const st = await import("/js/app/store.js"); st.setRows("gamesWaiting", ["wyr"]); st.setRows("gameAnswers", []);
-    const w = await import("/js/app/widget.js"); return w.gameOfDay(); });
-  t("game of the day: names the one that's your turn", game?.key === "wyr" && game.name === "Would you rather", JSON.stringify(game));
+  const game = await page.evaluate(async () => { const st = await import("/js/app/store.js"), { state } = await import("/js/app/state.js");
+    const other = state.members.find((m) => m.user_id !== state.userId).user_id, w = await import("/js/app/widget.js");
+    st.setRows("rounds", { rounds: [], events: [], answers: [], answered: [] }); const none = w.boardStatus();
+    st.setRows("rounds", { rounds: [{ id: "r1", kind: "four", started_by: other, state: {}, finished_at: null, created_at: "2026-12-22T10:00:00Z" }],
+      events: [{ id: "e1", round_id: "r1", user_id: other, kind: "move", data: { col: 3 }, created_at: "2026-12-22T10:01:00Z" }], answers: [], answered: [] });
+    const mine = w.boardStatus(); st.setRows("rounds", { rounds: [], events: [], answers: [], answered: [] }); return { none, mine }; });
+  t("games side: an invitation when nothing's going", game.none.name === "Games" && game.none.status === "Tap to play" && !game.none.turn, JSON.stringify(game.none));
+  t("games side: names the board game that's your move", game.mine.kind === "four" && game.mine.name === "Four in a row" && game.mine.turn, JSON.stringify(game.mine));
+  // what goes to the phone: what each side is (so a tap knows what to do); the forecast flip only for app 2.3
+  const msg = await page.evaluate(async () => { const w = await import("/js/app/widget.js"); const d = await w.drawWidgets({ ...w.widgetPrefs(), left: "games", right: "weather" });
+    const m = w.widgetMessage(d); return { left: m.left, right: m.right, forecast: "forecast" in m }; });
+  t("the phone is told what each side is", msg.left === "games" && msg.right === "weather", JSON.stringify(msg));
+  t("no forecast picture for an app older than 2.3", !msg.forecast, JSON.stringify(msg));
   // each side shows what was picked, and a bad pick draws nothing odd
   for (const kind of ["weather", "games", "theirs", "mine", "note", "question", "memory", "bucket", "mood", "streak", "countdown", "none"]) {
     const ok = await page.evaluate(async (k) => { const w = await import("/js/app/widget.js"); const r = await w.drawWidgets({ ...w.widgetPrefs(), left: k, right: k }); return !!r.wide; }, kind);

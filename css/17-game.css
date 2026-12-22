@@ -1,0 +1,14 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE. */
+/* game.html: the widget's game screen, a card over the home screen (the app dims what's behind it). */
+html, body.game-page { background: transparent; }
+body.game-page { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 0; }
+.gp { width: 100%; box-sizing: border-box; margin: 0; padding: 14px 16px 18px; display: grid; gap: 12px; border-radius: 26px; }
+.gp-head { margin: 0; }
+.gp-tabs { display: flex; gap: 8px; justify-content: center; }
+.gp-tab { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 999px; font-weight: 600; color: var(--muted); background: var(--accent-soft); display: inline-flex; align-items: center; gap: 6px; }
+.gp-tab.on { color: #fff; background: var(--accent); }
+.gp-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff2d55; display: inline-block; }
+.gp-tab.on .gp-dot { background: #fff; }
+.gp-body { display: grid; gap: 12px; }
+.gp-how { text-align: center; margin: 0; }
+.gp-new { justify-self: center; }

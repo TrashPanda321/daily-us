@@ -6,6 +6,8 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <!-- asked for only when the app needs them: a photo from the camera, a voice note, the weather -->
   <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+  <!-- the older fingerprint way, with no box over the app (Biometric.listen); Android's box is used where it isn't allowed -->
+  <uses-permission android:name="android.permission.USE_FINGERPRINT" />
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -35,6 +37,15 @@
       tools:targetApi="36">
 
     <!-- the app's pages: the live site, nothing else -->
+    <!-- the widget's game screen: over the home screen, in its own task, never in Recents, never the app itself -->
+    <activity
+        android:name=".GameActivity"
+        android:exported="false"
+        android:theme="@style/Theme.DailyUs.Game"
+        android:taskAffinity="app.dailyus.android.game"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize|density" />
     <activity
         android:name=".MainActivity"
         android:exported="true"

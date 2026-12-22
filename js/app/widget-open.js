@@ -1,10 +1,12 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Tapping a half of the Android widget opens what that half shows: her forecast, the game waiting, or the photos.
+// (App 2.3 does weather and games on the home screen itself; this is for the other sides and older apps.)
 // Never around the app lock: nothing opens until it has been unlocked.
 import { appVersion, inApp, toApp } from "./native.js";
-import { gameOfDay, widgetPrefs } from "./widget.js";
+import { boardStatus, widgetPrefs } from "./widget.js";
 import { openForecast } from "./weather.js";
-import { showGames, showKnow, showWyr } from "./games.js";
+import { showGames } from "./games.js";
+import { showRound } from "./rounds.js";
 import { setScreen } from "./store.js";
 import { render } from "./views.js";
 import { whenUnlocked } from "../features/lock.js";
@@ -27,9 +29,9 @@ export async function openSide(side) {
   if (!(await whenUnlocked(600000))) return; // still locked after 10 minutes: she's gone, open nothing
   noteWorked(side, kind);
   if (kind === "weather") return openForecast("them"); // their full forecast, like a weather widget
-  if (kind === "games") { // the game that's waiting for her, or all the games
-    const g = gameOfDay();
-    return g?.key === "know" ? showKnow() : g?.key === "wyr" ? showWyr() : showGames();
+  if (kind === "games") { // the board game waiting for her, or all the games (app 2.3 plays them on the widget's own game screen)
+    const g = boardStatus();
+    return g.kind ? showRound(g.kind) : showGames();
   }
   setScreen({ tab: kind === "memory" ? "memories" : "today" }); render();
 }

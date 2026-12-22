@@ -35,4 +35,13 @@ section("games", async ({ page, t, go }) => {
   // going to another game starts it from the top, still without a new sheet
   await page.click("#overlay .sheet-head [data-action=games]").catch(() => {});
   t("still one sheet open", (await page.$$("#overlay .sheet")).length === 1);
+  // This or that: a new round never repeats a pair from the rounds before it (until all of them have been used)
+  const tt = await page.evaluate(async () => {
+    const rounds = await import("/js/app/rounds.js"), { state } = await import("/js/app/state.js");
+    for (let k = 0; k < 4; k++) await rounds.newRound("thisthat");
+    const qs = state.rounds.rounds.filter((r) => r.kind === "thisthat").slice(-4).map((r) => r.state.qs);
+    return { sizes: qs.map((q) => q.length), all: qs.flat().length, distinct: new Set(qs.flat()).size };
+  });
+  t("This or that: 4 rounds in a row, 40 picks, no pair twice", tt.sizes.every((n) => n === 10) && tt.all === 40 && tt.distinct === 40, JSON.stringify(tt));
 });
+

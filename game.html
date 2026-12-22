@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Only this site's own code runs; data goes only to Supabase. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://mmpvzpnvqdztxpmqedpy.supabase.co wss://mmpvzpnvqdztxpmqedpy.supabase.co https://api.weather.gov; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Daily Us games</title>
+  <meta name="theme-color" content="#1a0d10">
+  <link rel="stylesheet" href="css/01-base.css">
+  <link rel="stylesheet" href="css/02-layout.css">
+  <link rel="stylesheet" href="css/03-today.css">
+  <link rel="stylesheet" href="css/04-memories.css">
+  <link rel="stylesheet" href="css/05-photos.css">
+  <link rel="stylesheet" href="css/06-viewer.css">
+  <link rel="stylesheet" href="css/07-themes.css">
+  <link rel="stylesheet" href="css/08-effects.css">
+  <link rel="stylesheet" href="css/09-notes.css">
+  <link rel="stylesheet" href="css/10-chat.css">
+  <link rel="stylesheet" href="css/11-settings.css">
+  <link rel="stylesheet" href="css/12-look.css">
+  <link rel="stylesheet" href="css/13-surprises.css">
+  <link rel="stylesheet" href="css/14-lists.css">
+  <link rel="stylesheet" href="css/15-games.css">
+  <link rel="stylesheet" href="css/16-log-search.css">
+  <link rel="stylesheet" href="css/17-game.css">
+  <script src="js/trusted.js"></script>
+  <script src="js/mode.js"></script>
+</head>
+<body class="game-page">
+  <!-- The Android widget's game screen: Tic-tac-toe and Four in a row only, over the home screen, without opening the app
+       (so the app stays locked). No photos, notes or chat here. -->
+  <div id="app"></div>
+  <div id="toast"></div>
+  <script src="js/config.js"></script>
+  <script defer src="js/vendor/supabase.js"></script>
+  <script type="module" src="js/game-main.js"></script>
+</body>
+</html>

@@ -8,11 +8,10 @@ import { api } from "./app/state.js";
 import { setRows, setScreen } from "./app/store.js";
 import { setWeather } from "./app/weather.js";
 import { today } from "./app/helpers.js";
-import { drawWidgets } from "./app/widget.js";
+import { drawWidgets, widgetMessage } from "./app/widget.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
 
-const png = (cv) => cv.toDataURL("image/png").split(",")[1];
 
 /** Hands waiting notifications to the app to show, then clears them. */
 async function notices() {
@@ -28,10 +27,10 @@ async function redraw() {
   if (await api.needsCode?.()) return "needs-code"; // two-step sign-in not finished: the database would refuse anyway
   setScreen({ userId });
   await notices();
-  const [members, photos, extras, weather, covers, notes, games, countdowns, bucket] = await Promise.all([
+  const [members, photos, extras, weather, covers, notes, games, countdowns, bucket, rounds] = await Promise.all([
     api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null),
     api.list("notes").catch(() => null), api.listGames(today()).catch(() => null),
-    api.list("countdowns").catch(() => null), api.listBucket().catch(() => null)]); // any that fail just show nothing
+    api.list("countdowns").catch(() => null), api.listBucket().catch(() => null), api.listRounds().catch(() => null)]); // any that fail just show nothing
   setRows("members", members);
   setRows("photos", photos);
   setRows("extras", extras);
@@ -39,11 +38,12 @@ async function redraw() {
   if (notes) setRows("notes", notes);
   if (countdowns) setRows("countdowns", countdowns);
   if (bucket) setRows("bucket", bucket);
+  if (rounds) setRows("rounds", rounds);
   if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
   if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])));
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings
   const d = await drawWidgets();
-  const r = await toApp("widgets", { wide: png(d.wide), wideLights: d.wideLights.map(png) }, 30000);
+  const r = await toApp("widgets", widgetMessage(d), 30000);
   return r?.ok ? "ok" : "not-taken";
 }
 

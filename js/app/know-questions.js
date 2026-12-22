@@ -32,7 +32,7 @@ export const KNOW = [
   ["If I could live anywhere?", ["By the beach", "In the woods", "In a city", "Right where we are"]],
   ["What makes me laugh hardest?", ["Your jokes", "Memes", "Funny videos", "Me, at myself"]],
   // added with five a day
-  ["My favorite color?", ["Pink", "Blue", "Black", "Green"]],
+  ["My favorite color?", ["Pink", "Blue", "Black", "Green", "Purple", "Red"]], // Purple and Red added after: answers are kept by position
   ["My favorite pizza topping?", ["Pepperoni", "Just cheese", "Everything", "Pineapple"]],
   ["How do I take my coffee?", ["Black", "Lots of cream", "Sweet & iced", "I don't"]],
   ["My go-to fast food?", ["Burgers", "Chicken", "Mexican", "Subs"]],

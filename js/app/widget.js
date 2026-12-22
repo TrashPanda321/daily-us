@@ -13,7 +13,8 @@ import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { lockEnabled } from "../features/lock.js";
 import { partnerWeather, weatherWords } from "./weather.js";
-import { skyEmoji } from "../features/weather.js";
+import { forecastFor, skyEmoji } from "../features/weather.js";
+import { BOARD_GAMES, boardTurn, latestRound } from "./boards.js";
 import { FRAMES, drawFrameUnder, frameEmoji } from "../features/frames.js";
 import { daysUntil, holidayOn, onThisDay, questionFor } from "../features/daily.js";
 import { emojiArtReady, emojiImage } from "../features/look.js";
@@ -56,14 +57,13 @@ export function lightsOn(p = widgetPrefs(), date = new Date()) {
 }
 
 // ---------- what the widget shows ----------
-const GAMES = { know: "How well do you know me?", wyr: "Would you rather" };
-const FIVE_FROM = "2026-12-21"; // as in games.js: five questions a day from here on
-/** The day's game that's waiting for you (your partner answered, you haven't finished), else null. */
-export function gameOfDay() {
-  const d = today(), per = d >= FIVE_FROM ? 5 : 1;
-  const mineDone = (g) => (state.gameAnswers || []).filter((a) => a.game === g && a.day === d && a.user_id === state.userId).length >= per;
-  const key = Object.keys(GAMES).find((g) => (state.gamesWaiting || []).includes(g) && !mineDone(g));
-  return key ? { key, name: GAMES[key], turn: true } : null;
+/** The widget's games side: the board game waiting on her, else the one going, else an invitation. */
+export function boardStatus() {
+  const turn = BOARD_GAMES.find(([k]) => boardTurn(k));
+  if (turn) return { kind: turn[0], name: turn[1], status: "Your move", turn: true };
+  const going = BOARD_GAMES.find(([k]) => { const r = latestRound(k); return r && !r.finished_at; });
+  if (going) return { kind: going[0], name: going[1], status: `${partnerName()}'s move`, turn: false };
+  return { kind: null, name: "Games", status: "Tap to play", turn: false };
 }
 /** Today's love note to you, if there is one. */
 export function noteToday() { const d = today(); return (state.notes || []).find((n) => n.to_user === state.userId && n.day === d) || null; }
@@ -275,6 +275,45 @@ export function drawLights(w, h, phase, c = colors(), look = lookBg()) {
 }
 
 /** The widget picture, plus the lights over it (or none). Exported for the tests. */
+/** The widget's card: her background picture and the frame (painted, drawn, or none). Returns where the inside starts. */
+async function backdrop(w, p, c, frame, lights) {
+  const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
+  // the painted frame (11labs): on Holidays, the Christmas garland while the lights are up; a frame she picked always shows
+  const pid = lights && p.frame === "auto" ? "christmas" : frame?.id, painted = pid ? PAINTED[pid] : null, paintedArt = painted ? await loadPainted(paintedSrc(pid)) : null;
+  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt) // no painting (offline): the drawn frame, if there is one
+    : Math.max(drawCard(w, W, H, drawnFrame(pid), c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
+  return { inW, bgArt, pid, painted, paintedArt, look };
+}
+
+/** The flip side of the widget (app 2.3): their forecast, the next hours and the coming days, in place of the photos
+ *  side. Null when there's no forecast to draw (no weather shared, or NOAA didn't answer). */
+async function drawForecast(p, c, frame, lights) {
+  const wx = state.weatherEnabled ? partnerWeather() : null;
+  if (!wx?.fc || !wx?.hr) return null;
+  const f = await forecastFor(wx.fc, wx.hr).catch(() => null);
+  if (!f?.hours?.length) return null;
+  const tz = validTz(wx.tz) ? wx.tz : undefined, hours = f.hours.slice(0, 6), days = f.days.slice(0, 5);
+  await emojiArtReady([...hours, ...days].map((x) => skyEmoji(x.sky, x.day)), true);
+  const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = cv.getContext("2d");
+  const { inW } = await backdrop(w, p, c, frame, lights);
+  const headH = H * 0.11, top = inW, x0 = inW, x1 = W - inW, span = x1 - x0;
+  w.textBaseline = "middle"; w.textAlign = "left"; w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`;
+  w.fillText(fitText(w, `${partnerName()}'s weather`, span * 0.6, headH * 0.9), x0, top + headH / 2);
+  if (wx.town) { w.textAlign = "right"; w.fillStyle = c.muted; w.font = `${headH * 0.5}px ${FONT}`; w.fillText(fitText(w, String(wx.town), span * 0.38, headH * 0.5), x1, top + headH / 2); }
+  const row = (list, y, h, label, value) => list.forEach((x, i) => { // one column each: the label, the painted sky, the temperature
+    const cx = x0 + span * (i + 0.5) / list.length, ic = h * 0.42;
+    w.textAlign = "center"; w.fillStyle = c.muted; w.font = `${h * 0.2}px ${FONT}`; w.fillText(label(x, i), cx, y + h * 0.12);
+    drawEmoji(w, skyEmoji(x.sky, x.day), cx - ic / 2, y + h * 0.46, ic, true);
+    w.fillStyle = c.text; w.font = `${h * 0.24}px ${FONT}`; w.fillText(value(x), cx, y + h * 0.85);
+  });
+  const deg = (n) => (n == null ? "" : `${Math.round(Number(n))}°`);
+  const hourOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", timeZone: tz });
+  const restH = H - top - headH - inW, h1 = restH * 0.5;
+  row(hours, top + headH, h1, (x, i) => (i ? hourOf(x.t) : "Now"), (x) => deg(x.temp));
+  row(days, top + headH + h1, restH - h1, (x) => String(x.name).replace(/^(This|Tonight)\b.*/, "Today").slice(0, 3), (x) => [deg(x.hi), deg(x.lo)].filter(Boolean).join(" "));
+  return cv;
+}
+
 export async function drawWidgets(p = widgetPrefs()) {
   await document.fonts?.load?.(`40px ${FONT}`).catch(() => {}); // no font yet: the phone uses its own for now
   const c = colors(), frame = widgetFrame(p), lights = lightsOn(p);
@@ -287,11 +326,7 @@ export async function drawWidgets(p = widgetPrefs()) {
 
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
-  const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
-  // the painted frame (11labs): on Holidays, the Christmas garland while the lights are up; a frame she picked always shows
-  const pid = lights && p.frame === "auto" ? "christmas" : frame?.id, painted = pid ? PAINTED[pid] : null, paintedArt = painted ? await loadPainted(paintedSrc(pid)) : null;
-  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt) // no painting (offline): the drawn frame, if there is one
-    : Math.max(drawCard(w, W, H, drawnFrame(pid), c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
+  const { inW, bgArt, painted, paintedArt, look } = await backdrop(w, p, c, frame, lights);
   const top = inW, headH = H * 0.11, gap = H * 0.035;
   w.textBaseline = "middle"; w.textAlign = "left";
   // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
@@ -346,13 +381,12 @@ export async function drawWidgets(p = widgetPrefs()) {
       big(skyEmoji(String(wx0.sky || ""), wx0.day !== false), `${Math.round(Number(wx0.temp))}°`, true);
       return line(String(wx0.sky || ""), py + ph * 0.72, ph * 0.13, c.text);
     }
-    if (kind === "games") { // the game that's waiting for her, with a heart when it's her turn
-      const game = gameOfDay(), gs = ph * 0.3;
+    if (kind === "games") { // Tic-tac-toe and Four in a row (played on the widget's game screen), with a heart when it's her move
+      const g = boardStatus(), gs = ph * 0.3;
       drawEmoji(w, "🧩", mid - gs / 2, py + ph * 0.27, gs);
-      line(game ? game.name : "Games", py + ph * 0.6, ph * 0.15, c.text);
-      const status = game ? "Your turn" : "All caught up";
-      w.font = `${ph * 0.12}px ${FONT}`; const sw = w.measureText(status).width, hs = game ? ph * 0.13 : 0;
-      w.textAlign = "center"; w.fillStyle = game ? c.accent : sub; w.fillText(status, mid + hs * 0.6, py + ph * 0.82);
+      line(g.name, py + ph * 0.6, ph * 0.15, c.text);
+      w.font = `${ph * 0.12}px ${FONT}`; const sw = w.measureText(g.status).width, hs = g.turn ? ph * 0.13 : 0;
+      w.textAlign = "center"; w.fillStyle = g.turn ? c.accent : sub; w.fillText(g.status, mid + hs * 0.6, py + ph * 0.82);
       if (hs) drawEmoji(w, "💕", mid - sw / 2 - hs * 0.6, py + ph * 0.82, hs);
       return;
     }
@@ -420,12 +454,17 @@ export async function drawWidgets(p = widgetPrefs()) {
   // app 1.8 and older take full-size pictures only; 1.9 takes the 16 at half size, so they fit in the widget's memory
   const wideLights = paintedArt && p.lights !== "off" ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs, n === GLOW_STEPS ? 0.5 : 1))
     : phases.map((k) => drawLights(W, H, k, c, look));
-  return { wide, wideLights,
-    frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(),
+  // app 2.3: the forecast picture for the weather side's flip, and what each side is, so the phone knows what a tap does
+  const flip = inApp && parseFloat(appVersion()) >= 2.3 && [p.left, p.right].includes("weather") ? await drawForecast(p, c, frame, lights) : null;
+  return { wide, wideLights, forecast: flip, sides: [p.left, p.right],
+    frame: frame?.id || null, head, game: boardStatus(), note: noteWaiting(),
     tiles: { me: tiles.mine?.kind || null, them: tiles.theirs?.kind || null, hidden: !!tiles.theirs?.hidden } };
 }
 
 const png = (cv) => cv.toDataURL("image/png").split(",")[1];
+/** What goes to the phone: the pictures, and (app 2.3) the forecast flip side and what each side is. */
+export const widgetMessage = (d) => ({ wide: png(d.wide), wideLights: d.wideLights.map(png), head: d.head,
+  ...(d.forecast ? { forecast: png(d.forecast) } : {}), left: d.sides[0], right: d.sides[1] });
 
 /** Everything a widget picture depends on: when none of it has changed, there's nothing to redraw. */
 function widgetSignature() {
@@ -434,7 +473,7 @@ function widgetSignature() {
   const n = noteToday();
   return JSON.stringify([day, items, state.covers, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
     state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
-    document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), gameOfDay()?.key, noteWaiting()]);
+    document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), boardStatus(), noteWaiting()]);
 }
 
 let timer = null, running = null, sent = "";
@@ -450,7 +489,7 @@ export function updateWidgets(wait = 1500, force = false) {
       running = (async () => {
         try {
           const sig = widgetSignature(), d = await drawWidgets();
-          const r = await toApp("widgets", { wide: png(d.wide), wideLights: d.wideLights.map(png), head: d.head }, 30000);
+          const r = await toApp("widgets", widgetMessage(d), 30000);
           if (r?.ok) sent = sig;
           return !!r?.ok;
         } catch { return false; }

@@ -20,7 +20,7 @@ const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).
   e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 
 section("connections", async ({ t }) => {
-  for (const f of ["index.html", "widget.html"]) {
+  for (const f of ["index.html", "widget.html", "game.html"]) {
     const p = csp(f);
     t(`${f}: connects only to the approved places`, JSON.stringify(p["connect-src"]) === JSON.stringify(CONNECT), p["connect-src"]);
     t(`${f}: scripts only from the app itself`, JSON.stringify(p["script-src"]) === `["'self'"]` && JSON.stringify(p["default-src"]) === `["'self'"]`);
@@ -30,7 +30,7 @@ section("connections", async ({ t }) => {
     t(`${f}: no other address anywhere in its rules`, !other.length, other);
   }
   // every address written in the code is either an approved place or listed above as never connected to
-  const files = [...walk("js"), "sw.js", "index.html", "widget.html"].filter((f) => /\.(js|html)$/.test(f));
+  const files = [...walk("js"), "sw.js", "index.html", "widget.html", "game.html"].filter((f) => /\.(js|html)$/.test(f));
   const strays = [];
   for (const f of files) for (const [u] of read(f).matchAll(/(?:https?|wss?):\/\/[a-zA-Z0-9.-]+/g)) {
     const ok = CONNECT.includes(u) || (NOT_CONNECTIONS[f.split(path.sep).join("/")] || []).includes(u);
