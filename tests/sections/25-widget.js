@@ -37,11 +37,6 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("the widgets are handed to the app", !!first);
   t("notifications: the app has none set up yet, so it says so", await page.evaluate(async () => (await import("/js/app/state.js")).state.push) === "app-none");
   t("wide widget is 960×480", String(size(first.wide)) === "960,480", size(first.wide));
-  // edge to edge: the page pads itself by the phone's bars, and asks for bar icons to suit it
-  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom").trim() === "48px", null, { timeout: 5000 }).catch(() => {});
-  t("the page pads itself by the phone's bars", await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
-    return c.getPropertyValue("--safe-top").trim() === "24px" && c.getPropertyValue("--safe-bottom").trim() === "48px"; }));
-  t("it asks for bar icons to suit the page", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "bars" && typeof m.dark === "boolean")));
   await page.waitForFunction(() => (localStorage.getItem("daily-us-errors") || "").includes("android code lock") || globalThis.__sentErrors, null, { timeout: 5000 }).catch(() => {});
   t("what went wrong inside the app goes to the Problem log", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "app-log")
     && /android code lock: js\/x\.js/.test(localStorage.getItem("daily-us-errors") || "")), await page.evaluate(() => localStorage.getItem("daily-us-errors")));

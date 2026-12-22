@@ -11,7 +11,7 @@ import { closeOverlay, openOverlay } from "./compose.js";
 import { reactionSummary, reactionsFor, reactionsPanel } from "./reactions.js";
 import { render } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
-import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
+import { markItemSeen, noteHeart } from "./new-hearts.js";
 import { lettersMenuItem } from "./letters.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
@@ -67,9 +67,7 @@ export function notesCard() {
   const sentText = sentStatus(sent);
   return html`<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
     <details class="add-menu notes-menu">
-      <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length)
-        ? newHeart("data-new-notes")
-        : ""}</summary>
+      <summary class="btn">${icon("letter", "💌")} Love notes</summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
         <button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>

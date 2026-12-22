@@ -30,22 +30,8 @@ export function toApp(type, data = {}, wait = 20000) {
   });
 }
 
-// ---------- the phone's own bars: the app draws the page edge to edge, under the status and button bars ----------
+// ---------- what went wrong inside the Android app since last time (files the code lock refused, crashes) ----------
 if (inApp && !location.pathname.endsWith("widget.html")) {
-  const px = (n) => `${Math.max(0, Math.min(200, Math.round(Number(n) || 0)))}px`; // only a plain size, whatever comes back
-  const fit = async () => { // pad the page by the bars, so nothing sits under the clock or the buttons
-    const r = await toApp("insets", {}, 3000);
-    if (!r?.ok) return;
-    document.documentElement.style.setProperty("--safe-top", px(r.top));
-    document.documentElement.style.setProperty("--safe-bottom", px(r.bottom));
-    if (!fit.logged) { // once a session, to the Problem log: what Android says about its bars, to check the bar fix from the other phone
-      fit.logged = true;
-      const { reportError } = await import("./errors.js");
-      reportError("shown", `bars: top ${px(r.top)} bottom ${px(r.bottom)} · page ${innerWidth}x${innerHeight} · screen ${screen.width}x${screen.height}`, "android bars check");
-    }
-  };
-  fit(); setTimeout(fit, 1500); // again once the app has measured the bars
-  // what went wrong inside the app since last time (files the code lock refused, crashes): into the Problem log
   toApp("app-log", {}, 5000).then(async (r) => {
     if (!r?.ok || !Array.isArray(r.list) || !r.list.length) return;
     const { reportError } = await import("./errors.js");
@@ -54,17 +40,6 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
       reportError("shown", `android ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `android app ${String(e?.app).slice(0, 10)}`);
     }
   });
-  addEventListener("resize", fit);
-  let dark = null;
-  const icons = () => { // light bar icons over a dark page (dark mode, the lock screen)
-    const now = document.documentElement.classList.contains("dark") || !!document.getElementById("lock");
-    if (now !== dark) { dark = now; toApp("bars", { dark: now }, 3000); }
-  };
-  icons();
-  const watch = new MutationObserver(icons);
-  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  if (document.body) watch.observe(document.body, { childList: true });
-  else addEventListener("DOMContentLoaded", () => { watch.observe(document.body, { childList: true }); icons(); });
 }
 
 // ---------- the Android app's own version (shown at the bottom of Settings) ----------
