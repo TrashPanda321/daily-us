@@ -51,7 +51,9 @@ export function lightsOn(p = widgetPrefs(), date = new Date()) {
 const W = 960, H = 480; // in pixels
 const FONT = '"Great Vibes", cursive';
 // Bulbs in the app's own colors (its accent, blush, warm gold, warm white), glossy like its painted icons.
-const bulbColors = (c) => [c.accent, "#ffb3c7", "#f6c56b", "#fff1d6", "#e8829b"];
+const bulbColors = (c, look) => look === "satin" ? [c.accent, "#f2c46d", "#fff4e2", "#8e0f24", "#e0a64a"] // red satin: deep red, gold, pearl
+  : [c.accent, "#ffb3c7", "#f6c56b", "#fff1d6", "#e8829b"];
+const lookBg = () => document.documentElement.dataset.lookBg || ""; // "pink" | "satin" | "" (plain), as the app's background
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 function colors() {
@@ -100,7 +102,7 @@ async function loadPhoto(path) {
 /** What one person's tile shows today. */
 async function tileFor(uid) {
   const item = itemsOf(today(), uid)[0];
-  if (!item) return { kind: "empty" };
+  if (!item) { const look = document.documentElement.dataset.lookEmpty; return { kind: "empty", img: look ? await loadArt(`art/empty-${look}.webp`) : null }; }
   const theirs = uid !== state.userId;
   const hidden = theirs && isHidden(item);
   const covered = hidden || blurOn(item) || puzzleLocked(item) || lockEnabled();
@@ -110,15 +112,16 @@ async function tileFor(uid) {
   return { kind: "blur", img: hidden ? null : await loadPhoto(item.path), hidden }; // no cover art yet: the photo, blurred
 }
 
-function drawTile(ctx, t, x, y, w, h, label, c) {
+function drawTile(ctx, t, x, y, w, h, c) {
   const r = Math.round(Math.min(w, h) * 0.1);
   ctx.save();
   rounded(ctx, x, y, w, h, r); ctx.fillStyle = c.empty; ctx.fill();
   if (t.img) cover(ctx, t.img, x, y, w, h, r, t.kind === "blur" ? 26 : 0);
   if (t.kind === "empty") {
     const s = Math.min(w, h) * 0.26;
+    if (t.img) cover(ctx, t.img, x, y, w, h, r); // the look's empty-spot picture, as on Today
     drawEmoji(ctx, "📷", x + w / 2 - s / 2, y + h / 2 - s * 0.4, s);
-    ctx.fillStyle = c.muted; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = t.img ? "#fff" : c.muted; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(fitText(ctx, "Not yet", w * 0.8, s * 0.55), x + w / 2, y + h / 2 + s * 0.6);
   }
   if (t.hidden) { // the same words as Today: post yours to see theirs
@@ -128,37 +131,29 @@ function drawTile(ctx, t, x, y, w, h, label, c) {
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(fitText(ctx, "Post yours to see", w * 0.86, s * 0.62), x + w / 2, y + h / 2 + s * 0.6);
   }
-  // the name, on a soft label in the corner
-  const fs = Math.round(h * 0.095);
-  ctx.font = `${fs}px ${FONT}`;
-  const name = fitText(ctx, label, w * 0.7, fs), nw = ctx.measureText(name).width;
-  ctx.fillStyle = "rgba(0,0,0,.38)"; rounded(ctx, x + fs * 0.4, y + h - fs * 1.75, nw + fs * 0.9, fs * 1.35, fs * 0.67); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.fillText(name, x + fs * 0.85, y + h - fs * 1.05);
   ctx.restore();
 }
 
-/** The card behind everything: the holiday frame (if any) round the theme's color. Returns the inside box. */
-function drawCard(ctx, w, h, frame, c, lights = false) {
+/** The card behind everything: the app's background, with the holiday frame (if any) round it. Returns the inside box. */
+function drawCard(ctx, w, h, frame, c, lights = false, bgArt = null) {
   ctx.clearRect(0, 0, w, h);
   const R = Math.round(Math.min(w, h) * 0.09);
   ctx.save(); rounded(ctx, 0, 0, w, h, R); ctx.clip();
   let inset = 0;
-  if (frame) {
+  if (frame && !lights) { // a holiday frame round the edge (the lights take its place in December)
     inset = Math.round(Math.min(w, h) * 0.075);
-    if (lights) { // under the lights: a soft band in the app's colors, like its cards
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, c.empty); g.addColorStop(1, c.card);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    } else drawFrameUnder(ctx, { W: w, H: h, x: inset, y: inset, spec: frame });
+    drawFrameUnder(ctx, { W: w, H: h, x: inset, y: inset, spec: frame });
+    rounded(ctx, inset, inset, w - 2 * inset, h - 2 * inset, Math.max(8, R - inset * 0.6)); ctx.clip();
   }
-  ctx.fillStyle = c.bg; rounded(ctx, inset, inset, w - 2 * inset, h - 2 * inset, Math.max(8, R - inset * 0.6)); ctx.fill();
+  // the app's own background, as on Today: its picture (pink hearts or red satin) under the same pale wash
+  ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h);
+  if (bgArt) { cover(ctx, bgArt, 0, 0, w, h, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
   ctx.restore();
   return inset;
 }
 
 /** One picture of the lights round the edge; `phase` changes which bulbs are bright, so flipping between them twinkles. */
-export function drawLights(w, h, phase, c = colors()) {
+export function drawLights(w, h, phase, c = colors(), look = lookBg()) {
   const cv = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = cv.getContext("2d");
   const m = Math.round(Math.min(w, h) * 0.035), sag = m * 0.55, step = Math.min(w, h) * 0.085;
   const pts = []; // along the edge, clockwise
@@ -168,7 +163,7 @@ export function drawLights(w, h, phase, c = colors()) {
   };
   edge(m, m, w - m, m); edge(w - m, m, w - m, h - m); edge(w - m, h - m, m, h - m); edge(m, h - m, m, m);
   // the wire: a little dip between each pair of bulbs
-  ctx.strokeStyle = "#c99a86"; ctx.lineWidth = Math.max(2, m * 0.14); // a thin rose-gold wire ctx.lineCap = "round";
+  ctx.strokeStyle = "#c99a86"; ctx.lineWidth = Math.max(2, m * 0.14); ctx.lineCap = "round"; // a thin rose-gold wire
   ctx.beginPath();
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], nx = -p.dy, ny = p.dx; // inward
@@ -177,21 +172,35 @@ export function drawLights(w, h, phase, c = colors()) {
   });
   ctx.stroke();
   // the bulbs, hanging inward from the wire
-  const bw = m * 0.62, bh = m * 1.05;
+  const bw = m * 0.7, bh = m * 1.2;
+  const bulb = () => { // a C9 bulb: round shoulders, a soft point at the tip
+    ctx.beginPath(); ctx.moveTo(0, bh * 0.08);
+    ctx.bezierCurveTo(bw * 0.62, bh * 0.12, bw * 0.55, bh * 0.78, 0, bh * 1.02);
+    ctx.bezierCurveTo(-bw * 0.55, bh * 0.78, -bw * 0.62, bh * 0.12, 0, bh * 0.08); ctx.closePath();
+  };
   pts.forEach((p, i) => {
-    const cols = bulbColors(c), col = cols[i % cols.length];
+    const cols = bulbColors(c, look), col = cols[i % cols.length];
     const lit = (i * 7 + phase * 3) % 5 !== 0; // most on; a different few dim in each picture
     const nx = -p.dy, ny = p.dx, ang = Math.atan2(ny, nx) - Math.PI / 2;
     ctx.save(); ctx.translate(p.x + nx * m * 0.2, p.y + ny * m * 0.2); ctx.rotate(ang);
-    ctx.fillStyle = "#d9b8a8"; rounded(ctx, -bw * 0.32, -bh * 0.12, bw * 0.64, bh * 0.3, bw * 0.12); ctx.fill(); // a rose-gold cap
-    if (lit) { ctx.shadowColor = col; ctx.shadowBlur = m * 1.1; }
-    ctx.globalAlpha = lit ? 1 : 0.45;
-    const gl = ctx.createRadialGradient(-bw * 0.15, bh * 0.38, bw * 0.05, 0, bh * 0.55, bh * 0.6); // glossy, lit from the top left
-    gl.addColorStop(0, "#fff"); gl.addColorStop(0.35, col); gl.addColorStop(1, col);
-    ctx.fillStyle = gl;
-    ctx.beginPath(); ctx.ellipse(0, bh * 0.55, bw / 2, bh * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.globalAlpha = lit ? 0.75 : 0.25; ctx.fillStyle = "#fff"; // a shine
-    ctx.beginPath(); ctx.ellipse(-bw * 0.15, bh * 0.4, bw * 0.12, bh * 0.18, -0.4, 0, Math.PI * 2); ctx.fill();
+    if (lit) { // the glow around it
+      const halo = ctx.createRadialGradient(0, bh * 0.55, 0, 0, bh * 0.55, bh * 1.3);
+      halo.addColorStop(0, col); halo.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.globalAlpha = 0.45; ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, bh * 0.55, bh * 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = lit ? 1 : 0.5;
+    const gl = ctx.createRadialGradient(-bw * 0.18, bh * 0.35, bw * 0.04, 0, bh * 0.55, bh * 0.62); // glass, lit from the top left
+    gl.addColorStop(0, "#fff"); gl.addColorStop(0.3, col); gl.addColorStop(1, col);
+    ctx.fillStyle = gl; bulb(); ctx.fill();
+    const rim = ctx.createRadialGradient(-bw * 0.1, bh * 0.45, bh * 0.2, 0, bh * 0.55, bh * 0.6); // rounder: a little shade at the edge
+    rim.addColorStop(0, "rgba(0,0,0,0)"); rim.addColorStop(1, "rgba(80,30,40,.28)");
+    ctx.fillStyle = rim; bulb(); ctx.fill();
+    ctx.globalAlpha = lit ? 0.85 : 0.35; ctx.fillStyle = "#fff"; // the shine
+    ctx.beginPath(); ctx.ellipse(-bw * 0.17, bh * 0.36, bw * 0.09, bh * 0.16, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    const cap = ctx.createLinearGradient(-bw * 0.3, 0, bw * 0.3, 0); // a rose-gold cap
+    cap.addColorStop(0, "#c99a86"); cap.addColorStop(0.45, "#f3dcd0"); cap.addColorStop(1, "#b9846f");
+    ctx.fillStyle = cap; rounded(ctx, -bw * 0.28, -bh * 0.14, bw * 0.56, bh * 0.26, bw * 0.1); ctx.fill();
     ctx.restore();
   });
   return cv;
@@ -210,27 +219,28 @@ export async function drawWidgets(p = widgetPrefs()) {
 
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
-  const inW = drawCard(w, W, H, frame, c, lights) + (lights ? H * 0.05 : H * 0.035);
-  const top = inW + H * 0.02, headH = H * 0.11, lineH = words ? H * 0.12 : 0;
-  w.fillStyle = c.accent; w.textBaseline = "middle"; w.textAlign = "left"; w.font = `${headH * 0.85}px ${FONT}`;
-  w.fillText("Daily Us", inW + H * 0.02, top + headH / 2);
-  w.fillStyle = c.muted; w.textAlign = "right"; w.font = `${headH * 0.7}px ${FONT}`;
-  w.fillText(new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), W - inW - H * 0.02, top + headH / 2);
-  const gap = H * 0.035, tileY = top + headH + gap * 0.5, tileH = H - tileY - inW - lineH - (words ? gap * 0.6 : 0);
-  const tileW = (W - 2 * inW - gap) / 2;
-  drawTile(w, me, inW, tileY, tileW, tileH, "You", c);
-  drawTile(w, them, inW + tileW + gap, tileY, tileW, tileH, theirName, c);
-  if (words) {
-    const y = H - inW - lineH / 2, size = lineH * 0.72;
-    w.fillStyle = c.accent; w.textAlign = "left"; // pink, like the line on Today
-    const t = fitText(w, words.text, W - 2 * inW - size * 1.6, lineH * 0.7), tw = w.measureText(t).width;
-    const x0 = (W - tw - size * 1.2) / 2;
-    if (words.lead) { drawEmoji(w, words.emoji, x0, y, size, true); w.fillText(t, x0 + size * 1.2, y); }
-    else { w.fillText(t, x0, y); drawEmoji(w, words.emoji, x0 + tw + size * 0.2, y, size, true); }
+  const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
+  const inW = drawCard(w, W, H, frame, c, lights, bgArt) + (lights ? H * 0.11 : H * 0.05);
+  const top = inW, headH = H * 0.11, lineH = words ? H * 0.08 : 0, nameH = H * 0.1, gap = H * 0.03;
+  w.textBaseline = "middle"; w.textAlign = "left";
+  w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`; w.fillText("Daily Us", inW, top + headH / 2); // the app's name, in its title script
+  w.fillStyle = c.muted; w.textAlign = "right"; w.font = `${headH * 0.5}px ${FONT}`;
+  w.fillText(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }), W - inW, top + headH / 2);
+  if (words) { // the line about your weather, in the accent color, as on Today
+    const y = top + headH + lineH / 2, size = lineH * 0.8;
+    w.fillStyle = c.accent; w.textAlign = "left";
+    const t = fitText(w, words.text, W - 2 * inW - size * 1.4, lineH * 0.8), tw = w.measureText(t).width;
+    if (words.lead) { drawEmoji(w, words.emoji, inW, y, size, true); w.fillText(t, inW + size * 1.2, y); }
+    else { w.fillText(t, inW, y); drawEmoji(w, words.emoji, inW + tw + size * 0.3, y, size, true); }
   }
+  const tileY = top + headH + lineH + gap * 0.5, tileH = H - tileY - inW - nameH, tileW = (W - 2 * inW - gap) / 2;
+  drawTile(w, me, inW, tileY, tileW, tileH, c);
+  drawTile(w, them, inW + tileW + gap, tileY, tileW, tileH, c);
+  w.fillStyle = c.text; w.textAlign = "left"; // the names under the photos
+  for (const [x, name] of [[inW, "You"], [inW + tileW + gap, theirName]]) w.fillText(fitText(w, name, tileW * 0.9, nameH * 0.62), x + nameH * 0.1, tileY + tileH + nameH * 0.5);
 
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
-  return { wide, wideLights: phases.map((k) => drawLights(W, H, k, c)),
+  return { wide, wideLights: phases.map((k) => drawLights(W, H, k, c, look)),
     tiles: { me: me.kind, them: them.kind, hidden: !!them.hidden }, frame: frame?.id || null };
 }
 
