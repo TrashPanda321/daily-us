@@ -290,3 +290,8 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .wx-dtemp { text-align: right; white-space: nowrap; }
 .widget-card .switch-row > span { display: grid; gap: 2px; } /* the hint sits under its name, never run into it */
 .widget-card .switch-row .small { font-size: 13px; }
+.widget-card .choice-label { margin: 12px 0 6px; }
+.segmented.choices { margin-bottom: 8px; }
+.segmented.choices button { padding: 8px 4px; line-height: 1.15; } /* long names wrap onto two lines */
+.widget-card .segmented { background: none; border: 1px solid var(--line); } /* the card's own background shows, nothing darker */
+.widget-card .segmented button.on { background: var(--accent); color: #fff; }

@@ -184,12 +184,30 @@ function drawCard(ctx, w, h, frame, c, lights = false, bgArt = null) {
 }
 
 const GLOW_STEPS = 16, GLOW_MS = 120; // a full twinkle about every 2 seconds
-/** The painted frame across the whole card (its cream inside stays). Returns the inside margin. */
-function drawPainted(ctx, w, h, art, inset) {
+/** The painted frame across the whole card, over the app's own background (as on Today). Returns the inside margin. */
+function drawPainted(ctx, w, h, art, inset, c, bgArt) {
   ctx.clearRect(0, 0, w, h);
   ctx.save(); rounded(ctx, 0, 0, w, h, Math.round(Math.min(w, h) * 0.09)); ctx.clip();
+  ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h);
+  if (bgArt) { cover(ctx, bgArt, 0, 0, w, h, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = c.bg; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
   ctx.drawImage(art, 0, 0, w, h); ctx.restore();
   return Math.round(h * inset);
+}
+const paintedCache = new Map();
+/** A painted frame with its plain cream middle (and corners) made see-through, so her background shows inside. */
+async function loadPainted(src) {
+  if (paintedCache.has(src)) return paintedCache.get(src);
+  const img = await loadArt(src);
+  if (!img) return null;
+  const cv = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }), ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height), px = d.data;
+  for (let i = 0; i < px.length; i += 4) { // how far from the cream: the garland stays, the flat middle goes
+    const far = Math.max(Math.abs(px[i] - 251), Math.abs(px[i + 1] - 245), Math.abs(px[i + 2] - 238));
+    px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (far - 10) / 22)));
+  }
+  ctx.putImageData(d, 0, 0); paintedCache.set(src, cv);
+  return cv;
 }
 
 /** One picture of the lights round the edge; `phase` changes which bulbs are bright, so flipping between them twinkles. */
@@ -261,8 +279,8 @@ export async function drawWidgets(p = widgetPrefs()) {
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
   const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
   // painted Christmas garland (11labs) when the lights are up or the Christmas frame is picked: its own bulbs twinkle
-  const painted = lights || frame?.id === "christmas" ? PAINTED.christmas : null, paintedArt = painted ? await loadArt(painted.src) : null;
-  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset)
+  const painted = lights || frame?.id === "christmas" ? PAINTED.christmas : null, paintedArt = painted ? await loadPainted(painted.src) : null;
+  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt)
     : Math.max(drawCard(w, W, H, frame, c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
   const top = inW, headH = H * 0.11, gap = H * 0.035;
   w.textBaseline = "middle"; w.textAlign = "left";
@@ -436,8 +454,12 @@ export function updateWidgets(wait = 1500, force = false) {
 const LIGHTS = [["auto", "Dec 1 – Jan 6"], ["on", "Always"], ["off", "Off"]];
 export function widgetCard() {
   const p = widgetPrefs(), frame = widgetFrame(p);
-  const pick = (key, label) => html`<label class="switch-row"><span><b>${label}</b></span>
-        <select data-widget="${key}">${SLOTS.map(([id, name]) => html`<option value="${id}" ${p[key] === id ? "selected" : ""}>${name}</option>`).joinHtml("")}</select></label>`;
+  // choices as buttons in the app's own style (no phone pop-up list)
+  const choices = (key, label, list) => html`<p class="choice-label"><b>${label}</b></p>
+      <div class="segmented choices" role="radiogroup" aria-label="${label}">${list.map(([id, name]) => html`<button
+        class="${p[key] === id ? "on" : ""}" role="radio" aria-checked="${p[key] === id}" data-action="widget-pick"
+        data-k="${key}" data-v="${id}">${name}</button>`).joinHtml("")}</div>`;
+  const pick = (key, label) => choices(key, label, SLOTS);
   const sw = (key, label, hint) => html`<label class="switch-row"><span><b>${label}</b><span class="muted small">${hint}</span></span>
         <input type="checkbox" class="switch" data-widget="${key}" ${p[key] ? "checked" : ""}></label>`;
   return html`<div class="card widget-card"><h2>${icon("star", "⭐")} Widget</h2>
@@ -447,20 +469,13 @@ export function widgetCard() {
       ${pick("left", "Left")}
       ${pick("right", "Right")}
       <h3>The top</h3>
-      <label class="switch-row"><span><b>Top left</b></span>
-        <select data-widget="title">${TITLES.map(([id, name]) => html`<option value="${id}" ${p.title === id ? "selected" : ""}>${name}</option>`).joinHtml("")}</select></label>
+      ${choices("title", "Top left", TITLES)}
       ${sw("time", `${partnerName()}'s time`, "Live, where they are.")}
       ${sw("note", "Love note", "A sealed envelope when one's waiting for you. Never the words.")}
       ${sw("date", "Date", "Today's date on the right.")}
       <h3>Holidays</h3>
-      <label class="switch-row"><span><b>Holiday frame</b><span class="muted small">${p.frame === "auto"
-        ? (frame ? html`${esc(frame.label)} right now` : "Plain until the next holiday")
-        : "The same one all year"}</span></span>
-        <select data-widget="frame">
-          <option value="auto" ${p.frame === "auto" ? "selected" : ""}>Holidays</option>
-          <option value="none" ${p.frame === "none" ? "selected" : ""}>None</option>
-          ${WIDGET_FRAMES.map((f) => html`<option value="${f.id}" ${p.frame === f.id ? "selected" : ""}>${esc(f.label)}</option>`).joinHtml("")}
-        </select></label>
+      ${choices("frame", "Holiday frame", [["auto", "Holidays"], ["none", "None"], ...WIDGET_FRAMES.map((f) => [f.id, f.label])])}
+      <p class="muted small">${p.frame === "auto" ? (frame ? html`${esc(frame.label)} right now` : "Plain until the next holiday") : "The same one all year"}</p>
       <div class="segmented" role="radiogroup" aria-label="Christmas lights">${LIGHTS.map(([id, label]) => html`<button
         class="${p.lights === id ? "on" : ""}" role="radio" aria-checked="${p.lights === id}" data-action="widget-lights"
         data-v="${id}">${label}</button>`).joinHtml("")}</div>
@@ -475,6 +490,12 @@ export function widgetChange(el) {
   setWidgetPrefs({ [key]: el.type === "checkbox" ? el.checked : el.value });
 }
 export const actions = {
+  "widget-pick": (el) => {
+    const key = el.dataset.k, v = el.dataset.v;
+    const ok = key === "left" || key === "right" ? SLOTS.some(([id]) => id === v) : key === "title" ? TITLES.some(([id]) => id === v)
+      : key === "frame" ? v === "auto" || v === "none" || WIDGET_FRAMES.some((f) => f.id === v) : false;
+    if (ok) { setWidgetPrefs({ [key]: v }); render({ quiet: true }); }
+  },
   "widget-lights": (el) => { if (LIGHTS.some(([id]) => id === el.dataset.v)) { setWidgetPrefs({ lights: el.dataset.v }); render({ quiet: true }); } },
 };
 
