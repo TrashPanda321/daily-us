@@ -28,6 +28,7 @@ window.makeBackend = async (answer = () => {}) => {
       upload: (...args) => reply({ storage: "upload", args, ops: [] }),
       remove: (...args) => reply({ storage: "remove", args, ops: [] }),
       download: (...args) => reply({ storage: "download", args, ops: [] }),
+      createSignedUrl: (name) => reply({ storage: "signed", args: [name], ops: [] }),
     }) },
   };
   window.op = (q, name) => q.ops.find((o) => o[0] === name)?.slice(1);
@@ -192,5 +193,15 @@ section("database", async ({ page, t, go }) => {
   t("a restore the database refuses throws", await check(async () => {
     const be = await makeBackend(() => ({ data: null, error: { message: "not yours" } }));
     return be.putBack("photos", [{ id: "p1" }]).then(() => false, (e) => e.message === "not yours");
+  }));
+  // app updates: always fetched fresh (storage lets phones keep a copy for an hour, which hid a new version)
+  t("app update files are fetched fresh, never a kept copy", await check(async () => {
+    const be = await makeBackend((q) => q.storage === "signed" ? { data: { signedUrl: `https://x.supabase.co/sign/${q.args[0]}?token=t` }, error: null } : undefined);
+    const seen = [], realFetch = window.fetch;
+    window.fetch = async (url, opts) => { seen.push([String(url), opts?.cache]); return new Response(url.includes("version.json") ? '{"versionCode":12}' : "sig"); };
+    try {
+      const note = await be.appUpdate();
+      return note?.version === '{"versionCode":12}' && note.sig === "sig" && seen.length === 2 && seen.every(([, c]) => c === "no-store");
+    } finally { window.fetch = realFetch; }
   }));
 });

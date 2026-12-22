@@ -123,7 +123,13 @@ const coreActions = {
     } catch (e) { toast(friendlyError(e)); }
   },
   "retry": async () => { await refresh({ quiet: false }); },
-  "refresh": async () => { checkAppUpdate(true); if (await refresh({ quiet: false })) toast("Up to date"); }, // in the Android app: a newer app too
+  "refresh": async () => { // in the Android app: a newer app too, and it says what it found
+    const app = checkAppUpdate(true);
+    if (await refresh({ quiet: false })) toast("Up to date");
+    const r = await app;
+    if (r === "installing") toast("Installing the new app version");
+    else if (r === "failed") toast("Couldn't update the app. It's in the Problem log");
+  },
 };
 
 // Each feature keeps the taps it handles (its own `actions`); put together on the first tap,

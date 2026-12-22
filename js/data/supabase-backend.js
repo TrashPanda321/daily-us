@@ -149,15 +149,24 @@ export class SupabaseBackend {
 
   /** Notifications waiting for the Android app (the words never go through Google: see her-app.sql). */
   /** A new version of the Android app, if one's been put in the private "app" storage: its signed note, or null. */
+  /** One file from the private "app" folder, always fresh: storage lets phones keep a copy for an hour, which
+   *  would hide a new version just uploaded. */
+  async appFile(name) {
+    const { data, error } = await this.sb.storage.from("app").createSignedUrl(name, 120);
+    if (error || !data?.signedUrl) return null;
+    const res = await fetch(data.signedUrl, { cache: "no-store" });
+    return res.ok ? res.blob() : null;
+  }
+
   async appUpdate() {
-    const get = async (name) => { const { data, error } = await this.sb.storage.from("app").download(name); return error || !data ? null : (await data.text()).trim(); };
+    const get = async (name) => { const b = await this.appFile(name); return b ? (await b.text()).trim() : null; };
     const [version, sig] = await Promise.all([get("version.json"), get("version.sig")]);
     return version && sig ? { version, sig } : null;
   }
 
   async appUpdateFile() {
-    const { data, error } = await this.sb.storage.from("app").download("daily-us.apk");
-    if (error) throw error;
+    const data = await this.appFile("daily-us.apk");
+    if (!data) throw new Error("the new app couldn't be downloaded");
     return data;
   }
 
