@@ -37,6 +37,11 @@ section("connections", async ({ t }) => {
     if (!ok) strays.push(`${f}: ${u}`);
   }
   t("no address in the code that isn't approved", !strays.length, strays.join(", "));
+  // Firebase's settings stay in the private repo: no Google key or config file in this public one
+  const tracked = require("child_process").execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+  const leaks = tracked.filter((f) => /google-services\.json$|firebase\.properties$|\.jks$|\.pem$|keys\.properties$/.test(f)
+    || (fs.existsSync(path.join(ROOT, f)) && /\.(js|java|xml|gradle|json|properties|html)$/.test(f) && /AIza[0-9A-Za-z_-]{35}|BEGIN (EC |RSA )?PRIVATE KEY/.test(read(f))));
+  t("no Firebase settings, keys or passwords in the public code", !leaks.length, leaks.join(", "));
   // the Android app's own lock lets through exactly the same places
   const site = read("android/app/src/main/java/app/dailyus/android/Site.java");
   t("the Android app's lock matches", site.includes(`SUPABASE = "${DB}"`) && site.includes('WEATHER = "api.weather.gov"')

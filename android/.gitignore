@@ -7,3 +7,4 @@ local.properties
 *.jks
 *.keystore
 keys.properties
+google-services.json

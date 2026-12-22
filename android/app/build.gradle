@@ -4,12 +4,17 @@ plugins { id "com.android.application" }
 def keyProps = new Properties()
 def keyFile = file(System.getenv("DAILY_US_KEYS") ?: "../../../daily-us-private/android-signing/keys.properties")
 if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+// Firebase's settings for her app: kept in the private repo (never in this public one), put in at build time.
+def fbProps = new Properties()
+def fbFile = file(System.getenv("DAILY_US_FIREBASE") ?: "../../../daily-us-private/android-signing/firebase.properties")
+if (fbFile.exists()) fbFile.withInputStream { fbProps.load(it) }
 
 android {
   namespace "app.dailyus.android"
   compileSdk 36
   defaultConfig {
     applicationId "app.dailyus.android"
+    ["fb_app_id", "fb_api_key", "fb_project_id", "fb_sender_id"].each { resValue "string", it, fbProps.getProperty(it, "unset") }
     minSdk 29
     targetSdk 36
     versionCode 1
