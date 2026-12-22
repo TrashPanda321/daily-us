@@ -8,7 +8,7 @@ const fakeApp = () => {
   globalThis.__toApp = [];
   window.DailyUsApp = { onmessage: null, postMessage(s) {
     const m = JSON.parse(s); globalThis.__toApp.push(m);
-    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1" }) }), 5);
+    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1", top: 24, bottom: 48 }) }), 5);
   } };
 };
 
@@ -36,6 +36,11 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("the widgets are handed to the app", !!first);
   t("notifications: the app has none set up yet, so it says so", await page.evaluate(async () => (await import("/js/app/state.js")).state.push) === "app-none");
   t("wide widget is 960×480", String(size(first.wide)) === "960,480", size(first.wide));
+  // edge to edge: the page pads itself by the phone's bars, and asks for bar icons to suit it
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom").trim() === "48px", null, { timeout: 5000 }).catch(() => {});
+  t("the page pads itself by the phone's bars", await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
+    return c.getPropertyValue("--safe-top").trim() === "24px" && c.getPropertyValue("--safe-bottom").trim() === "48px"; }));
+  t("it asks for bar icons to suit the page", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "bars" && typeof m.dark === "boolean")));
   t("just the one widget", !("small" in first) && !("smallLights" in first), Object.keys(first));
   fs.mkdirSync(SHOTS, { recursive: true });
   fs.writeFileSync(path.join(SHOTS, "widget-wide.png"), Buffer.from(first.wide, "base64"));

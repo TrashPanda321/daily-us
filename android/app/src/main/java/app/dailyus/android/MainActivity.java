@@ -29,9 +29,14 @@ import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +44,9 @@ import java.util.List;
 public class MainActivity extends ComponentActivity {
   /** While this is on screen, the pages keep the widgets up to date themselves. */
   static volatile boolean onScreen = false;
+  /** How much of the screen the status bar (top) and the button bar (bottom) cover, in page pixels; the page pads itself by these. */
+  static volatile int insetTop = 0, insetBottom = 0;
+  private static WeakReference<MainActivity> shown = new WeakReference<>(null);
 
   private static final int PICK = 1, ASK_MEDIA = 2, ASK_PLACE = 3, ASK_CAMERA = 4, ASK_NOTIFY = 5;
   private WebView web;
@@ -70,10 +78,33 @@ public class MainActivity extends ComponentActivity {
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     root.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     setContentView(root);
+    // edge to edge: the page draws under the status and button bars (no white strip), and pads itself by their size
+    WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+    getWindow().setStatusBarContrastEnforced(false);
+    getWindow().setNavigationBarContrastEnforced(false);
+    ViewCompat.setOnApplyWindowInsetsListener(root, (v, in) -> {
+      Insets b = in.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+      float d = getResources().getDisplayMetrics().density;
+      insetTop = Math.round(b.top / d);
+      insetBottom = Math.round(b.bottom / d);
+      return in;
+    });
+    shown = new WeakReference<>(this);
     if (saved == null || web.restoreState(saved) == null) web.loadUrl(Site.BASE);
     askForNotifications();
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override public void handleOnBackPressed() { back(); }
+    });
+  }
+
+  /** Light status and button icons over a dark page (dark mode, the lock screen), dark ones over a light page. */
+  static void barIcons(boolean darkPage) {
+    MainActivity a = shown.get();
+    if (a == null) return;
+    a.runOnUiThread(() -> {
+      androidx.core.view.WindowInsetsControllerCompat c = WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView());
+      c.setAppearanceLightStatusBars(!darkPage);
+      c.setAppearanceLightNavigationBars(!darkPage);
     });
   }
 

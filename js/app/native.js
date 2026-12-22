@@ -30,6 +30,29 @@ export function toApp(type, data = {}, wait = 20000) {
   });
 }
 
+// ---------- the phone's own bars: the app draws the page edge to edge, under the status and button bars ----------
+if (inApp && !location.pathname.endsWith("widget.html")) {
+  const px = (n) => `${Math.max(0, Math.min(200, Math.round(Number(n) || 0)))}px`; // only a plain size, whatever comes back
+  const fit = async () => { // pad the page by the bars, so nothing sits under the clock or the buttons
+    const r = await toApp("insets", {}, 3000);
+    if (!r?.ok) return;
+    document.documentElement.style.setProperty("--safe-top", px(r.top));
+    document.documentElement.style.setProperty("--safe-bottom", px(r.bottom));
+  };
+  fit(); setTimeout(fit, 1500); // again once the app has measured the bars
+  addEventListener("resize", fit);
+  let dark = null;
+  const icons = () => { // light bar icons over a dark page (dark mode, the lock screen)
+    const now = document.documentElement.classList.contains("dark") || !!document.getElementById("lock");
+    if (now !== dark) { dark = now; toApp("bars", { dark: now }, 3000); }
+  };
+  icons();
+  const watch = new MutationObserver(icons);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (document.body) watch.observe(document.body, { childList: true });
+  else addEventListener("DOMContentLoaded", () => { watch.observe(document.body, { childList: true }); icons(); });
+}
+
 // ---------- saving files: the app's pages can't download or share files themselves ----------
 const CHUNK = 512 * 1024; // sent in pieces so a big zip doesn't have to fit in one message
 

@@ -29,6 +29,8 @@ import org.json.JSONObject;
  *  file-*       save a photo, video or zip into the phone, in pieces
  *  push-token   this phone's address for Firebase's blank "wake up" signal
  *  notices      notifications to show (only from the widget page; the words never pass through Google)
+ *  insets       how much the status and button bars cover (the app's own page only)
+ *  bars         light or dark bar icons to suit the page (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
   interface Done { void done(String result); }
@@ -63,6 +65,10 @@ final class Bridge implements WebViewCompat.WebMessageListener {
         case "file-cancel": cancel(m.optString("file")); ok = true; break;
         case "push-token": r.put("token", PushService.token(ctx)); ok = true; break;
         case "notices": ok = Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl()))) && Notices.show(ctx, m.optJSONArray("list")); break; // only the unseen widget page
+        case "insets": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
+          if (ok) { r.put("top", MainActivity.insetTop); r.put("bottom", MainActivity.insetBottom); } break;
+        case "bars": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
+          if (ok) MainActivity.barIcons(m.optBoolean("dark")); break;
         default: ok = false;
       }
       r.put("ok", ok);
