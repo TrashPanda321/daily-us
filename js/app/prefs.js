@@ -72,6 +72,14 @@ export async function sendPrefs() {
     saveSnap(s);
   } catch (e) { logFailure("settings: send")(e); } finally { sending = false; } // goes again next time
 }
+/** Signing out: stop sending, and count what signing out removed (`keys`) as matching the account, not as a change
+ *  of yours. Otherwise the removal would go up and wipe it from the account, and signing back in wouldn't bring it back. */
+export function stopPrefs(keys = []) {
+  on = false; clearTimeout(timer);
+  const s = snap();
+  for (const k of keys) if (synced(k)) s[k] = get(k);
+  saveSnap(s);
+}
 let timer = 0;
 const soon = () => { clearTimeout(timer); timer = setTimeout(sendPrefs, 1500); };
 document.addEventListener("click", soon, true);

@@ -83,7 +83,8 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   await reopen();
   const after = await page.evaluate(() => [!!document.querySelector("#lock:not(.lk-gone)"), localStorage.getItem("daily-us-lock-bio"), globalThis.__toApp.some((m) => m.type === "bio-off")]);
   t("a fingerprint added to the phone: still locked, and it turns itself off", after[0] && !after[1] && after[2], JSON.stringify(after));
-  if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-stage");
+  if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-clock"); // a tap anywhere, even the clock, opens the keypad
+  t("a tap on the clock opens the keypad", !!(await page.$("#lock.lk-asking")));
   await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
   t("the passcode still opens it", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)")));
   const line = await page.evaluate(async () => (await import("/js/app/health.js")).healthLine());

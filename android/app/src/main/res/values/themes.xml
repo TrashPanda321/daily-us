@@ -7,9 +7,9 @@
     <item name="android:enforceNavigationBarContrast">false</item>
     <item name="android:enforceStatusBarContrast">false</item>
     <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightStatusBar">false</item>
     <item name="android:colorAccent">@color/accent</item>
   </style>
-  <color name="bg">#fff7f8</color>
+  <color name="bg">#1a0d10</color> <!-- her dark satin, so opening never flashes white before the page draws -->
   <color name="accent">#f4577e</color>
 </resources>

@@ -277,7 +277,7 @@ function showScreen(mode, { onForgot } = {}) {
         if (confirm("Forgot your passcode? You'll be signed out and the passcode will be removed. Sign back in with your email and password, then set a new one in Settings.")) {
           clearLock(); finish(true); onForgot?.();
         }
-      } else if (root?.classList.contains("lk-closed") && ev.target.closest(".lk-stage, .lk-hint")) openUp();
+      } else if (root?.classList.contains("lk-closed")) openUp(); // anywhere on the closed screen: the clock, the heart, the countdown
     });
     const onKey = (ev) => {
       if (!root) return;

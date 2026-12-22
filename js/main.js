@@ -97,7 +97,7 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
 
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed
-  startLock({ onForgot: () => signOutNow(), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
+  startLock({ onForgot: () => signOutNow({ forgotPasscode: true }), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
   // The Android app checks every file itself (its code lock), so no offline copy there.
   if (inApp) navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
   else if ("serviceWorker" in navigator && location.protocol !== "file:") {

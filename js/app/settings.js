@@ -55,8 +55,12 @@ export function lockCard() {
   </div>`;
 }
 
-export async function signOutNow() {
-  clearLock({ keepFingerprint: true }); // the passcode comes back with the account's settings on signing in
+/** forgotPasscode: from "Forgot passcode?" on the lock: the passcode is removed from the account too, so it
+ *  never comes back. Otherwise it stays on the account and comes back when you sign in again. */
+export async function signOutNow({ forgotPasscode = false } = {}) {
+  if (forgotPasscode) await api.mergePrefs({ "daily-us-lock": null }).catch(logFailure("sign out: forget the passcode"));
+  clearLock({ keepFingerprint: !forgotPasscode }); // the passcode comes back with the account's settings on signing in
+  (await import("./prefs.js")).stopPrefs(["daily-us-lock"]); // (loaded here: prefs.js imports this file) signing out isn't a settings change: nothing goes up, and signing in brings them back
   try {
     const sub = await (await swRegistration()).pushManager.getSubscription();
     if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }

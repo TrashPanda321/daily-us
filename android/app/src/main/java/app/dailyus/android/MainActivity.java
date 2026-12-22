@@ -67,7 +67,11 @@ public class MainActivity extends ComponentActivity {
   }
   /** The open screen, for Android's fingerprint prompt (it needs one to sit on). */
   static MainActivity showing() { MainActivity a = shown.get(); return a != null && onScreen ? a : null; }
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); noteOpened(i); }
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i); setIntent(i); noteOpened(i);
+    // already open: tell the page straight away (it asks which half), rather than waiting on it to notice it's visible
+    if (opened != null && web != null) web.evaluateJavascript("dispatchEvent(new Event('dailyus-open'))", null);
+  }
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle saved) {
@@ -84,7 +88,7 @@ public class MainActivity extends ComponentActivity {
     Site.lockServiceWorkers();
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new Chrome());
-    web.setBackgroundColor(Color.parseColor("#fff7f8"));
+    web.setBackgroundColor(Color.parseColor("#1a0d10")); // dark like her look: no white flash before the page draws
     offline = offlineView();
     FrameLayout root = new FrameLayout(this);
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -144,11 +148,11 @@ public class MainActivity extends ComponentActivity {
     box.setOrientation(LinearLayout.VERTICAL);
     box.setGravity(android.view.Gravity.CENTER);
     box.setPadding(64, 64, 64, 64);
-    box.setBackgroundColor(Color.parseColor("#fff7f8"));
+    box.setBackgroundColor(Color.parseColor("#1a0d10"));
     TextView t = new TextView(this);
     t.setText(R.string.offline);
     t.setTextSize(18);
-    t.setTextColor(Color.parseColor("#2b1f24"));
+    t.setTextColor(Color.parseColor("#f5e6ea"));
     t.setGravity(android.view.Gravity.CENTER);
     Button b = new Button(this);
     b.setText(R.string.try_again);
