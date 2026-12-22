@@ -414,10 +414,9 @@ export function updateWidgets(wait = 1500, force = false) {
   });
 }
 
-// ---------- Settings → Widget (only in the Android app) ----------
+// ---------- Settings → Look → Widget (on both phones; only the Android app has the widget itself) ----------
 const LIGHTS = [["auto", "Dec 1 – Jan 6"], ["on", "Always"], ["off", "Off"]];
 export function widgetCard() {
-  if (!inApp) return ""; // only inside the Android app, and only here: the widget itself just opens the app
   const p = widgetPrefs(), frame = widgetFrame(p);
   const pick = (key, label) => html`<label class="switch-row"><span><b>${label}</b></span>
         <select data-widget="${key}">${SLOTS.map(([id, name]) => html`<option value="${id}" ${p[key] === id ? "selected" : ""}>${name}</option>`).joinHtml("")}</select></label>`;
@@ -425,7 +424,7 @@ export function widgetCard() {
         <input type="checkbox" class="switch" data-widget="${key}" ${p[key] ? "checked" : ""}></label>`;
   return html`<div class="card widget-card"><h2>${icon("star", "⭐")} Widget</h2>
       <img id="widget-preview" class="widget-preview" alt="How the widget looks right now">
-      <p class="muted small">Long-press the home screen, tap Widgets and find Daily Us to add it.</p>
+      <p class="muted small">${inApp ? "Long-press the home screen, tap Widgets and find Daily Us to add it." : "The widget is on the Android app. This shows how it looks with these choices."}</p>
       <h3>The two sides</h3>
       ${pick("left", "Left")}
       ${pick("right", "Right")}

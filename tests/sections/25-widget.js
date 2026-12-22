@@ -26,7 +26,7 @@ section("widget", async ({ ctx, page, t, go }) => {
   await go();
   await page.click(".tab[data-tab=settings], [data-action=tab][data-v=settings], [data-tab=settings]").catch(() => {});
   await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
-  t("no Widget settings in the browser", !(await page.$(".widget-card")));
+  t("Widget settings on the iPhone too, under Look", !!(await page.$(".look-card .widget-card")));
 
   await ctx.addInitScript(fakeApp);
   await page.reload(); await page.waitForSelector(".tabbar", { timeout: 15000 });

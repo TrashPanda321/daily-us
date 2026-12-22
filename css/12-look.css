@@ -288,3 +288,5 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .wx-day:first-of-type { border-top: 0; }
 .wx-dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx-dtemp { text-align: right; white-space: nowrap; }
+.widget-card .switch-row > span { display: grid; gap: 2px; } /* the hint sits under its name, never run into it */
+.widget-card .switch-row .small { font-size: 13px; }
