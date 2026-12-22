@@ -38,6 +38,11 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
     if (!r?.ok) return;
     document.documentElement.style.setProperty("--safe-top", px(r.top));
     document.documentElement.style.setProperty("--safe-bottom", px(r.bottom));
+    if (!fit.logged) { // once a session, to the Problem log: what Android says about its bars, to check the bar fix from the other phone
+      fit.logged = true;
+      const { reportError } = await import("./errors.js");
+      reportError("shown", `bars: top ${px(r.top)} bottom ${px(r.bottom)} · page ${innerWidth}x${innerHeight} · screen ${screen.width}x${screen.height}`, "android bars check");
+    }
   };
   fit(); setTimeout(fit, 1500); // again once the app has measured the bars
   addEventListener("resize", fit);
