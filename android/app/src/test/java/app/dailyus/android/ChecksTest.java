@@ -93,6 +93,17 @@ public class ChecksTest {
     assertNotNull(WidgetStore.views(c)); // shows "Open Daily Us…" instead
   }
 
+  @Test public void reachesOnlyTheApprovedPlaces() {
+    for (String ok : new String[]{"https://trashpanda321.github.io/daily-us/js/main.js", "https://mmpvzpnvqdztxpmqedpy.supabase.co/rest/v1/photos",
+        "https://api.weather.gov/points/1,2", "data:image/png;base64,AA==", "blob:https://trashpanda321.github.io/1234"})
+      assertTrue(ok, Site.allowed(Uri.parse(ok)));
+    for (String no : new String[]{"https://evil.example/", "http://api.weather.gov/", "https://api.weather.gov:444/", "https://other.supabase.co/",
+        "https://mmpvzpnvqdztxpmqedpy.supabase.co.evil.example/", "https://trashpanda321.github.io/other/", "https://fonts.googleapis.com/x",
+        "file:///etc/hosts", "javascript:alert(1)", "content://x"})
+      assertFalse(no, Site.allowed(Uri.parse(no)));
+    assertFalse(Site.allowed(null));
+  }
+
   @Test public void showsOnlyNotificationsThatLookRight() throws Exception {
     long now = System.currentTimeMillis();
     JSONArray ok = new JSONArray().put(new JSONObject().put("title", "Alex posted today's photo 💌").put("body", "Post yours to see it").put("tag", "photo-1").put("at", now));

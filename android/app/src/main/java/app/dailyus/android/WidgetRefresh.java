@@ -58,6 +58,7 @@ public class WidgetRefresh extends ListenableWorker {
     if (MainActivity.onScreen || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { done.set(Result.success()); return; }
     Context c = getApplicationContext();
     WebView web = new WebView(c);
+    Site.lockServiceWorkers();
     MainActivity.setUp(web.getSettings());
     web.getSettings().setGeolocationEnabled(false);
     Handler h = new Handler(Looper.getMainLooper());
@@ -78,6 +79,7 @@ public class WidgetRefresh extends ListenableWorker {
     }
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; } // it never goes anywhere else
+      @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Site.check(r); } // the connection lock
     });
     h.postDelayed(finish, TIMEOUT_MS);
     done.addCancellationListener(() -> h.post(finish), (r) -> h.post(r));

@@ -61,6 +61,7 @@ public class MainActivity extends ComponentActivity {
     setUp(web.getSettings());
     bridge = new Bridge(this, null);
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.addWebMessageListener(web, "DailyUsApp", Site.ORIGINS, bridge);
+    Site.lockServiceWorkers();
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new Chrome());
     web.setBackgroundColor(Color.parseColor("#fff7f8"));
@@ -114,6 +115,9 @@ public class MainActivity extends ComponentActivity {
   }
 
   private final class Client extends WebViewClient {
+    /** The connection lock: only the app's pages, the database and NOAA can be reached. */
+    @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return Site.check(req); }
+
     /** The app's own pages open here; any other link opens in the phone's browser (https only). */
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
       Uri u = req.getUrl();
