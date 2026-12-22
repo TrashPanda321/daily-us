@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
-import { showWidgetPreview, updateWidgets, widgetCard } from "./widget.js";
+import { showWidgetPreview, updateWidgets } from "./widget.js";
 import { inApp } from "./native.js";
 import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";
@@ -375,7 +375,6 @@ export function viewSettings() {
     ${notificationsCard()}
     ${slideshowCard()}
     ${themeCard()}
-    ${widgetCard()}
     ${lookCard()}
     <div class="card notif group-card"><h2>${icon("lock", "🔒")} Security</h2>${lockCard()}${accountCard()}</div>
     <div class="card notif group-card"><h2>${icon("box", "📦")} Backups</h2>${exportCard()}${backupCard()}</div>

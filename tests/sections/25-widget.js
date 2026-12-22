@@ -42,23 +42,34 @@ section("widget", async ({ ctx, page, t, go }) => {
   if (first.wideLights[0]) fs.writeFileSync(path.join(SHOTS, "widget-lights.png"), Buffer.from(first.wideLights[0], "base64"));
 
   const draw = (prefs = {}) => page.evaluate(async (p) => { const w = await import("/js/app/widget.js"); const d = await w.drawWidgets({ ...w.widgetPrefs(), ...p });
-    return { tiles: d.tiles, frame: d.frame, lights: d.wideLights.length }; }, prefs);
-  // their photo: hidden until you post (the demo's partner has posted today, you haven't)
+    return { photos: d.photos, head: d.head, game: d.game, note: d.note, frame: d.frame, lights: d.wideLights.length }; }, prefs);
+  // no photos on the widget at all, so nothing can get past the blur or the lock
   await put("only-theirs");
   let d = await draw();
-  t("their photo is hidden until you post", d.tiles.them !== "photo" && d.tiles.hidden, JSON.stringify(d.tiles));
-  t("yours shows 'not yet' before you post", d.tiles.me === "empty", d.tiles.me);
-  // once you've posted it shows; blurred ones stay covered
+  t("no photos on the widget", d.photos === false, JSON.stringify(d));
+  const src = fs.readFileSync(path.join(__dirname, "../../js/app/widget.js"), "utf8");
+  t("the widget code never loads a photo", !/loadPhoto|getFile|signedUrl|\.path\b/.test(src));
+  t("the top shows your partner's name", typeof d.head?.name === "string" && d.head.name.length > 0, JSON.stringify(d.head));
+  // a love note waiting: only that it's there (sealed until you post), never its words
+  const note = await page.evaluate(async () => { const { api } = await import("/js/app/state.js"), day = (await import("/js/app/helpers.js")).today();
+    api.db.notes = [...(api.db.notes || []), { id: "w-note", from_user: "demo-partner", to_user: "demo-me", day, body: "secret words" }];
+    await (await import("/js/app/data.js")).refresh(); const w = await import("/js/app/widget.js"); const r = await w.drawWidgets();
+    return { note: r.note, words: JSON.stringify(r).includes("secret words") }; });
+  t("a sealed love note shows the envelope", note.note === true, JSON.stringify(note));
+  t("never the note's words", !note.words);
   await put("post-mine");
   d = await draw();
-  t("after you post, theirs shows", d.tiles.them === "photo" && d.tiles.me === "photo", JSON.stringify(d.tiles));
-  await put("blur-theirs");
-  d = await draw();
-  t("a blurred photo stays covered on the widget", ["cover", "blur"].includes(d.tiles.them) && !d.tiles.hidden, JSON.stringify(d.tiles));
-  // the app lock covers both
-  const locked = await page.evaluate(async () => { localStorage.setItem("daily-us-lock", JSON.stringify({ hash: "x", salt: "y" }));
-    const w = await import("/js/app/widget.js"); const r = (await w.drawWidgets()).tiles; localStorage.removeItem("daily-us-lock"); return r; });
-  t("with the app lock on, both are covered", locked.me !== "photo" && locked.them !== "photo", JSON.stringify(locked));
+  t("once you've posted, the note's open, so no envelope", d.note === false, d.note);
+  // a game waiting for you
+  const game = await page.evaluate(async () => { const st = await import("/js/app/store.js"); st.setRows("gamesWaiting", ["wyr"]); st.setRows("gameAnswers", []);
+    const w = await import("/js/app/widget.js"); return w.gameOfDay(); });
+  t("game of the day: names the one that's your turn", game?.key === "wyr" && game.name === "Would you rather", JSON.stringify(game));
+  // each side shows what was picked, and a bad pick draws nothing odd
+  for (const kind of ["weather", "games", "streak", "countdown"]) {
+    const ok = await page.evaluate(async (k) => { const w = await import("/js/app/widget.js"); const r = await w.drawWidgets({ ...w.widgetPrefs(), left: k, right: k }); return !!r.wide; }, kind);
+    t(`a side can show ${kind}`, ok);
+  }
+  d = await draw({ time: false }); t("the time can be turned off", d.head.tz === null, JSON.stringify(d.head));
   // lights and frames
   const dec = await page.evaluate(async () => { const w = await import("/js/app/widget.js"); const p = w.widgetPrefs();
     return [w.lightsOn(p, new Date(2026, 11, 10)), w.lightsOn(p, new Date(2027, 0, 5)), w.lightsOn(p, new Date(2027, 2, 1)), w.widgetFrame(p, new Date(2026, 11, 20))?.id, w.widgetFrame(p, new Date(2027, 2, 1))?.id ?? null]; });
@@ -68,17 +79,22 @@ section("widget", async ({ ctx, page, t, go }) => {
   d = await draw({ lights: "on", twinkle: false }); t("still lights: 1 picture", d.lights === 1, d.lights);
   d = await draw({ lights: "off" }); t("lights off: none", d.lights === 0, d.lights);
   d = await draw({ frame: "none" }); t("no frame", d.frame === null, d.frame);
-  // Settings → Widget
+  // Settings → Look → Widget: the only place to change it
   await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
   t("Widget settings in the app", !!(await page.$(".widget-card")));
-  await page.click(".widget-card > h2");
-  await page.click(".widget-card .card:has(select[data-widget=frame]) > h2");
+  t("they sit under Look", !!(await page.$(".look-card .widget-card")));
+  await page.click(".look-card > h2");
+  await page.click(".look-card .widget-card > h2");
+  await page.selectOption("select[data-widget=left]", "streak");
+  t("left side choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).left === "streak"));
+  await page.selectOption("select[data-widget=right]", "countdown");
+  t("right side choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).right === "countdown"));
+  await page.click("input[data-widget=note]");
+  t("love note switch is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).note === false));
   await page.selectOption("select[data-widget=frame]", "hearts");
   t("frame choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).frame === "hearts"));
-  await page.click(".widget-card .card:has([data-action=widget-lights]) > h2");
   await page.click("[data-action=widget-lights][data-v=off]");
   t("lights choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).lights === "off"));
-  await page.click(".widget-card .card:has(#widget-preview) > h2");
   await page.waitForFunction(() => document.querySelector("#widget-preview")?.naturalWidth > 0, null, { timeout: 8000 });
   t("the preview shows the widget", true);
   // saving files goes through the app

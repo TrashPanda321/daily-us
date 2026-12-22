@@ -7,6 +7,7 @@ import { inApp, toApp } from "./app/native.js";
 import { api } from "./app/state.js";
 import { setRows, setScreen } from "./app/store.js";
 import { setWeather } from "./app/weather.js";
+import { today } from "./app/helpers.js";
 import { drawWidgets } from "./app/widget.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
@@ -27,12 +28,15 @@ async function redraw() {
   if (await api.needsCode?.()) return "needs-code"; // two-step sign-in not finished: the database would refuse anyway
   setScreen({ userId });
   await notices();
-  const [members, photos, extras, weather, covers] = await Promise.all([
-    api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null)]);
+  const [members, photos, extras, weather, covers, notes, games] = await Promise.all([
+    api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null),
+    api.list("notes").catch(() => null), api.listGames(today()).catch(() => null)]); // none: no note or game shows
   setRows("members", members);
   setRows("photos", photos);
   setRows("extras", extras);
   setWeather(weather);
+  if (notes) setRows("notes", notes);
+  if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
   if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])));
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings
   const d = await drawWidgets();
