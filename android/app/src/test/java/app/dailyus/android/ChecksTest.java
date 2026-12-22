@@ -83,9 +83,24 @@ public class ChecksTest {
     long before = new File(dir, "wide.png").lastModified();
     assertFalse(WidgetStore.save(c, widgets(png(961, 480), 0)));       // wrong size
     assertFalse(WidgetStore.save(c, widgets("bm90IGEgcGljdHVyZQ==", 0))); // not a picture
-    assertFalse(WidgetStore.save(c, widgets(png(960, 480), 4)));       // too many lights
+    assertFalse(WidgetStore.save(c, widgets(png(960, 480), 4)));       // too many full-size lights
+    JSONObject mixed = widgets(png(960, 480), 0); mixed.getJSONArray("wideLights").put(png(480, 240)).put(png(960, 480));
+    assertFalse(WidgetStore.save(c, mixed));                                           // half and full mixed
+    JSONObject tooMany = widgets(png(960, 480), 0);
+    for (int i = 0; i < 17; i++) tooMany.getJSONArray("wideLights").put(png(480, 240));
+    assertFalse(WidgetStore.save(c, tooMany));                                         // more than 16
     assertFalse(WidgetStore.save(c, new JSONObject().put("wideLights", new JSONArray())));  // missing the picture
     assertEquals(before, new File(dir, "wide.png").lastModified());                    // nothing changed
+  }
+
+  @Test public void takesSixteenHalfSizeLightsForASmoothTwinkle() throws Exception {
+    File dir = new File(c.getFilesDir(), "widget");
+    JSONObject m = widgets(png(960, 480), 0);
+    for (int i = 0; i < 16; i++) m.getJSONArray("wideLights").put(png(480, 240));
+    assertTrue(WidgetStore.save(c, m));
+    assertTrue(new File(dir, "wide-light15.png").isFile());
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 3)));                        // back to 3: the rest go
+    assertFalse(new File(dir, "wide-light3.png").exists());
   }
 
   @Test public void signingOutEmptiesTheWidgets() throws Exception {

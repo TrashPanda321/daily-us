@@ -389,7 +389,8 @@ export async function drawWidgets(p = widgetPrefs()) {
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
   // the painted bulbs: 16 pictures flipped quickly for a smooth twinkle; app 1.8 and older can hold only 3
   const n = !p.twinkle ? 1 : inApp && !(parseFloat(appVersion()) >= 1.9) ? 3 : GLOW_STEPS;
-  const wideLights = paintedArt ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs))
+  // app 1.8 and older take full-size pictures only; 1.9 takes the 16 at half size, so they fit in the widget's memory
+  const wideLights = paintedArt && lights ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs, n === GLOW_STEPS ? 0.5 : 1))
     : phases.map((k) => drawLights(W, H, k, c, look));
   return { wide, wideLights,
     frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(),

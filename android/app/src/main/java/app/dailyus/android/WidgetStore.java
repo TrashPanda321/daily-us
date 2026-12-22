@@ -21,7 +21,10 @@ import org.json.JSONObject;
 final class WidgetStore {
   static final int WIDE_W = 960, WIDE_H = 480;
   private static final int MAX_B64 = 6 * 1024 * 1024; // far more than a real picture needs
-  private static final int[] LIGHTS = {R.id.light1, R.id.light2, R.id.light3};
+  private static final int[] LIGHTS = {R.id.light1, R.id.light2, R.id.light3, R.id.light4, R.id.light5, R.id.light6, R.id.light7,
+    R.id.light8, R.id.light9, R.id.light10, R.id.light11, R.id.light12, R.id.light13, R.id.light14, R.id.light15, R.id.light16};
+  /** Up to 3 full-size light pictures (app 1.8 pages), or up to 16 at half size (a smooth twinkle that still fits in memory). */
+  private static final int FULL_MAX = 3, HALF_MAX = 16;
 
   private static File dir(Context c) {
     File d = new File(c.getFilesDir(), "widget");
@@ -37,7 +40,7 @@ final class WidgetStore {
       if (wide == null || wl == null) return false;
       File d = dir(c);
       write(new File(d, "wide.png"), wide);
-      for (int i = 0; i < 3; i++) {
+      for (int i = 0; i < HALF_MAX; i++) {
         writeOrDelete(new File(d, "wide-light" + i + ".png"), i < wl.length ? wl[i] : null);
       }
       showAll(c);
@@ -49,9 +52,11 @@ final class WidgetStore {
 
   private static byte[][] pngs(JSONArray a, int w, int h) throws Exception {
     if (a == null) return new byte[0][];
-    if (a.length() > 3) return null;
+    if (a.length() > HALF_MAX) return null;
+    boolean half = a.length() > 0 && png(a.getString(0), w / 2, h / 2) != null; // all the same size, one way or the other
+    if (!half && a.length() > FULL_MAX) return null;
     byte[][] out = new byte[a.length()][];
-    for (int i = 0; i < a.length(); i++) if ((out[i] = png(a.getString(i), w, h)) == null) return null;
+    for (int i = 0; i < a.length(); i++) if ((out[i] = half ? png(a.getString(i), w / 2, h / 2) : png(a.getString(i), w, h)) == null) return null;
     return out;
   }
 
@@ -109,11 +114,16 @@ final class WidgetStore {
     v.setViewVisibility(R.id.base, View.VISIBLE);
     v.setImageViewBitmap(R.id.base, base);
     int n = 0;
-    while (n < 3 && new File(d, p + "-light" + n + ".png").isFile()) n++;
+    while (n < HALF_MAX && new File(d, p + "-light" + n + ".png").isFile()) n++;
     v.setViewVisibility(R.id.still, n == 1 ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.twinkle, n > 1 ? View.VISIBLE : View.GONE);
     if (n == 1) v.setImageViewBitmap(R.id.still, BitmapFactory.decodeFile(new File(d, p + "-light0.png").getPath()));
-    if (n > 1) for (int i = 0; i < 3; i++) v.setImageViewBitmap(LIGHTS[i], BitmapFactory.decodeFile(new File(d, p + "-light" + (i % n) + ".png").getPath()));
+    if (n > 1) {
+      Bitmap[] lights = new Bitmap[n]; // each decoded once; the same picture in two places is kept once
+      for (int i = 0; i < n; i++) lights[i] = BitmapFactory.decodeFile(new File(d, p + "-light" + i + ".png").getPath());
+      for (int i = 0; i < LIGHTS.length; i++) v.setImageViewBitmap(LIGHTS[i], lights[i % n]);
+      v.setInt(R.id.twinkle, "setFlipInterval", n > FULL_MAX ? 120 : 650); // 16 soft steps quickly, or the old 3 slowly
+    }
     return v;
   }
 
