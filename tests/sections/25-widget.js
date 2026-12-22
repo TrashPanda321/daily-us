@@ -8,7 +8,8 @@ const fakeApp = () => {
   globalThis.__toApp = [];
   window.DailyUsApp = { onmessage: null, postMessage(s) {
     const m = JSON.parse(s); globalThis.__toApp.push(m);
-    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1", top: 24, bottom: 48 }) }), 5);
+    const list = m.type === "app-log" ? [{ at: 1, kind: "code lock", what: "js/x.js: doesn't match the signed list", app: "1.5" }] : undefined;
+    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1", top: 24, bottom: 48, list }) }), 5);
   } };
 };
 
@@ -41,6 +42,9 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("the page pads itself by the phone's bars", await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
     return c.getPropertyValue("--safe-top").trim() === "24px" && c.getPropertyValue("--safe-bottom").trim() === "48px"; }));
   t("it asks for bar icons to suit the page", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "bars" && typeof m.dark === "boolean")));
+  await page.waitForFunction(() => (localStorage.getItem("daily-us-errors") || "").includes("android code lock") || globalThis.__sentErrors, null, { timeout: 5000 }).catch(() => {});
+  t("what went wrong inside the app goes to the Problem log", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "app-log")
+    && /android code lock: js\/x\.js/.test(localStorage.getItem("daily-us-errors") || "")), await page.evaluate(() => localStorage.getItem("daily-us-errors")));
   t("just the one widget", !("small" in first) && !("smallLights" in first), Object.keys(first));
   fs.mkdirSync(SHOTS, { recursive: true });
   fs.writeFileSync(path.join(SHOTS, "widget-wide.png"), Buffer.from(first.wide, "base64"));

@@ -148,6 +148,12 @@ public class MainActivity extends ComponentActivity {
   }
 
   private final class Client extends WebViewClient {
+    /** The page's engine crashed or was stopped: note it and start the screen again instead of closing the app. */
+    @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+      AppLog.add("engine", d.didCrash() ? "the page's engine crashed" : "the page's engine was stopped (low memory)");
+      recreate();
+      return true;
+    }
     /** The code lock (only signed files from the site) and the connection lock (only the database and NOAA besides). */
     @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return CodeLock.check(req); }
 
@@ -161,6 +167,7 @@ public class MainActivity extends ComponentActivity {
       return true;
     }
     @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+      AppLog.add("load", String.valueOf(req.getUrl().getPath()) + ": " + err.getDescription());
       if (req.isForMainFrame()) offline.setVisibility(View.VISIBLE);
     }
     @Override public void onPageFinished(WebView v, String url) {
@@ -169,6 +176,14 @@ public class MainActivity extends ComponentActivity {
   }
 
   private final class Chrome extends WebChromeClient {
+    /** Script errors go to the Problem log (just the error and where; the page's own log catches most of them too). */
+    @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+      if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+        String src = String.valueOf(m.sourceId()).replaceAll("^https?://[^/]+", "");
+        AppLog.add("script", m.message() + " @ " + src + ":" + m.lineNumber());
+      }
+      return false;
+    }
     /** No grey "play" picture while a video loads (WebView's default poster): a clear one instead. */
     @Override public android.graphics.Bitmap getDefaultVideoPoster() {
       return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);

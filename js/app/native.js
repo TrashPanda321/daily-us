@@ -45,6 +45,15 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
     }
   };
   fit(); setTimeout(fit, 1500); // again once the app has measured the bars
+  // what went wrong inside the app since last time (files the code lock refused, crashes): into the Problem log
+  toApp("app-log", {}, 5000).then(async (r) => {
+    if (!r?.ok || !Array.isArray(r.list) || !r.list.length) return;
+    const { reportError } = await import("./errors.js");
+    for (const e of r.list.slice(0, 30)) {
+      const when = new Date(Number(e?.at) || 0).toLocaleString();
+      reportError("shown", `android ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `android app ${String(e?.app).slice(0, 10)}`);
+    }
+  });
   addEventListener("resize", fit);
   let dark = null;
   const icons = () => { // light bar icons over a dark page (dark mode, the lock screen)

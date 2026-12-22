@@ -88,12 +88,15 @@ final class CodeLock {
 
   static WebResourceResponse serve(String rel, boolean page) {
     Map<String, String> m = manifest(page);
+    if (m == null) AppLog.add("code lock", rel + ": no good signed list");
     if (m == null) return page ? note("Daily Us couldn't check this version. Check your connection and try again.") : Site.blocked();
     String want = m.get(rel);
+    if (want == null) AppLog.add("code lock", rel + ": not on the signed list");
     if (want == null) return page ? note("That page isn't part of Daily Us.") : Site.blocked();
     try {
       byte[] body = fetcher.get(Site.BASE + rel + "?ck=" + want.substring(0, 12), MAX_FILE);
       if (!hex(MessageDigest.getInstance("SHA-256").digest(body)).equals(want)) {
+        AppLog.add("code lock", rel + ": doesn't match the signed list");
         return page ? note("This version of Daily Us hasn't been approved yet. It'll open once it is.") : Site.blocked();
       }
       Map<String, String> h = new HashMap<>();
@@ -101,6 +104,7 @@ final class CodeLock {
       String type = type(rel);
       return new WebResourceResponse(type, type.startsWith("text/") || type.endsWith("json") ? "utf-8" : null, 200, "OK", h, new ByteArrayInputStream(body));
     } catch (Exception e) {
+      AppLog.add("code lock", rel + ": couldn't download (" + e.getMessage() + ")");
       return page ? note("Daily Us couldn't load. Check your connection and try again.") : Site.blocked();
     }
   }

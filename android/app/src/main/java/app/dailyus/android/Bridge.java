@@ -31,6 +31,7 @@ import org.json.JSONObject;
  *  notices      notifications to show (only from the widget page; the words never pass through Google)
  *  insets       how much the status and button bars cover (the app's own page only)
  *  bars         light or dark bar icons to suit the page (the app's own page only)
+ *  app-log      what went wrong inside the app since last time, for the Problem log (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
   interface Done { void done(String result); }
@@ -69,6 +70,8 @@ final class Bridge implements WebViewCompat.WebMessageListener {
           if (ok) { r.put("top", MainActivity.insetTop); r.put("bottom", MainActivity.insetBottom); } break;
         case "bars": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) MainActivity.barIcons(m.optBoolean("dark")); break;
+        case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
+          if (ok) r.put("list", AppLog.take()); break;
         default: ok = false;
       }
       r.put("ok", ok);
