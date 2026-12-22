@@ -99,7 +99,8 @@ section("widget", async ({ ctx, page, t, go }) => {
   await page.click(".widget-card > h2");
   t("the choices fold away under the preview", !!(await page.$(".widget-card > .card.folded")) && !!(await page.$(".widget-card > .w-stick #widget-preview")));
   await page.click(".widget-card > .card > h2");
-  const pick = (sel) => page.$eval(sel, (e) => e.click()); // the preview stays pinned over the page, so tap the button itself
+  const pick = async (sel) => { // a real tap, with the button brought to the middle (the pinned preview sits at the top)
+    await page.$eval(sel, (e) => e.scrollIntoView({ block: "center", inline: "center" })); await page.click(sel, { timeout: 5000 }); };
   await pick("[data-action=widget-pick][data-k=left][data-v=streak]");
   t("left side choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).left === "streak"));
   await pick("[data-action=widget-pick][data-k=right][data-v=countdown]");

@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Every tap, change and form in the app, routed to the code that handles it.
 import { checkAppUpdate } from "./update.js";
-import { widgetChange } from "./widget.js";
+import { widgetChange } from "./widget-settings.js";
 import { THEMES, activeHoliday, applyTheme, setHolidayAuto, shownTheme } from "../features/daily.js";
 import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
@@ -45,7 +45,7 @@ import * as edit from "./edit.js";
 import * as extras from "./extras.js";
 import * as music from "./music.js";
 import * as reactions from "./reactions.js";
-import * as widget from "./widget.js";
+import * as widget from "./widget-settings.js";
 import * as viewerActs from "./viewer.js";
 import * as collage from "./collage.js";
 import * as compose from "./compose.js";

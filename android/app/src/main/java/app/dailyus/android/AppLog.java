@@ -13,14 +13,14 @@ import org.json.JSONObject;
  */
 final class AppLog {
   private static final int MAX = 30, MAX_TEXT = 300;
-  private static Context app;
+  private static SharedPreferences store; // only the log's own storage is kept, never the app itself
 
-  static void init(Context c) { app = c.getApplicationContext(); }
+  static void init(Context c) { store = c.getApplicationContext().getSharedPreferences("app-log", Context.MODE_PRIVATE); }
 
-  private static SharedPreferences prefs() { return app.getSharedPreferences("app-log", Context.MODE_PRIVATE); }
+  private static SharedPreferences prefs() { return store; }
 
   static synchronized void add(String kind, String what) {
-    if (app == null) return;
+    if (store == null) return;
     try {
       JSONArray list = new JSONArray(prefs().getString("list", "[]"));
       String text = String.valueOf(what);
@@ -33,7 +33,7 @@ final class AppLog {
 
   /** Everything waiting, and empties the list. */
   static synchronized JSONArray take() {
-    if (app == null) return new JSONArray();
+    if (store == null) return new JSONArray();
     try {
       JSONArray list = new JSONArray(prefs().getString("list", "[]"));
       prefs().edit().remove("list").apply();

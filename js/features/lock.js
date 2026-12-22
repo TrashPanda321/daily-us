@@ -353,3 +353,15 @@ export async function disableLock() {
   clearLock();
   return true;
 }
+
+/** Resolves true once the app isn't locked (at once if it isn't now), or false after `wait` ms. Watches, never polls. */
+export function whenUnlocked(wait = 600000) {
+  const open = () => !document.body.classList.contains("locked") && !document.querySelector("#lock:not(.lk-gone)");
+  if (open()) return Promise.resolve(true);
+  return new Promise((done) => {
+    const watch = new MutationObserver(() => { if (open()) { finish(true); } });
+    const timer = setTimeout(() => finish(false), wait);
+    function finish(ok) { watch.disconnect(); clearTimeout(timer); done(ok); }
+    watch.observe(document.body, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+  });
+}

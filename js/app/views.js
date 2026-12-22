@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
-import { showWidgetPreview, updateWidgets, widgetCard } from "./widget.js";
+import { updateWidgets } from "./widget.js";
+import { showWidgetPreview, widgetCard } from "./widget-settings.js";
 import { appVersion, inApp } from "./native.js";
 import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";

@@ -7,7 +7,7 @@ section("sign-out", async ({ page, t, go }) => {
   // two taps: the first only asks
   await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
   const btn = "[data-action=signout]";
-  await page.$eval(btn, (e) => e.click()); await page.waitForTimeout(300);
+  await page.$eval(btn, (e) => e.scrollIntoView({ block: "center" })); await page.click(btn); await page.waitForTimeout(300);
   const asked = await page.evaluate(async () => [(await import("/js/app/state.js")).state.userId, document.querySelector("[data-action=signout]")?.textContent]);
   t("one tap on Sign out only asks", !!asked[0] && /tap again/i.test(asked[1] || ""), JSON.stringify(asked));
   await page.waitForTimeout(4300);

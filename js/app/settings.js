@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
-import { showWidgetPreview } from "./widget.js";
+import { showWidgetPreview } from "./widget-settings.js";
 import {
   THEMES,
   activeHoliday,
