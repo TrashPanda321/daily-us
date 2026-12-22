@@ -50,7 +50,8 @@ export function lightsOn(p = widgetPrefs(), date = new Date()) {
 // ---------- drawing ----------
 const W = 960, H = 480; // in pixels
 const FONT = '"Great Vibes", cursive';
-const BULBS = ["#ff3b3b", "#2fd06b", "#ffd23f", "#3fa9ff", "#ff8c1a", "#d65cff"];
+// Bulbs in the app's own colors (its accent, blush, warm gold, warm white), glossy like its painted icons.
+const bulbColors = (c) => [c.accent, "#ffb3c7", "#f6c56b", "#fff1d6", "#e8829b"];
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 function colors() {
@@ -145,7 +146,11 @@ function drawCard(ctx, w, h, frame, c, lights = false) {
   let inset = 0;
   if (frame) {
     inset = Math.round(Math.min(w, h) * 0.075);
-    drawFrameUnder(ctx, { W: w, H: h, x: inset, y: inset, spec: lights ? { ...frame, kind: "plain" } : frame }); // under the lights, just its colors
+    if (lights) { // under the lights: a soft band in the app's colors, like its cards
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, c.empty); g.addColorStop(1, c.card);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else drawFrameUnder(ctx, { W: w, H: h, x: inset, y: inset, spec: frame });
   }
   ctx.fillStyle = c.bg; rounded(ctx, inset, inset, w - 2 * inset, h - 2 * inset, Math.max(8, R - inset * 0.6)); ctx.fill();
   ctx.restore();
@@ -153,7 +158,7 @@ function drawCard(ctx, w, h, frame, c, lights = false) {
 }
 
 /** One picture of the lights round the edge; `phase` changes which bulbs are bright, so flipping between them twinkles. */
-export function drawLights(w, h, phase) {
+export function drawLights(w, h, phase, c = colors()) {
   const cv = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = cv.getContext("2d");
   const m = Math.round(Math.min(w, h) * 0.035), sag = m * 0.55, step = Math.min(w, h) * 0.085;
   const pts = []; // along the edge, clockwise
@@ -163,7 +168,7 @@ export function drawLights(w, h, phase) {
   };
   edge(m, m, w - m, m); edge(w - m, m, w - m, h - m); edge(w - m, h - m, m, h - m); edge(m, h - m, m, m);
   // the wire: a little dip between each pair of bulbs
-  ctx.strokeStyle = "#1f3a26"; ctx.lineWidth = Math.max(2, m * 0.16); ctx.lineCap = "round";
+  ctx.strokeStyle = "#c99a86"; ctx.lineWidth = Math.max(2, m * 0.14); // a thin rose-gold wire ctx.lineCap = "round";
   ctx.beginPath();
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], nx = -p.dy, ny = p.dx; // inward
@@ -174,14 +179,16 @@ export function drawLights(w, h, phase) {
   // the bulbs, hanging inward from the wire
   const bw = m * 0.62, bh = m * 1.05;
   pts.forEach((p, i) => {
-    const col = BULBS[i % BULBS.length];
+    const cols = bulbColors(c), col = cols[i % cols.length];
     const lit = (i * 7 + phase * 3) % 5 !== 0; // most on; a different few dim in each picture
     const nx = -p.dy, ny = p.dx, ang = Math.atan2(ny, nx) - Math.PI / 2;
     ctx.save(); ctx.translate(p.x + nx * m * 0.2, p.y + ny * m * 0.2); ctx.rotate(ang);
-    ctx.fillStyle = "#2a2a2a"; ctx.fillRect(-bw * 0.32, -bh * 0.12, bw * 0.64, bh * 0.3); // the socket
+    ctx.fillStyle = "#d9b8a8"; rounded(ctx, -bw * 0.32, -bh * 0.12, bw * 0.64, bh * 0.3, bw * 0.12); ctx.fill(); // a rose-gold cap
     if (lit) { ctx.shadowColor = col; ctx.shadowBlur = m * 1.1; }
     ctx.globalAlpha = lit ? 1 : 0.45;
-    ctx.fillStyle = col;
+    const gl = ctx.createRadialGradient(-bw * 0.15, bh * 0.38, bw * 0.05, 0, bh * 0.55, bh * 0.6); // glossy, lit from the top left
+    gl.addColorStop(0, "#fff"); gl.addColorStop(0.35, col); gl.addColorStop(1, col);
+    ctx.fillStyle = gl;
     ctx.beginPath(); ctx.ellipse(0, bh * 0.55, bw / 2, bh * 0.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0; ctx.globalAlpha = lit ? 0.75 : 0.25; ctx.fillStyle = "#fff"; // a shine
     ctx.beginPath(); ctx.ellipse(-bw * 0.15, bh * 0.4, bw * 0.12, bh * 0.18, -0.4, 0, Math.PI * 2); ctx.fill();
@@ -215,7 +222,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   drawTile(w, them, inW + tileW + gap, tileY, tileW, tileH, theirName, c);
   if (words) {
     const y = H - inW - lineH / 2, size = lineH * 0.72;
-    w.fillStyle = c.text; w.textAlign = "left";
+    w.fillStyle = c.accent; w.textAlign = "left"; // pink, like the line on Today
     const t = fitText(w, words.text, W - 2 * inW - size * 1.6, lineH * 0.7), tw = w.measureText(t).width;
     const x0 = (W - tw - size * 1.2) / 2;
     if (words.lead) { drawEmoji(w, words.emoji, x0, y, size, true); w.fillText(t, x0 + size * 1.2, y); }
@@ -223,7 +230,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   }
 
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
-  return { wide, wideLights: phases.map((k) => drawLights(W, H, k)),
+  return { wide, wideLights: phases.map((k) => drawLights(W, H, k, c)),
     tiles: { me: me.kind, them: them.kind, hidden: !!them.hidden }, frame: frame?.id || null };
 }
 
