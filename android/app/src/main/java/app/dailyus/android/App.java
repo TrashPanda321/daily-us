@@ -12,6 +12,7 @@ public class App extends Application {
   @Override public void onCreate() {
     super.onCreate();
     AppLog.init(this);
+    CodeLock.init(this);
     try { android.net.http.HttpResponseCache.install(new java.io.File(getCacheDir(), "site"), 64L * 1024 * 1024); } // the site's files, kept between opens
     catch (java.io.IOException ignored) { /* without it every open just downloads again */ }
     NotificationManager nm = getSystemService(NotificationManager.class);

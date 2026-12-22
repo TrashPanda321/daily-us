@@ -37,6 +37,13 @@ final class CodeLock {
   static PublicKey key = parseKey(PUBLIC_KEY);
 
   private static Map<String, String> files = null; // path → fingerprint, from the last good manifest
+  /** Files already checked, kept on the phone by their fingerprint, so opening the app only downloads what changed. */
+  private static java.io.File kept = null;
+
+  static void init(android.content.Context c) {
+    kept = new java.io.File(c.getCacheDir(), "checked");
+    if (!kept.isDirectory() && !kept.mkdirs()) kept = null;
+  }
 
   static PublicKey parseKey(String b64) {
     try { return KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Base64.decode(b64, Base64.DEFAULT))); }
@@ -62,7 +69,7 @@ final class CodeLock {
     try {
       String ck = "?ck=" + System.currentTimeMillis();
       Map<String, String> m = readManifest(fetcher.get(Site.BASE + "integrity.json" + ck, MAX_MANIFEST), fetcher.get(Site.BASE + "integrity.sig" + ck, 4096));
-      if (m != null) files = m;
+      if (m != null) { files = m; tidy(m); }
       else if (fresh) files = null; // a bad signature: nothing from the site is used until a good one
       return files;
     } catch (Exception e) {
@@ -94,11 +101,13 @@ final class CodeLock {
     if (want == null) AppLog.add("code lock", rel + ": not on the signed list");
     if (want == null) return page ? note("That page isn't part of Daily Us.") : Site.blocked();
     try {
-      byte[] body = fetcher.get(Site.BASE + rel + "?ck=" + want.substring(0, 12), MAX_FILE);
+      byte[] body = fromPhone(want);
+      if (body == null) body = fetcher.get(Site.BASE + rel + "?ck=" + want.substring(0, 12), MAX_FILE);
       if (!hex(MessageDigest.getInstance("SHA-256").digest(body)).equals(want)) {
         AppLog.add("code lock", rel + ": doesn't match the signed list");
         return page ? note("This version of Daily Us hasn't been approved yet. It'll open once it is.") : Site.blocked();
       }
+      keep(want, body);
       Map<String, String> h = new HashMap<>();
       h.put("Cache-Control", "no-store");
       String type = type(rel);
@@ -107,6 +116,32 @@ final class CodeLock {
       AppLog.add("code lock", rel + ": couldn't download (" + e.getMessage() + ")");
       return page ? note("Daily Us couldn't load. Check your connection and try again.") : Site.blocked();
     }
+  }
+
+  /** A file checked before, by its fingerprint (it's checked again on every use, so a damaged copy is never used). */
+  private static byte[] fromPhone(String sha) {
+    if (kept == null) return null;
+    java.io.File f = new java.io.File(kept, sha);
+    try { return f.isFile() ? java.nio.file.Files.readAllBytes(f.toPath()) : null; } catch (Exception e) { return null; }
+  }
+
+  private static void keep(String sha, byte[] body) {
+    if (kept == null) return;
+    java.io.File f = new java.io.File(kept, sha);
+    if (f.isFile()) return;
+    java.io.File tmp = new java.io.File(kept, sha + ".part");
+    try { java.nio.file.Files.write(tmp.toPath(), body); if (!tmp.renameTo(f)) tmp.delete(); } catch (Exception e) { tmp.delete(); }
+  }
+
+  /** Empties the kept files (tests). */
+  static void forget() { tidy(new HashMap<>()); }
+
+  /** Drops kept files that aren't on the signed list any more. */
+  private static void tidy(Map<String, String> m) {
+    java.io.File[] all = kept == null ? null : kept.listFiles();
+    if (all == null) return;
+    java.util.Set<String> want = new java.util.HashSet<>(m.values());
+    for (java.io.File f : all) if (!want.contains(f.getName())) f.delete();
   }
 
   /** A plain page with a message and a way to try again (no scripts). */

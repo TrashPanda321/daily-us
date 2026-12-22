@@ -133,6 +133,8 @@ public class ChecksTest {
       assertEquals("text/javascript", ok.getMimeType());
 
       served[0] = "console.log('changed')".getBytes("UTF-8");                                  // changed on the site, not signed
+      assertEquals("console.log('approved')", body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false)))); // the kept, checked copy
+      CodeLock.forget();                                                                          // nothing kept: the site's changed copy is refused
       assertEquals(403, CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false)).getStatusCode());
       assertTrue(body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true))).contains("hasn't been approved"));
       served[0] = js;

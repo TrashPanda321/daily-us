@@ -17,8 +17,8 @@ android {
     ["fb_app_id", "fb_api_key", "fb_project_id", "fb_sender_id"].each { resValue "string", it, fbProps.getProperty(it, "unset") }
     minSdk 29
     targetSdk 36
-    versionCode 6
-    versionName "1.6"
+    versionCode 7
+    versionName "1.7"
   }
   signingConfigs {
     if (keyProps["storeFile"]) {
