@@ -28,14 +28,17 @@ async function redraw() {
   if (await api.needsCode?.()) return "needs-code"; // two-step sign-in not finished: the database would refuse anyway
   setScreen({ userId });
   await notices();
-  const [members, photos, extras, weather, covers, notes, games] = await Promise.all([
+  const [members, photos, extras, weather, covers, notes, games, countdowns, bucket] = await Promise.all([
     api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null),
-    api.list("notes").catch(() => null), api.listGames(today()).catch(() => null)]); // none: no note or game shows
+    api.list("notes").catch(() => null), api.listGames(today()).catch(() => null),
+    api.list("countdowns").catch(() => null), api.listBucket().catch(() => null)]); // any that fail just show nothing
   setRows("members", members);
   setRows("photos", photos);
   setRows("extras", extras);
   setWeather(weather);
   if (notes) setRows("notes", notes);
+  if (countdowns) setRows("countdowns", countdowns);
+  if (bucket) setRows("bucket", bucket);
   if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
   if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])));
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings

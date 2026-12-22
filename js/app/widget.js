@@ -6,12 +6,15 @@
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
 import { inApp, toApp } from "./native.js";
-import { state } from "./state.js";
-import { itemsOf, partner, partnerName, streak, today } from "./helpers.js";
+import { api, state } from "./state.js";
+import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helpers.js";
+import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
+import { puzzleLocked } from "./puzzles.js";
+import { lockEnabled } from "../features/lock.js";
 import { partnerWeather, weatherWords } from "./weather.js";
 import { skyEmoji } from "../features/weather.js";
 import { FRAMES, drawFrameUnder, frameEmoji } from "../features/frames.js";
-import { daysUntil, holidayOn } from "../features/daily.js";
+import { daysUntil, holidayOn, onThisDay, questionFor } from "../features/daily.js";
 import { emojiArtReady, emojiImage, icon } from "../features/look.js";
 import { esc, html } from "../features/html.js";
 import { render } from "./views.js";
@@ -19,9 +22,13 @@ import { saveLocal } from "../features/storage.js";
 
 // ---------- settings (Settings → Widget, just for this phone) ----------
 export const WIDGET_KEY = "daily-us-widget";
-const DEFAULTS = { frame: "auto", lights: "auto", twinkle: true, weather: true, left: "weather", right: "games", time: true, note: true, date: true };
+const DEFAULTS = { frame: "auto", lights: "auto", twinkle: true, weather: true, left: "weather", right: "games", title: "them", time: true, note: true, date: true };
 /** What each side of the widget can show (she picks in Settings → Look → Widget). */
-export const SLOTS = [["weather", "Their weather"], ["games", "Game of the day"], ["streak", "Our streak"], ["countdown", "Next countdown"]];
+export const SLOTS = [["weather", "Their weather"], ["games", "Game of the day"], ["theirs", "Their photo today"], ["mine", "My photo today"],
+  ["note", "Love note"], ["question", "Question of the day"], ["memory", "On this day"], ["bucket", "Bucket list"], ["mood", "Our moods"],
+  ["streak", "Our streak"], ["countdown", "Next countdown"], ["none", "Nothing"]];
+/** What the top left shows. */
+export const TITLES = [["them", "Their name"], ["us", "Both our names"], ["app", "Daily Us"], ["none", "Nothing"]];
 export function widgetPrefs() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(WIDGET_KEY) || "{}") }; } catch { return { ...DEFAULTS }; }
 }
@@ -57,6 +64,8 @@ export function gameOfDay() {
   const key = Object.keys(GAMES).find((g) => (state.gamesWaiting || []).includes(g) && !mineDone(g));
   return key ? { key, name: GAMES[key], turn: true } : null;
 }
+/** Today's love note to you, if there is one. */
+export function noteToday() { const d = today(); return (state.notes || []).find((n) => n.to_user === state.userId && n.day === d) || null; }
 /** A love note to you for today, still sealed because you haven't posted. Only that it's there: never its words. */
 export function noteWaiting() {
   const d = today();
@@ -113,6 +122,45 @@ function fitText(ctx, text, maxW, size, min = size * 0.7) {
 }
 
 const loadArt = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function loadPhoto(path) {
+  try { return await createImageBitmap(await api.loadImage(path)); } catch { return null; }
+}
+
+/** What one person's tile shows today. */
+async function tileFor(uid) {
+  const item = itemsOf(today(), uid)[0];
+  if (!item) { const look = document.documentElement.dataset.lookEmpty; return { kind: "empty", img: look ? await loadArt(`art/empty-${look}.webp`) : null }; }
+  const theirs = uid !== state.userId;
+  const hidden = theirs && isHidden(item);
+  const covered = hidden || blurOn(item) || puzzleLocked(item) || lockEnabled();
+  if (!covered) return { kind: "photo", img: await loadPhoto(item.path) };
+  const art = lockArt(uid);
+  if (art) return { kind: "cover", img: await loadArt(art === "art-key" ? keyFor(item.path) : steamFor(item.path)), hidden };
+  return { kind: "blur", img: hidden ? null : await loadPhoto(item.path), hidden }; // no cover art yet: the photo, blurred
+}
+
+function drawTile(ctx, t, x, y, w, h, c) {
+  const r = Math.round(Math.min(w, h) * 0.1);
+  ctx.save();
+  rounded(ctx, x, y, w, h, r); ctx.fillStyle = c.empty; ctx.fill();
+  if (t.img) cover(ctx, t.img, x, y, w, h, r, t.kind === "blur" ? 26 : 0);
+  if (t.kind === "empty") {
+    const s = Math.min(w, h) * 0.26;
+    if (t.img) cover(ctx, t.img, x, y, w, h, r); // the look's empty-spot picture, as on Today
+    drawEmoji(ctx, "📷", x + w / 2 - s / 2, y + h / 2 - s * 0.4, s);
+    ctx.fillStyle = t.img ? "#fff" : c.muted; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(fitText(ctx, "Not yet", w * 0.8, s * 0.55), x + w / 2, y + h / 2 + s * 0.6);
+  }
+  if (t.hidden) { // the same words as Today: post yours to see theirs
+    ctx.fillStyle = "rgba(0,0,0,.28)"; rounded(ctx, x, y, w, h, r); ctx.fill();
+    const s = Math.min(w, h) * 0.2;
+    drawEmoji(ctx, "🔒", x + w / 2 - s / 2, y + h / 2 - s * 0.3, s);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(fitText(ctx, "Post yours to see", w * 0.86, s * 0.62), x + w / 2, y + h / 2 + s * 0.6);
+  }
+  ctx.restore();
+}
+
 
 
 
@@ -208,13 +256,15 @@ export async function drawWidgets(p = widgetPrefs()) {
   // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
   // part itself so the time stays live; the picture leaves it empty (the Settings preview fills it in).
   const wx0 = state.weatherEnabled ? theirs : null, tz = validTz(wx0?.tz) ? wx0.tz : null;
-  const head = { name: String(theirName).slice(0, 40), tz: p.time ? tz : null, text: c.text, muted: c.muted, note: p.note && noteWaiting(), date: p.date };
-  if (p.clockInPicture) {
-    w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`; w.fillText(head.name, inW, top + headH / 2);
-    let end = inW + w.measureText(head.name).width;
+  const myName = state.members?.find((m) => m.user_id === state.userId)?.display_name || "Me";
+  const title = { them: theirName, us: `${myName} & ${theirName}`, app: "Daily Us", none: "" }[p.title] ?? theirName;
+  const head = { name: String(title).slice(0, 60), tz: p.time ? tz : null, text: c.text, muted: c.muted, note: p.note && noteWaiting(), date: p.date };
+  { // drawn into the picture (refreshed with the widget, about every half hour and on every change)
+    w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`; w.fillText(fitText(w, head.name, W * 0.42, headH * 0.9), inW, top + headH / 2);
+    let end = inW + Math.min(w.measureText(head.name).width, W * 0.42);
     if (head.tz) {
       w.fillStyle = c.muted; w.font = `${headH * 0.6}px ${FONT}`;
-      const t = ` – ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: head.tz })}`;
+      const t = `${head.name ? " – " : ""}${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: head.tz })}`;
       w.fillText(t, end, top + headH / 2); end += w.measureText(t).width;
     }
     head.end = end; // where the time ends; the note goes halfway between it and the date
@@ -222,7 +272,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   w.fillStyle = c.muted; w.textAlign = "right"; w.font = `${headH * 0.5}px ${FONT}`;
   const dateText = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   if (p.date) w.fillText(dateText, W - inW, top + headH / 2);
-  if (p.clockInPicture && head.note) { // a sealed love note, a little smaller than the other icons, centered between the time and the date (never its words)
+  if (head.note) { // a sealed love note, a little smaller than the other icons, centered between the time and the date (never its words)
     const ns = (H - top - headH - gap - inW) * 0.24, dateStart = p.date ? W - inW - w.measureText(dateText).width : W - inW;
     drawEmoji(w, "💌", (head.end + dateStart) / 2 - ns / 2, top + headH / 2, ns);
   }
@@ -234,8 +284,16 @@ export async function drawWidgets(p = widgetPrefs()) {
     else w.globalAlpha = 0.92;
     w.fillStyle = bgArt ? c.bg : c.card; w.fillRect(x, py, pw, ph); w.restore();
   };
-  card(inW); card(inW + pw + gap);
+  if (p.left !== "none") card(inW);
+  if (p.right !== "none") card(inW + pw + gap);
   // the two sides: whatever she picked in Settings (their weather and the game of the day to start with)
+  const other = partner()?.user_id, need = [p.left, p.right];
+  const tiles = {
+    mine: need.includes("mine") ? await tileFor(state.userId) : null,
+    theirs: need.includes("theirs") ? (other ? await tileFor(other) : { kind: "empty" }) : null };
+  const moods = [itemsOf(today(), state.userId)[0]?.mood, itemsOf(today(), other)[0]?.mood].filter(Boolean);
+  await emojiArtReady(["📷", "🔒", "💭", "📅", "🪣", ...moods, ...(state.bucket || []).map((b) => b.emoji).filter(Boolean)]);
+  const sub = bgArt ? c.text : c.muted; // grey is hard to read on the background picture
   const slot = (kind, x) => {
     const mid = x + pw / 2, line = (text, y, size, color) => { w.textAlign = "center"; w.fillStyle = color; w.font = `${size}px ${FONT}`; w.fillText(fitText(w, text, pw * 0.86, size), mid, y); };
     const big = (emoji, text, weather = false) => { // a painted icon beside big text, centered together
@@ -243,7 +301,7 @@ export async function drawWidgets(p = widgetPrefs()) {
       drawEmoji(w, emoji, x0, py + ph * 0.4, ic, weather); w.textAlign = "left"; w.fillStyle = c.text; w.fillText(text, x0 + ic * 1.2, py + ph * 0.42);
     };
     if (kind === "weather") {
-      if (!wx0) return line("No weather yet", py + ph * 0.55, ph * 0.13, c.muted);
+      if (!wx0) return line("No weather yet", py + ph * 0.55, ph * 0.13, sub);
       big(skyEmoji(String(wx0.sky || ""), wx0.day !== false), `${Math.round(Number(wx0.temp))}°`, true);
       return line(String(wx0.sky || ""), py + ph * 0.72, ph * 0.13, c.text);
     }
@@ -253,8 +311,52 @@ export async function drawWidgets(p = widgetPrefs()) {
       line(game ? game.name : "Games", py + ph * 0.6, ph * 0.15, c.text);
       const status = game ? "Your turn" : "All caught up";
       w.font = `${ph * 0.12}px ${FONT}`; const sw = w.measureText(status).width, hs = game ? ph * 0.13 : 0;
-      w.textAlign = "center"; w.fillStyle = game ? c.accent : c.muted; w.fillText(status, mid + hs * 0.6, py + ph * 0.82);
+      w.textAlign = "center"; w.fillStyle = game ? c.accent : sub; w.fillText(status, mid + hs * 0.6, py + ph * 0.82);
       if (hs) drawEmoji(w, "💕", mid - sw / 2 - hs * 0.6, py + ph * 0.82, hs);
+      return;
+    }
+    const lines = (text, y, size, color, max = 3) => { // wrapped, at most `max` lines, centered round y
+      w.font = `${size}px ${FONT}`; const out = [];
+      for (const word of String(text).split(/\s+/)) {
+        const tryLine = out.length ? `${out[out.length - 1]} ${word}` : word;
+        if (out.length && w.measureText(tryLine).width <= pw * 0.84) out[out.length - 1] = tryLine; else out.push(word);
+      }
+      if (out.length > max) { out.length = max; out[max - 1] = `${out[max - 1].replace(/\s*\S*$/, "")}…`; }
+      out.forEach((l, i) => line(l, y + (i - (out.length - 1) / 2) * size * 1.15, size, color));
+    };
+    if (kind === "mine" || kind === "theirs") return drawTile(w, kind === "mine" ? tiles.mine : tiles.theirs, x, py, pw, ph, c); // the same covers as Today
+    if (kind === "note") {
+      const n = noteToday();
+      const es = ph * 0.26; drawEmoji(w, "💌", mid - es / 2, py + ph * 0.25, es);
+      if (!n) return line("No love note today", py + ph * 0.62, ph * 0.13, sub);
+      if (noteWaiting()) { line(`From ${theirName}`, py + ph * 0.55, ph * 0.14, c.text); return line("Post today's photo to open it", py + ph * 0.75, ph * 0.11, sub); }
+      if (!n.opened_at || n.shadow || n.drawing || lockEnabled()) { // not opened yet, a shadow message, a drawing, or the app lock is on
+        line(`From ${theirName}`, py + ph * 0.55, ph * 0.14, c.text); return line("Open the app to read it", py + ph * 0.75, ph * 0.11, sub);
+      }
+      return lines(n.body, py + ph * 0.66, ph * 0.12, c.text, 3); // opened already (not a shadow message, no app lock): its words
+    }
+    if (kind === "question") { const qs = ph * 0.22; drawEmoji(w, "💭", mid - qs / 2, py + ph * 0.2, qs); return lines(questionFor(today()), py + ph * 0.62, ph * 0.12, c.text, 3); }
+    if (kind === "memory") {
+      const m = onThisDay(today(), (d) => itemsOf(d, state.userId).length + itemsOf(d, partner()?.user_id).length > 0)[0];
+      const ms = ph * 0.26; drawEmoji(w, "📅", mid - ms / 2, py + ph * 0.25, ms);
+      if (!m) return line("Nothing from this day yet", py + ph * 0.62, ph * 0.12, sub);
+      line(`${m.label} today`, py + ph * 0.58, ph * 0.14, c.text); return line("Open the app to see it", py + ph * 0.77, ph * 0.11, sub);
+    }
+    if (kind === "bucket") {
+      const todo = (state.bucket || []).filter((b) => !b.done_on), pick = todo.length ? todo[Math.abs(Number(today().replace(/-/g, ""))) % todo.length] : null;
+      const bs = ph * 0.26; drawEmoji(w, pick?.emoji || "🪣", mid - bs / 2, py + ph * 0.25, bs);
+      if (!pick) return line("Bucket list is empty", py + ph * 0.62, ph * 0.12, sub);
+      lines(pick.title, py + ph * 0.6, ph * 0.13, c.text, 2); return line("On our bucket list", py + ph * 0.84, ph * 0.1, sub);
+    }
+    if (kind === "mood") {
+      const mineIt = itemsOf(today(), state.userId)[0], theirIt = itemsOf(today(), partner()?.user_id)[0];
+      const theirMood = theirIt && !isHidden(theirIt) && !lockEnabled() ? theirIt.mood : null, ms = ph * 0.3;
+      [[myName, mineIt?.mood], [theirName, theirMood]].forEach(([name, mood], i) => {
+        const cx = x + pw * (i ? 0.72 : 0.28);
+        if (mood) drawEmoji(w, mood, cx - ms / 2, py + ph * 0.42, ms);
+        else { w.textAlign = "center"; w.fillStyle = sub; w.font = `${ph * 0.2}px ${FONT}`; w.fillText("–", cx, py + ph * 0.42); }
+        w.textAlign = "center"; w.fillStyle = c.text; w.font = `${ph * 0.12}px ${FONT}`; w.fillText(fitText(w, name, pw * 0.4, ph * 0.12), cx, py + ph * 0.76);
+      });
       return;
     }
     if (kind === "streak") {
@@ -264,7 +366,7 @@ export async function drawWidgets(p = widgetPrefs()) {
     }
     if (kind === "countdown") {
       const t = today(), next = (state.countdowns || []).map((cd) => ({ cd, n: daysUntil(cd.day, t) })).filter((e) => e.n >= 0).sort((a, b) => a.n - b.n)[0];
-      if (!next) return line("No countdowns yet", py + ph * 0.55, ph * 0.13, c.muted);
+      if (!next) return line("No countdowns yet", py + ph * 0.55, ph * 0.13, sub);
       big(next.cd.emoji || "⏳", next.n === 0 ? "Today!" : `${next.n}`);
       return line(next.n === 0 ? next.cd.title : `${next.n === 1 ? "day" : "days"} to ${next.cd.title}`, py + ph * 0.72, ph * 0.13, c.text);
     }
@@ -273,15 +375,19 @@ export async function drawWidgets(p = widgetPrefs()) {
 
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
   return { wide, wideLights: phases.map((k) => drawLights(W, H, k, c, look)),
-    frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(), photos: false };
+    frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(),
+    tiles: { me: tiles.mine?.kind || null, them: tiles.theirs?.kind || null, hidden: !!tiles.theirs?.hidden } };
 }
 
 const png = (cv) => cv.toDataURL("image/png").split(",")[1];
 
 /** Everything a widget picture depends on: when none of it has changed, there's nothing to redraw. */
 function widgetSignature() {
-  const day = today(), posted = itemsOf(day, state.userId).length > 0; // posting opens the love note
-  return JSON.stringify([day, posted, state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
+  const day = today(), ids = [state.userId, partner()?.user_id];
+  const items = ids.map((u) => { const it = u && itemsOf(day, u)[0]; return it ? [it.path, it.mood, blurOn(it), puzzleLocked(it), isHidden(it)] : null; });
+  const n = noteToday();
+  return JSON.stringify([day, items, state.covers, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
+    state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
     document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), gameOfDay()?.key, noteWaiting()]);
 }
 
@@ -324,6 +430,8 @@ export function widgetCard() {
       ${pick("left", "Left")}
       ${pick("right", "Right")}
       <h3>The top</h3>
+      <label class="switch-row"><span><b>Top left</b></span>
+        <select data-widget="title">${TITLES.map(([id, name]) => html`<option value="${id}" ${p.title === id ? "selected" : ""}>${name}</option>`).joinHtml("")}</select></label>
       ${sw("time", `${partnerName()}'s time`, "Live, where they are.")}
       ${sw("note", "Love note", "A sealed envelope when one's waiting for you. Never the words.")}
       ${sw("date", "Date", "Today's date on the right.")}
@@ -340,12 +448,13 @@ export function widgetCard() {
         class="${p.lights === id ? "on" : ""}" role="radio" aria-checked="${p.lights === id}" data-action="widget-lights"
         data-v="${id}">${label}</button>`).joinHtml("")}</div>
       ${sw("twinkle", "Twinkle", "The Christmas lights blink on and off.")}
-      <p class="muted small">No photos on the widget, so the lock always holds. Changes show on the widget right away.</p></div>`;
+      <p class="muted small">Photos on the widget stay covered just like on Today, and all of it is covered while your app lock is on. Changes show on the widget right away.</p></div>`;
 }
 export function widgetChange(el) {
   const key = el.dataset.widget;
   if (!(key in DEFAULTS)) return;
   if ((key === "left" || key === "right") && !SLOTS.some(([id]) => id === el.value)) return; // only the listed choices
+  if (key === "title" && !TITLES.some(([id]) => id === el.value)) return;
   setWidgetPrefs({ [key]: el.type === "checkbox" ? el.checked : el.value });
 }
 export const actions = {

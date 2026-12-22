@@ -47,13 +47,14 @@ section("widget", async ({ ctx, page, t, go }) => {
   if (first.wideLights[0]) fs.writeFileSync(path.join(SHOTS, "widget-lights.png"), Buffer.from(first.wideLights[0], "base64"));
 
   const draw = (prefs = {}) => page.evaluate(async (p) => { const w = await import("/js/app/widget.js"); const d = await w.drawWidgets({ ...w.widgetPrefs(), ...p });
-    return { photos: d.photos, head: d.head, game: d.game, note: d.note, frame: d.frame, lights: d.wideLights.length }; }, prefs);
-  // no photos on the widget at all, so nothing can get past the blur or the lock
+    return { tiles: d.tiles, head: d.head, game: d.game, note: d.note, frame: d.frame, lights: d.wideLights.length }; }, prefs);
+  // photos on the widget follow the same covers as Today
   await put("only-theirs");
+  const tiles = async (extra = {}) => (await draw({ left: "mine", right: "theirs", ...extra })).tiles;
   let d = await draw();
-  t("no photos on the widget", d.photos === false, JSON.stringify(d));
-  const src = fs.readFileSync(path.join(__dirname, "../../js/app/widget.js"), "utf8");
-  t("the widget code never loads a photo", !/loadPhoto|getFile|signedUrl|\.path\b/.test(src));
+  let tl = await tiles();
+  t("their photo is hidden until you post", tl.them !== "photo" && tl.hidden, JSON.stringify(tl));
+  t("yours shows 'not yet' before you post", tl.me === "empty", tl.me);
   t("the top shows your partner's name", typeof d.head?.name === "string" && d.head.name.length > 0, JSON.stringify(d.head));
   // a love note waiting: only that it's there (sealed until you post), never its words
   const note = await page.evaluate(async () => { const { api } = await import("/js/app/state.js"), day = (await import("/js/app/helpers.js")).today();
@@ -65,12 +66,20 @@ section("widget", async ({ ctx, page, t, go }) => {
   await put("post-mine");
   d = await draw();
   t("once you've posted, the note's open, so no envelope", d.note === false, d.note);
+  tl = await tiles();
+  t("after you post, theirs shows", tl.them === "photo" && tl.me === "photo", JSON.stringify(tl));
+  await put("blur-theirs");
+  tl = await tiles();
+  t("a blurred photo stays covered on the widget", ["cover", "blur"].includes(tl.them) && !tl.hidden, JSON.stringify(tl));
+  const locked = await page.evaluate(async () => { localStorage.setItem("daily-us-lock", JSON.stringify({ hash: "x", salt: "y" }));
+    const w = await import("/js/app/widget.js"); const r = (await w.drawWidgets({ ...w.widgetPrefs(), left: "mine", right: "theirs" })).tiles; localStorage.removeItem("daily-us-lock"); return r; });
+  t("with the app lock on, both photos are covered", locked.me !== "photo" && locked.them !== "photo", JSON.stringify(locked));
   // a game waiting for you
   const game = await page.evaluate(async () => { const st = await import("/js/app/store.js"); st.setRows("gamesWaiting", ["wyr"]); st.setRows("gameAnswers", []);
     const w = await import("/js/app/widget.js"); return w.gameOfDay(); });
   t("game of the day: names the one that's your turn", game?.key === "wyr" && game.name === "Would you rather", JSON.stringify(game));
   // each side shows what was picked, and a bad pick draws nothing odd
-  for (const kind of ["weather", "games", "streak", "countdown"]) {
+  for (const kind of ["weather", "games", "theirs", "mine", "note", "question", "memory", "bucket", "mood", "streak", "countdown", "none"]) {
     const ok = await page.evaluate(async (k) => { const w = await import("/js/app/widget.js"); const r = await w.drawWidgets({ ...w.widgetPrefs(), left: k, right: k }); return !!r.wide; }, kind);
     t(`a side can show ${kind}`, ok);
   }

@@ -82,6 +82,8 @@ public class MainActivity extends ComponentActivity {
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     getWindow().setStatusBarContrastEnforced(false);
     getWindow().setNavigationBarContrastEnforced(false);
+    getWindow().setStatusBarColor(Color.TRANSPARENT); // older Android paints the bars itself unless told not to
+    getWindow().setNavigationBarColor(Color.TRANSPARENT);
     ViewCompat.setOnApplyWindowInsetsListener(root, (v, in) -> {
       Insets b = in.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
       float d = getResources().getDisplayMetrics().density;
