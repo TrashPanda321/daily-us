@@ -169,6 +169,10 @@ public class MainActivity extends ComponentActivity {
   }
 
   private final class Chrome extends WebChromeClient {
+    /** No grey "play" picture while a video loads (WebView's default poster): a clear one instead. */
+    @Override public android.graphics.Bitmap getDefaultVideoPoster() {
+      return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+    }
     /** Picking a photo or taking one ("capture" boxes open the camera straight away). */
     @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
       if (picking != null) picking.onReceiveValue(null);
