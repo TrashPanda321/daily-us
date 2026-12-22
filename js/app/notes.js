@@ -12,7 +12,7 @@ import { reactionSummary, reactionsFor, reactionsPanel } from "./reactions.js";
 import { render } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
 import { markItemSeen, newHeart, newReacts, noteHeart } from "./new-hearts.js";
-import { lettersMenuItem, sealedForMe } from "./letters.js";
+import { lettersMenuItem } from "./letters.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
@@ -69,7 +69,7 @@ export function notesCard() {
     <details class="add-menu notes-menu">
       <summary class="btn">${icon("letter", "💌")} Love notes${state.notes.some((x) => x.from_user === state.userId && newReacts(x.id).length)
         ? newHeart("data-new-notes")
-        : ""}${sealedForMe() ? html` <b class="lt-count">${sealedForMe()}</b>` : ""}</summary>
+        : ""}</summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
         <button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>

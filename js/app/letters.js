@@ -20,15 +20,13 @@ const IDEAS = [
 ];
 const forMe = () => state.letters.filter((l) => l.to_user === state.userId);
 const fromMe = () => state.letters.filter((l) => l.from_user === state.userId);
-export const sealedForMe = () => forMe().filter((l) => !l.opened_at).length;
 const when = (l) => html`Open when ${esc(l.label)}`;
 const opened = (l) => new Date(l.opened_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /** The line in the love notes menu. */
 export function lettersMenuItem() {
   if (!partner()) return "";
-  const n = sealedForMe();
-  return html`<button class="add-item" data-action="open-when">${icon("letter", "💌")} Open when…${n ? html` <b class="lt-count">${n}</b>` : ""}</button>`;
+  return html`<button class="add-item" data-action="open-when">${icon("letter", "💌")} Open when…</button>`; // no count: they're opened when the time comes, not nagged about
 }
 
 const head = (title, back = false) => html`<div class="sheet-head">
