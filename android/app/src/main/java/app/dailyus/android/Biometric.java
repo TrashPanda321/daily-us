@@ -26,7 +26,6 @@ final class Biometric {
   interface Answer { void answer(boolean passed, String why); }
 
   private static final String KEY = "daily-us-bio";
-  private static final int STRONG = 0x000F; // BiometricManager.Authenticators.BIOMETRIC_STRONG (named from Android 11; older phones ignore it)
   private static CancellationSignal asking = null;
 
   private Biometric() {}
@@ -35,7 +34,7 @@ final class Biometric {
   static boolean ready(Context c) {
     BiometricManager m = c.getSystemService(BiometricManager.class);
     if (m == null) return false;
-    return (Build.VERSION.SDK_INT >= 30 ? m.canAuthenticate(STRONG) : m.canAuthenticate()) == BiometricManager.BIOMETRIC_SUCCESS;
+    return (Build.VERSION.SDK_INT >= 30 ? m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) : m.canAuthenticate()) == BiometricManager.BIOMETRIC_SUCCESS;
   }
 
   private static KeyStore store() throws Exception { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); return ks; }
@@ -73,7 +72,7 @@ final class Biometric {
     if (c == null) { done.answer(false, "changed"); return; } // a fingerprint was added since she turned it on
     BiometricPrompt.Builder b = new BiometricPrompt.Builder(a).setTitle(setUp ? "Turn on fingerprint unlock" : "Open Daily Us")
         .setNegativeButton("Use passcode", a.getMainExecutor(), (d, w) -> { asking = null; done.answer(false, "passcode"); });
-    if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(STRONG);
+    if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG); // strong only: no face a photo can fool
     asking = new CancellationSignal();
     b.build().authenticate(new BiometricPrompt.CryptoObject(c), asking, a.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
       @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
