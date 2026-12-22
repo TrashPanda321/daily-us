@@ -5,7 +5,8 @@
 // Your partner's photo stays covered exactly as on Today: hidden until you've posted, and blurred or
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
-import { inApp, toApp } from "./native.js";
+import { appVersion, inApp, toApp } from "./native.js";
+import { PAINTED, drawGlow } from "./widget-art.js";
 import { api, state } from "./state.js";
 import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helpers.js";
 import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
@@ -182,6 +183,15 @@ function drawCard(ctx, w, h, frame, c, lights = false, bgArt = null) {
   return inset;
 }
 
+const GLOW_STEPS = 16, GLOW_MS = 120; // a full twinkle about every 2 seconds
+/** The painted frame across the whole card (its cream inside stays). Returns the inside margin. */
+function drawPainted(ctx, w, h, art, inset) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.save(); rounded(ctx, 0, 0, w, h, Math.round(Math.min(w, h) * 0.09)); ctx.clip();
+  ctx.drawImage(art, 0, 0, w, h); ctx.restore();
+  return Math.round(h * inset);
+}
+
 /** One picture of the lights round the edge; `phase` changes which bulbs are bright, so flipping between them twinkles. */
 export function drawLights(w, h, phase, c = colors(), look = lookBg()) {
   const cv = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = cv.getContext("2d");
@@ -250,7 +260,10 @@ export async function drawWidgets(p = widgetPrefs()) {
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
   const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
-  const inW = Math.max(drawCard(w, W, H, frame, c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
+  // painted Christmas garland (11labs) when the lights are up or the Christmas frame is picked: its own bulbs twinkle
+  const painted = lights || frame?.id === "christmas" ? PAINTED.christmas : null, paintedArt = painted ? await loadArt(painted.src) : null;
+  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset)
+    : Math.max(drawCard(w, W, H, frame, c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
   const top = inW, headH = H * 0.11, gap = H * 0.035;
   w.textBaseline = "middle"; w.textAlign = "left";
   // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
@@ -374,7 +387,11 @@ export async function drawWidgets(p = widgetPrefs()) {
   slot(p.left, inW); slot(p.right, inW + pw + gap);
 
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
-  return { wide, wideLights: phases.map((k) => drawLights(W, H, k, c, look)),
+  // the painted bulbs: 16 pictures flipped quickly for a smooth twinkle; app 1.8 and older can hold only 3
+  const n = !p.twinkle ? 1 : inApp && !(parseFloat(appVersion()) >= 1.9) ? 3 : GLOW_STEPS;
+  const wideLights = paintedArt ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs))
+    : phases.map((k) => drawLights(W, H, k, c, look));
+  return { wide, wideLights,
     frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(),
     tiles: { me: tiles.mine?.kind || null, them: tiles.theirs?.kind || null, hidden: !!tiles.theirs?.hidden } };
 }
@@ -460,7 +477,7 @@ export const actions = {
   "widget-lights": (el) => { if (LIGHTS.some(([id]) => id === el.dataset.v)) { setWidgetPrefs({ lights: el.dataset.v }); render({ quiet: true }); } },
 };
 
-let previewUrl = null;
+let previewUrls = [], previewTimer = null;
 /** Fills the preview in Settings with the wide widget as it looks now. */
 export async function showWidgetPreview(root) {
   const img = root.querySelector("#widget-preview");
@@ -468,11 +485,18 @@ export async function showWidgetPreview(root) {
   const d = await drawWidgets({ ...widgetPrefs(), clockInPicture: true });
   const cv = document.createElement("canvas");
   cv.width = d.wide.width; cv.height = d.wide.height;
-  const ctx = cv.getContext("2d");
-  ctx.drawImage(d.wide, 0, 0);
-  if (d.wideLights[0]) ctx.drawImage(d.wideLights[0], 0, 0);
-  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
-  if (!blob || !img.isConnected) return;
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  img.src = previewUrl = URL.createObjectURL(blob);
+  const ctx = cv.getContext("2d"), urls = [];
+  for (const light of d.wideLights.length ? d.wideLights : [null]) { // each twinkle picture, as the phone flips them
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(d.wide, 0, 0);
+    if (light) ctx.drawImage(light, 0, 0, cv.width, cv.height);
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    if (blob) urls.push(URL.createObjectURL(blob));
+  }
+  if (!urls.length || !img.isConnected) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
+  clearInterval(previewTimer); previewUrls.forEach((u) => URL.revokeObjectURL(u)); previewUrls = urls;
+  let i = 0; img.src = urls[0];
+  if (urls.length > 1) previewTimer = setInterval(() => {
+    if (!img.isConnected) { clearInterval(previewTimer); return; }
+    i = (i + 1) % urls.length; img.src = urls[i];
+  }, urls.length > 3 ? GLOW_MS : 650);
 }
