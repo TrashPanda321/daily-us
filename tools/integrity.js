@@ -3,6 +3,7 @@
 // integrity.sig is the owner's signature on it. The Android app checks both before it uses any file
 // from the site, so code that wasn't signed never runs in it.
 //   node tools/integrity.js sign <private key.pem>   (before every push: the key is NOT in this repo)
+//   node tools/integrity.js site <folder>            (the publish step copies only the served files)
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), { execFileSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
 
@@ -32,9 +33,18 @@ function verify() {
   return { current: m.toString() === manifest(), signed: crypto.verify("sha256", m, publicKey(), sig) };
 }
 
+/** Copies just the served files (plus the signed list) into `dir`, for publishing. */
+function site(dir) {
+  for (const f of [...servedFiles(), "integrity.json", "integrity.sig", ".nojekyll"]) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  }
+}
+
 if (require.main === module) {
   const [cmd, keyFile] = process.argv.slice(2);
-  if (cmd !== "sign" || !keyFile) { console.error("usage: node tools/integrity.js sign <private key.pem>"); process.exit(2); }
+  if (cmd === "site" && keyFile) { site(path.resolve(keyFile)); console.log("site ready"); process.exit(0); }
+  if (cmd !== "sign" || !keyFile) { console.error("usage: node tools/integrity.js sign <private key.pem> | site <folder>"); process.exit(2); }
   const m = manifest(), key = crypto.createPrivateKey(fs.readFileSync(keyFile));
   const sig = crypto.sign("sha256", Buffer.from(m), key).toString("base64");
   if (!crypto.verify("sha256", Buffer.from(m), publicKey(), Buffer.from(sig, "base64"))) { console.error("that key doesn't match the app's"); process.exit(1); }
