@@ -6,7 +6,7 @@
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
 import { appVersion, inApp, toApp } from "./native.js";
-import { PAINTED, drawGlow } from "./widget-art.js";
+import { PAINTED, drawGlow, paintedSrc } from "./widget-art.js";
 import { api, state } from "./state.js";
 import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helpers.js";
 import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
@@ -38,10 +38,11 @@ export function setWidgetPrefs(patch) {
   updateWidgets(0, true);
 }
 
-// The holiday frame "Auto" picks: the same frames as the photo editor's holidays.
-const HOLIDAY_FRAME = { christmas: "christmas", hanukkah: "stars", newyear: "newyear", valentine: "valentine", stpatrick: "flowers",
-  easter: "spring", july4: "july4", halloween: "halloween", thanksgiving: "fall" };
-export const WIDGET_FRAMES = FRAMES.filter((f) => f.kind === "deco" || f.grad || f.stripes);
+// The holiday frame "Auto" picks: every holiday has its own painting.
+const HOLIDAY_FRAME = { christmas: "christmas", hanukkah: "hanukkah", newyear: "newyear", valentine: "valentine", stpatrick: "stpatrick",
+  easter: "easter", july4: "july4", halloween: "halloween", thanksgiving: "thanksgiving" };
+export const WIDGET_FRAMES = Object.entries(PAINTED).map(([id, f]) => ({ id, label: f.label }));
+const drawnFrame = (id) => FRAMES.find((f) => f.id === id && (f.kind === "deco" || f.grad || f.stripes)) || null; // if a painting can't load
 export function widgetFrame(p = widgetPrefs(), date = new Date()) {
   if (p.frame === "none") return null;
   const id = p.frame === "auto" ? HOLIDAY_FRAME[holidayOn(date, [])?.id] : p.frame;
@@ -202,9 +203,18 @@ async function loadPainted(src) {
   const cv = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }), ctx = cv.getContext("2d");
   ctx.drawImage(img, 0, 0);
   const d = ctx.getImageData(0, 0, cv.width, cv.height), px = d.data;
-  for (let i = 0; i < px.length; i += 4) { // how far from the cream: the garland stays, the flat middle goes
-    const far = Math.max(Math.abs(px[i] - 251), Math.abs(px[i + 1] - 245), Math.abs(px[i + 2] - 238));
-    px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (far - 10) / 22)));
+  const W = cv.width, H = cv.height, mid = ((H >> 1) * W + (W >> 1)) * 4, [cr, cg, cb] = [px[mid], px[mid + 1], px[mid + 2]]; // the plain middle's colour
+  const far = (i) => Math.max(Math.abs(px[i] - cr), Math.abs(px[i + 1] - cg), Math.abs(px[i + 2] - cb));
+  // only the plain middle goes see-through: spread out from the centre over pixels close to its colour, so white
+  // highlights inside the painting itself stay
+  const seen = new Uint8Array(W * H), stack = [(H >> 1) * W + (W >> 1), 0, W - 1, (H - 1) * W, H * W - 1].filter((n, k) => !k || far(n * 4) < 32); // the middle, and any plain corners
+  stack.forEach((n) => { seen[n] = 1; });
+  while (stack.length) {
+    const n = stack.pop(), i = n * 4, f = far(i);
+    px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (f - 10) / 22)));
+    if (f >= 32) continue; // the painting's edge: fade it a little, go no further
+    const x = n % W;
+    for (const m of [x > 0 ? n - 1 : -1, x < W - 1 ? n + 1 : -1, n - W, n + W]) if (m >= 0 && m < W * H && !seen[m]) { seen[m] = 1; stack.push(m); }
   }
   ctx.putImageData(d, 0, 0); paintedCache.set(src, cv);
   return cv;
@@ -278,10 +288,10 @@ export async function drawWidgets(p = widgetPrefs()) {
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
   const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
-  // painted Christmas garland (11labs) when the lights are up or the Christmas frame is picked: its own bulbs twinkle
-  const painted = lights || frame?.id === "christmas" ? PAINTED.christmas : null, paintedArt = painted ? await loadPainted(painted.src) : null;
-  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt)
-    : Math.max(drawCard(w, W, H, frame, c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
+  // the painted frame (11labs): the Christmas garland while the lights are up, otherwise the frame picked or the holiday's own
+  const pid = lights ? "christmas" : frame?.id, painted = pid ? PAINTED[pid] : null, paintedArt = painted ? await loadPainted(paintedSrc(pid)) : null;
+  const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt) // no painting (offline): the drawn frame, if there is one
+    : Math.max(drawCard(w, W, H, drawnFrame(pid), c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
   const top = inW, headH = H * 0.11, gap = H * 0.035;
   w.textBaseline = "middle"; w.textAlign = "left";
   // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
@@ -408,7 +418,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   // the painted bulbs: 16 pictures flipped quickly for a smooth twinkle; app 1.8 and older can hold only 3
   const n = !p.twinkle ? 1 : inApp && !(parseFloat(appVersion()) >= 1.9) ? 3 : GLOW_STEPS;
   // app 1.8 and older take full-size pictures only; 1.9 takes the 16 at half size, so they fit in the widget's memory
-  const wideLights = paintedArt && lights ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs, n === GLOW_STEPS ? 0.5 : 1))
+  const wideLights = paintedArt && p.lights !== "off" ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs, n === GLOW_STEPS ? 0.5 : 1))
     : phases.map((k) => drawLights(W, H, k, c, look));
   return { wide, wideLights,
     frame: frame?.id || null, head, game: gameOfDay()?.key || null, note: noteWaiting(),
@@ -479,7 +489,7 @@ export function widgetCard() {
       <div class="segmented" role="radiogroup" aria-label="Christmas lights">${LIGHTS.map(([id, label]) => html`<button
         class="${p.lights === id ? "on" : ""}" role="radio" aria-checked="${p.lights === id}" data-action="widget-lights"
         data-v="${id}">${label}</button>`).joinHtml("")}</div>
-      ${sw("twinkle", "Twinkle", "The Christmas lights blink on and off.")}
+      ${sw("twinkle", "Twinkle", "The little lights on the frame twinkle.")}
       <p class="muted small">Photos on the widget stay covered just like on Today, and all of it is covered while your app lock is on. Changes show on the widget right away.</p></div>`;
 }
 export function widgetChange(el) {

@@ -70,7 +70,7 @@ function showScreen(mode, { onForgot } = {}) {
     root = document.createElement("div");
     root.id = "lock";
     const art = lockArt();
-    root.className = `${mode === "unlock" || mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`;
+    root.className = `${mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`; // unlocking goes straight to the keypad
     if (art.src) { // the screen stays plain until its picture is ready, so it never shows half drawn
       const shown = root, pic = new Image(), ready = () => shown.classList.remove("lk-wait");
       shown.classList.add("lk-wait");
@@ -209,9 +209,18 @@ function showScreen(mode, { onForgot } = {}) {
       root.classList.add("lk-asking");
     };
 
+    // keys go the moment a finger touches them: a "click" waits for the finger to lift without moving, and phones drop quick taps
+    let touchedAt = 0;
+    root.addEventListener("pointerdown", (ev) => {
+      const key = ev.target.closest("[data-lk-key]");
+      if (!key || ev.button > 0) return;
+      ev.preventDefault(); touchedAt = Date.now();
+      key.classList.add("lk-down"); setTimeout(() => key.classList.remove("lk-down"), 140);
+      press(key.dataset.lkKey);
+    });
     root.addEventListener("click", (ev) => {
       const key = ev.target.closest("[data-lk-key]");
-      if (key) { press(key.dataset.lkKey); return; }
+      if (key) { if (Date.now() - touchedAt > 600) press(key.dataset.lkKey); return; } // the keyboard's Enter, or a click with no touch first
       const act = ev.target.closest("[data-lk]")?.dataset.lk;
       if (act === "open") openUp();
       else if (act === "cancel") finish(false);

@@ -42,7 +42,9 @@ body.locked { overflow: hidden; }
   background: rgba(255, 255, 255, .08); color: #fff; font: 500 28px/1 inherit; font-family: inherit;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer;
 }
-.lk-key:active { background: rgba(255, 120, 165, .45); }
+.lk-key { position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.lk-key::after { content: ""; position: absolute; inset: -7px -12px; } /* the touch area reaches halfway into the gaps */
+.lk-key:active, .lk-key.lk-down { background: rgba(255, 120, 165, .45); }
 .lk-key[data-lk-key="del"] { background: none; border-color: transparent; font-size: 24px; }
 .lk-foot { min-height: 44px; margin-top: 10px; }
 .lk-link-btn { background: none; border: 0; color: #ffb3c9; font: inherit; font-size: 15px; padding: 10px; cursor: pointer; }
