@@ -64,8 +64,11 @@ final class CodeLock {
     } catch (Exception e) { return null; }
   }
 
+  /** The last fetch of the signed list failed for want of a connection (not a bad signature). */
+  private static volatile boolean offline = false;
   private static synchronized Map<String, String> manifest(boolean fresh) {
     if (files != null && !fresh) return files;
+    offline = false;
     try {
       String ck = "?ck=" + System.currentTimeMillis();
       Map<String, String> m = readManifest(fetcher.get(Site.BASE + "integrity.json" + ck, MAX_MANIFEST), fetcher.get(Site.BASE + "integrity.sig" + ck, 4096));
@@ -73,6 +76,7 @@ final class CodeLock {
       else if (fresh) files = null; // a bad signature: nothing from the site is used until a good one
       return files;
     } catch (Exception e) {
+      offline = true;
       return fresh ? null : files; // offline: the page can't load anyway
     }
   }
@@ -95,7 +99,7 @@ final class CodeLock {
 
   static WebResourceResponse serve(String rel, boolean page) {
     Map<String, String> m = manifest(page);
-    if (m == null) AppLog.add("code lock", rel + ": no good signed list");
+    if (m == null && !offline) AppLog.add("code lock", rel + ": the signed list's signature is bad"); // offline: nothing to log
     if (m == null) return page ? note("Daily Us couldn't check this version. Check your connection and try again.") : Site.blocked();
     String want = m.get(rel);
     if (want == null) AppLog.add("code lock", rel + ": not on the signed list");

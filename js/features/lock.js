@@ -70,7 +70,7 @@ function showScreen(mode, { onForgot } = {}) {
     root = document.createElement("div");
     root.id = "lock";
     const art = lockArt();
-    root.className = `${mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`; // unlocking goes straight to the keypad
+    root.className = `${mode === "unlock" || mode === "preview" ? "lk-closed" : "lk-asking"} lk-art-${art.id}`;
     if (art.src) { // the screen stays plain until its picture is ready, so it never shows half drawn
       const shown = root, pic = new Image(), ready = () => shown.classList.remove("lk-wait");
       shown.classList.add("lk-wait");
@@ -94,7 +94,7 @@ function showScreen(mode, { onForgot } = {}) {
         <div class="lk-clock" aria-hidden="true"><b></b><span></span></div>
         <div class="lk-stage">${art.src ? photoArt(art) : ART}</div>
         <div class="lk-cd" aria-live="off" hidden><span></span><b></b></div>
-        <p class="lk-hint">${mode === "unlock" ? "Tap the lock 💗" : mode === "preview" ? "Preview · tap the lock to close" : ""}</p>
+        <p class="lk-hint">${mode === "preview" ? "Preview · tap the lock to close" : ""}</p>
         <div class="lk-entry">
           <p class="lk-title">${title()}</p>
           <div class="lk-dots">${dots(0)}</div>

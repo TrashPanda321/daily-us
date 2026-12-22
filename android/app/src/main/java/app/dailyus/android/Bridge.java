@@ -76,6 +76,7 @@ final class Bridge implements WebViewCompat.WebMessageListener {
         case "update-part": ok = mainPage(view) && Updater.part(m.optString("data")); break;
         case "update-end": ok = mainPage(view) && Updater.finish(ctx); break;
         case "app-version": r.put("version", BuildConfig.VERSION_NAME); ok = true; break;
+        case "app-open": ok = mainPage(view); if (ok) { String o = MainActivity.takeOpened(); if (o != null) r.put("open", o); } break; // which half of the widget opened the app
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) r.put("list", AppLog.take()); break;
         default: ok = false;

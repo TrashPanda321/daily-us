@@ -58,9 +58,19 @@ public class MainActivity extends ComponentActivity {
   private GeolocationPermissions.Callback placeAsk;
   private String placeOrigin;
 
+  /** Which half of the widget was tapped ("left" or "right"), until the page asks for it. Only those two words. */
+  private static volatile String opened = null;
+  static String takeOpened() { String o = opened; opened = null; return o; }
+  private static void noteOpened(Intent i) {
+    String o = i == null ? null : i.getStringExtra(WidgetStore.OPEN);
+    if ("left".equals(o) || "right".equals(o)) opened = o;
+  }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); noteOpened(i); }
+
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
+    if (saved == null) noteOpened(getIntent());
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
       Toast.makeText(this, "Please update Android System WebView from the Play Store.", Toast.LENGTH_LONG).show();
     }
@@ -167,7 +177,9 @@ public class MainActivity extends ComponentActivity {
       return true;
     }
     @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-      AppLog.add("load", String.valueOf(req.getUrl().getPath()) + ": " + err.getDescription());
+      int code = err.getErrorCode(); // no internet: the offline screen says so; not an app problem, so nothing for the log
+      boolean offlineNow = code == ERROR_HOST_LOOKUP || code == ERROR_CONNECT || code == ERROR_TIMEOUT;
+      if (!offlineNow) AppLog.add("load", String.valueOf(req.getUrl().getPath()) + ": " + err.getDescription());
       if (req.isForMainFrame()) offline.setVisibility(View.VISIBLE);
     }
     @Override public void onPageFinished(WebView v, String url) {

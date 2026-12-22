@@ -12,7 +12,9 @@ import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helper
 import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { lockEnabled } from "../features/lock.js";
-import { partnerWeather, weatherWords } from "./weather.js";
+import { openForecast, partnerWeather, weatherWords } from "./weather.js";
+import { showGames, showKnow, showWyr } from "./games.js";
+import { setScreen } from "./store.js";
 import { skyEmoji } from "../features/weather.js";
 import { FRAMES, drawFrameUnder, frameEmoji } from "../features/frames.js";
 import { daysUntil, holidayOn, onThisDay, questionFor } from "../features/daily.js";
@@ -288,8 +290,8 @@ export async function drawWidgets(p = widgetPrefs()) {
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
   const look = lookBg(), bgArt = look ? await loadArt(`art/bg-${look}.webp`) : null;
-  // the painted frame (11labs): the Christmas garland while the lights are up, otherwise the frame picked or the holiday's own
-  const pid = lights ? "christmas" : frame?.id, painted = pid ? PAINTED[pid] : null, paintedArt = painted ? await loadPainted(paintedSrc(pid)) : null;
+  // the painted frame (11labs): on Holidays, the Christmas garland while the lights are up; a frame she picked always shows
+  const pid = lights && p.frame === "auto" ? "christmas" : frame?.id, painted = pid ? PAINTED[pid] : null, paintedArt = painted ? await loadPainted(paintedSrc(pid)) : null;
   const inW = paintedArt ? drawPainted(w, W, H, paintedArt, painted.inset, c, bgArt) // no painting (offline): the drawn frame, if there is one
     : Math.max(drawCard(w, W, H, drawnFrame(pid), c, lights, bgArt) + H * 0.05, H * 0.11); // the same spacing with or without lights, so the live clock lines up
   const top = inW, headH = H * 0.11, gap = H * 0.035;
@@ -465,32 +467,40 @@ const LIGHTS = [["auto", "Dec 1 – Jan 6"], ["on", "Always"], ["off", "Off"]];
 export function widgetCard() {
   const p = widgetPrefs(), frame = widgetFrame(p);
   // choices as buttons in the app's own style (no phone pop-up list)
-  const choices = (key, label, list) => html`<p class="choice-label"><b>${label}</b></p>
-      <div class="segmented choices" role="radiogroup" aria-label="${label}">${list.map(([id, name]) => html`<button
-        class="${p[key] === id ? "on" : ""}" role="radio" aria-checked="${p[key] === id}" data-action="widget-pick"
-        data-k="${key}" data-v="${id}">${name}</button>`).joinHtml("")}</div>`;
-  const pick = (key, label) => choices(key, label, SLOTS);
-  const sw = (key, label, hint) => html`<label class="switch-row"><span><b>${label}</b><span class="muted small">${hint}</span></span>
+  // laid out like Backgrounds & icons: one line a choice, the options scroll sideways, the preview stays in view
+  const chips = (key, label, list, action = "widget-pick") => html`<div class="look-row w-row"><span>${label}</span><span
+      class="w-chips" role="radiogroup" aria-label="${label}">${list.map(([id, name]) => html`<button
+        class="look-opt w-chip ${p[key] === id ? "on" : ""}" role="radio" aria-checked="${p[key] === id}" data-action="${action}"
+        data-k="${key}" data-v="${id}">${name}</button>`).joinHtml("")}</span></div>`;
+  const sw = (key, label) => html`<label class="look-row w-row"><span>${label}</span>
         <input type="checkbox" class="switch" data-widget="${key}" ${p[key] ? "checked" : ""}></label>`;
-  return html`<div class="card widget-card"><h2>${icon("star", "⭐")} Widget</h2>
-      <img id="widget-preview" class="widget-preview" alt="How the widget looks right now">
+  const now = widgetFrame({ ...p, frame: "auto" });
+  const tile = (id, name, src) => html`<button class="look-opt w-frame ${p.frame === id ? "on" : ""}" role="radio"
+        aria-checked="${p.frame === id}" data-action="widget-pick" data-k="frame" data-v="${id}">${src
+        ? html`<img src="${src}" alt="" loading="lazy">` : html`<span class="w-frame-none"></span>`}<span>${name}</span></button>`;
+  // its own section: the preview on top, the choices folded under it
+  return html`<div class="card notif widget-card group-card"><h2>${icon("star", "⭐")} Widget</h2>
+      <div class="w-stick"><img id="widget-preview" class="widget-preview" alt="How the widget looks right now"></div>
       <p class="muted small">${inApp ? "Long-press the home screen, tap Widgets and find Daily Us to add it." : "The widget is on the Android app. This shows how it looks with these choices."}</p>
-      <h3>The two sides</h3>
-      ${pick("left", "Left")}
-      ${pick("right", "Right")}
-      <h3>The top</h3>
-      ${choices("title", "Top left", TITLES)}
-      ${sw("time", `${partnerName()}'s time`, "Live, where they are.")}
-      ${sw("note", "Love note", "A sealed envelope when one's waiting for you. Never the words.")}
-      ${sw("date", "Date", "Today's date on the right.")}
-      <h3>Holidays</h3>
-      ${choices("frame", "Holiday frame", [["auto", "Holidays"], ["none", "None"], ...WIDGET_FRAMES.map((f) => [f.id, f.label])])}
-      <p class="muted small">${p.frame === "auto" ? (frame ? html`${esc(frame.label)} right now` : "Plain until the next holiday") : "The same one all year"}</p>
-      <div class="segmented" role="radiogroup" aria-label="Christmas lights">${LIGHTS.map(([id, label]) => html`<button
-        class="${p.lights === id ? "on" : ""}" role="radio" aria-checked="${p.lights === id}" data-action="widget-lights"
-        data-v="${id}">${label}</button>`).joinHtml("")}</div>
-      ${sw("twinkle", "Twinkle", "The little lights on the frame twinkle.")}
-      <p class="muted small">Photos on the widget stay covered just like on Today, and all of it is covered while your app lock is on. Changes show on the widget right away.</p></div>`;
+      <div class="card"><h2>${icon("pencil", "✏️")} Edit the widget</h2>
+      <div class="look-rows">
+      ${chips("left", "Left side", SLOTS)}
+      ${chips("right", "Right side", SLOTS)}
+      ${chips("title", "Top left", TITLES)}
+      ${sw("time", `${partnerName()}'s time`)}
+      ${sw("note", "Love note")}
+      ${sw("date", "Date")}
+      </div>
+      <h3>Frame</h3>
+      <div class="w-frames" role="radiogroup" aria-label="Frame">${tile("auto", "Holidays", now ? paintedSrc(now.id) : null)}${tile("none", "None", null)}${
+        WIDGET_FRAMES.map((f) => tile(f.id, f.label, paintedSrc(f.id))).joinHtml("")}</div>
+      <p class="muted small">${p.frame === "auto" ? (frame ? html`${esc(frame.label)} right now, the Christmas garland in December` : "Plain until the next holiday") : "The same one all year"}</p>
+      <div class="look-rows">
+      ${chips("lights", "Lights", LIGHTS, "widget-lights")}
+      ${sw("twinkle", "Twinkle")}
+      </div>
+      <p class="muted small">Photos stay covered like on Today, and all of it is covered while your app lock is on. Tap a side of the widget to open it.</p></div>
+      <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }
 export function widgetChange(el) {
   const key = el.dataset.widget;
@@ -531,4 +541,27 @@ export async function showWidgetPreview(root) {
     if (!img.isConnected) { clearInterval(previewTimer); return; }
     i = (i + 1) % urls.length; img.src = urls[i];
   }, urls.length > 3 ? GLOW_MS : 650);
+}
+
+// ---------- tapping a half of the widget (Android) ----------
+const isLocked = () => document.body.classList.contains("locked") || !!document.querySelector("#lock:not(.lk-gone)");
+/** Opens what that half of the widget shows, once the app lock (if on) has been opened: never around it. */
+export async function openSide(side) {
+  const kind = widgetPrefs()[side];
+  if (side !== "left" && side !== "right") return;
+  for (let waited = 0; isLocked(); waited += 300) { // the lock comes first; give up quietly after 10 minutes
+    if (waited > 600000) return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  if (kind === "weather") return openForecast("them"); // their full forecast, like a weather widget
+  if (kind === "games") { // the game that's waiting for her, or all the games
+    const g = gameOfDay();
+    return g?.key === "know" ? showKnow() : g?.key === "wyr" ? showWyr() : showGames();
+  }
+  setScreen({ tab: kind === "memory" ? "memories" : "today" }); render();
+}
+if (inApp && !location.pathname.endsWith("widget.html")) {
+  const ask = () => toApp("app-open", {}, 3000).then((r) => { if (r?.ok && r.open) openSide(r.open); }).catch(() => {}); // an older app: nothing to open
+  setTimeout(ask, 1500); // opened from the widget: after the page has its data
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(ask, 400); });
 }

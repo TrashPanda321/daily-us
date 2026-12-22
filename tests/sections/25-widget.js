@@ -26,7 +26,7 @@ section("widget", async ({ ctx, page, t, go }) => {
   await go();
   await page.click(".tab[data-tab=settings], [data-action=tab][data-v=settings], [data-tab=settings]").catch(() => {});
   await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
-  t("Widget settings on the iPhone too, under Look", !!(await page.$(".look-card .widget-card")));
+  t("Widget settings on the iPhone too, in their own section", !!(await page.$(".widget-card")) && !(await page.$(".look-card .widget-card")));
 
   await ctx.addInitScript(fakeApp);
   await page.reload(); await page.waitForSelector(".tabbar", { timeout: 15000 });
@@ -95,18 +95,20 @@ section("widget", async ({ ctx, page, t, go }) => {
   // Settings → Look → Widget: the only place to change it
   await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
   t("Widget settings in the app", !!(await page.$(".widget-card")));
-  t("they sit under Look", !!(await page.$(".look-card .widget-card")));
-  await page.click(".look-card > h2");
-  await page.click(".look-card .widget-card > h2");
-  await page.click("[data-action=widget-pick][data-k=left][data-v=streak]");
+  t("their own section, apart from Look", !(await page.$(".look-card .widget-card")));
+  await page.click(".widget-card > h2");
+  t("the choices fold away under the preview", !!(await page.$(".widget-card > .card.folded")) && !!(await page.$(".widget-card > .w-stick #widget-preview")));
+  await page.click(".widget-card > .card > h2");
+  const pick = (sel) => page.$eval(sel, (e) => e.click()); // the preview stays pinned over the page, so tap the button itself
+  await pick("[data-action=widget-pick][data-k=left][data-v=streak]");
   t("left side choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).left === "streak"));
-  await page.click("[data-action=widget-pick][data-k=right][data-v=countdown]");
+  await pick("[data-action=widget-pick][data-k=right][data-v=countdown]");
   t("right side choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).right === "countdown"));
-  await page.click("input[data-widget=note]");
+  await pick("input[data-widget=note]");
   t("love note switch is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).note === false));
-  await page.click("[data-action=widget-pick][data-k=frame][data-v=hearts]");
+  await pick("[data-action=widget-pick][data-k=frame][data-v=hearts]");
   t("frame choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).frame === "hearts"));
-  await page.click("[data-action=widget-lights][data-v=off]");
+  await pick("[data-action=widget-lights][data-v=off]");
   t("no phone pop-up lists, only the app's own buttons", !(await page.$(".widget-card select")));
   t("lights choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).lights === "off"));
   await page.waitForFunction(() => document.querySelector("#widget-preview")?.naturalWidth > 0, null, { timeout: 8000 });

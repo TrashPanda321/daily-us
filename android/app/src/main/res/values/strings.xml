@@ -10,4 +10,6 @@
   <string name="channel_news">New photos and messages</string>
   <string name="channel_widget">Updating the widget</string>
   <!-- Firebase (for widgets that change as soon as a photo is posted): filled in from the private notes; "unset" turns it off -->
+  <string name="widget_open_left">Open the left side</string>
+  <string name="widget_open_right">Open the right side</string>
 </resources>

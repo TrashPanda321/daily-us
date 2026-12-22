@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
-import { showWidgetPreview, widgetCard } from "./widget.js";
+import { showWidgetPreview } from "./widget.js";
 import {
   THEMES,
   activeHoliday,
@@ -119,7 +119,6 @@ export function lookCard() {
           data-action="look" data-part="${p.id}" data-v="${s.id}"
           aria-pressed="${look(p.id) === s.id}" aria-label="${esc(`${p.label}: ${s.label}`)}"
           title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).joinHtml("")}</span></div>`).joinHtml("")}</div></div>
-    ${widgetCard()}
     <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }
 
@@ -237,7 +236,15 @@ export const actions = {
   },
   "problem-log": () => { showProblemLog(); },
   "problem-log-clear": () => { clearProblemLog(); },
-  "signout": async () => { await signOutNow(); },
+  "signout": async (el) => { // two taps: the first only asks
+    if (el && !el.classList.contains("confirming")) {
+      const was = el.textContent;
+      el.classList.add("confirming", "danger"); el.textContent = "Tap again to sign out";
+      setTimeout(() => { if (el.isConnected) { el.classList.remove("confirming", "danger"); el.textContent = was; } }, 4000);
+      return;
+    }
+    await signOutNow();
+  },
   "export-start": () => { startExport(); },
   "backup-now": () => { runBackup(); render({ quiet: true }); },
   "backup-save": async () => { startExport(await backupEntries(), "daily-us-backup"); },

@@ -28,4 +28,12 @@
     <ImageView android:id="@+id/light15" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
     <ImageView android:id="@+id/light16" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
   </ViewFlipper>
+  <!-- on top: the two halves, each opening its own side -->
+  <LinearLayout android:id="@+id/taps" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:orientation="horizontal" android:baselineAligned="false" android:visibility="gone">
+    <FrameLayout android:id="@+id/tap_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:contentDescription="@string/widget_open_left" />
+    <FrameLayout android:id="@+id/tap_right" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:contentDescription="@string/widget_open_right" />
+  </LinearLayout>
 </FrameLayout>

@@ -4,6 +4,14 @@ const { section } = require("../lib");
 
 section("sign-out", async ({ page, t, go }) => {
   await go();
+  // two taps: the first only asks
+  await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
+  const btn = "[data-action=signout]";
+  await page.$eval(btn, (e) => e.click()); await page.waitForTimeout(300);
+  const asked = await page.evaluate(async () => [(await import("/js/app/state.js")).state.userId, document.querySelector("[data-action=signout]")?.textContent]);
+  t("one tap on Sign out only asks", !!asked[0] && /tap again/i.test(asked[1] || ""), JSON.stringify(asked));
+  await page.waitForTimeout(4300);
+  t("the ask goes away after a few seconds", await page.$eval(btn, (e) => !e.classList.contains("confirming")));
   const r = await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { SHARED } = await import("/js/app/store.js");
     const has = (k) => { const v = state[k]; return !!v && (Array.isArray(v) ? v.length > 0 : Object.values(v).some((x) => (Array.isArray(x) ? x.length : x))); };

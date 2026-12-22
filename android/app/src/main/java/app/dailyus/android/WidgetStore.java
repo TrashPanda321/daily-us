@@ -20,6 +20,7 @@ import org.json.JSONObject;
 /** The widget pictures the pages drew: checked, kept in the app's own storage, and shown. */
 final class WidgetStore {
   static final int WIDE_W = 960, WIDE_H = 480;
+  static final String OPEN = "app.dailyus.android.OPEN"; // which half of the widget was tapped
   private static final int MAX_B64 = 6 * 1024 * 1024; // far more than a real picture needs
   private static final int[] LIGHTS = {R.id.light1, R.id.light2, R.id.light3, R.id.light4, R.id.light5, R.id.light6, R.id.light7,
     R.id.light8, R.id.light9, R.id.light10, R.id.light11, R.id.light12, R.id.light13, R.id.light14, R.id.light15, R.id.light16};
@@ -101,6 +102,9 @@ final class WidgetStore {
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_us);
     Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    // each half opens its own thing (the page decides what, from her choices); the app's lock still comes first
+    v.setOnClickPendingIntent(R.id.tap_left, PendingIntent.getActivity(c, 2, new Intent(open).putExtra(OPEN, "left"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    v.setOnClickPendingIntent(R.id.tap_right, PendingIntent.getActivity(c, 3, new Intent(open).putExtra(OPEN, "right"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     File d = dir(c);
     Bitmap base = BitmapFactory.decodeFile(new File(d, p + ".png").getPath());
     if (base == null) {
@@ -108,10 +112,12 @@ final class WidgetStore {
       v.setViewVisibility(R.id.base, View.GONE);
       v.setViewVisibility(R.id.still, View.GONE);
       v.setViewVisibility(R.id.twinkle, View.GONE);
+      v.setViewVisibility(R.id.taps, View.GONE);
       return v;
     }
     v.setViewVisibility(R.id.empty, View.GONE);
     v.setViewVisibility(R.id.base, View.VISIBLE);
+    v.setViewVisibility(R.id.taps, View.VISIBLE);
     v.setImageViewBitmap(R.id.base, base);
     int n = 0;
     while (n < HALF_MAX && new File(d, p + "-light" + n + ".png").isFile()) n++;
