@@ -157,3 +157,6 @@ body.locked { overflow: hidden; }
 .group-card > .card + .card { margin-top: 14px; }
 .group-card > h2 + .card { margin-top: 12px; }
 .group-card > .group-note { margin: 14px 0 0; }
+
+/* Settings → Widget (Android app): the preview fits the card */
+.widget-preview { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 6px 0 8px; border-radius: 18px; }

@@ -26,7 +26,7 @@ async function redraw() {
   if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])));
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings
   const d = await drawWidgets();
-  const r = await toApp("widgets", { wide: png(d.wide), small: png(d.small), wideLights: d.wideLights.map(png), smallLights: d.smallLights.map(png) }, 30000);
+  const r = await toApp("widgets", { wide: png(d.wide), wideLights: d.wideLights.map(png) }, 30000);
   return r?.ok ? "ok" : "not-taken";
 }
 

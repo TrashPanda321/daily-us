@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 /** The widget pictures the pages drew: checked, kept in the app's own storage, and shown. */
 final class WidgetStore {
-  static final int WIDE_W = 960, WIDE_H = 480, SMALL = 480;
+  static final int WIDE_W = 960, WIDE_H = 480;
   private static final int MAX_B64 = 6 * 1024 * 1024; // far more than a real picture needs
   private static final int[] LIGHTS = {R.id.light1, R.id.light2, R.id.light3};
 
@@ -32,15 +32,13 @@ final class WidgetStore {
   /** Saves a "widgets" message. False (and nothing changed) if anything in it isn't a picture of the right size. */
   static synchronized boolean save(Context c, JSONObject m) {
     try {
-      byte[] wide = png(m.getString("wide"), WIDE_W, WIDE_H), small = png(m.getString("small"), SMALL, SMALL);
-      byte[][] wl = pngs(m.optJSONArray("wideLights"), WIDE_W, WIDE_H), sl = pngs(m.optJSONArray("smallLights"), SMALL, SMALL);
-      if (wide == null || small == null || wl == null || sl == null) return false;
+      byte[] wide = png(m.getString("wide"), WIDE_W, WIDE_H);
+      byte[][] wl = pngs(m.optJSONArray("wideLights"), WIDE_W, WIDE_H);
+      if (wide == null || wl == null) return false;
       File d = dir(c);
       write(new File(d, "wide.png"), wide);
-      write(new File(d, "small.png"), small);
       for (int i = 0; i < 3; i++) {
         writeOrDelete(new File(d, "wide-light" + i + ".png"), i < wl.length ? wl[i] : null);
-        writeOrDelete(new File(d, "small-light" + i + ".png"), i < sl.length ? sl[i] : null);
       }
       showAll(c);
       return true;
@@ -89,16 +87,15 @@ final class WidgetStore {
 
   static void showAll(Context c) {
     AppWidgetManager wm = AppWidgetManager.getInstance(c);
-    for (int id : wm.getAppWidgetIds(new ComponentName(c, UsWidget.class))) wm.updateAppWidget(id, views(c, true));
-    for (int id : wm.getAppWidgetIds(new ComponentName(c, ThemWidget.class))) wm.updateAppWidget(id, views(c, false));
+    for (int id : wm.getAppWidgetIds(new ComponentName(c, UsWidget.class))) wm.updateAppWidget(id, views(c));
   }
 
-  /** One widget: the picture, its lights, and a tap that opens the app. */
-  static RemoteViews views(Context c, boolean wide) {
-    String p = wide ? "wide" : "small";
-    RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.widget_us : R.layout.widget_them);
+  /** The widget: the picture, its lights, and a tap that opens the app. */
+  static RemoteViews views(Context c) {
+    String p = "wide";
+    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_us);
     Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, wide ? 1 : 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     File d = dir(c);
     Bitmap base = BitmapFactory.decodeFile(new File(d, p + ".png").getPath());
     if (base == null) {

@@ -36,14 +36,13 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("the widgets are handed to the app", !!first);
   t("notifications: the app has none set up yet, so it says so", await page.evaluate(async () => (await import("/js/app/state.js")).state.push) === "app-none");
   t("wide widget is 960×480", String(size(first.wide)) === "960,480", size(first.wide));
-  t("small widget is 480×480", String(size(first.small)) === "480,480", size(first.small));
+  t("just the one widget", !("small" in first) && !("smallLights" in first), Object.keys(first));
   fs.mkdirSync(SHOTS, { recursive: true });
   fs.writeFileSync(path.join(SHOTS, "widget-wide.png"), Buffer.from(first.wide, "base64"));
-  fs.writeFileSync(path.join(SHOTS, "widget-small.png"), Buffer.from(first.small, "base64"));
   if (first.wideLights[0]) fs.writeFileSync(path.join(SHOTS, "widget-lights.png"), Buffer.from(first.wideLights[0], "base64"));
 
   const draw = (prefs = {}) => page.evaluate(async (p) => { const w = await import("/js/app/widget.js"); const d = await w.drawWidgets({ ...w.widgetPrefs(), ...p });
-    return { tiles: d.tiles, frame: d.frame, lights: d.wideLights.length, small: d.smallLights.length }; }, prefs);
+    return { tiles: d.tiles, frame: d.frame, lights: d.wideLights.length }; }, prefs);
   // their photo: hidden until you post (the demo's partner has posted today, you haven't)
   await put("only-theirs");
   let d = await draw();
@@ -65,7 +64,7 @@ section("widget", async ({ ctx, page, t, go }) => {
     return [w.lightsOn(p, new Date(2026, 11, 10)), w.lightsOn(p, new Date(2027, 0, 5)), w.lightsOn(p, new Date(2027, 2, 1)), w.widgetFrame(p, new Date(2026, 11, 20))?.id, w.widgetFrame(p, new Date(2027, 2, 1))?.id ?? null]; });
   t("Christmas lights from Dec 1 to Jan 6", dec[0] && dec[1] && !dec[2], dec.slice(0, 3));
   t("the holiday frame follows the holidays", dec[3] === "christmas" && dec[4] === null, dec.slice(3));
-  d = await draw({ lights: "on", twinkle: true }); t("twinkling lights: 3 pictures", d.lights === 3 && d.small === 3, d.lights);
+  d = await draw({ lights: "on", twinkle: true }); t("twinkling lights: 3 pictures", d.lights === 3, d.lights);
   d = await draw({ lights: "on", twinkle: false }); t("still lights: 1 picture", d.lights === 1, d.lights);
   d = await draw({ lights: "off" }); t("lights off: none", d.lights === 0, d.lights);
   d = await draw({ frame: "none" }); t("no frame", d.frame === null, d.frame);

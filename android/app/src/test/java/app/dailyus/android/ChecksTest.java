@@ -63,42 +63,42 @@ public class ChecksTest {
     out.write(t); out.write(data);
     out.write(java.nio.ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
   }
-  private static JSONObject widgets(String wide, String small, int lights) throws Exception {
-    JSONArray wl = new JSONArray(), sl = new JSONArray();
-    for (int i = 0; i < lights; i++) { wl.put(png(960, 480)); sl.put(png(480, 480)); }
-    return new JSONObject().put("wide", wide).put("small", small).put("wideLights", wl).put("smallLights", sl);
+  private static JSONObject widgets(String wide, int lights) throws Exception {
+    JSONArray wl = new JSONArray();
+    for (int i = 0; i < lights; i++) wl.put(png(960, 480));
+    return new JSONObject().put("wide", wide).put("wideLights", wl);
   }
 
   @Test public void takesOnlyPicturesOfTheRightSize() throws Exception {
     File dir = new File(c.getFilesDir(), "widget");
-    assertTrue(WidgetStore.save(c, widgets(png(960, 480), png(480, 480), 3)));
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 3)));
     assertTrue(new File(dir, "wide.png").isFile());
-    assertTrue(new File(dir, "small-light2.png").isFile());
+    assertTrue(new File(dir, "wide-light2.png").isFile());
     // still lights: the other two pictures go
-    assertTrue(WidgetStore.save(c, widgets(png(960, 480), png(480, 480), 1)));
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 1)));
     assertFalse(new File(dir, "wide-light1.png").exists());
     long before = new File(dir, "wide.png").lastModified();
-    assertFalse(WidgetStore.save(c, widgets(png(961, 480), png(480, 480), 0)));       // wrong size
-    assertFalse(WidgetStore.save(c, widgets(png(960, 480), "bm90IGEgcGljdHVyZQ==", 0))); // not a picture
-    assertFalse(WidgetStore.save(c, widgets(png(960, 480), png(480, 480), 4)));       // too many lights
-    assertFalse(WidgetStore.save(c, new JSONObject().put("wide", png(960, 480))));     // missing the small one
+    assertFalse(WidgetStore.save(c, widgets(png(961, 480), 0)));       // wrong size
+    assertFalse(WidgetStore.save(c, widgets("bm90IGEgcGljdHVyZQ==", 0))); // not a picture
+    assertFalse(WidgetStore.save(c, widgets(png(960, 480), 4)));       // too many lights
+    assertFalse(WidgetStore.save(c, new JSONObject().put("wideLights", new JSONArray())));  // missing the picture
     assertEquals(before, new File(dir, "wide.png").lastModified());                    // nothing changed
   }
 
   @Test public void signingOutEmptiesTheWidgets() throws Exception {
-    assertTrue(WidgetStore.save(c, widgets(png(960, 480), png(480, 480), 3)));
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 3)));
     WidgetStore.clear(c);
     File[] left = new File(c.getFilesDir(), "widget").listFiles();
     assertTrue(left == null || left.length == 0);
-    assertNotNull(WidgetStore.views(c, true)); // shows "Open Daily Us…" instead
+    assertNotNull(WidgetStore.views(c)); // shows "Open Daily Us…" instead
   }
 
   @Test public void widgetsBuildWithAndWithoutLights() throws Exception {
     for (int n : new int[]{0, 1, 3}) {
-      assertTrue(WidgetStore.save(c, widgets(png(960, 480), png(480, 480), n)));
-      RemoteViews wide = WidgetStore.views(c, true), small = WidgetStore.views(c, false);
-      assertNotNull(wide); assertNotNull(small);
-      assertNotNull(wide.apply(c, null)); assertNotNull(small.apply(c, null));
+      assertTrue(WidgetStore.save(c, widgets(png(960, 480), n)));
+      RemoteViews wide = WidgetStore.views(c);
+      assertNotNull(wide);
+      assertNotNull(wide.apply(c, null));
     }
   }
 }

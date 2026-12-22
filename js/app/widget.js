@@ -1,8 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Home-screen widgets (the Android app only). The pictures are drawn here, with the app's own colors,
 // font, painted emoji, covers and holiday frames, and handed to the phone, which just shows them.
-//  - "Us today" (wide): both of today's photos, and the line about your weather.
-//  - "Them" (small): your partner's photo today.
+// One widget, "Us today": both of today's photos, and the line about your weather.
 // Your partner's photo stays covered exactly as on Today: hidden until you've posted, and blurred or
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
@@ -49,7 +48,7 @@ export function lightsOn(p = widgetPrefs(), date = new Date()) {
 }
 
 // ---------- drawing ----------
-const W = 960, H = 480, S = 480; // wide and small, in pixels
+const W = 960, H = 480; // in pixels
 const FONT = '"Great Vibes", cursive';
 const BULBS = ["#ff3b3b", "#2fd06b", "#ffd23f", "#3fa9ff", "#ff8c1a", "#d65cff"];
 
@@ -191,7 +190,7 @@ export function drawLights(w, h, phase) {
   return cv;
 }
 
-/** The two widget pictures, plus the lights over each (or none). Exported for the tests. */
+/** The widget picture, plus the lights over it (or none). Exported for the tests. */
 export async function drawWidgets(p = widgetPrefs()) {
   await document.fonts?.load?.(`40px ${FONT}`).catch(() => {}); // no font yet: the phone uses its own for now
   const c = colors(), frame = widgetFrame(p), lights = lightsOn(p);
@@ -223,13 +222,8 @@ export async function drawWidgets(p = widgetPrefs()) {
     else { w.fillText(t, x0, y); drawEmoji(w, words.emoji, x0 + tw + size * 0.2, y, size, true); }
   }
 
-  // small: just theirs
-  const small = Object.assign(document.createElement("canvas"), { width: S, height: S }), s = small.getContext("2d");
-  const inS = drawCard(s, S, S, frame, c, lights) + (lights ? S * 0.06 : S * 0.04);
-  drawTile(s, them, inS, inS, S - 2 * inS, S - 2 * inS, theirName, c);
-
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
-  return { wide, small, wideLights: phases.map((k) => drawLights(W, H, k)), smallLights: phases.map((k) => drawLights(S, S, k)),
+  return { wide, wideLights: phases.map((k) => drawLights(W, H, k)),
     tiles: { me: me.kind, them: them.kind, hidden: !!them.hidden }, frame: frame?.id || null };
 }
 
@@ -256,8 +250,7 @@ export function updateWidgets(wait = 1500, force = false) {
       running = (async () => {
         try {
           const sig = widgetSignature(), d = await drawWidgets();
-          const r = await toApp("widgets", { wide: png(d.wide), small: png(d.small),
-            wideLights: d.wideLights.map(png), smallLights: d.smallLights.map(png) }, 30000);
+          const r = await toApp("widgets", { wide: png(d.wide), wideLights: d.wideLights.map(png) }, 30000);
           if (r?.ok) sent = sig;
           return !!r?.ok;
         } catch { return false; }

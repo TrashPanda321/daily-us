@@ -3,8 +3,6 @@
   <string name="app_name">Daily Us</string>
   <string name="widget_us">Us today</string>
   <string name="widget_us_about">Both of today\'s photos and our weather</string>
-  <string name="widget_them">Their photo</string>
-  <string name="widget_them_about">Today\'s photo from your love</string>
   <string name="widget_empty">Open Daily Us to show your photos here</string>
   <string name="widget_photos">Today\'s photos</string>
   <string name="offline">Can\'t reach Daily Us. Check the connection and try again.</string>
