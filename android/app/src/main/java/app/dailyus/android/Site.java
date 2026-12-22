@@ -48,17 +48,19 @@ final class Site {
   }
 
   /** For the WebView: null lets an approved request through; anything else gets an empty "blocked". */
-  static WebResourceResponse check(WebResourceRequest r) {
-    if (allowed(r.getUrl())) return null;
+  static WebResourceResponse check(WebResourceRequest r) { return allowed(r.getUrl()) ? null : blocked(); }
+
+  static WebResourceResponse blocked() {
     return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
   }
 
-  /** Service workers' requests go through the same lock. */
+  /** No service workers in the app: they could keep and serve files outside the code lock. The page doesn't start one
+   *  in the app (main.js), and if anything tried, it couldn't fetch a thing. */
   static void lockServiceWorkers() {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
         || !WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)) return;
     ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat() {
-      @Override public WebResourceResponse shouldInterceptRequest(@NonNull WebResourceRequest r) { return check(r); }
+      @Override public WebResourceResponse shouldInterceptRequest(@NonNull WebResourceRequest r) { return blocked(); }
     });
   }
 

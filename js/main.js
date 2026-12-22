@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us: where the app starts. Each part of the app lives in its own file in app/.
 import "./app/guard.js"; // first, before anything else runs
-import { toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
+import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
 import "./app/events.js"; // taps, typing and forms all over the app
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
@@ -96,7 +96,9 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed
   startLock({ onForgot: () => signOutNow(), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  // The Android app checks every file itself (its code lock), so no offline copy there.
+  if (inApp) navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
+  else if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then((reg) => {
         // Check for a new version whenever the app comes back on screen.

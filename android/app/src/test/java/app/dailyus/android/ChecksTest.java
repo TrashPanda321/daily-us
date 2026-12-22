@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.net.Uri;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.widget.RemoteViews;
 import org.robolectric.RuntimeEnvironment;
 import java.io.ByteArrayOutputStream;
@@ -91,6 +93,60 @@ public class ChecksTest {
     File[] left = new File(c.getFilesDir(), "widget").listFiles();
     assertTrue(left == null || left.length == 0);
     assertNotNull(WidgetStore.views(c)); // shows "Open Daily Us…" instead
+  }
+
+  private static WebResourceRequest req(String url, boolean page) {
+    return new WebResourceRequest() {
+      public Uri getUrl() { return Uri.parse(url); }
+      public boolean isForMainFrame() { return page; }
+      public boolean isRedirect() { return false; }
+      public boolean hasGesture() { return false; }
+      public String getMethod() { return "GET"; }
+      public java.util.Map<String, String> getRequestHeaders() { return new java.util.HashMap<>(); }
+    };
+  }
+  private static String body(WebResourceResponse r) throws Exception { return new String(r.getData().readAllBytes(), "UTF-8"); }
+
+  @Test public void usesOnlySignedFiles() throws Exception {
+    java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("EC");
+    g.initialize(256);
+    java.security.KeyPair kp = g.generateKeyPair();
+    java.security.PublicKey realKey = CodeLock.key;
+    CodeLock.Fetcher realFetch = CodeLock.fetcher;
+    try {
+      CodeLock.key = kp.getPublic();
+      byte[] js = "console.log('approved')".getBytes("UTF-8");
+      String sum = CodeLock.hex(java.security.MessageDigest.getInstance("SHA-256").digest(js));
+      byte[] manifest = ("{\"version\":1,\"files\":{\"js/main.js\":\"" + sum + "\",\"index.html\":\"" + sum + "\"}}").getBytes("UTF-8");
+      java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSA");
+      s.initSign(kp.getPrivate()); s.update(manifest);
+      byte[] sig = java.util.Base64.getEncoder().encode(s.sign());
+      final byte[][] served = {js};
+      final byte[][] sigNow = {sig};
+      CodeLock.fetcher = (url, max) -> url.contains("integrity.json") ? manifest : url.contains("integrity.sig") ? sigNow[0] : served[0];
+
+      assertNotNull(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true)));   // loads the signed list
+      WebResourceResponse ok = CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js?v=2", false));
+      assertEquals(200, ok.getStatusCode());
+      assertEquals("console.log('approved')", body(ok));
+      assertEquals("text/javascript", ok.getMimeType());
+
+      served[0] = "console.log('changed')".getBytes("UTF-8");                                  // changed on the site, not signed
+      assertEquals(403, CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false)).getStatusCode());
+      assertTrue(body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true))).contains("hasn't been approved"));
+      served[0] = js;
+      assertEquals(403, CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/other.js", false)).getStatusCode()); // not on the list
+
+      sigNow[0] = java.util.Base64.getEncoder().encode(new byte[64]);                            // a bad signature
+      assertTrue(body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true))).contains("couldn't check"));
+      assertEquals(403, CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false)).getStatusCode());
+
+      assertEquals(403, CodeLock.check(req("https://evil.example/x.js", false)).getStatusCode());      // the connection lock still applies
+      assertEquals(null, CodeLock.check(req("https://api.weather.gov/points/1,2", false)));
+    } finally {
+      CodeLock.key = realKey; CodeLock.fetcher = realFetch;
+    }
+    assertNotNull(CodeLock.parseKey(CodeLock.PUBLIC_KEY)); // the real key in the app is a good key
   }
 
   @Test public void reachesOnlyTheApprovedPlaces() {

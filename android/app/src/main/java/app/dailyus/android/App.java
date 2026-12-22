@@ -11,6 +11,8 @@ import com.google.firebase.messaging.FirebaseMessaging;
 public class App extends Application {
   @Override public void onCreate() {
     super.onCreate();
+    try { android.net.http.HttpResponseCache.install(new java.io.File(getCacheDir(), "site"), 64L * 1024 * 1024); } // the site's files, kept between opens
+    catch (java.io.IOException ignored) { /* without it every open just downloads again */ }
     NotificationManager nm = getSystemService(NotificationManager.class);
     nm.createNotificationChannel(new NotificationChannel("news", getString(R.string.channel_news), NotificationManager.IMPORTANCE_HIGH));
     NotificationChannel quiet = new NotificationChannel("widget", getString(R.string.channel_widget), NotificationManager.IMPORTANCE_MIN);

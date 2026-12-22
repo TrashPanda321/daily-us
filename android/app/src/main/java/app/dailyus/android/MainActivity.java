@@ -115,8 +115,8 @@ public class MainActivity extends ComponentActivity {
   }
 
   private final class Client extends WebViewClient {
-    /** The connection lock: only the app's pages, the database and NOAA can be reached. */
-    @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return Site.check(req); }
+    /** The code lock (only signed files from the site) and the connection lock (only the database and NOAA besides). */
+    @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return CodeLock.check(req); }
 
     /** The app's own pages open here; any other link opens in the phone's browser (https only). */
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {

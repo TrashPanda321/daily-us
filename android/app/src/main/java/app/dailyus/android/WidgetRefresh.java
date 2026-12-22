@@ -79,7 +79,7 @@ public class WidgetRefresh extends ListenableWorker {
     }
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; } // it never goes anywhere else
-      @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Site.check(r); } // the connection lock
+      @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return CodeLock.check(r); } // the code lock and the connection lock
     });
     h.postDelayed(finish, TIMEOUT_MS);
     done.addCancellationListener(() -> h.post(finish), (r) -> h.post(r));
