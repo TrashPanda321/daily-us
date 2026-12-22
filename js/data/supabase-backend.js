@@ -148,6 +148,19 @@ export class SupabaseBackend {
   }
 
   /** Notifications waiting for the Android app (the words never go through Google: see her-app.sql). */
+  /** A new version of the Android app, if one's been put in the private "app" storage: its signed note, or null. */
+  async appUpdate() {
+    const get = async (name) => { const { data, error } = await this.sb.storage.from("app").download(name); return error || !data ? null : (await data.text()).trim(); };
+    const [version, sig] = await Promise.all([get("version.json"), get("version.sig")]);
+    return version && sig ? { version, sig } : null;
+  }
+
+  async appUpdateFile() {
+    const { data, error } = await this.sb.storage.from("app").download("daily-us.apk");
+    if (error) throw error;
+    return data;
+  }
+
   async listAppNotices() {
     const { data, error } = await this.sb.from("app_notices").select("id, title, body, tag, created_at").order("id").limit(10);
     if (error) throw error;

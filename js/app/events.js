@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Every tap, change and form in the app, routed to the code that handles it.
+import { checkAppUpdate } from "./update.js";
 import { widgetChange } from "./widget.js";
 import { THEMES, activeHoliday, applyTheme, setHolidayAuto, shownTheme } from "../features/daily.js";
 import { setSlidePrefs } from "../features/slideshow.js";
@@ -122,7 +123,7 @@ const coreActions = {
     } catch (e) { toast(friendlyError(e)); }
   },
   "retry": async () => { await refresh({ quiet: false }); },
-  "refresh": async () => { if (await refresh({ quiet: false })) toast("Up to date"); },
+  "refresh": async () => { checkAppUpdate(true); if (await refresh({ quiet: false })) toast("Up to date"); }, // in the Android app: a newer app too
 };
 
 // Each feature keeps the taps it handles (its own `actions`); put together on the first tap,

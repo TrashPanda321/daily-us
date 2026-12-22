@@ -31,6 +31,7 @@ import org.json.JSONObject;
  *  notices      notifications to show (only from the widget page; the words never pass through Google)
  *  insets       how much the status and button bars cover (the app's own page only)
  *  bars         light or dark bar icons to suit the page (the app's own page only)
+ *  update-*     a newer version of the app, from the private storage (signed by the owner; Updater checks it)
  *  app-log      what went wrong inside the app since last time, for the Problem log (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
@@ -70,6 +71,9 @@ final class Bridge implements WebViewCompat.WebMessageListener {
           if (ok) { r.put("top", MainActivity.insetTop); r.put("bottom", MainActivity.insetBottom); } break;
         case "bars": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) MainActivity.barIcons(m.optBoolean("dark")); break;
+        case "update-offer": ok = mainPage(view) && Updater.offered(m.optString("version"), m.optString("sig")); r.put("want", ok); ok = true; break;
+        case "update-part": ok = mainPage(view) && Updater.part(m.optString("data")); break;
+        case "update-end": ok = mainPage(view) && Updater.finish(ctx); break;
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) r.put("list", AppLog.take()); break;
         default: ok = false;
@@ -80,6 +84,8 @@ final class Bridge implements WebViewCompat.WebMessageListener {
     }
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) reply.postMessage(r.toString());
   }
+
+  private static boolean mainPage(WebView view) { return !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl()))); }
 
   // ---------- saving a file into the phone: Pictures/Daily Us, Movies/Daily Us or Download ----------
   private boolean start(JSONObject m, JSONObject r) throws Exception {

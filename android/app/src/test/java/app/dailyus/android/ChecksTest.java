@@ -4,6 +4,7 @@ package app.dailyus.android;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -147,6 +148,30 @@ public class ChecksTest {
       CodeLock.key = realKey; CodeLock.fetcher = realFetch;
     }
     assertNotNull(CodeLock.parseKey(CodeLock.PUBLIC_KEY)); // the real key in the app is a good key
+  }
+
+  @Test public void installsOnlySignedNewerUpdates() throws Exception {
+    java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("EC");
+    g.initialize(256);
+    java.security.KeyPair kp = g.generateKeyPair(), other = g.generateKeyPair();
+    java.security.PublicKey realKey = CodeLock.key;
+    try {
+      CodeLock.key = kp.getPublic();
+      String sha = "ab".repeat(32);
+      byte[] newer = ("{\"versionCode\":9,\"size\":1000,\"sha256\":\"" + sha + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+      byte[] older = ("{\"versionCode\":2,\"size\":1000,\"sha256\":\"" + sha + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+      assertNotNull("a newer version signed by the owner", Updater.check(newer, sign(kp, newer), 5));
+      assertNull("signed by someone else", Updater.check(newer, sign(other, newer), 5));
+      assertNull("not newer", Updater.check(older, sign(kp, older), 5));
+      byte[] tampered = ("{\"versionCode\":9,\"size\":1000,\"sha256\":\"" + "cd".repeat(32) + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+      assertNull("changed after signing", Updater.check(tampered, sign(kp, newer), 5));
+    } finally { CodeLock.key = realKey; }
+  }
+
+  private static String sign(java.security.KeyPair kp, byte[] data) throws Exception {
+    java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSA");
+    s.initSign(kp.getPrivate()); s.update(data);
+    return android.util.Base64.encodeToString(s.sign(), android.util.Base64.NO_WRAP);
   }
 
   @Test public void reachesOnlyTheApprovedPlaces() {

@@ -13,6 +13,7 @@ import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
 import { setRows, setScreen } from "./store.js";
+import { checkAppUpdate } from "./update.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -56,6 +57,7 @@ export async function loadAll() {
     if (cycle) setRows("cycle", cycle);
     if (messages) { setRows("messages", messages); syncChatReads(); }
     if (dayNotes) setRows("dayNotes", dayNotes);
+    setTimeout(() => checkAppUpdate(), 3000); // the Android app: a newer version, once a session, after the first load
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
     if (!state.members.length) setScreen({ loadError: friendlyError(e) });

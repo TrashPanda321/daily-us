@@ -13,6 +13,9 @@
   <!-- before Android 12, a quick widget redraw runs with a quiet notice (WidgetRefresh) -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <!-- the app updates itself from the site (Updater): only files on the signed list, signed with the app's own key -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -48,6 +51,9 @@
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_us" />
     </receiver>
+
+    <!-- Android's answer after an update is handed over (only Android itself sends it) -->
+    <receiver android:name=".Updater$Done" android:exported="false" />
 
     <!-- "redraw the widgets" from the server, so they change as soon as a photo is posted -->
     <service android:name=".PushService" android:exported="false">

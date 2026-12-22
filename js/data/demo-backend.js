@@ -169,6 +169,7 @@ export class DemoBackend {
   async setReactLook(style) { this.db.members[0].reacts_look = style; this.save(); }
   async savePushSubscription() {}
   async saveAppToken() {}
+  async appUpdate() { return null; } // guest mode: no app updates
   async listAppNotices() { return structuredClone(this.db.app_notices || []); }
   async clearAppNotices(ids) { this.db.app_notices = (this.db.app_notices || []).filter((n) => !ids.includes(n.id)); this.save(); }
   async removePushSubscription() {}
