@@ -115,9 +115,10 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("love note switch is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).note === false));
   await pick("[data-action=widget-pick][data-k=frame][data-v=hearts]");
   t("frame choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).frame === "hearts"));
-  await pick("[data-action=widget-lights][data-v=off]");
   t("no phone pop-up lists, only the app's own buttons", !(await page.$(".widget-card select")));
-  t("lights choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-widget")).lights === "off"));
+  t("one switch for the lights: Twinkle, no Lights choice", !(await page.$("[data-k=lights]")) && !!(await page.$("input[data-widget=twinkle]")));
+  await page.evaluate(() => localStorage.setItem("daily-us-widget", JSON.stringify({ ...JSON.parse(localStorage.getItem("daily-us-widget")), lights: "off" })));
+  t("an old saved Lights off no longer turns the glow off", await page.evaluate(async () => (await import("/js/app/widget.js")).widgetPrefs().lights === "auto"));
   await page.waitForFunction(() => document.querySelector("#widget-preview")?.naturalWidth > 0, null, { timeout: 8000 });
   t("the preview shows the widget", true);
   // saving files goes through the app

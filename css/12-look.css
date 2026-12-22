@@ -302,3 +302,4 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .look-opt.w-frame { width: 104px; height: auto; flex: none; display: grid; gap: 4px; padding: 4px; font: inherit; font-size: 14px; color: inherit; scroll-snap-align: start; }
 .look-opt.w-frame img, .w-frame-none { width: 100%; aspect-ratio: 2 / 1; height: auto; border-radius: 8px; object-fit: cover; display: block; }
 .w-frame-none { border: 1px dashed var(--line); }
+.wx-line .wx-words { min-width: 0; }

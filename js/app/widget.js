@@ -29,7 +29,8 @@ export const SLOTS = [["weather", "Their weather"], ["games", "Game of the day"]
 /** What the top left shows. */
 export const TITLES = [["them", "Their name"], ["us", "Both our names"], ["app", "Daily Us"], ["none", "Nothing"]];
 export function widgetPrefs() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(WIDGET_KEY) || "{}") }; } catch { return { ...DEFAULTS }; }
+  // no Lights choice any more (Twinkle is the one switch): an old saved "off" or "on" no longer applies
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(WIDGET_KEY) || "{}"), lights: "auto" }; } catch { return { ...DEFAULTS }; }
 }
 export function setWidgetPrefs(patch) {
   saveLocal(WIDGET_KEY, JSON.stringify({ ...widgetPrefs(), ...patch }));

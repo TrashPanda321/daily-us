@@ -65,6 +65,15 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   await reopen();
   t("her finger opens the lock, no passcode", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)") && globalThis.__toApp.some((m) => m.type === "bio-ask")));
   t("opening asks with the existing key (never makes a new one)", (await sent("bio-ask")).every((m) => !m.setUp));
+  // her app's health line: once per version, marked Working (not an error), saying how it opened
+  const logged = () => page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js");
+    return [...JSON.parse(localStorage.getItem("daily-us-errors") || "[]"), ...(api.db?.app_errors || [])].filter((e) => e.kind === "ok").map((e) => e.message);
+  });
+  const health = await logged();
+  const now = await page.evaluate(async () => (await import("/js/app/health.js")).healthLine());
+  t("one Working line after the update, not an error", health.length === 1 && /^android app 2\.1 · web v\d+ · fingerprint: /.test(health[0]), health);
+  t("it says the fingerprint opened the lock", /fingerprint: on · lock: opened by fingerprint$/.test(now), now);
   // anything but a plain true stays locked
   await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ passed: "yes" })));
   await reopen();
@@ -77,6 +86,9 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-stage");
   await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
   t("the passcode still opens it", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)")));
+  const line = await page.evaluate(async () => (await import("/js/app/health.js")).healthLine());
+  t("the health line counts keypad touches against keys", / lock: opened by passcode, 4 of 4 keypad touches counted$/.test(line), line);
+  t("only one Working line per version", (await logged()).length <= 1);
   t("the fingerprint button is gone with it", await page.evaluate(() => !document.querySelector(".lk-bio")));
   // signing out or turning the lock off forgets it
   await page.evaluate(async () => { localStorage.setItem("daily-us-lock-bio", "1"); globalThis.__toApp.length = 0; (await import("/js/features/lock.js")).clearLock(); });

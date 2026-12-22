@@ -37,7 +37,7 @@ async function run(browser, base, img, name) {
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const errors = [], checks = [];
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do
-  const watch = (p) => { p.on("pageerror", (e) => errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const watch = (p) => { p.on("pageerror", (e) => errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("console", (m) => m.type() === "error" && errors.push(/Failed to load resource/.test(m.text()) ? `${m.text()} @ ${String(m.location()?.url || "?").replace(base, "")}` : m.text()));
     if (noise) p.removeAllListeners("pageerror"), p.on("pageerror", (e) => !noise.test(e.message) && errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("dialog", (d) => d.accept()); };
   watch(page); ctx.on("page", watch);
   const t = (label, pass, got = "") => checks.push({ label, pass: !!pass, got });

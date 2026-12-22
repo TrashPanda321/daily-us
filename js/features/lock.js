@@ -44,9 +44,11 @@ async function checkPin(pin) {
   for (let i = 0; i < Math.max(got.length, s.hash.length); i++) diff |= (got.charCodeAt(i) || 0) ^ (s.hash.charCodeAt(i) || 0);
   return diff === 0;
 }
-export function clearLock() {
+/** Removes the passcode from this phone. keepFingerprint (signing out): the fingerprint choice stays for when
+ *  the passcode comes back with the account's settings; otherwise (turning the lock off, forgot) it goes too. */
+export function clearLock({ keepFingerprint = false } = {}) {
   localStorage.removeItem(KEY);
-  if (localStorage.getItem(BIO_KEY)) setBio(false);
+  if (!keepFingerprint && localStorage.getItem(BIO_KEY)) setBio(false);
   localStorage.removeItem(TRIES_KEY);
 }
 
@@ -70,6 +72,10 @@ export async function setBio(on) {
 
 // ---------- the screen ----------
 let root = null;
+let unlockedBy = null; // how the lock was last opened, for the app's health line: { how, touches, keys }
+/** How the lock was last opened this session (null if it hasn't been): fingerprint or passcode, and for the passcode,
+ *  how many touches landed on the keypad and how many of them counted as a key. */
+export function lastUnlock() { return unlockedBy; }
 let busy = false;
 
 function dots(n) {
@@ -175,7 +181,8 @@ function showScreen(mode, { onForgot } = {}) {
     };
     if (mode !== "set" && waitLeft() > 0) showWait();
 
-    const finish = (ok) => {
+    const finish = (ok, how = "passcode") => {
+      if (ok && mode === "unlock") unlockedBy = { how, touches: padTouches, keys: padKeys };
       clearInterval(waitTimer); clearInterval(clockTimer); clearInterval(cdTimer);
       document.removeEventListener("keydown", onKey, true);
       const el = root;
@@ -222,6 +229,7 @@ function showScreen(mode, { onForgot } = {}) {
 
     const press = (k) => {
       if (busy || root?.classList.contains("lk-closed")) return;
+      padKeys++;
       if (k === "del") entry = entry.slice(0, -1);
       else if (entry.length < LEN) entry += k;
       draw();
@@ -236,7 +244,7 @@ function showScreen(mode, { onForgot } = {}) {
       const shown = root, r = await bioAsk();
       bioBusy = false;
       if (r.why === "changed") { setBio(false); if (root === shown) say("A fingerprint was added to this phone, so fingerprint unlock is off. Use your passcode, then turn it back on in Settings."); }
-      if (r.passed && root && root === shown) { localStorage.removeItem(TRIES_KEY); finish(true); }
+      if (r.passed && root && root === shown) { localStorage.removeItem(TRIES_KEY); finish(true, "fingerprint"); }
     };
     if (mode === "unlock" && bioOn()) setTimeout(tryBio, 350);
 
@@ -249,8 +257,9 @@ function showScreen(mode, { onForgot } = {}) {
     };
 
     // keys go the moment a finger touches them: a "click" waits for the finger to lift without moving, and phones drop quick taps
-    let touchedAt = 0;
+    let touchedAt = 0, padTouches = 0, padKeys = 0;
     root.addEventListener("pointerdown", (ev) => {
+      if (ev.target.closest(".lk-keys")) padTouches++; // anywhere on the pad, gaps included
       const key = ev.target.closest("[data-lk-key]");
       if (!key || ev.button > 0) return;
       ev.preventDefault(); touchedAt = Date.now();

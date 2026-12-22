@@ -40,7 +40,8 @@ function where(err) {
 const ignore = (m) => !m || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || /AbortError|The operation was aborted|play\(\) request was interrupted/i.test(m)
   || /Failed to fetch|NetworkError|Load failed|network connection was lost|ERR_INTERNET_DISCONNECTED|offline/i.test(m); // no signal isn't a bug
 
-/** Log a problem. kind: "crash" (nothing caught it), "promise" (an async step failed), "shown" (we showed an error). */
+/** Log a problem. kind: "crash" (nothing caught it), "promise" (an async step failed), "shown" (we showed an error),
+ *  "ok" (not a problem: her app's health line after an update, app/health.js). */
 export function reportError(kind, err, place) {
   const message = String(err?.message || err?.reason?.message || err || "").slice(0, 500);
   if (ignore(message)) return;
@@ -100,14 +101,14 @@ export async function showProblemLog() {
     return; }
   const waiting = readQueue().length;
   const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown" };
+  const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown", ok: "Working" };
   openOverlay(html`${head}
     <div class="sheet-scroll problem-log">
       ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days ${emojiArt("💗")}</p>` : ""}
       ${rows.map((r) => html`<div class="pl-row">
         <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span
             class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
-        <div class="pl-msg"><span class="pl-kind">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
+        <div class="pl-msg"><span class="pl-kind ${r.kind === "ok" ? "pl-ok" : ""}">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
       </div>`).joinHtml("")}
       ${waiting ? html`<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}

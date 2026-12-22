@@ -130,7 +130,7 @@ function lineText(a, b) {
 export function weatherLine() {
   if (!state.weatherEnabled || !partner()) return "";
   const text = lineText(state.weather?.[state.userId], partnerWeather());
-  return html`<button class="wx-line" data-action="open-weather">${text}<span class="chev">${icon("chev", "›")}</span></button>`;
+  return html`<button class="wx-line" data-action="open-weather"><span class="wx-words">${text}</span><span class="chev">${icon("chev", "›")}</span></button>`;
 }
 
 /** Both of your weather, from NOAA. */

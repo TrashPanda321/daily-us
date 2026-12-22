@@ -17,12 +17,20 @@ section("sign-out", async ({ page, t, go }) => {
     const has = (k) => { const v = state[k]; return !!v && (Array.isArray(v) ? v.length > 0 : Object.values(v).some((x) => (Array.isArray(x) ? x.length : x))); };
     const before = SHARED.filter(has);
     state.chatDraft = "half a message";
+    // this phone's own choices: notifications wanted, fingerprint on, the look
+    localStorage.setItem("daily-us-push-wanted", "1"); localStorage.setItem("daily-us-lock-bio", "1");
+    if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify({ icons: "pink" }));
     const { signOutNow } = await import("/js/app/settings.js");
     await signOutNow();
     await new Promise((ok) => setTimeout(ok, 300));
-    return { before, left: SHARED.filter(has), user: state.userId, draft: state.chatDraft, form: !!document.querySelector("form[data-auth], .auth input[type=email], input[type=email]") };
+    const kept = ["daily-us-push-wanted", "daily-us-lock-bio", "daily-us-look", "daily-us-theme"].filter((k) => localStorage.getItem(k) !== null);
+    return { kept, before, left: SHARED.filter(has), user: state.userId, draft: state.chatDraft, form: !!document.querySelector("form[data-auth], .auth input[type=email], input[type=email]") };
   });
   t(`every kind of account data is emptied (${r.before.length} had something)`, r.before.length >= 10 && !r.left.length, `left: ${r.left.join(", ")}`);
   t("no one signed in, no half-written message", r.user === null && r.draft === "", JSON.stringify(r));
   t("the sign-in screen shows", r.form);
+  t("this phone's choices survive signing out (notifications, fingerprint, look)", r.kept.includes("daily-us-push-wanted") && r.kept.includes("daily-us-lock-bio")
+    && r.kept.includes("daily-us-look"), r.kept.join());
+  const prefsSrc = require("fs").readFileSync(require("path").join(__dirname, "../../js/app/prefs.js"), "utf8");
+  t("the passcode comes back with the account's settings", /const KEYS = \[[\s\S]*?"daily-us-lock"[,\s]/.test(prefsSrc));
 });

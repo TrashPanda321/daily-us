@@ -32,3 +32,4 @@
 .sh-text small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .sh-text mark { background: none; color: var(--accent); font-weight: 700; }
 .search-box input::-webkit-search-cancel-button, .search-box input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.pl-kind.pl-ok { color: #3fa36b; }

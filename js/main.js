@@ -4,6 +4,7 @@ import "./app/guard.js"; // first, before anything else runs
 import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
 import "./app/events.js"; // taps, typing and forms all over the app
 import "./app/widget-open.js"; // a tap on a half of the Android widget opens that thing, after the lock
+import "./app/health.js"; // her app: one "Working" line in the Problem log after each update
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook, watchEmoji } from "./features/look.js";

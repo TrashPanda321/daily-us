@@ -1,0 +1,32 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Her app's health line: once after each update (web or app), one "Working" line in the Problem log saying the
+// versions running, whether fingerprint unlock is ready, and how the lock last opened (for the passcode: touches on
+// the keypad vs keys that counted). So a release can be confirmed from either phone without asking. Never content.
+import { APP_VERSION } from "./state.js";
+import { appVersion, inApp } from "./native.js";
+import { reportError } from "./errors.js";
+import { bioOn, bioReady, lastUnlock, lockEnabled, whenUnlocked } from "../features/lock.js";
+import { readJSON, saveLocal } from "../features/storage.js";
+
+const SENT_KEY = "daily-us-health"; // the "web|app" versions this phone has reported
+
+/** The line itself, from what this phone knows now. */
+export async function healthLine() {
+  const app = appVersion() || "?";
+  const bio = parseFloat(app) >= 2.1 ? (await bioReady() ? (bioOn() ? "on" : "ready, off") : "no fingerprint set up") : "needs app 2.1";
+  const u = lastUnlock();
+  const lock = !lockEnabled() ? "lock off" : !u ? "not opened yet"
+    : u.how === "fingerprint" ? "opened by fingerprint" : `opened by passcode, ${u.keys} of ${u.touches} keypad touches counted`;
+  return `android app ${app} · web v${APP_VERSION} · fingerprint: ${bio} · lock: ${lock}`;
+}
+
+if (inApp && !location.pathname.endsWith("widget.html")) {
+  (async () => {
+    if (!(await whenUnlocked(600000))) return; // after the lock, so it can say how it opened
+    await new Promise((r) => setTimeout(r, 4000)); // the app's version has answered by now
+    const key = `${APP_VERSION}|${appVersion() || "?"}`;
+    if (readJSON(SENT_KEY, "") === key) return;
+    reportError("ok", await healthLine(), "health check");
+    saveLocal(SENT_KEY, JSON.stringify(key));
+  })().catch(() => {}); // a health line that can't be written is simply missing next time
+}

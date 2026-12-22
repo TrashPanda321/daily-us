@@ -56,7 +56,7 @@ export function lockCard() {
 }
 
 export async function signOutNow() {
-  clearLock(); // a passcode belongs to whoever set it
+  clearLock({ keepFingerprint: true }); // the passcode comes back with the account's settings on signing in
   try {
     const sub = await (await swRegistration()).pushManager.getSubscription();
     if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
@@ -236,9 +236,6 @@ export const actions = {
   "lock-preview": () => { previewLock(); },
   "push-on": () => { enablePush(); },
   "push-off": () => { disablePush(); },
-  "push-nudge-dismiss": () => {
-    localStorage.setItem("daily-us-push-nudge-dismissed", "1"); render();
-  },
   "push-test": async () => {
     try {
       const r = await api.sendTestPush();

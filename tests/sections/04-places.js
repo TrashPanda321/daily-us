@@ -9,7 +9,8 @@ section("places", async ({ page, t, go, db, img }) => {
   await page.fill("[data-place-form] input", "Movie night");
   await page.click("[data-action=locate]"); await page.waitForSelector(".place-at");
   const tag = await page.$eval(".place-at .place-tag", (e) => [e.textContent.trim(), e.getAttribute("href") || ""]);
-  t("town from NOAA", /Maple Grove, FL/.test(tag[0]), tag[0]);
+  const TOWN = process.argv.includes("--live") ? /[A-Z][\w .'-]+, FL/ : /Maple Grove, FL/; // real NOAA names the test spot's real town
+  t("town from NOAA", TOWN.test(tag[0]), tag[0]);
   t("town opens Maps", /maps/.test(tag[1]), tag[1]);
   t("typed note kept", (await page.inputValue("[data-place-form] input")) === "Movie night");
   await page.click("[data-action=clear-place]");
@@ -18,7 +19,7 @@ section("places", async ({ page, t, go, db, img }) => {
   await page.click("[data-action=post]"); await page.waitForSelector(".pair .tile-btn");
   const p = (await db()).photos.find((x) => x.user_id === "demo-me" && x.place?.lat != null);
   t("saved: note + spot", p?.place?.name === "Movie night" && p.place.lat != null, JSON.stringify(p?.place));
-  t("Today shows town + note", /Maple Grove, FL/.test(await page.textContent(".pair")) && /Movie night/.test(await page.textContent(".pair")));
+  t("Today shows town + note", TOWN.test(await page.textContent(".pair")) && /Movie night/.test(await page.textContent(".pair")));
   // extras share one place row
   await page.setInputFiles("input[data-pick-extra]:not([capture])", [img]); await page.waitForSelector("#overlay [data-place-form]");
   t("place row on Add screen", !!(await page.$("#overlay [data-action=locate]")));

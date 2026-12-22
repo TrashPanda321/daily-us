@@ -24,7 +24,7 @@ import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
-import { notificationsCard, pushNudge } from "./push.js";
+import { notificationsCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { saveDayButton, saveSetButton } from "./save-photos.js";
 import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./settings.js";
@@ -202,7 +202,6 @@ export function viewToday() {
     ${bucketButton()}
     ${gamesButton()}
     ${onThisDayCard()}
-    ${pushNudge()}
     ${installHint()}`;
 }
 

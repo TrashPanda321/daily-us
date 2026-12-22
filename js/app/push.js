@@ -26,6 +26,15 @@ export async function swRegistration() {
 /** The Android app's address for notifications (Firebase), or "" when it has none yet. */
 const appToken = async () => (await toApp("push-token"))?.token || "";
 
+// "1" while this phone wants notifications: kept through signing out, so signing back in turns them back on
+const WANT_KEY = "daily-us-push-wanted";
+/** Signs this phone up again (permission already given), as after signing back in. */
+async function resubscribe(reg) {
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(await api.getVapidKey()) });
+  await api.savePushSubscription(sub);
+  return sub;
+}
+
 export async function checkPush() {
   try {
     if (inApp) { // the Android app: notifications come through the app itself, not the browser
@@ -39,9 +48,11 @@ export async function checkPush() {
     else if (Notification.permission === "denied") setScreen({ push: "denied" });
     else if (Notification.permission !== "granted") setScreen({ push: "off" });
     else {
-      const sub = await (await swRegistration()).pushManager.getSubscription();
+      const reg = await swRegistration();
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub && api.mode !== "demo" && localStorage.getItem(WANT_KEY)) sub = await resubscribe(reg).catch((e) => { logFailure("push: back on after sign-in")(e); return null; });
       setScreen({ push: sub || api.mode === "demo" ? "on" : "off" });
-      if (sub) api.savePushSubscription(sub).catch(logFailure("push: refresh")); // keep the server's copy fresh
+      if (sub) { localStorage.setItem(WANT_KEY, "1"); api.savePushSubscription(sub).catch(logFailure("push: refresh")); } // keep the server's copy fresh
     }
   } catch {
     setScreen({ push: "unsupported" });
@@ -63,8 +74,8 @@ export async function enablePush() {
       await api.savePushSubscription(sub);
     }
     await savePrefs({});
+    localStorage.setItem(WANT_KEY, "1");
     setScreen({ push: "on" });
-    localStorage.removeItem("daily-us-push-nudge-dismissed");
     toast("Notifications on 🔔");
   } catch (e) {
     toast(`Couldn't turn on notifications: ${friendlyError(e)}`, 6000);
@@ -81,6 +92,7 @@ export async function disablePush() {
       await sub.unsubscribe();
     }
   } catch (e) { logFailure("push: turn off")(e); }
+  localStorage.removeItem(WANT_KEY); // turned off on purpose: stays off
   setScreen({ push: "off" });
   render();
   toast("Notifications off on this phone");
@@ -140,9 +152,3 @@ export function notificationsCard() {
   return html`<div class="card notif"><h2>${icon("bell", "🔔")} Notifications</h2>${inner}</div>`;
 }
 
-export function pushNudge() {
-  if (state.push !== "off" || localStorage.getItem("daily-us-push-nudge-dismissed")) return "";
-  return html`<div class="card hint"><span>${icon("bell", "🔔")} Want to know when ${esc(partnerName())} posts?</span>
-    <button class="btn small primary" data-action="push-on">Turn on</button>
-    <button class="link" data-action="push-nudge-dismiss">Not now</button></div>`;
-}

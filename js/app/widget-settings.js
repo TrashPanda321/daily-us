@@ -8,7 +8,6 @@ import { icon } from "../features/look.js";
 import { esc, html } from "../features/html.js";
 import { render } from "./views.js";
 
-const LIGHTS = [["auto", "Dec 1 – Jan 6"], ["on", "Always"], ["off", "Off"]];
 export function widgetCard() {
   const p = widgetPrefs(), frame = widgetFrame(p);
   // choices as buttons in the app's own style (no phone pop-up list)
@@ -42,7 +41,6 @@ export function widgetCard() {
         WIDGET_FRAMES.map((f) => tile(f.id, f.label, paintedSrc(f.id))).joinHtml("")}</div>
       <p class="muted small">${p.frame === "auto" ? (frame ? html`${esc(frame.label)} right now, the Christmas garland in December` : "Plain until the next holiday") : "The same one all year"}</p>
       <div class="look-rows">
-      ${chips("lights", "Lights", LIGHTS, "widget-lights")}
       ${sw("twinkle", "Twinkle")}
       </div></div>
       <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
@@ -61,7 +59,6 @@ export const actions = {
       : key === "frame" ? v === "auto" || v === "none" || WIDGET_FRAMES.some((f) => f.id === v) : false;
     if (ok) { setWidgetPrefs({ [key]: v }); render({ quiet: true }); }
   },
-  "widget-lights": (el) => { if (LIGHTS.some(([id]) => id === el.dataset.v)) { setWidgetPrefs({ lights: el.dataset.v }); render({ quiet: true }); } },
 };
 
 let previewUrls = [], previewTimer = null;
