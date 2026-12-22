@@ -65,6 +65,8 @@ public class MainActivity extends ComponentActivity {
     String o = i == null ? null : i.getStringExtra(WidgetStore.OPEN);
     if ("left".equals(o) || "right".equals(o)) opened = o;
   }
+  /** The open screen, for Android's fingerprint prompt (it needs one to sit on). */
+  static MainActivity showing() { MainActivity a = shown.get(); return a != null && onScreen ? a : null; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); noteOpened(i); }
 
   @SuppressLint("SetJavaScriptEnabled")

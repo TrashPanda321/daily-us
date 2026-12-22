@@ -1,0 +1,85 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: fingerprint unlock (Android app). Only a real "passed" from the app opens the lock; a fingerprint added to the
+// phone turns it off; turning it on needs her finger; the passcode stays the backup; a browser never offers it.
+const { section } = require("../lib");
+
+// a pretend app: answers set in localStorage "__bio" so they last across reloads
+const fakeApp = () => {
+  globalThis.__toApp = [];
+  if (localStorage.getItem("__fresh")) sessionStorage.removeItem("daily-us-lock-seen"); // the test opens the app as if after time away
+  window.DailyUsApp = { onmessage: null, postMessage(s) {
+    const m = JSON.parse(s); globalThis.__toApp.push(m);
+    const bio = JSON.parse(localStorage.getItem("__bio") || "{}"), r = { id: m.id, ok: true };
+    if (m.type === "app-version") r.version = "2.1";
+    if (m.type === "bio-ready") r.ready = bio.ready !== false;
+    if (m.type === "bio-ask") { r.passed = bio.passed ?? true; r.why = bio.why || ""; }
+    setTimeout(() => this.onmessage?.({ data: JSON.stringify(r) }), 20);
+  } };
+};
+
+section("fingerprint", async ({ ctx, page, t, go }) => {
+  await go();
+  const pin = async (s) => { for (const d of s) { await page.tap(`#lock .lk-key[data-lk-key='${d}']`); await page.waitForTimeout(60); } };
+  const settings = async () => {
+    await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
+    await page.waitForTimeout(300);
+    for (const name of ["Security", "App lock"]) { // open the folds down to the switch
+      const h = (await page.evaluateHandle((n) => [...document.querySelectorAll(".card.folded > h2")].find((e) => e.textContent.includes(n)) || null, name)).asElement();
+      if (h) { await h.scrollIntoViewIfNeeded(); await h.click(); await page.waitForTimeout(200); }
+    }
+  };
+  // a browser: never offered
+  await page.evaluate(() => { localStorage.setItem("daily-us-lock-bio", "1"); });
+  t("a browser never uses it", await page.evaluate(async () => !(await import("/js/features/lock.js")).bioOn()));
+  await settings();
+  t("a browser has no fingerprint switch", !(await page.$("[data-action=lock-bio]")));
+  await page.evaluate(() => localStorage.removeItem("daily-us-lock-bio"));
+
+  await ctx.addInitScript(fakeApp);
+  await page.reload(); await page.waitForSelector(".tabbar", { timeout: 15000 });
+  const sent = (type) => page.evaluate((type) => globalThis.__toApp.filter((m) => m.type === type), type);
+  // passcode first
+  page.evaluate(async () => (await import("/js/features/lock.js")).setupLock());
+  await page.waitForSelector("#lock .lk-key[data-lk-key='9']"); await page.waitForTimeout(300);
+  await pin("2468"); await page.waitForTimeout(600); await pin("2468"); await page.waitForTimeout(1500);
+  await settings();
+  t("the switch shows once the lock is on, on app 2.1", !!(await page.$("[data-action=lock-bio]")));
+  const flip = async () => { await page.$eval("[data-action=lock-bio]", (e) => e.scrollIntoView({ block: "center" })); await page.click("[data-action=lock-bio]"); await page.waitForTimeout(400); };
+  // no fingerprint on the phone: stays off
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ ready: false })));
+  await flip();
+  t("no fingerprint on the phone: stays off", await page.evaluate(() => !localStorage.getItem("daily-us-lock-bio") && !document.querySelector("[data-action=lock-bio]").checked));
+  // her finger fails at setup: stays off
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ passed: false, why: "passcode" })));
+  await flip();
+  t("turning it on needs her finger to pass", await page.evaluate(() => !localStorage.getItem("daily-us-lock-bio")));
+  // passes: on, and the app made a new key for it
+  await page.evaluate(() => localStorage.setItem("__bio", "{}"));
+  await flip();
+  t("on once her finger passes", await page.evaluate(() => localStorage.getItem("daily-us-lock-bio") === "1"));
+  t("turning on makes a new key in the phone", (await sent("bio-ask")).some((m) => m.setUp === true));
+
+  // opening the app: her finger opens it, no passcode
+  // a fresh open (the lock only comes back after time away), then a moment for the prompt
+  const reopen = async () => { await page.evaluate(() => localStorage.setItem("__fresh", "1")); await page.reload(); await page.waitForSelector(".tabbar", { timeout: 15000 }); await page.waitForTimeout(3500); };
+  await reopen();
+  t("her finger opens the lock, no passcode", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)") && globalThis.__toApp.some((m) => m.type === "bio-ask")));
+  t("opening asks with the existing key (never makes a new one)", (await sent("bio-ask")).every((m) => !m.setUp));
+  // anything but a plain true stays locked
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ passed: "yes" })));
+  await reopen();
+  t("only a real yes opens it", await page.evaluate(() => !!document.querySelector("#lock:not(.lk-gone):not(.lk-opening)")));
+  // a fingerprint added to the phone: off, the passcode still works
+  await page.evaluate(() => localStorage.setItem("__bio", JSON.stringify({ passed: false, why: "changed" })));
+  await reopen();
+  const after = await page.evaluate(() => [!!document.querySelector("#lock:not(.lk-gone)"), localStorage.getItem("daily-us-lock-bio"), globalThis.__toApp.some((m) => m.type === "bio-off")]);
+  t("a fingerprint added to the phone: still locked, and it turns itself off", after[0] && !after[1] && after[2], JSON.stringify(after));
+  if (await page.$("#lock.lk-closed")) await page.click("#lock .lk-stage");
+  await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
+  t("the passcode still opens it", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)")));
+  t("the fingerprint button is gone with it", await page.evaluate(() => !document.querySelector(".lk-bio")));
+  // signing out or turning the lock off forgets it
+  await page.evaluate(async () => { localStorage.setItem("daily-us-lock-bio", "1"); globalThis.__toApp.length = 0; (await import("/js/features/lock.js")).clearLock(); });
+  await page.waitForTimeout(200);
+  t("turning the lock off forgets the fingerprint too", await page.evaluate(() => !localStorage.getItem("daily-us-lock-bio") && globalThis.__toApp.some((m) => m.type === "bio-off")));
+});

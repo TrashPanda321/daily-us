@@ -36,15 +36,15 @@ export function widgetCard() {
       ${sw("note", "Love note")}
       ${sw("date", "Date")}
       </div>
-      <h3>Frame</h3>
+      <p class="muted small">Photos stay covered like on Today, and all of it is covered while your app lock is on. Tap a side of the widget to open it.</p></div>
+      <div class="card"><h2>${icon("sparkles", "✨")} Frame</h2>
       <div class="w-frames" role="radiogroup" aria-label="Frame">${tile("auto", "Holidays", now ? paintedSrc(now.id) : null)}${tile("none", "None", null)}${
         WIDGET_FRAMES.map((f) => tile(f.id, f.label, paintedSrc(f.id))).joinHtml("")}</div>
       <p class="muted small">${p.frame === "auto" ? (frame ? html`${esc(frame.label)} right now, the Christmas garland in December` : "Plain until the next holiday") : "The same one all year"}</p>
       <div class="look-rows">
       ${chips("lights", "Lights", LIGHTS, "widget-lights")}
       ${sw("twinkle", "Twinkle")}
-      </div>
-      <p class="muted small">Photos stay covered like on Today, and all of it is covered while your app lock is on. Tap a side of the widget to open it.</p></div>
+      </div></div>
       <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
 }
 export function widgetChange(el) {

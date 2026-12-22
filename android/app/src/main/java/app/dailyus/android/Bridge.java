@@ -33,6 +33,7 @@ import org.json.JSONObject;
  *  bars         light or dark bar icons to suit the page (the app's own page only)
  *  update-*     a newer version of the app, from the private storage (signed by the owner; Updater checks it)
  *  app-version  this app's version, shown at the bottom of Settings
+ *  bio-*        her fingerprint or face for the app lock (yes or no only; the app's own page only)
  *  app-log      what went wrong inside the app since last time, for the Problem log (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
@@ -75,6 +76,18 @@ final class Bridge implements WebViewCompat.WebMessageListener {
         case "update-offer": ok = mainPage(view) && Updater.offered(m.optString("version"), m.optString("sig")); r.put("want", ok); ok = true; break;
         case "update-part": ok = mainPage(view) && Updater.part(m.optString("data")); break;
         case "update-end": ok = mainPage(view) && Updater.finish(ctx); break;
+        case "bio-off": ok = mainPage(view); if (ok) Biometric.forget(); break;
+        case "bio-ready": ok = mainPage(view); if (ok) r.put("ready", Biometric.ready(ctx)); break;
+        case "bio-ask": // answers later, once she's used the prompt
+          if (!mainPage(view)) { ok = false; break; }
+          final int id = m.optInt("id");
+          Biometric.ask(MainActivity.showing(), m.optBoolean("setUp"), (passed, why) -> {
+            try {
+              JSONObject later = new JSONObject().put("id", id).put("ok", true).put("passed", passed).put("why", why);
+              if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) reply.postMessage(later.toString());
+            } catch (Exception e) { /* the page has gone */ }
+          });
+          return;
         case "app-version": r.put("version", BuildConfig.VERSION_NAME); ok = true; break;
         case "app-open": ok = mainPage(view); if (ok) { String o = MainActivity.takeOpened(); if (o != null) r.put("open", o); } break; // which half of the widget opened the app
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));

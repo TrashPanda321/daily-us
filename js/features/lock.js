@@ -2,11 +2,13 @@
 // App lock: a 4-digit passcode, kept on this device and on your account (app/prefs.js).
 // The passcode itself is never stored: only a salted PBKDF2 hash of it.
 import { html } from "./html.js";
+import { inApp, toApp } from "../app/native.js";
 import { saveLocal } from "./storage.js";
 import { ART, MINI, clipFor, lockArt, photoArt, rain } from "./lock-art.js";
 
 const KEY = "daily-us-lock";        // { v, salt, hash, it }
 const TRIES_KEY = "daily-us-lock-tries"; // { n, until }
+const BIO_KEY = "daily-us-lock-bio";   // "1": her fingerprint or face opens the lock (Android app only)
 const SEEN_KEY = "daily-us-lock-seen";   // sessionStorage: when the app was last on screen
 const GRACE_MS = 60 * 1000;          // back within a minute: no need to unlock again
 const LEN = 4;
@@ -44,7 +46,26 @@ async function checkPin(pin) {
 }
 export function clearLock() {
   localStorage.removeItem(KEY);
+  if (localStorage.getItem(BIO_KEY)) setBio(false);
   localStorage.removeItem(TRIES_KEY);
+}
+
+// ---------- fingerprint or face (the Android app) ----------
+/** On when she's turned it on, the lock is on, and this is the app. */
+export function bioOn() { return inApp && lockEnabled() && localStorage.getItem(BIO_KEY) === "1"; }
+/** Whether this phone has a fingerprint or face the app can use (an older app: no). */
+export async function bioReady() { const r = await toApp("bio-ready", {}, 3000).catch(() => null); return !!(r?.ok && r.ready); }
+/** Android's prompt: { passed, why }. "changed": a fingerprint was added to the phone since, so it's turned off. */
+async function bioAsk(setUp = false) {
+  const r = await toApp("bio-ask", { setUp }, 120000).catch(() => null);
+  return { passed: !!(r?.ok && r.passed === true), why: String(r?.why || "") };
+}
+/** Turns it on (only once her finger has passed) or off (the phone forgets its key too). */
+export async function setBio(on) {
+  if (!on) { localStorage.removeItem(BIO_KEY); if (inApp) toApp("bio-off", {}, 3000).catch(() => {}); return true; } // an older app keeps no key
+  if (!lockEnabled() || !(await bioAsk(true)).passed) return false;
+  localStorage.setItem(BIO_KEY, "1");
+  return true;
 }
 
 // ---------- the screen ----------
@@ -54,9 +75,14 @@ let busy = false;
 function dots(n) {
   return Array.from({ length: LEN }, (_, i) => html`<span class="lk-dot ${i < n ? "on" : ""}"></span>`).joinHtml("");
 }
-function keypad() {
+// a drawn fingerprint for the keypad's fingerprint key
+const FINGER = html`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+  aria-hidden="true"><path d="M6.5 6.2A8 8 0 0 1 20 12v1.5"/><path d="M4 12a8 8 0 0 1 1-3.9"/><path d="M8 12a4 4 0 0 1 8 0v2.5a9 9 0 0 1-1.3 4.7"/>
+  <path d="M12 12v3a12 12 0 0 1-2 6.5"/><path d="M4.5 16a14 14 0 0 0 .5-4"/><path d="M7.5 19.5A12 12 0 0 0 8.5 15"/></svg>`;
+function keypad(bio = false) {
   const k = (d, label = d) => html`<button type="button" class="lk-key" data-lk-key="${d}" aria-label="${label}">${d === "del" ? "⌫" : d}</button>`;
-  return html`<div class="lk-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => k(String(d))).joinHtml("")}<span></span>${k("0")}${k("del", "Delete")}</div>`;
+  const bioKey = bio ? html`<button type="button" class="lk-key lk-bio" data-lk="bio" aria-label="Use your fingerprint">${FINGER}</button>` : html`<span></span>`;
+  return html`<div class="lk-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => k(String(d))).joinHtml("")}${bioKey}${k("0")}${k("del", "Delete")}</div>`;
 }
 
 /**
@@ -99,7 +125,7 @@ function showScreen(mode, { onForgot } = {}) {
           <p class="lk-title">${title()}</p>
           <div class="lk-dots">${dots(0)}</div>
           <p class="lk-msg" aria-live="polite"></p>
-          ${keypad()}
+          ${keypad(mode === "unlock" && bioOn())}
           <div class="lk-foot">
             ${mode === "unlock" && onForgot ? html`<button type="button" class="lk-link-btn" data-lk="forgot">Forgot passcode?</button>` : ""}
             ${mode !== "unlock" ? html`<button type="button" class="lk-link-btn" data-lk="cancel">Cancel</button>` : ""}
@@ -202,11 +228,24 @@ function showScreen(mode, { onForgot } = {}) {
       if (entry.length === LEN) setTimeout(submit, 120);
     };
 
+    // fingerprint or face: asked as the lock opens and when she taps the heart; the keypad stays as the backup
+    let bioBusy = false;
+    const tryBio = async () => {
+      if (mode !== "unlock" || !bioOn() || bioBusy || busy) return;
+      bioBusy = true;
+      const shown = root, r = await bioAsk();
+      bioBusy = false;
+      if (r.why === "changed") { setBio(false); if (root === shown) say("A fingerprint was added to this phone, so fingerprint unlock is off. Use your passcode, then turn it back on in Settings."); }
+      if (r.passed && root && root === shown) { localStorage.removeItem(TRIES_KEY); finish(true); }
+    };
+    if (mode === "unlock" && bioOn()) setTimeout(tryBio, 350);
+
     const openUp = () => {
       if (!root?.classList.contains("lk-closed")) return;
       if (mode === "preview") { finish(true); return; } // just show how unlocking looks
       root.classList.remove("lk-closed");
       root.classList.add("lk-asking");
+      tryBio();
     };
 
     // keys go the moment a finger touches them: a "click" waits for the finger to lift without moving, and phones drop quick taps
@@ -223,6 +262,7 @@ function showScreen(mode, { onForgot } = {}) {
       if (key) { if (Date.now() - touchedAt > 600) press(key.dataset.lkKey); return; } // the keyboard's Enter, or a click with no touch first
       const act = ev.target.closest("[data-lk]")?.dataset.lk;
       if (act === "open") openUp();
+      else if (act === "bio") tryBio();
       else if (act === "cancel") finish(false);
       else if (act === "forgot") {
         if (confirm("Forgot your passcode? You'll be signed out and the passcode will be removed. Sign back in with your email and password, then set a new one in Settings.")) {

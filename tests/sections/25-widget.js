@@ -37,9 +37,14 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("the widgets are handed to the app", !!first);
   t("notifications: the app has none set up yet, so it says so", await page.evaluate(async () => (await import("/js/app/state.js")).state.push) === "app-none");
   t("wide widget is 960×480", String(size(first.wide)) === "960,480", size(first.wide));
-  await page.waitForFunction(() => (localStorage.getItem("daily-us-errors") || "").includes("android code lock") || globalThis.__sentErrors, null, { timeout: 5000 }).catch(() => {});
-  t("what went wrong inside the app goes to the Problem log", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "app-log")
-    && /android code lock: js\/x\.js/.test(localStorage.getItem("daily-us-errors") || "")), await page.evaluate(() => localStorage.getItem("daily-us-errors")));
+  // queued on the phone, or already sent to the shared Problem log
+  const logged = () => page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js");
+    return [localStorage.getItem("daily-us-errors") || "", ...(api.db?.app_errors || []).map((e) => e.message)].join("\n");
+  });
+  for (let i = 0; i < 25 && !/android code lock: js\/x\.js/.test(await logged()); i++) await page.waitForTimeout(200);
+  t("what went wrong inside the app goes to the Problem log", await page.evaluate(() => globalThis.__toApp.some((m) => m.type === "app-log"))
+    && /android code lock: js\/x\.js/.test(await logged()), await logged());
   t("just the one widget", !("small" in first) && !("smallLights" in first), Object.keys(first));
   fs.mkdirSync(SHOTS, { recursive: true });
   fs.writeFileSync(path.join(SHOTS, "widget-wide.png"), Buffer.from(first.wide, "base64"));
@@ -97,8 +102,9 @@ section("widget", async ({ ctx, page, t, go }) => {
   t("Widget settings in the app", !!(await page.$(".widget-card")));
   t("their own section, apart from Look", !(await page.$(".look-card .widget-card")));
   await page.click(".widget-card > h2");
-  t("the choices fold away under the preview", !!(await page.$(".widget-card > .card.folded")) && !!(await page.$(".widget-card > .w-stick #widget-preview")));
-  await page.click(".widget-card > .card > h2");
+  t("edits and frames are two sections, both folded under the preview", (await page.$$(".widget-card > .card.folded")).length === 2
+    && !!(await page.$(".widget-card > .w-stick #widget-preview")));
+  for (const h of await page.$$(".widget-card > .card > h2")) { await h.scrollIntoViewIfNeeded(); await h.click(); }
   const pick = async (sel) => { // a real tap, with the button brought to the middle (the pinned preview sits at the top)
     await page.$eval(sel, (e) => e.scrollIntoView({ block: "center", inline: "center" })); await page.click(sel, { timeout: 5000 }); };
   await pick("[data-action=widget-pick][data-k=left][data-v=streak]");

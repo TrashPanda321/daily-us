@@ -288,7 +288,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .wx-day:first-of-type { border-top: 0; }
 .wx-dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx-dtemp { text-align: right; white-space: nowrap; }
-.widget-card .w-stick { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 2; background: inherit; } /* the preview stays in view while she picks */
+.widget-card .w-stick { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 2; background: var(--card); margin: 0 -16px; padding: 0 16px 2px; } /* the preview stays in view while she picks */
 .widget-card .widget-preview { margin: 4px 0 6px; }
 .w-row { gap: 12px; }
 .w-row > span:first-child { flex: none; }
