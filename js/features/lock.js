@@ -236,7 +236,7 @@ function showScreen(mode, { onForgot } = {}) {
       if (entry.length === LEN) setTimeout(submit, 120);
     };
 
-    // fingerprint or face: asked as the lock opens and when she taps the heart; the keypad stays as the backup
+    // fingerprint: asked only when she taps the fingerprint key on the keypad (no pop-up on opening); the passcode stays as the backup
     let bioBusy = false;
     const tryBio = async () => {
       if (mode !== "unlock" || !bioOn() || bioBusy || busy) return;
@@ -246,14 +246,12 @@ function showScreen(mode, { onForgot } = {}) {
       if (r.why === "changed") { setBio(false); if (root === shown) say("A fingerprint was added to this phone, so fingerprint unlock is off. Use your passcode, then turn it back on in Settings."); }
       if (r.passed && root && root === shown) { localStorage.removeItem(TRIES_KEY); finish(true, "fingerprint"); }
     };
-    if (mode === "unlock" && bioOn()) setTimeout(tryBio, 350);
 
     const openUp = () => {
       if (!root?.classList.contains("lk-closed")) return;
       if (mode === "preview") { finish(true); return; } // just show how unlocking looks
       root.classList.remove("lk-closed");
       root.classList.add("lk-asking");
-      tryBio();
     };
 
     // keys go the moment a finger touches them: a "click" waits for the finger to lift without moving, and phones drop quick taps
@@ -271,7 +269,7 @@ function showScreen(mode, { onForgot } = {}) {
       if (key) { if (Date.now() - touchedAt > 600) press(key.dataset.lkKey); return; } // the keyboard's Enter, or a click with no touch first
       const act = ev.target.closest("[data-lk]")?.dataset.lk;
       if (act === "open") openUp();
-      else if (act === "bio") tryBio();
+      else if (act === "bio") { padKeys++; tryBio(); } // a key too, for the touch count
       else if (act === "cancel") finish(false);
       else if (act === "forgot") {
         if (confirm("Forgot your passcode? You'll be signed out and the passcode will be removed. Sign back in with your email and password, then set a new one in Settings.")) {

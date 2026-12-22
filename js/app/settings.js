@@ -51,7 +51,7 @@ export function lockCard() {
     ${on && inApp && parseFloat(appVersion()) >= 2.1 ? html`<label class="switch-row lock-bio"><span><b>Fingerprint unlock</b><span class="muted small">Opens with your
       fingerprint. The passcode still works, and adding a new fingerprint to the phone turns this off.</span></span>
       <input type="checkbox" class="switch" data-action="lock-bio" ${bioOn() ? "checked" : ""}></label>` : ""}
-    <p class="muted small">Pick the lock screen picture under ${icon("sparkles", "✨")} Look.</p>
+    <p class="muted small lock-note">Pick the lock screen picture under ${icon("sparkles", "✨")} Look.</p>
   </div>`;
 }
 

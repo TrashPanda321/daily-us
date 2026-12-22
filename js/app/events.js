@@ -6,6 +6,7 @@ import { THEMES, activeHoliday, applyTheme, setHolidayAuto, shownTheme } from ".
 import { setSlidePrefs } from "../features/slideshow.js";
 import { api, rememberTab, state } from "./state.js";
 import { dayTitle, entries, friendlyError, me, nickKey, partner, partnerOwnName, toast, today, refreshOpenViews } from "./helpers.js";
+import { appVersion } from "./native.js";
 import { clearPeeks, revealed } from "./blur.js";
 import { manageCountdowns, mySecret } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
@@ -129,6 +130,8 @@ const coreActions = {
     const r = await app;
     if (r === "installing") toast("Installing the new app version");
     else if (r === "failed") toast("Couldn't update the app. It's in the Problem log");
+    else if (r === "busy") toast("Already checking for an app update");
+    else if (r === "current" && appVersion()) toast(`The app is up to date (${appVersion()})`);
   },
 };
 

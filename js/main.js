@@ -8,6 +8,7 @@ import "./app/health.js"; // her app: one "Working" line in the Problem log afte
 import { clearLocalMedia } from "./data/backend.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook, watchEmoji } from "./features/look.js";
+import { appUpdating } from "./app/update.js";
 import { startLock } from "./features/lock.js"; // already on: js/lock-start.js shows it before the rest of the app loads
 import { watchTowns } from "./features/places.js";
 import { APP_VERSION, api, imageUrls, markReloading, setUpdateCheck, state } from "./app/state.js";
@@ -97,7 +98,7 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
 
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed
-  startLock({ onForgot: () => signOutNow({ forgotPasscode: true }), hold: () => !!exportJob && !!document.getElementById("export-sheet") });
+  startLock({ onForgot: () => signOutNow({ forgotPasscode: true }), hold: () => (!!exportJob && !!document.getElementById("export-sheet")) || appUpdating() });
   // The Android app checks every file itself (its code lock), so no offline copy there.
   if (inApp) navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
   else if ("serviceWorker" in navigator && location.protocol !== "file:") {
