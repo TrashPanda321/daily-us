@@ -1,7 +1,8 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // widget.html: the Android app opens this unseen to redraw its home-screen widgets (when you post,
-// or now and then). It only reads: today's photos and covers, the weather, the names. It never writes
-// anything (no marks, no weather, no settings), and nothing shows, so opening it changes nothing.
+// or now and then). It only reads: today's photos and covers, the weather, the names. The one thing it
+// changes is clearing the notifications it has just handed to the app (app_notices, yours only).
+// The words of a notification come from here, never through Google: Firebase only wakes the phone.
 import { inApp, toApp } from "./app/native.js";
 import { api } from "./app/state.js";
 import { setRows, setScreen } from "./app/store.js";
@@ -12,11 +13,20 @@ import { applyLook } from "./features/look.js";
 
 const png = (cv) => cv.toDataURL("image/png").split(",")[1];
 
+/** Hands waiting notifications to the app to show, then clears them. */
+async function notices() {
+  const list = await api.listAppNotices().catch(() => []); // none to show: the widget still redraws
+  if (!list.length) return;
+  const r = await toApp("notices", { list: list.map((n) => ({ title: n.title, body: n.body, tag: n.tag || "", at: Date.parse(n.created_at) })) }, 5000);
+  if (r?.ok) await api.clearAppNotices(list.map((n) => n.id)).catch(() => {}); // not cleared: the server drops them after 2 days
+}
+
 async function redraw() {
   const userId = await api.getUserId();
   if (!userId) return "signed-out";
   if (await api.needsCode?.()) return "needs-code"; // two-step sign-in not finished: the database would refuse anyway
   setScreen({ userId });
+  await notices();
   const [members, photos, extras, weather, covers] = await Promise.all([
     api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null)]);
   setRows("members", members);

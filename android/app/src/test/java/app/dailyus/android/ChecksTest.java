@@ -93,6 +93,25 @@ public class ChecksTest {
     assertNotNull(WidgetStore.views(c)); // shows "Open Daily Us…" instead
   }
 
+  @Test public void showsOnlyNotificationsThatLookRight() throws Exception {
+    long now = System.currentTimeMillis();
+    JSONArray ok = new JSONArray().put(new JSONObject().put("title", "Alex posted today's photo 💌").put("body", "Post yours to see it").put("tag", "photo-1").put("at", now));
+    assertEquals(1, Notices.parse(ok, 0).size());
+    assertEquals(0, Notices.parse(ok, now).size());                                    // from while the app was open: already seen
+    JSONArray bad = new JSONArray()
+        .put(new JSONObject().put("title", "x".repeat(121)).put("body", "").put("at", now))     // too long
+        .put(new JSONObject().put("title", "").put("body", "b").put("at", now))                 // no title
+        .put(new JSONObject().put("title", 5).put("body", "b").put("at", now))                  // not text
+        .put(new JSONObject().put("title", "t").put("body", "b").put("tag", new JSONObject()).put("at", now));
+    assertEquals(0, Notices.parse(bad, 0).size());
+    JSONArray many = new JSONArray();
+    for (int i = 0; i < 11; i++) many.put(ok.get(0));
+    assertEquals(0, Notices.parse(many, 0).size());                                    // too many: none
+    assertEquals(0, Notices.parse(null, 0).size());
+    assertFalse(Site.isWidgetPage(Uri.parse("https://trashpanda321.github.io/daily-us/")));
+    assertTrue(Site.isWidgetPage(Uri.parse("https://trashpanda321.github.io/daily-us/widget.html")));
+  }
+
   @Test public void widgetsBuildWithAndWithoutLights() throws Exception {
     for (int n : new int[]{0, 1, 3}) {
       assertTrue(WidgetStore.save(c, widgets(png(960, 480), n)));

@@ -21,5 +21,8 @@ final class Site {
         && path != null && path.startsWith("/daily-us/") && !path.contains("..");
   }
 
+  /** True only for the unseen widget page. */
+  static boolean isWidgetPage(Uri u) { return ours(u) && "/daily-us/widget.html".equals(u.getPath()); }
+
   private Site() {}
 }

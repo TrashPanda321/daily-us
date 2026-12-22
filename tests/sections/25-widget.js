@@ -99,6 +99,15 @@ section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   const after = await hidden.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "du-tab").sort()));
   t("it changes nothing on the phone or the account", before === after);
   t("nothing shows on it", await hidden.evaluate(() => !document.querySelector("#app").children.length && !document.querySelector("#lock, .lock-screen")));
+  // a notification waiting on the server: handed to the app to show, then cleared
+  await hidden.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo"));
+    d.app_notices = [{ id: 1, title: "Alex posted today's photo 💌", body: "Post yours to see it 🔒", tag: "photo-1", created_at: new Date().toISOString() }];
+    localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
+  await hidden.reload();
+  await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
+  const got = await hidden.evaluate(() => globalThis.__toApp.filter((m) => m.type === "notices").map((m) => m.list));
+  t("a waiting notification is handed to the app", got.length === 1 && got[0][0]?.title === "Alex posted today's photo 💌" && got[0][0].at > 0, JSON.stringify(got));
+  t("then cleared, so it shows once", await hidden.evaluate(() => (JSON.parse(localStorage.getItem("daily-us-demo")).app_notices || []).length === 0));
   // signed out: it says so and draws nothing
   await hidden.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
   await hidden.reload();

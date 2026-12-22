@@ -147,6 +147,19 @@ export class SupabaseBackend {
     if (error) throw error;
   }
 
+  /** Notifications waiting for the Android app (the words never go through Google: see her-app.sql). */
+  async listAppNotices() {
+    const { data, error } = await this.sb.from("app_notices").select("id, title, body, tag, created_at").order("id").limit(10);
+    if (error) throw error;
+    return data;
+  }
+
+  async clearAppNotices(ids) {
+    if (!ids.length) return;
+    const { error } = await this.sb.from("app_notices").delete().in("id", ids);
+    if (error) throw error;
+  }
+
   async removePushSubscription(endpoint) {
     await this.sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
   }

@@ -7,8 +7,8 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 /**
- * Messages from the Daily Us server through Firebase. "refresh" redraws the widgets straight away
- * (a photo was posted). Notifications with a title show by themselves while the app is closed.
+ * Firebase's blank "wake up" signal from the Daily Us server: the only thing in it is "refresh".
+ * The widget page then redraws the widget and fetches any notification words straight from Daily Us.
  */
 public class PushService extends FirebaseMessagingService {
   private static final String PREFS = "push", TOKEN = "token";
