@@ -67,6 +67,17 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
   else addEventListener("DOMContentLoaded", () => { watch.observe(document.body, { childList: true }); icons(); });
 }
 
+// ---------- the Android app's own version (shown at the bottom of Settings) ----------
+let appVer = null;
+export const appVersion = () => appVer;
+if (inApp && !location.pathname.endsWith("widget.html")) {
+  toApp("app-version", {}, 5000).then((r) => {
+    appVer = r?.ok && typeof r.version === "string" && /^[\w.-]{1,20}$/.test(r.version) ? String(r.version) : "1.7 or older";
+    const el = document.getElementById("app-version");
+    if (el) el.textContent = appVer;
+  });
+}
+
 // ---------- saving files: the app's pages can't download or share files themselves ----------
 const CHUNK = 512 * 1024; // sent in pieces so a big zip doesn't have to fit in one message
 

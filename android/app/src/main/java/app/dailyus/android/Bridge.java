@@ -32,6 +32,7 @@ import org.json.JSONObject;
  *  insets       how much the status and button bars cover (the app's own page only)
  *  bars         light or dark bar icons to suit the page (the app's own page only)
  *  update-*     a newer version of the app, from the private storage (signed by the owner; Updater checks it)
+ *  app-version  this app's version, shown at the bottom of Settings
  *  app-log      what went wrong inside the app since last time, for the Problem log (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
@@ -74,6 +75,7 @@ final class Bridge implements WebViewCompat.WebMessageListener {
         case "update-offer": ok = mainPage(view) && Updater.offered(m.optString("version"), m.optString("sig")); r.put("want", ok); ok = true; break;
         case "update-part": ok = mainPage(view) && Updater.part(m.optString("data")); break;
         case "update-end": ok = mainPage(view) && Updater.finish(ctx); break;
+        case "app-version": r.put("version", BuildConfig.VERSION_NAME); ok = true; break;
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) r.put("list", AppLog.take()); break;
         default: ok = false;

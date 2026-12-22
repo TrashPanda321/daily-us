@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The main screens: Today, Memories and Settings, the tab bar, and render().
 import { showWidgetPreview, updateWidgets } from "./widget.js";
-import { inApp } from "./native.js";
+import { appVersion, inApp } from "./native.js";
 import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
@@ -387,7 +387,7 @@ export function viewSettings() {
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? html`<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
     </div>
-    <p class="footnote muted">Version ${APP_VERSION}<br>Signed in as ${esc(state.email)}<br>Daily Us
+    <p class="footnote muted">Version ${APP_VERSION}${inApp ? html`<br>Android app <span id="app-version">${appVersion() || "…"}</span>` : ""}<br>Signed in as ${esc(state.email)}<br>Daily Us
       · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
 
