@@ -75,6 +75,17 @@ section("notes", async ({ page, t, go, db, img }) => {
   t("would-you-rather: the 5th says Finish", /Finish/.test(await page.textContent("#overlay .gm-wyr-send")));
   await page.click("#overlay [data-action=gm-wyr-pick][data-v='0']"); await page.click("#overlay .gm-wyr-send"); await page.waitForSelector("#overlay .gm-verdict");
   t("would-you-rather says you matched", /matched/.test(await page.textContent("#overlay .gm-verdict")));
+  await page.evaluate(async () => {
+    const st = await import("/js/app/store.js"), { state } = await import("/js/app/state.js");
+    const d = new Date(Date.now() - 864e5 * 2).toLocaleDateString("en-CA"), at = new Date().toISOString();
+    st.setRows("gameAnswers", [...state.gameAnswers, { id: "w1", user_id: state.userId, game: "wyr", day: d, n: 0, answer: "1", created_at: at },
+      { id: "w2", user_id: "demo-partner", game: "wyr", day: d, n: 0, answer: "1", created_at: at }]);
+    (await import("/js/app/games.js")).showWyr();
+  });
+  await page.click("#overlay [data-action=game-wyr-log]"); await page.waitForSelector("#overlay .gm-log-day");
+  t("would-you-rather: Past games shows each day's picks and matches", await page.evaluate(() => {
+    const d = document.querySelector("#overlay .gm-log-day"); return /Matched 1 of 1/.test(d.querySelector("summary").textContent) && /You matched/.test(d.textContent); }));
+  await page.click("#overlay .sheet-head [data-action=game-wyr]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
   const pairs = await page.evaluate(() => { const m = {}; document.querySelectorAll("#overlay .gm-card").forEach((c, i) => { const p = c.querySelector("img").dataset.path; (m[p] ||= []).push(i); }); return Object.values(m); });
   for (const [a, b] of pairs) { await page.click(`#overlay .gm-card >> nth=${a}`); await page.click(`#overlay .gm-card >> nth=${b}`); }
@@ -125,6 +136,12 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
   t("four in a row: four down a column wins", /You won/.test(await page.textContent("#overlay .rd")));
   t("four in a row: the winning four are lit", await lit() === "14,21,28,35");
+  await page.evaluate(async () => { await (await import("/js/app/rounds.js")).newRound("ttt"); (await import("/js/app/rounds.js")).showRoundLog("ttt"); });
+  await page.waitForSelector("#overlay .gm-log-day");
+  t("tic-tac-toe: Past rounds keeps the finished board, winning row lit", await page.evaluate(() => {
+    const d = document.querySelector("#overlay .gm-log-day"); return /You won/.test(d.querySelector("summary").textContent)
+      && d.querySelectorAll(".rd-win").length === 3 && !d.querySelector("[data-action=board-move]"); }));
+  await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=sentence]");
   await page.click("#overlay [data-action=round-new][data-kind=sentence]"); await page.fill("#overlay [data-sentence]", "pancakes at midnight");
   await page.click("#overlay [data-action=sentence-send]"); await page.waitForSelector("#overlay .gm-wait");
@@ -132,6 +149,10 @@ section("notes", async ({ page, t, go, db, img }) => {
   await sam("sentence", { table: "round_answers", fields: { answer: { text: "the beach in the rain" } } });
   await page.waitForSelector("#overlay .gm-res >> nth=1");
   t("finish my sentence shows both once you've both answered", /pancakes[\s\S]*beach in the rain/.test(await page.textContent("#overlay .rd")));
+  await page.evaluate(async () => { await (await import("/js/app/rounds.js")).newRound("sentence"); (await import("/js/app/rounds.js")).showRoundLog("sentence"); });
+  await page.waitForSelector("#overlay .gm-log-day");
+  t("finish my sentence: Past rounds keeps both answers", /pancakes[\s\S]*beach in the rain/.test(await page.textContent("#overlay .gm-log-day")));
+  await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=thisthat]");
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]");
   for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="${k + 1} / 10"`); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }

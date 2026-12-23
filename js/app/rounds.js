@@ -157,7 +157,7 @@ function showBoard(kind) {
   if (!r) {
     showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
       <p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>
-      <button class="btn primary" data-action="round-new" data-kind="${kind}">Start a game</button></div>`);
+      <button class="btn primary" data-action="round-new" data-kind="${kind}">Start a game</button>${logButton(kind)}</div>`);
     return;
   }
   const b = board(r);
@@ -165,12 +165,7 @@ function showBoard(kind) {
   // Every square is drawn the same way whoever's turn it is (boardMove checks the turn), so after
   // a move only the square that got a piece changes on screen; the rest of the board stays put.
   // A finished game keeps its board up, with the winning row lit, so you can see how it was won.
-  const win = (i) => (b.line.includes(i) ? " rd-win" : "");
-  const grid = kind === "ttt"
-    ? html`<div class="rd-ttt${b.winner ? " rd-over" : ""}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" data-action="board-move"
-      data-i="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
-    : html`<div class="rd-four${b.winner ? " rd-over" : ""}">${b.cells.map((c, i) => html`<button class="rd-slot${win(i)}" data-action="board-move"
-      data-col="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
+  const grid = boardGrid(kind, b, true);
   const second = b.firstP === state.userId ? other() : state.userId; // who plays second
   showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
     <div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, second)} ${whoName(second)}</span></div>
@@ -181,7 +176,19 @@ function showBoard(kind) {
       : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
     ${grid}
     ${b.over ? html`<button class="btn primary" data-action="round-new" data-kind="${kind}">Rematch</button>` : ""}
+    ${logButton(kind)}
   </div>`);
+}
+
+/** The board's squares; `live` ones take taps. A finished one lights the winning row. */
+function boardGrid(kind, b, live) {
+  const win = (i) => (b.line.includes(i) ? " rd-win" : ""), over = b.winner ? " rd-over" : "";
+  const tap = (attrs) => (live ? attrs : html`disabled`);
+  return kind === "ttt"
+    ? html`<div class="rd-ttt${over}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" ${tap(html`data-action="board-move"
+      data-i="${i}"`)}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
+    : html`<div class="rd-four${over}">${b.cells.map((c, i) => html`<button class="rd-slot${win(i)}" ${tap(html`data-action="board-move"
+      data-col="${i % 7}"`)}>${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
 }
 
 export async function boardMove(el) {
@@ -206,7 +213,7 @@ function showSentence() {
         <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
         <div class="gm-res"><b>${esc(partnerName())}</b><span>${esc(them.text)}</span></div>` : html`<p
             class="muted">You both finish the same sentence, then see each other's.</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="sentence">${r ? "Another one" : "Start"}</button></div>`);
+      <button class="btn primary" data-action="round-new" data-kind="sentence">${r ? "Another one" : "Start"}</button>${logButton("sentence")}</div>`);
     return;
   }
   if (me) {
@@ -248,23 +255,46 @@ function ttResult(r, me, them) {
   return html`${me && them ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>` : ""}
     <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}`;
 }
-/** Earlier rounds either of you played, newest first (the one on screen isn't repeated here). */
-const ttPast = () => roundsOf("thisthat").slice(0, -1).reverse()
-  .filter((r) => answerOf(r.id, state.userId) || answerOf(r.id, other()));
-const ttLogButton = () => (ttPast().length
-  ? html`<button class="link gm-log-btn" data-action="tt-log">${emojiArt("📅")} Past rounds: see what you each picked</button>` : "");
-export function showThisThatLog() {
-  const them = esc(partnerName());
-  showSheet(html`<div class="sheet-head"><button class="link" data-action="round-open" data-kind="thisthat">${icon("back", "‹")} Back</button><b>Past rounds</b>
+/** Earlier rounds of a game, newest first (the one on screen isn't repeated here). */
+const pastRounds = (kind) => roundsOf(kind).slice(0, -1).reverse();
+const ttLogButton = () => logButton("thisthat");
+/** "Past rounds" under a game, once there's an earlier round. */
+function logButton(kind) {
+  return pastRounds(kind).length
+    ? html`<button class="link gm-log-btn" data-action="round-log" data-kind="${kind}">${emojiArt("📅")} Past rounds</button>` : "";
+}
+/** One earlier round: a line for the fold (how it went) and the round itself. */
+function pastRound(kind, r) {
+  const them = esc(partnerName()), me = answerOf(r.id, state.userId), t = answerOf(r.id, other());
+  if (kind === "thisthat") {
+    const same = me && t ? r.state.qs.filter((_, i) => me.picks[i] === t.picks[i]).length : null;
+    return [same != null ? html`Matched ${same} of ${r.state.qs.length}` : me ? html`${them} didn't finish` : "You didn't finish", ttResult(r, me, t)];
+  }
+  if (kind === "sentence") {
+    return [me && t ? "You both answered" : me ? html`${them} didn't answer` : t ? "You didn't answer" : "Nobody answered",
+      html`<h2>${esc(STARTERS[r.state.s] || "")}</h2><div class="gm-res"><b>You</b><span>${me ? esc(me.text) : "…"}</span></div>
+        <div class="gm-res"><b>${them}</b><span>${t ? esc(t.text) : "…"}</span></div>`];
+  }
+  if (kind === "hunt") {
+    const h = hunt(r);
+    return [h.winner ? html`${whoName(h.winner)} won` : "Not finished",
+      html`${r.state.items.map((it, n) => html`<div class="hn-row"><p>${esc(HUNT[it] || "")}</p><div class="hn-pair">
+        ${[h.mine[n], h.theirs[n]].map((p) => (p ? html`<img alt="" data-path="${esc(p)}">` : html`<span class="hn-none">—</span>`)).joinHtml("")}</div></div>`).joinHtml("")}`];
+  }
+  const b = board(r); // ttt, four
+  return [b.winner ? html`${whoName(b.winner)} won` : b.draw ? "A tie" : "Not finished", boardGrid(kind, b, false)];
+}
+export function showRoundLog(kind) {
+  showSheet(html`<div class="sheet-head"><button class="link" data-action="round-open" data-kind="${kind}">${icon("back", "‹")} Back</button><b>Past rounds</b>
     <button class="link strong" data-action="close-overlay">Done</button></div>
-    <div class="games rd gm-log">${ttPast().map((r) => {
-      const me = answerOf(r.id, state.userId), t = answerOf(r.id, other());
-      const same = me && t ? r.state.qs.filter((_, i) => me.picks[i] === t.picks[i]).length : null;
-      return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(new Date(r.created_at).toLocaleDateString("en-CA")))}</b><span class="muted">${same != null
-        ? html`Matched ${same} of ${r.state.qs.length}` : me ? html`${them} didn't finish` : "You didn't finish"}</span></summary>
-        ${ttResult(r, me, t)}</details>`;
+    <div class="games rd gm-log">${pastRounds(kind).map((r) => {
+      const [line, body] = pastRound(kind, r);
+      return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(new Date(r.created_at).toLocaleDateString("en-CA")))}</b><span
+        class="muted">${line}</span></summary>${body}</details>`;
     }).joinHtml("")}</div>`);
 }
+export const showThisThatLog = () => showRoundLog("thisthat");
+
 function showThisThat() {
   const r = latest("thisthat");
   const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
@@ -325,7 +355,7 @@ function showHunt() {
             ? html`<img alt="" data-path="${esc(p)}">`
             : html`<span class="hn-none">—</span>`)).joinHtml("")}</div></div>`).joinHtml("")}`
         : html`<p class="muted">You both get the same 5 things to find. It starts when you're both ready; first to snap all 5 wins.</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="hunt">${r ? "New hunt" : "Start a hunt"}</button></div>`);
+      <button class="btn primary" data-action="round-new" data-kind="hunt">${r ? "New hunt" : "Start a hunt"}</button>${logButton("hunt")}</div>`);
     return;
   }
   if (!h.meReady || !h.themReady) {
@@ -522,6 +552,7 @@ export const actions = {
   "sentence-send": (el) => { sendSentence(el); },
   "tt-pick": (el) => { ttPick(el); },
   "tt-log": () => { showThisThatLog(); },
+  "round-log": (el) => { showRoundLog(el.dataset.kind); },
   "hunt-ready": (el) => { huntReady(el); },
   "trivia-write": () => { triviaWrite(); },
   "trivia-save": (el) => { triviaSave(el); },

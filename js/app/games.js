@@ -194,7 +194,7 @@ export function showKnowLog() {
     </div>`);
 }
 const logButton = () => (knowDays().length
-  ? html`<button class="link gm-log-btn" data-action="game-know-log">${emojiArt("📅")} Past games: see what you each said</button>` : "");
+  ? html`<button class="link gm-log-btn" data-action="game-know-log">${emojiArt("📅")} Past games</button>` : "");
 
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
@@ -256,8 +256,8 @@ function wyrMatches() {
 }
 
 /** One pair: the two choices, who picked which, and whether you matched. */
-function wyrPair(n) {
-  const pair = wyrSet(today())[n], m = mine("wyr", today(), n), t = theirs("wyr", today(), n);
+function wyrPair(n, d = today()) {
+  const pair = wyrSet(d)[n], m = mine("wyr", d, n), t = theirs("wyr", d, n);
   return html`<div class="gm-ab">${pair.map((o, i) => {
       const v = String(i);
       const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).joinHtml(" & ");
@@ -270,9 +270,25 @@ function wyrPair(n) {
       ? (t ? html`<p class="gm-verdict">${m.answer === t.answer
       ? html`You matched! ${emojiArt("💞")}`
       : html`You picked differently ${emojiArt("🤪")}`}</p>` : html`<p
-        class="muted gm-wait">Waiting for ${esc(partnerName())} to pick this one.</p>`)
+        class="muted gm-wait">${d < today() ? html`${esc(partnerName())} didn't pick this one.` : html`Waiting for ${esc(partnerName())} to pick this one.`}</p>`)
       : ""}`;
 }
+/** Past games, newest first: each day folds open to its pairs and who picked what. */
+const wyrDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "wyr" && a.user_id === state.userId && a.day < today()).map((a) => a.day))]
+  .sort().reverse();
+export function showWyrLog() {
+  showSheet(html`<div class="sheet-head"><button class="link" data-action="game-wyr">${icon("back", "‹")} Back</button><b>Past games</b>
+    <button class="link strong" data-action="close-overlay">Done</button></div>
+    <div class="games gm-wyr gm-log">${wyrDays().map((d) => {
+      const ns = wyrSet(d).map((_, n) => n).filter((n) => mine("wyr", d, n));
+      const both = ns.filter((n) => theirs("wyr", d, n)), same = both.filter((n) => mine("wyr", d, n).answer === theirs("wyr", d, n).answer).length;
+      return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(d))}</b><span class="muted">${both.length
+        ? html`Matched ${same} of ${both.length}` : html`${ns.length} picked`}</span></summary>
+        ${ns.map((n) => html`<div class="gm-log-q">${wyrPair(n, d)}</div>`).joinHtml("")}</details>`;
+    }).joinHtml("")}</div>`);
+}
+const wyrLogButton = () => (wyrDays().length
+  ? html`<button class="link gm-log-btn" data-action="game-wyr-log">${emojiArt("📅")} Past games</button>` : "");
 
 /** The next pair to pick, or how the one just picked went ("show"), or all of today's. */
 export function showWyr(show) {
@@ -289,6 +305,7 @@ export function showWyr(show) {
       ${!picking && left.length ? html`<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
       ${s.qs ? html`<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
       ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
+      ${wyrLogButton()}
     </div>`);
 }
 
@@ -389,6 +406,7 @@ export const actions = {
   "games-fav": (el) => { gamesFav(el.dataset.k); },
   "game-know": () => { showKnow(); },
   "game-know-log": () => { showKnowLog(); },
+  "game-wyr-log": () => { showWyrLog(); },
   "game-wyr": () => { showWyr(); },
   "game-memory": () => { startMemory(); },
   "gm-pick": (el) => { gmPick(el); },
