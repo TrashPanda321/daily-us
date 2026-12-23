@@ -25,18 +25,21 @@ export function board(r, extra = []) {
     if (r.kind === "ttt") cells[m.data.i] = who;
     else { const c = m.data.col; for (let row = 5; row >= 0; row--) if (!cells[row * 7 + c]) { cells[row * 7 + c] = who; break; } }
   }
-  const winner = r.kind === "ttt" ? win3(cells) : win4(cells);
+  const won = r.kind === "ttt" ? win3(cells) : win4(cells), winner = won?.p || null;
   const full = cells.every(Boolean);
   const next = moves.length % 2 ? secondP : firstP;
-  return { cells, moves, winner, draw: !winner && full, next, firstP, secondP, over: !!winner || full };
+  // line: the squares of the winning row, so the finished board can show how it was won
+  return { cells, moves, winner, line: won?.line || [], draw: !winner && full, next, firstP, secondP, over: !!winner || full };
 }
-function win3(c) { for (const [a, b, d] of LINES3) if (c[a] && c[a] === c[b] && c[a] === c[d]) return c[a]; return null; }
+function win3(c) { for (const [a, b, d] of LINES3) if (c[a] && c[a] === c[b] && c[a] === c[d]) return { p: c[a], line: [a, b, d] }; return null; }
 function win4(c) {
   const at = (r, k) => (r >= 0 && r < 6 && k >= 0 && k < 7 ? c[r * 7 + k] : null);
   for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) {
     const p = at(r, k);
     if (!p) continue;
-    for (const [dr, dk] of [[0, 1], [1, 0], [1, 1], [1, -1]]) if ([1, 2, 3].every((n) => at(r + dr * n, k + dk * n) === p)) return p;
+    for (const [dr, dk] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      if ([1, 2, 3].every((n) => at(r + dr * n, k + dk * n) === p)) return { p, line: [0, 1, 2, 3].map((n) => (r + dr * n) * 7 + k + dk * n) };
+    }
   }
   return null;
 }

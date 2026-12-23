@@ -111,3 +111,7 @@
 .gm-log-day > summary::-webkit-details-marker { display: none; }
 .gm-log-q { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
 .gm-log-q h2 { font-size: 17px; }
+/* A finished board stays up: the winning row glows, the rest dims */
+.rd-over .rd-cell, .rd-over .rd-slot { cursor: default; }
+.rd-over .rd-cell:not(.rd-win), .rd-over .rd-slot:not(.rd-win) { opacity: .45; }
+.rd-cell.rd-win, .rd-slot.rd-win { box-shadow: 0 0 0 3px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent); }

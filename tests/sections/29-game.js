@@ -34,6 +34,7 @@ section("game", async ({ ctx, page, t, go, base }) => {
   await play(3); await theirs(1); await g.waitForFunction(() => /Your move/.test(document.querySelector(".rd-turn")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   await play(5); await g.waitForTimeout(400);
   t("three in a row wins, with a rematch", /You won/.test(await g.textContent(".gp-body")) && !!(await g.$("[data-gp=new]")));
+  t("the finished board stays up with the winning row lit", (await g.$$(".rd-ttt .rd-win")).length === 3);
   // Four in a row: a piece drops to the bottom
   await g.click("[data-gp=pick][data-kind=four]"); await g.click("[data-gp=new]"); await g.waitForSelector(".rd-four");
   await g.click("[data-gp=move][data-at='3']"); await g.waitForTimeout(500);

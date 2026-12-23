@@ -104,6 +104,10 @@ section("notes", async ({ page, t, go, db, img }) => {
   }
   await page.click("#overlay .rd-cell >> nth=2"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
   t("tic-tac-toe: three in a row wins", /You won/.test(await page.textContent("#overlay .rd")));
+  const lit = () => page.evaluate(() => [...document.querySelectorAll("#overlay .rd-win")].map((e) => [...e.parentNode.children].indexOf(e)).join(","));
+  t("tic-tac-toe: the winning row is lit on the finished board", await lit() === "0,1,2");
+  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=ttt]"); await page.waitForSelector("#overlay .rd-ttt");
+  t("tic-tac-toe: opened again later, the finished board still shows how it was won", await lit() === "0,1,2" && /You won/.test(await page.textContent("#overlay .rd")));
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=four]");
   await page.click("#overlay [data-action=round-new][data-kind=four]"); await page.waitForSelector("#overlay .rd-four");
   for (let k = 0; k < 3; k++) {
@@ -112,6 +116,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   }
   await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
   t("four in a row: four down a column wins", /You won/.test(await page.textContent("#overlay .rd")));
+  t("four in a row: the winning four are lit", await lit() === "14,21,28,35");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=sentence]");
   await page.click("#overlay [data-action=round-new][data-kind=sentence]"); await page.fill("#overlay [data-sentence]", "pancakes at midnight");
   await page.click("#overlay [data-action=sentence-send]"); await page.waitForSelector("#overlay .gm-wait");

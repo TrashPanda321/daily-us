@@ -24,7 +24,7 @@ const whoName = (uid) => (uid === state.userId ? "You" : esc(partnerName()));
 
 function draw() {
   if (!kind) kind = BOARD_GAMES.find(([k]) => boardTurn(k))?.[0] || "ttt"; // the one waiting on you, else Tic-tac-toe
-  const r = latestRound(kind), b = r ? board(r) : null, playing = r && !(r.finished_at && b.over);
+  const r = latestRound(kind), b = r ? board(r) : null, playing = !!r; // a finished game keeps its board, winning row lit
   const tabs = html`<div class="gp-tabs">${BOARD_GAMES.map(([k, name]) => html`<button class="gp-tab${k === kind ? " on" : ""}" data-gp="pick"
       data-kind="${k}">${name}${boardTurn(k) ? html` <span class="gp-dot" aria-label="your turn"></span>` : ""}</button>`).joinHtml("")}</div>`;
   let body;
@@ -34,9 +34,12 @@ function draw() {
       <button class="btn primary gp-new" data-gp="new">${b ? "Rematch" : "Start a game"}</button>`;
   } else {
     const mine = b.next === state.userId && !b.over;
+    const win = (i) => (b.line.includes(i) ? " rd-win" : ""), over = b.winner ? " rd-over" : "";
     const grid = kind === "ttt"
-      ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" data-gp="move" data-at="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
-      : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" data-gp="move" data-at="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
+      ? html`<div class="rd-ttt${over}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" data-gp="move"
+        data-at="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
+      : html`<div class="rd-four${over}">${b.cells.map((c, i) => html`<button class="rd-slot${win(i)}" data-gp="move"
+        data-at="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
     body = html`<div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, b.secondP)} ${whoName(b.secondP)}</span></div>
       <p class="rd-turn">${b.over ? (b.winner ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}` : "A tie!") : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
       ${grid}

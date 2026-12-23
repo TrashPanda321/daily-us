@@ -124,25 +124,22 @@ const whoName = (uid) => (uid === state.userId ? "You" : esc(partnerName()));
 
 function showBoard(kind) {
   const r = latest(kind);
-  if (!r || (r.finished_at && board(r).over)) {
-    const last = r ? board(r) : null;
+  if (!r) {
     showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
-      ${last
-        ? html`<p class="gm-verdict">${last.winner
-        ? html`${whoName(last.winner)} won! ${emojiArt("🎉")}`
-        : "A tie!"}</p>`
-        : html`<p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="${kind}">${last ? "Rematch" : "Start a game"}</button></div>`);
+      <p class="muted">Take turns. ${kind === "ttt" ? "Three in a row wins." : "Drop a piece in a column; four in a row (any way) wins."}</p>
+      <button class="btn primary" data-action="round-new" data-kind="${kind}">Start a game</button></div>`);
     return;
   }
   const b = board(r);
   const mine = b.next === state.userId && !b.over;
   // Every square is drawn the same way whoever's turn it is (boardMove checks the turn), so after
   // a move only the square that got a piece changes on screen; the rest of the board stays put.
+  // A finished game keeps its board up, with the winning row lit, so you can see how it was won.
+  const win = (i) => (b.line.includes(i) ? " rd-win" : "");
   const grid = kind === "ttt"
-    ? html`<div class="rd-ttt">${b.cells.map((c, i) => html`<button class="rd-cell" data-action="board-move"
+    ? html`<div class="rd-ttt${b.winner ? " rd-over" : ""}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" data-action="board-move"
       data-i="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
-    : html`<div class="rd-four">${b.cells.map((c, i) => html`<button class="rd-slot" data-action="board-move"
+    : html`<div class="rd-four${b.winner ? " rd-over" : ""}">${b.cells.map((c, i) => html`<button class="rd-slot${win(i)}" data-action="board-move"
       data-col="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
   const second = b.firstP === state.userId ? other() : state.userId; // who plays second
   showSheet(html`${head(NAME[kind])}<div class="games rd" data-round-live="${kind}">
