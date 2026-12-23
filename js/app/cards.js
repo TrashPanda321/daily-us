@@ -114,16 +114,23 @@ function celebrate() {
 }
 export const closeParty = () => document.querySelector(".cd-party")?.remove();
 /** The surprises on a countdown that has hit zero: yours and your partner's. */
-export async function openSurprise(id) {
+export async function openSurprise(id, fromList = false) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
+  surpriseFromList = fromList;
   closeParty();
   setRows("cdSecrets", await api.listSecrets().catch((e) => { logFailure("countdown: load surprises")(e);
     return state.cdSecrets; })); // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
+  // From Countdowns it opens locked: what was said shows, and changing it takes the Edit button on top.
+  const head = fromList
+    ? html`<div class="sheet-head"><button class="link" data-action="manage-countdowns">${icon("back", "‹")} Back</button><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
+        class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button></div>`
+    : html`<div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>`;
   openOverlay(html`
-    <div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>
+    ${head}
     <div class="sheet-scroll cd-surprise">
+      ${fromList ? html`<p class="muted cd-when">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}</p>` : ""}
       ${rows.length ? rows.map((s) => html`<div class="cd-surprise-one">
         <span class="muted">${icon("letter", "💌")} ${s.user_id === state.userId ? "Your surprise" : html`A surprise from ${esc(partnerName())}`}</span>
         ${s.path
@@ -132,10 +139,11 @@ export async function openSurprise(id) {
           : ""}
         ${s.body ? html`<p class="cd-secret-text">${esc(s.body)}</p>` : ""}
         ${replyPart(c, s)}</div>`).joinHtml("") : html`<p
-            class="muted">Couldn't open it right now. Try again in a moment.</p>`}
+            class="muted">${fromList && !hasSecret(c) ? "No surprises were hidden in this one." : "Couldn't open it right now. Try again in a moment."}</p>`}
     </div>`);
 }
 
+let surpriseFromList = false; // reopened the same way after an answer is sent
 /** Under a surprise: theirs to you gets your answer (write it, or change it); yours shows their answer. */
 function replyPart(c, s) {
   if (!state.cdReplies) return ""; // the database can't keep answers yet
@@ -158,7 +166,7 @@ async function sendReply(btn) {
     const row = await api.saveReply(f.dataset.cdReply, f.dataset.to, body);
     setRows("cdReplies", [...(state.cdReplies || []).filter((x) => !(x.countdown_id === row.countdown_id && x.user_id === row.user_id)), row]);
     toast("Sent 💌");
-    openSurprise(f.dataset.cdReply);
+    openSurprise(f.dataset.cdReply, surpriseFromList);
   } catch (e) { toast(friendlyError(e)); } finally { btn.disabled = false; } // kept in the box to try again
 }
 
@@ -185,8 +193,8 @@ export function countdownsCard() {
         data-id="${c.id}">${icon("letter", "💌")} Open the surprise</button>`
       : html`<span class="muted"> · ${icon("lock", "🔒")} surprise from ${esc(fromWho(surpriseFrom(c)))}</span>`)
       : "";
-    return html`<div class="cd" role="button" tabindex="0" data-action="edit-countdown"
-        data-id="${c.id}" aria-label="Edit ${esc(c.title)}"><span
+    return html`<div class="cd" role="button" tabindex="0" data-action="${cdReached(c) ? "view-countdown" : "edit-countdown"}"
+        data-id="${c.id}" aria-label="${cdReached(c) ? "Open" : "Edit"} ${esc(c.title)}"><span
         class="cd-emoji">${emojiArt(c.emoji)}</span>
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html`
         · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
@@ -215,17 +223,32 @@ export function manageCountdowns(editId) {
   const emojis = ed && !CD_EMOJI.includes(ed.emoji) ? [...CD_EMOJI, ed.emoji] : CD_EMOJI;
   const pick = ed ? ed.emoji : CD_EMOJI[0];
   const all = state.countdowns.slice().sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
+  const coming = all.filter((c) => !cdReached(c)), past = all.filter(cdReached).reverse(); // newest past date first
+  const when = (c) => html`${esc(fmtDay(c.day))}${c.at_time ? html` ${esc(fmtTime(c.at_time))}` : ""}`;
+  const comingRow = (c) => {
+    const n = daysUntil(c.day, t);
+    return html`<div class="row"><span class="cd-tap" role="button"
+        tabindex="0" data-action="edit-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
+        class="muted">· ${when(c)}${n === 0 ? " · today" : ` · ${n}d`}</span></span>
+      <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
+      <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
+  };
+  // A date that's been and gone opens locked (its surprises and answers); Edit is inside, on top.
+  const pastRow = (c) => html`<div class="row"><span class="cd-tap" role="button"
+      tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
+      class="muted">· ${when(c)}</span></span>
+    <span class="cd-acts"><button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
   openOverlay(html`
     <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
-      ${all.length ? html`<div class="card list">${all.map((c) => {
-        const n = daysUntil(c.day, t);
-        return html`<div class="row"><span class="cd-tap" role="button"
-            tabindex="0" data-action="edit-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
-            class="muted">· ${esc(fmtDay(c.day))}${c.at_time ? html` ${esc(fmtTime(c.at_time))}` : ""}${n < 0 ? " (past)" : n === 0 ? " · today" : ` · ${n}d`}</span></span>
-          <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
-          <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
-      }).joinHtml("")}</div>` : ""}
+      ${coming.length ? html`<div class="card list">${coming.map(comingRow).joinHtml("")}</div>` : ""}
+      ${formPart()}
+      ${past.length ? html`<details class="card list cd-past">
+        <summary>${emojiArt("💕")} Our past dates <span class="muted">(${past.length})</span></summary>
+        ${past.map(pastRow).joinHtml("")}</details>` : ""}
+    </div>`);
+  function formPart() {
+    return html`
       <form class="card form" data-countdown-form ${ed ? html`data-id="${ed.id}"` : ""}>
         ${ed ? html`<b>Editing ${esc(ed.title)}</b>` : ""}
         <label>What are you counting down to?<input name="title"
@@ -251,8 +274,8 @@ export function manageCountdowns(editId) {
         })()}
         <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
         ${ed ? html`<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
-      </form>
-    </div>`);
+      </form>`;
+  }
 }
 
 // ---------- milestones ----------
@@ -355,6 +378,7 @@ export const actions = {
     document.querySelector("[data-countdown-form]")?.scrollIntoView({ behavior: "smooth", block: "start" });
   },
   "cd-surprise": (el) => { openSurprise(el.dataset.id); },
+  "view-countdown": (el) => { openSurprise(el.dataset.id, true); },
   "cd-reply": (el) => { sendReply(el); },
   "cd-party-close": () => {
     closeParty(); render();

@@ -109,3 +109,4 @@
 .cd-reply textarea { width: 100%; box-sizing: border-box; }
 .cd-reply .btn { justify-self: center; }
 p.cd-reply { text-align: center; }
+.cd-surprise .cd-when { margin: 0; }

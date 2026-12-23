@@ -126,8 +126,27 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
-  await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs], .countdowns .cd").click());
+  await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs]").click());
   t("tapping a countdown on Today opens it to edit", !!(await page.$("[data-countdown-form][data-id]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  // a countdown that's been reached opens locked: what was said shows, Edit is on top
+  const locked = async () => page.evaluate(() => !!document.querySelector(".cd-surprise") && !document.querySelector("[data-countdown-form]")
+    && /Merry Christmas my love/.test(document.querySelector(".cd-surprise").textContent) && !!document.querySelector(".sheet-head [data-action=edit-countdown][data-id=now]"));
+  await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=now]").click());
+  await page.waitForSelector(".cd-surprise", { timeout: 5000 }).catch(() => {});
+  t("a reached countdown on Today opens locked, Edit on top", await locked());
+  await page.evaluate(async () => (await import("/js/app/cards.js")).manageCountdowns());
+  t("past dates sit at the bottom, folded in Our past dates", await page.evaluate(() => {
+    const past = document.querySelector("details.cd-past"), form = document.querySelector("[data-countdown-form]");
+    return !!past && !past.open && /Our past dates/.test(past.querySelector("summary").textContent) && !!past.querySelector("[data-action=view-countdown][data-id=now]")
+      && !document.querySelector(".sheet-scroll > .list:not(.cd-past) [data-id=now]") && !!(form.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }));
+  await page.evaluate(() => { document.querySelector("details.cd-past").open = true; document.querySelector(".cd-past [data-action=view-countdown]").click(); });
+  await page.waitForSelector(".cd-surprise", { timeout: 5000 }).catch(() => {});
+  t("a past date opens locked, with the surprises and the answer", await locked()
+    && await page.evaluate(() => document.querySelector(".cd-surprise textarea")?.value === "Best surprise ever 🥰" && !!document.querySelector(".sheet-head [data-action=manage-countdowns]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=edit-countdown]").click());
+  t("Edit on top opens it to change", !!(await page.$("[data-countdown-form][data-id=now]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("you can hide a message in a countdown your partner made", await page.evaluate(async () => { (await import("/js/app/cards.js")).manageCountdowns("theirs"); return !!document.querySelector("[data-countdown-form] textarea[name=secret]"); }));
   await page.fill("[data-countdown-form] textarea[name=secret]", "See you soon 💕");
