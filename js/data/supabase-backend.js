@@ -466,9 +466,15 @@ export class SupabaseBackend {
   }
   /** Answer (or change your answer to) your partner's surprise in a countdown that has opened. */
   async saveReply(countdownId, toUser, body) {
-    const userId = await this.getUserId();
-    const { data, error } = await this.sb.from("countdown_replies").upsert({ countdown_id: countdownId, to_user: toUser, user_id: userId, body }, { onConflict: "countdown_id,user_id" })
-      .select("countdown_id,to_user,user_id,body,created_at").single();
+    // Only what the rules let you write: a new answer gives the countdown, whose surprise and the words (the database
+    // fills in who you are); changing it changes only the words.
+    const userId = await this.getUserId(), cols = "countdown_id,to_user,user_id,body,created_at";
+    const { data: had, error: e1 } = await this.sb.from("countdown_replies").select("countdown_id").eq("countdown_id", countdownId).eq("user_id", userId).maybeSingle();
+    if (e1) throw e1;
+    const q = had
+      ? this.sb.from("countdown_replies").update({ body }).eq("countdown_id", countdownId).eq("user_id", userId)
+      : this.sb.from("countdown_replies").insert({ countdown_id: countdownId, to_user: toUser, body });
+    const { data, error } = await q.select(cols).single();
     if (error) throw error;
     return data;
   }

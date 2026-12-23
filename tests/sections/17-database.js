@@ -204,4 +204,17 @@ section("database", async ({ page, t, go }) => {
       return note?.version === '{"versionCode":12}' && note.sig === "sig" && seen.length === 2 && seen.every(([, c]) => c === "no-store");
     } finally { window.fetch = realFetch; }
   }));
+  // countdown answers: only the columns the database lets you write (countdown-replies.sql grants)
+  t("a new countdown answer sends only countdown, whose surprise and the words", await check(async () => {
+    const be = await makeBackend((q) => q.table === "countdown_replies" && op(q, "maybeSingle") ? { data: null, error: null } : { data: { countdown_id: "c1", to_user: "them", user_id: "me", body: "hi" }, error: null });
+    await be.saveReply("c1", "them", "hi");
+    const ins = be.calls.find((q) => q.table === "countdown_replies" && op(q, "insert"));
+    return ins && JSON.stringify(Object.keys(op(ins, "insert")[0]).sort()) === '["body","countdown_id","to_user"]' && !be.calls.some((q) => op(q, "upsert"));
+  }));
+  t("changing an answer changes only the words", await check(async () => {
+    const be = await makeBackend((q) => q.table === "countdown_replies" && op(q, "maybeSingle") ? { data: { countdown_id: "c1" }, error: null } : { data: { countdown_id: "c1", to_user: "them", user_id: "me", body: "new" }, error: null });
+    await be.saveReply("c1", "them", "new");
+    const up = be.calls.find((q) => q.table === "countdown_replies" && op(q, "update"));
+    return up && JSON.stringify(Object.keys(op(up, "update")[0])) === '["body"]' && !be.calls.some((q) => op(q, "insert"));
+  }));
 });
