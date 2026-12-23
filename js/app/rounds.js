@@ -212,7 +212,7 @@ function showSentence() {
   if (me) {
     showSheet(html`${head(NAME.sentence)}<div class="games rd" data-round-live="sentence"><h2>${esc(STARTERS[r.state.s] || "")}</h2>
       <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
-      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>${ttLogButton()}</div>`);
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
     return;
   }
   showSheet(html`${head(NAME.sentence)}<div class="games rd">
@@ -277,7 +277,8 @@ function showThisThat() {
   }
   if (me) {
     showSheet(html`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
-      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>${ttLogButton()}</div>`);
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>
+      ${ttResult(r, me, null)}${ttLogButton()}</div>`);
     return;
   }
   if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; }

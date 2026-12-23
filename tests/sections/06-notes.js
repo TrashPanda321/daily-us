@@ -128,6 +128,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=sentence]");
   await page.click("#overlay [data-action=round-new][data-kind=sentence]"); await page.fill("#overlay [data-sentence]", "pancakes at midnight");
   await page.click("#overlay [data-action=sentence-send]"); await page.waitForSelector("#overlay .gm-wait");
+  t("finish my sentence: nothing from This or that on its waiting screen", !(await page.$("#overlay .tt-row, #overlay [data-action=tt-log]")));
   await sam("sentence", { table: "round_answers", fields: { answer: { text: "the beach in the rain" } } });
   await page.waitForSelector("#overlay .gm-res >> nth=1");
   t("finish my sentence shows both once you've both answered", /pancakes[\s\S]*beach in the rain/.test(await page.textContent("#overlay .rd")));
@@ -135,8 +136,10 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]");
   for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="${k + 1} / 10"`); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }
   await page.waitForSelector("#overlay .gm-wait");
+  t("this or that: while waiting, your 10 picks show", await page.evaluate(() => document.querySelectorAll("#overlay .tt-row").length === 10
+    && /…/.test(document.querySelector("#overlay .tt-row").textContent)));
   await sam("thisthat", { table: "round_answers", fields: { answer: { picks: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1] } } });
-  await page.waitForSelector("#overlay .tt-row");
+  await page.waitForSelector("#overlay .gm-verdict >> text=/matched/");
   t("this or that counts your matches", /matched 7 of 10/.test(await page.textContent("#overlay .gm-verdict")));
   // play again: the finished round moves to Past rounds, with both of your picks
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]"); await page.waitForSelector(`#overlay .rd-turn >> text="1 / 10"`);
