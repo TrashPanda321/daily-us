@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Caches the app shell so Daily Us opens instantly and offline.
 // Bump VERSION whenever you change app files so phones pick up the update.
-const VERSION = "daily-us-v298";
+const VERSION = "daily-us-v299";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/01-base.css", "./css/02-layout.css", "./css/03-today.css", "./css/04-memories.css", "./css/05-photos.css", "./css/06-viewer.css", "./css/07-themes.css", "./css/08-effects.css", "./css/09-notes.css", "./css/10-chat.css", "./css/11-settings.css", "./css/12-look.css", "./css/13-surprises.css", "./css/14-lists.css", "./css/15-games.css", "./css/16-log-search.css",

@@ -65,7 +65,15 @@ section("notes", async ({ page, t, go, db, img }) => {
       && /Sam said/.test(day.textContent) && !!document.querySelector("#overlay .sheet-head [data-action=game-know]");
   }));
   await page.click("#overlay .sheet-head [data-action=game-know]"); await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-wyr]");
-  await page.click("#overlay [data-action=gm-wyr][data-v='0']"); await page.waitForSelector("#overlay .gm-verdict");
+  await page.click("#overlay [data-action=gm-wyr-pick][data-v='1']"); await page.click("#overlay [data-action=gm-wyr-pick][data-v='0']");
+  t("would-you-rather: you can switch before sending", await page.evaluate(() => document.querySelectorAll("#overlay .gm-choice.on").length === 1
+    && document.querySelector("#overlay .gm-choice.on").dataset.v === "0") && /Next question/.test(await page.textContent("#overlay .gm-wyr-send")));
+  for (let k = 0; k < 4; k++) {
+    if (k) await page.click("#overlay [data-action=gm-wyr-pick][data-v='0']");
+    await page.click("#overlay .gm-wyr-send"); await page.waitForSelector(`#overlay .gm-num >> text=/${k + 2} of 5/`);
+  }
+  t("would-you-rather: the 5th says Finish", /Finish/.test(await page.textContent("#overlay .gm-wyr-send")));
+  await page.click("#overlay [data-action=gm-wyr-pick][data-v='0']"); await page.click("#overlay .gm-wyr-send"); await page.waitForSelector("#overlay .gm-verdict");
   t("would-you-rather says you matched", /matched/.test(await page.textContent("#overlay .gm-verdict")));
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
   const pairs = await page.evaluate(() => { const m = {}; document.querySelectorAll("#overlay .gm-card").forEach((c, i) => { const p = c.querySelector("img").dataset.path; (m[p] ||= []).push(i); }); return Object.values(m); });

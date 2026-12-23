@@ -7,11 +7,11 @@ section("games", async ({ page, t, go }) => {
   await page.click("[data-action=games]"); await page.waitForSelector("#overlay .sheet");
   await page.click("[data-action=game-wyr]"); await page.waitForSelector("#overlay [data-action=gm-wyr]");
   await page.evaluate(() => { window.__sheet = document.querySelector("#overlay .sheet"); window.__head = document.querySelector("#overlay .sheet-head"); });
-  await page.click("#overlay [data-action=gm-wyr]"); await page.waitForTimeout(300);
+  await page.click("#overlay [data-action=gm-wyr-pick] >> nth=0"); await page.click("#overlay [data-action=gm-wyr]"); await page.waitForTimeout(300);
   const same = await page.evaluate(() => ({
     sheet: document.querySelector("#overlay .sheet") === window.__sheet,
     head: document.querySelector("#overlay .sheet-head") === window.__head,
-    answered: !document.querySelector("#overlay [data-action=gm-wyr][data-n='0']") || document.querySelectorAll("#overlay .gm-opt.on, #overlay .gm-opt.mine, #overlay small").length > 0
+    answered: /2 of 5/.test(document.querySelector("#overlay .gm-num")?.textContent || "") // sent, and on to the next one
   }));
   t("a tap keeps the same sheet (no slide-up again)", same.sheet);
   t("what didn't change isn't redrawn", same.head);

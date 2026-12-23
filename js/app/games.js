@@ -263,7 +263,7 @@ function wyrPair(n) {
       const who = [m?.answer === v ? "You" : "", t?.answer === v ? esc(partnerName()) : ""].filter(Boolean).joinHtml(" & ");
       return html`<button class="gm-choice ${m?.answer === v ? "on" : ""}" ${m
         ? "disabled"
-        : html`data-action="gm-wyr" data-n="${n}" data-v="${v}"`}><b>${esc(o)}</b>${who ? html`<small>${who}</small>` : ""}</button>${i ? "" : html`<span
+        : html`data-action="gm-wyr-pick" data-n="${n}" data-v="${v}"`}><b>${esc(o)}</b>${who ? html`<small>${who}</small>` : ""}</button>${i ? "" : html`<span
           class="gm-or">or</span>`}`;
     }).joinHtml("")}</div>
     ${m
@@ -280,19 +280,28 @@ export function showWyr(show) {
   const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
   const shown = show == null && left.length ? [left[0]] : show != null && left.length ? [show] : Array.from({ length: count }, (_, n) => n);
   const picking = show == null && left.length;
+  // While picking, a tap only marks your choice (tap the other to switch); Next question sends it, and the last one says Finish.
   showSheet(html`${head("Would you rather", true)}
     <div class="games gm-wyr">
       ${shown.map((n) => html`${step(n)}${wyrPair(n)}`).joinHtml("")}
+      ${picking ? html`<button class="btn primary gm-wyr-send" data-action="gm-wyr" data-n="${left[0]}">${left.length > 1
+        ? html`Next question ${icon("chev", "›")}` : html`Finish ${icon("check", "✓")}`}</button>` : ""}
       ${!picking && left.length ? html`<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
       ${s.qs ? html`<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
       ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
     </div>`);
 }
 
-export async function sendWyr(el) {
-  const n = Number(el.dataset.n) || 0;
+/** Marks a choice without sending it, so you can still switch. */
+function pickWyr(el) {
+  el.closest(".gm-ab").querySelectorAll(".gm-choice").forEach((b) => b.classList.toggle("on", b === el));
+}
+/** Sends the marked choice, then on to the next one (or, after the last, how they all went). */
+export async function sendWyr(btn) {
+  const n = Number(btn.dataset.n) || 0, v = document.querySelector(`#overlay .gm-choice.on[data-n="${n}"]`)?.dataset.v;
   if (mine("wyr", today(), n)) return;
-  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: today(), ...(n ? { n } : {}), answer: el.dataset.v }, el)) showWyr(n);
+  if (v == null) { toast("Pick one first"); return; }
+  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: today(), ...(n ? { n } : {}), answer: v }, btn)) showWyr();
 }
 
 // ---------- Memory match ----------
@@ -385,5 +394,6 @@ export const actions = {
   "gm-pick": (el) => { gmPick(el); },
   "gm-know-send": (el) => { sendKnow(el); },
   "gm-wyr": (el) => { sendWyr(el); },
+  "gm-wyr-pick": (el) => { pickWyr(el); },
   "gm-flip": (el) => { flipCard(el); },
 };
