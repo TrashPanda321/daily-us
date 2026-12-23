@@ -201,6 +201,21 @@ section("notes", async ({ page, t, go, db, img }) => {
     const { state } = await import("/js/app/state.js"), [a, b] = state.rounds.rounds.filter((r) => r.kind === "trivia").slice(-2).map((r) => r.state.quick);
     return a.length === 10 && b.length === 10 && !b.some((q) => a.includes(q));
   }));
+  // a slow connection: the last tap shows "Sending" at once, and the clock running out then adds nothing
+  for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="About you · ${k + 1} / 10"`); await page.click("#overlay [data-action=qf-mine][data-v='0']"); }
+  await page.click("#overlay [data-action=qf-go]");
+  for (let k = 0; k < 9; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="Guess Sam · ${k + 1} / 10"`); await page.click("#overlay [data-action=qf-guess][data-v='0']"); }
+  await page.waitForSelector('#overlay .rd-turn >> text="Guess Sam · 10 / 10"');
+  await page.evaluate(async () => { const { api } = await import("/js/app/state.js"), f = api.answerRound.bind(api);
+    api.answerRound = async (row) => { await new Promise((ok) => setTimeout(ok, 1500)); return f(row); }; });
+  await page.click("#overlay [data-action=qf-guess][data-v='0']");
+  t("quick-fire: the last tap shows Sending at once", /Sending your answers/.test(await page.textContent("#overlay .rd")));
+  await page.waitForSelector("#overlay .gm-wait", { timeout: 9000 }); await page.waitForTimeout(5500); // past where the clock would have run out
+  t("quick-fire: one answer saved for the round, the clock adds nothing after", await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js"), r = state.rounds.rounds.filter((x) => x.kind === "trivia").at(-1);
+    const mine = api.db.round_answers.filter((a) => a.round_id === r.id && a.user_id !== "demo-partner");
+    return mine.length === 1 && mine[0].answer.guess.length === 10 && !!document.querySelector("#overlay .gm-wait");
+  }));
   await page.evaluate(async () => (await import("/js/app/rounds.js")).showRoundLog("trivia"));
   await page.waitForSelector("#overlay .gm-log-day");
   t("quick-fire: Past rounds keeps each round", await page.evaluate(() => { const d = document.querySelector("#overlay .gm-log-day"); d.open = true;

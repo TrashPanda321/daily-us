@@ -437,7 +437,7 @@ export async function huntPic(input) {
 const QF_SECS = 5;
 const isQuick = (r) => Array.isArray(r?.state?.quick);
 const latestQuick = () => roundsOf("trivia").filter(isQuick).at(-1) || null;
-let qf = { round: null, mine: [], guess: [], go: false, timer: 0 };
+let qf = { round: null, mine: [], guess: [], go: false, timer: 0, sending: false };
 /** How many guesses were right, and the longest run of right ones. */
 function qfScore(guess, truth) {
   let right = 0, run = 0, best = 0;
@@ -478,7 +478,7 @@ function showQuick() {
       <p class="muted gm-wait">Waiting for ${name}. You'll get a notification.</p>${qfResult(r, me, null)}${logButton("trivia")}</div>`);
     return;
   }
-  if (qf.round !== r.id) qf = { round: r.id, mine: [], guess: [], go: false, timer: 0 };
+  if (qf.round !== r.id) qf = { round: r.id, mine: [], guess: [], go: false, timer: 0, sending: false };
   const n = r.state.quick.length, tfButtons = (action) => html`<div class="qf-tf"><button class="gm-choice" data-action="${action}" data-v="1"><b>True</b></button>
     <button class="gm-choice" data-action="${action}" data-v="0"><b>False</b></button></div>`;
   if (qf.mine.length < n) {
@@ -512,16 +512,21 @@ function qfMine(el) {
 
 async function qfGuess(el) {
   const r = latestQuick();
-  if (!r || qf.round !== r.id || !qf.go) return;
+  // one guess per statement: a tap as the clock runs out (or while the answers are sending) is ignored
+  if (!r || qf.round !== r.id || !qf.go || qf.sending) return;
   clearTimeout(qf.timer);
   qf.guess.push(el ? el.dataset.v === "1" : null);
   if (qf.guess.length < r.state.quick.length) { showQuick(); return; }
   const answer = { mine: [...qf.mine], guess: [...qf.guess] };
-  if (await step(async () => {
+  qf.sending = true; // show it's on its way at once: saving and loading both of yours can take a few seconds
+  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="sending"><p class="gm-verdict">Sending your answers…</p></div>`);
+  const sent = await step(async () => {
     await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer });
     if (answeredBy(r.id, other())) await api.finishRound(r.id);
-  }, el)) showQuick();
-  else { qf.guess.pop(); toast("Didn't send: tap your last guess again"); showQuick(); }
+  });
+  qf.sending = false;
+  if (!sent) { qf.guess.pop(); toast("Didn't send: tap your last guess again"); }
+  showQuick();
 }
 
 // ---------- shared ----------
