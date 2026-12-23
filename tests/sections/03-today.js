@@ -50,7 +50,8 @@ section("today", async ({ page, t, go, db, img }) => {
     const card = document.querySelector(".countdowns"), box = card.querySelector(".cd-scroll"), rows = box?.querySelectorAll(".cd") || [];
     const shown = [...rows].filter((r) => r.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom + 1).length;
     const ok = rows.length === 4 && shown === 2 && getComputedStyle(box).overflowY === "auto" && box.scrollHeight > box.clientHeight
-      && card.querySelector(".cd-head[data-action=manage-countdowns]") && /4 coming up/.test(card.querySelector(".cd-head").textContent);
+      && card.querySelector(".cd-head[data-action=manage-countdowns]") && /4 coming up/.test(card.querySelector(".cd-head").textContent)
+      && !card.querySelector(".scroll-more") && card.querySelector(".cd-head").getBoundingClientRect().width >= card.getBoundingClientRect().width - 1;
     state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
     return ok;
   }));
@@ -86,13 +87,13 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector("[data-action=new-countdown]").click());
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=manage-countdowns]").click());
-  await page.evaluate(() => document.querySelector(".cd-tap").click());
+  await page.evaluate(() => document.querySelector(".cd-acts [data-action=edit-countdown]").click());
   await page.fill("[data-countdown-form] input[name=title]", "Date night");
   await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
   await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());
   await page.waitForTimeout(400);
   t("countdown can be edited", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns.length === 1 && state.countdowns[0].title === "Date night" && state.countdowns[0].at_time?.startsWith("19:30"); }));
-  await page.evaluate(() => document.querySelector(".cd-tap").click());
+  await page.evaluate(() => document.querySelector(".cd-acts [data-action=edit-countdown]").click());
   await page.fill("[data-countdown-form] input[name=at_time]", "20:15");
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.waitForTimeout(400);
@@ -137,7 +138,11 @@ section("today", async ({ page, t, go, db, img }) => {
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
   await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs]").click());
-  t("tapping a countdown on Today opens it to edit", !!(await page.$("[data-countdown-form][data-id]")));
+  t("tapping a countdown on Today opens it to look at first, Edit on top", !(await page.$("[data-countdown-form]"))
+    && await page.evaluate(() => !!document.querySelector(".cd-view .cd-n[data-at]") && /Trip/.test(document.querySelector(".sheet-head b").textContent)
+      && !!document.querySelector(".sheet-head [data-action=edit-countdown][data-id=theirs]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=edit-countdown]").click());
+  t("Edit opens it to change", !!(await page.$("[data-countdown-form][data-id=theirs]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   // a countdown that's been reached opens locked: what was said shows, Edit is on top
   const locked = async () => page.evaluate(() => !!document.querySelector(".cd-surprise") && !document.querySelector("[data-countdown-form]")

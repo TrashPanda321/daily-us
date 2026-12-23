@@ -306,6 +306,8 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .cd-fold > summary { cursor: pointer; list-style: none; padding: 12px 4px; font-weight: 600; }
 .cd-fold > summary::-webkit-details-marker { display: none; }
 /* Today: countdowns like the bucket list, a heading that opens them all, then the next two, the rest scroll into view */
-.countdowns .cd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.countdowns .cd-head { display: flex; align-items: center; gap: 8px; width: calc(100% + 32px); box-sizing: border-box;
+  margin: -16px -16px 8px; padding: 16px; min-height: 56px; text-align: left; } /* the whole bar is the button */
+.cd-view .cd-big { font-size: 28px; text-align: center; }
 .stack-box.cd-scroll { max-height: 170px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
           mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent); }

@@ -123,10 +123,8 @@ export async function openSurprise(id, fromList = false) {
     return state.cdSecrets; })); // your partner's comes down once its day has come
   const rows = state.cdSecrets.filter((s) => s.countdown_id === id).sort((a, b) => (a.user_id === state.userId) - (b.user_id === state.userId)); // theirs first
   // From Countdowns it opens locked: what was said shows, and changing it takes the Edit button on top.
-  const head = fromList
-    ? html`<div class="sheet-head"><button class="link" data-action="manage-countdowns">${icon("back", "‹")} Back</button><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
-        class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button></div>`
-    : html`<div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button class="link" data-action="close-overlay">Done</button></div>`;
+  const head = fromList ? viewHead(c, fromList) : html`<div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
+    class="link" data-action="close-overlay">Done</button></div>`;
   openOverlay(html`
     ${head}
     <div class="sheet-scroll cd-surprise">
@@ -144,6 +142,28 @@ export async function openSurprise(id, fromList = false) {
 }
 
 let surpriseFromList = false; // reopened the same way after an answer is sent
+/** A countdown opened to look at: Back to the list (or Done, from Today), Edit on the right. */
+const viewHead = (c, from) => html`<div class="sheet-head">${from === "today"
+  ? html`<button class="link" data-action="close-overlay">Done</button>`
+  : html`<button class="link" data-action="manage-countdowns">${icon("back", "‹")} Back</button>`}<b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
+    class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button></div>`;
+/** Tapping a countdown opens it to look at first; changing it takes the Edit button on top. */
+export function viewCountdown(id, from = "list") {
+  const c = state.countdowns.find((x) => x.id === id);
+  if (!c) return;
+  if (cdReached(c)) { openSurprise(id, from); return; }
+  const mine = mySecret(c), theirs = surpriseFrom(c).some((u) => u !== state.userId);
+  openOverlay(html`${viewHead(c, from)}
+    <div class="sheet-scroll cd-surprise cd-view">
+      <p class="muted cd-when">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}</p>
+      <div class="cd-n cd-big" data-at="${cdTarget(c)}">${cdLeft(cdTarget(c))}</div>
+      ${theirs ? html`<p class="muted">${icon("lock", "🔒")} ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>` : ""}
+      ${mine ? html`<div class="cd-surprise-one"><span class="muted">${icon("letter", "💌")} Your surprise (only you see it until then)</span>
+        ${mine.path ? html`<img class="cd-secret-img" alt="" data-path="${esc(mine.path)}" ${imageUrls.get(mine.path) ? html`src="${imageUrls.get(mine.path)}"` : ""}>` : ""}
+        ${mine.body ? html`<p class="cd-secret-text">${esc(mine.body)}</p>` : ""}</div>` : ""}
+    </div>`);
+  if (!ticking) nextTick();
+}
 /** Under a surprise: theirs to you gets your answer (write it, or change it); yours shows their answer. */
 function replyPart(c, s) {
   if (!state.cdReplies) return ""; // the database can't keep answers yet
@@ -193,8 +213,8 @@ export function countdownsCard() {
         data-id="${c.id}">${icon("letter", "💌")} Open the surprise</button>`
       : html`<span class="muted"> · ${icon("lock", "🔒")} surprise from ${esc(fromWho(surpriseFrom(c)))}</span>`)
       : "";
-    return html`<div class="cd" role="button" tabindex="0" data-action="${cdReached(c) ? "view-countdown" : "edit-countdown"}"
-        data-id="${c.id}" aria-label="${cdReached(c) ? "Open" : "Edit"} ${esc(c.title)}"><span
+    return html`<div class="cd" role="button" tabindex="0" data-action="view-countdown" data-from="today"
+        data-id="${c.id}" aria-label="Open ${esc(c.title)}"><span
         class="cd-emoji">${emojiArt(c.emoji)}</span>
       <div class="cd-text"><b>${esc(c.title)}</b><span class="muted">${esc(fmtDay(c.day))}${c.at_time ? html`
         · ${esc(fmtTime(c.at_time))}` : ""}${cdReached(c) ? "" : secret}</span>${cdReached(c) ? secret : ""}</div>
@@ -210,7 +230,6 @@ export function countdownsCard() {
     <button class="link cd-manage cd-head" data-action="manage-countdowns">${icon("hourglass", "⏳")} Countdowns <span
       class="muted">· ${up.length} coming up</span></button>
     <div class="stack-box${up.length > 2 ? " scroll cd-scroll" : ""}">${up.map(row).joinHtml("")}</div>
-    ${up.length > 2 ? html`<div class="scroll-more muted">${icon("scroll", "↕️")} Scroll for all ${up.length}</div>` : ""}
   </section>`;
 }
 /** The countdown box on Today is as tall as its first two. */
@@ -232,7 +251,7 @@ export function manageCountdowns(editId) {
   const comingRow = (c) => {
     const n = daysUntil(c.day, t);
     return html`<div class="row"><span class="cd-tap" role="button"
-        tabindex="0" data-action="edit-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
+        tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
         class="muted">· ${when(c)}${n === 0 ? " · today" : ` · ${n}d`}</span></span>
       <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
       <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
@@ -392,7 +411,7 @@ export const actions = {
   "edit-countdown": (el) => { manageCountdowns(el.dataset.id); },
   "new-countdown": () => { manageCountdowns("new"); },
   "cd-surprise": (el) => { openSurprise(el.dataset.id); },
-  "view-countdown": (el) => { openSurprise(el.dataset.id, true); },
+  "view-countdown": (el) => { viewCountdown(el.dataset.id, el.dataset.from || "list"); },
   "cd-reply": (el) => { sendReply(el); },
   "cd-party-close": () => {
     closeParty(); render();
