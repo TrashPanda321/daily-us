@@ -203,18 +203,18 @@ async function loadPainted(src) {
   const cv = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }), ctx = cv.getContext("2d");
   ctx.drawImage(img, 0, 0);
   const d = ctx.getImageData(0, 0, cv.width, cv.height), px = d.data;
-  const W = cv.width, H = cv.height, mid = ((H >> 1) * W + (W >> 1)) * 4, [cr, cg, cb] = [px[mid], px[mid + 1], px[mid + 2]]; // the plain middle's colour
+  const CW = cv.width, CH = cv.height, mid = ((CH >> 1) * CW + (CW >> 1)) * 4, [cr, cg, cb] = [px[mid], px[mid + 1], px[mid + 2]]; // the plain middle's colour
   const far = (i) => Math.max(Math.abs(px[i] - cr), Math.abs(px[i + 1] - cg), Math.abs(px[i + 2] - cb));
   // only the plain middle goes see-through: spread out from the centre over pixels close to its colour, so white
   // highlights inside the painting itself stay
-  const seen = new Uint8Array(W * H), stack = [(H >> 1) * W + (W >> 1), 0, W - 1, (H - 1) * W, H * W - 1].filter((n, k) => !k || far(n * 4) < 32); // the middle, and any plain corners
+  const seen = new Uint8Array(CW * CH), stack = [(CH >> 1) * CW + (CW >> 1), 0, CW - 1, (CH - 1) * CW, CH * CW - 1].filter((n, k) => !k || far(n * 4) < 32); // the middle, and any plain corners
   stack.forEach((n) => { seen[n] = 1; });
   while (stack.length) {
     const n = stack.pop(), i = n * 4, f = far(i);
     px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (f - 10) / 22)));
     if (f >= 32) continue; // the painting's edge: fade it a little, go no further
-    const x = n % W;
-    for (const m of [x > 0 ? n - 1 : -1, x < W - 1 ? n + 1 : -1, n - W, n + W]) if (m >= 0 && m < W * H && !seen[m]) { seen[m] = 1; stack.push(m); }
+    const x = n % CW;
+    for (const m of [x > 0 ? n - 1 : -1, x < CW - 1 ? n + 1 : -1, n - CW, n + CW]) if (m >= 0 && m < CW * CH && !seen[m]) { seen[m] = 1; stack.push(m); }
   }
   ctx.putImageData(d, 0, 0); paintedCache.set(src, cv);
   return cv;

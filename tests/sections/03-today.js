@@ -88,6 +88,8 @@ section("today", async ({ page, t, go, db, img }) => {
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=manage-countdowns]").click());
   await page.evaluate(() => document.querySelector(".cd-acts [data-action=edit-countdown]").click());
+  t("countdown edit form has one way back (Back at the top, no Cancel)", await page.evaluate(() => document.querySelectorAll("#overlay [data-action=manage-countdowns]").length === 1
+    && !!document.querySelector(".sheet-head [data-action=manage-countdowns]")));
   await page.fill("[data-countdown-form] input[name=title]", "Date night");
   await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
   await page.evaluate(() => document.querySelector("[data-countdown-form] [type=submit]").click());

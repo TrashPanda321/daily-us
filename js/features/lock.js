@@ -190,8 +190,8 @@ function showScreen(mode, { onForgot } = {}) {
       if (ok && (mode === "unlock" || mode === "preview")) {
         // keypad clears, heart grows back, padlock springs open and drops, chains fall away
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const clip = el.querySelector(".lk-clip");
-        if (!reduce && clip?.src) playClip(el, clip);
+        const openClip = el.querySelector(".lk-clip");
+        if (!reduce && openClip?.src) playClip(el, openClip);
         else animate(el, reduce ? [[0, "lk-gone"], [450, "done"]]
           : [[0, "lk-opening"], [280, "lk-big"], [800, "lk-unlocked"], [1150, "lk-falling"], [2500, "lk-gone"], [3000, "done"]]);
       } else {

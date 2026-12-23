@@ -241,8 +241,8 @@ export function weekGrid(key, tappable = false) {
   const pairs = ds.map(dayPair);
   const t = today();
   // Inside a week's page each tile opens its day (not in the Memories list, where the whole card is a button).
-  const tap = (html, d) => tappable && d <= t
-    ? html`<button class="mini-btn" data-action="open-day" data-day="${d}" data-back="week:${key}" aria-label="${esc(dayTitle(d))}">${html}</button>` : html;
+  const tap = (inner, d) => tappable && d <= t
+    ? html`<button class="mini-btn" data-action="open-day" data-day="${d}" data-back="week:${key}" aria-label="${esc(dayTitle(d))}">${inner}</button>` : inner;
   return html`<div class="week-grid">
     ${letters.map((l) => html`<div class="wk-letter">${esc(l)}</div>`).joinHtml("")}
     ${pairs.map((p, i) => tap(miniTile(p.mine), ds[i])).joinHtml("")}
@@ -424,9 +424,9 @@ export function tabBar() {
     if (id === "chat") return html`<i class="tab-badge">${n > 9 ? "9+" : n}</i>`;
     return html`<i class="tab-heart">${HEART_SVG}<b>${n > 9 ? "9+" : n}</b></i>`;
   };
-  return html`<nav class="tabbar">${tabs.map(([id, icon, label]) =>
+  return html`<nav class="tabbar">${tabs.map(([id, tabIcon, label]) =>
     html`<button data-action="tab" data-tab="${id}" class="${state.tab === id ? "active" : ""}" aria-label="${label}${count[id] ? `, ${count[id]} new` : ""}">
-      <span class="tab-icon">${icon}${badge(id)}</span><span>${label}</span></button>`).joinHtml("")}</nav>`;
+      <span class="tab-icon">${tabIcon}${badge(id)}</span><span>${label}</span></button>`).joinHtml("")}</nav>`;
 }
 
 let drawnTab = null; // the tab now on screen (another tab is always drawn fresh)

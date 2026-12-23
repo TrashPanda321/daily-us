@@ -62,6 +62,8 @@ section("games", async ({ page, t, go }) => {
     know: KNOW.filter(([, a]) => new Set(a.map((x) => x.toLowerCase())).size !== a.length).map(([q]) => q) };
   t("no repeats: This or that, Would you rather, both, and know-me choices", !rep.tt.length && !rep.wyr.length && !rep.both.length && !rep.know.length, JSON.stringify(rep));
   t("This or that: a retired pair is never picked", !tt.picked.some((q) => gone.has(q)), tt.picked.filter((q) => gone.has(q)).join());
+  const { QUICK } = await page.evaluate(async () => ({ QUICK: (await import("/js/app/quick-statements.js")).QUICK }));
+  t("Quick-fire: 300 statements, none twice", QUICK.length === 300 && new Set(QUICK.map((x) => x.toLowerCase())).size === 300);
   t("This or that: at least 300 pairs still picked (a month of rounds)", rep.live >= 300, rep.live);
 });
 

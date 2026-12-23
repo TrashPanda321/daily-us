@@ -135,7 +135,7 @@ function fireworks(n, salt) {
   const colors = ["#ffd23b", "#ff4f8b", "#5fd0ff", "#9cff6b", "#ffffff", "#ff8a3b"];
   return Array.from({ length: n }, (_, i) => {
     const c = colors[(i + salt) % colors.length];
-    const sparks = Array.from({ length: 16 }, (_, k) => html`<b style="--a:${k * 22.5}deg"></b>`).joinHtml("");
+    const sparks = Array.from({ length: 16 }, (__, k) => html`<b style="--a:${k * 22.5}deg"></b>`).joinHtml("");
     return html`<span class="burst" style="left:${pct(0.15 + rand(i, salt) * 0.7)};top:${pct(0.1 + rand(i, salt + 1) * 0.45)};--c:${c};--d:${
       sec(2.2 + rand(i, salt + 2) * 1.2)};--l:${sec(-i * 0.9)};--r:${(14 + rand(i, salt + 3) * 10).toFixed(1)}cqmin">${sparks}</span>`;
   }).joinHtml("");

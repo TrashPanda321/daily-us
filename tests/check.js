@@ -85,7 +85,8 @@ function lint() {
   }
   fs.writeFileSync(path.join(dir, "eslint.config.mjs"), `import globals from "globals";
 export default [{ files: ["**/*.js"], languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.browser } },
-  rules: { "no-undef": "error", "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }], "no-redeclare": "error", "no-dupe-keys": "error", "no-import-assign": "error" } }];`);
+  rules: { "no-undef": "error", "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }], "no-redeclare": "error", "no-dupe-keys": "error", "no-import-assign": "error",
+    "no-shadow": "error", "no-use-before-define": ["error", { functions: false, classes: false, variables: false }], "no-duplicate-imports": "error" } }];`);
   fs.rmSync(path.join(dir, "src"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "js"), path.join(dir, "src"), { recursive: true, filter: (f) => !f.includes(`${path.sep}vendor`) }); // eslint only lints under its own folder
   try { execSync("npx eslint src --max-warnings 0", { cwd: dir, stdio: "pipe" }); return { name: "lint", checks: [{ label: "eslint", pass: true }], ms: 0 }; }

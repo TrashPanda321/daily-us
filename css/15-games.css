@@ -94,12 +94,10 @@
 .hn-row p { margin: 6px 0; font-weight: 600; }
 .hn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .hn-pair img, .hn-none { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: grid; place-items: center; background: var(--bg); color: var(--muted); }
+/* a Couple trivia question in Past rounds (from before Quick-fire) */
 .tv-row { all: unset; box-sizing: border-box; display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
-.tv-row.tv-new { cursor: pointer; box-shadow: 0 0 0 2px var(--accent) inset; }
 .tv-row small { color: var(--muted); }
 .tv-row p { margin: 0; }
-.tv-row .row-btns .btn { flex: 1; width: auto; }
-.tv-form label { display: grid; gap: 6px; font-weight: 600; color: var(--muted); }
 /* sheets whose content can run past the screen scroll inside the sheet */
 .sheet > .games, .sheet > .bucket, .sheet > .letters, .sheet > .pup-form, .sheet > .pup-big {
   overflow-y: auto; min-height: 0; flex: 0 1 auto; align-content: start; margin: 0 -18px; padding: 0 18px 40px; -webkit-overflow-scrolling: touch; }
@@ -115,3 +113,14 @@
 .rd-over .rd-cell, .rd-over .rd-slot { cursor: default; }
 .rd-over .rd-cell:not(.rd-win), .rd-over .rd-slot:not(.rd-win) { opacity: .45; }
 .rd-cell.rd-win, .rd-slot.rd-win { box-shadow: 0 0 0 3px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Quick-fire: a statement, True / False, and a bar that empties over the 5 seconds */
+.qf-q { margin: 6px 0; text-align: center; font-size: 22px; line-height: 1.25; }
+.qf-tf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qf-tf .gm-choice { padding: 18px 10px; background: var(--accent-soft); color: var(--accent); }
+.qf-clock { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.qf-clock i { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: qf-clock 5s linear forwards; }
+@keyframes qf-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .qf-clock i { animation-timing-function: steps(5); } }
+.qf-row { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+.qf-row p { margin: 0; font-weight: 600; }
+.qf-row small { color: var(--muted); }

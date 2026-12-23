@@ -308,7 +308,6 @@ export function manageCountdowns(editId) {
             ${mine?.path ? html`<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;
         })()}
         <button class="btn primary" type="submit">${ed ? "Save changes" : "Add countdown"}</button>
-        ${ed ? html`<button class="link" type="button" data-action="manage-countdowns">Cancel</button>` : ""}
       </form>`;
   }
 }

@@ -180,12 +180,31 @@ section("notes", async ({ page, t, go, db, img }) => {
   for (let n = 0; n < 5; n++) { await page.setInputFiles(`#overlay [data-hunt-pic][data-n='${n}']`, img); await page.waitForSelector(`#overlay .hn-item.got >> nth=${n}`).catch(() => {}); }
   await page.waitForSelector("#overlay .hn-pair");
   t("photo hunt: snapping all 5 first wins", /You found all 5 first/.test(await page.textContent("#overlay .gm-verdict")));
+  // Quick-fire: mark 10 about yourself, then guess theirs against the clock (the last one runs out)
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=trivia]");
-  await page.click("#overlay [data-action=trivia-write]"); await page.fill("#overlay [data-tv-q]", "Where was our first date?"); await page.fill("#overlay [data-tv-a]", "The diner");
-  await page.click("#overlay [data-action=trivia-save]"); await page.waitForSelector("#overlay .tv-row");
-  await sam("trivia", { table: "round_answers", fields: { answer: { text: "that diner" } } });
-  await page.click("#overlay [data-action=trivia-mark][data-right='1']"); await page.waitForSelector("#overlay .gm-score");
-  t("trivia: you mark their answer and it scores", /Sam\s*1/.test(await page.textContent("#overlay .gm-score")) && (await db()).round_events.some((e) => e.kind === "mark" && e.data.right));
+  await page.click("#overlay [data-action=round-new][data-kind=trivia]");
+  for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="About you · ${k + 1} / 10"`); await page.click("#overlay [data-action=qf-mine][data-v='1']"); }
+  t("quick-fire: the clock doesn't start until you tap Go", !(await page.$("#overlay .qf-clock")) && !!(await page.$("#overlay [data-action=qf-go]")));
+  await page.click("#overlay [data-action=qf-go]");
+  for (let k = 0; k < 9; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="Guess Sam · ${k + 1} / 10"`); await page.click("#overlay [data-action=qf-guess][data-v='1']"); }
+  await page.waitForSelector('#overlay .rd-turn >> text="Guess Sam · 10 / 10"');
+  await page.waitForSelector("#overlay .gm-wait", { timeout: 9000 }); // 5 seconds, then it moves on by itself
+  const qfMine = (await db()).round_answers.find((a) => a.user_id !== "demo-partner" && a.answer.guess)?.answer;
+  t("quick-fire: a guess the clock ran out on is saved as no answer", qfMine?.guess.length === 10 && qfMine.guess[9] === null && qfMine.mine.every((v) => v === true), JSON.stringify(qfMine));
+  t("quick-fire: while waiting, your 10 answers and guesses show", (await page.$$("#overlay .qf-row")).length === 10);
+  await sam("trivia", { table: "round_answers", fields: { answer: { mine: [true, true, true, true, true, true, true, false, false, false], guess: Array(10).fill(true) } } });
+  await page.waitForSelector("#overlay .gm-score");
+  t("quick-fire: right guesses each, and best streaks", /You\s*7[\s\S]*Sam\s*10/.test(await page.textContent("#overlay .gm-score"))
+    && /you 7, Sam 10/.test(await page.textContent("#overlay .gm-verdict")), await page.textContent("#overlay .rd"));
+  await page.click("#overlay [data-action=round-new][data-kind=trivia]"); await page.waitForSelector('#overlay .rd-turn >> text="About you · 1 / 10"');
+  t("quick-fire: a new round deals 10 statements the last one didn't have", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), [a, b] = state.rounds.rounds.filter((r) => r.kind === "trivia").slice(-2).map((r) => r.state.quick);
+    return a.length === 10 && b.length === 10 && !b.some((q) => a.includes(q));
+  }));
+  await page.evaluate(async () => (await import("/js/app/rounds.js")).showRoundLog("trivia"));
+  await page.waitForSelector("#overlay .gm-log-day");
+  t("quick-fire: Past rounds keeps each round", await page.evaluate(() => { const d = document.querySelector("#overlay .gm-log-day"); d.open = true;
+    return /You got 7 of 10, Sam 10/.test(d.querySelector("summary").textContent) && d.querySelectorAll(".qf-row").length === 10; }));
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
   t("note locked until you post", !!(await page.$(".note.locked")));
   await page.setInputFiles("input[data-pick]:not([capture])", img); await page.waitForSelector(".preview");

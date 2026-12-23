@@ -2,7 +2,7 @@
 // Daily Us: where the app starts. Each part of the app lives in its own file in app/.
 import "./app/guard.js"; // first, before anything else runs
 import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
-import "./app/events.js"; // taps, typing and forms all over the app
+import { clearNotifications } from "./app/events.js"; // taps, typing and forms all over the app (wired up when it loads)
 import "./app/widget-open.js"; // a tap on a half of the Android widget opens that thing, after the lock
 import "./app/health.js"; // her app: one "Working" line in the Problem log after each update
 import { clearLocalMedia } from "./data/backend.js";
@@ -18,7 +18,6 @@ import { closeOverlay, draft } from "./app/compose.js";
 import { loadAll, refresh } from "./app/data.js";
 import { flushErrors, logFailure } from "./app/errors.js";
 import { exportJob } from "./app/download.js";
-import { clearNotifications } from "./app/events.js";
 import { pendingExtras } from "./app/extras.js";
 import { showNewDrawings } from "./app/notes.js";
 import { updateMyWeather } from "./app/weather.js";

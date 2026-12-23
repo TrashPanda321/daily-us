@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Games played in rounds, any time (supabase/done/rounds.sql): Finish my sentence, This or that,
-// Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Couple trivia.
+// Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Quick-fire (true or false, against the clock).
 // Hidden answers come from round_answers: your partner's only once you've answered that round too.
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
@@ -10,11 +10,12 @@ import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
+import { QUICK } from "./quick-statements.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
   ["sentence", "Finish my sentence", "💌"], ["thisthat", "This or that", "🤪"], ["hunt", "Photo hunt", "📸"],
-  ["ttt", "Tic-tac-toe", "⭐"], ["four", "Four in a row", "💗"], ["trivia", "Couple trivia", "🧸"],
+  ["ttt", "Tic-tac-toe", "⭐"], ["four", "Four in a row", "💗"], ["trivia", "Quick-fire", "⚡"],
 ];
 const NAME = Object.fromEntries(ROUND_GAMES.map(([k, n]) => [k, n]));
 
@@ -139,13 +140,15 @@ const latest = (kind) => roundsOf(kind).at(-1) || null;
 const eventsOf = (id, kind) => R().events.filter((e) => e.round_id === id && (!kind || e.kind === kind)).sort((a, b) => a.created_at.localeCompare(b.created_at));
 const answeredBy = (id, uid) => R().answered.some((a) => a.round_id === id && a.user_id === uid) || R().answers.some((a) => a.round_id === id && a.user_id === uid);
 const answerOf = (id, uid) => R().answers.find((a) => a.round_id === id && a.user_id === uid)?.answer || null;
-/** n This-or-that pairs neither of you has had lately: the ones in earlier rounds come back only once all the others have. */
-function freshPairs(n) {
+/** n picks from a game's list that neither of you has had lately: the ones in earlier rounds come back only once all
+ *  the others have. key is where a round keeps its picks (state.qs, state.quick). */
+function freshPicks(kind, key, list, n, skip = new Set()) {
   const used = [];
-  for (const r of roundsOf("thisthat").reverse()) for (const q of r.state?.qs || []) if (!used.includes(q)) used.push(q); // newest first
-  const unused = pick(THISTHAT, THISTHAT.length).filter((q) => !used.includes(q) && !RETIRED.has(q));
-  return [...unused, ...used.reverse().filter((q) => !RETIRED.has(q))].slice(0, n); // then the ones from longest ago
+  for (const r of roundsOf(kind).reverse()) for (const q of r.state?.[key] || []) if (!used.includes(q)) used.push(q); // newest first
+  const unused = pick(list, list.length).filter((q) => !used.includes(q) && !skip.has(q));
+  return [...unused, ...used.reverse().filter((q) => !skip.has(q))].slice(0, n); // then the ones from longest ago
 }
+const freshPairs = (n) => freshPicks("thisthat", "qs", THISTHAT, n, RETIRED);
 const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice(0, n);
 
 async function reload() {
@@ -270,7 +273,7 @@ function ttResult(r, me, them) {
     <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}`;
 }
 /** Earlier rounds of a game, newest first (the one on screen isn't repeated here). */
-const pastRounds = (kind) => roundsOf(kind).slice(0, -1).reverse();
+const pastRounds = (kind) => { const now = kind === "trivia" ? latestQuick() : latest(kind); return roundsOf(kind).filter((r) => r !== now).reverse(); };
 const ttLogButton = () => logButton("thisthat");
 /** "Past rounds" under a game, once there's an earlier round. */
 function logButton(kind) {
@@ -294,6 +297,16 @@ function pastRound(kind, r) {
     return [h.winner ? html`${whoName(h.winner)} won` : "Not finished",
       html`${r.state.items.map((it, n) => html`<div class="hn-row"><p>${esc(HUNT[it] || "")}</p><div class="hn-pair">
         ${[h.mine[n], h.theirs[n]].map((p) => (p ? html`<img alt="" data-path="${esc(p)}">` : html`<span class="hn-none">—</span>`)).joinHtml("")}</div></div>`).joinHtml("")}`];
+  }
+  if (kind === "trivia" && isQuick(r)) {
+    const a = me && t ? qfScore(me.guess, t.mine) : null;
+    return [a ? html`You got ${a.right} of ${r.state.quick.length}, ${them} ${qfScore(t.guess, me.mine).right}` : me ? html`${them} didn't play` : "You didn't play",
+      qfResult(r, me, t)];
+  }
+  if (kind === "trivia") { // a Couple trivia question, from before Quick-fire
+    const writer = answerOf(r.id, r.started_by), guesser = r.started_by === state.userId ? t : me, m = eventsOf(r.id, "mark")[0]?.data;
+    return [m ? (m.right ? "Right" : "Wrong") : "Not marked", html`<div class="tv-row"><b>${esc(r.state.q || "")}</b><small>Answer: ${esc(writer?.text || "…")}</small>
+      <small>Guess: ${esc(guesser?.text || "…")}</small></div>`];
   }
   const b = board(r); // ttt, four
   return [b.winner ? html`${whoName(b.winner)} won` : b.draw ? "A tie" : "Not finished", boardGrid(kind, b, false)];
@@ -417,84 +430,98 @@ export async function huntPic(input) {
   if (ok) { toast("Got it ✓"); showHunt(); }
 }
 
-// ---------- Couple trivia ----------
-function trivia() {
-  const all = roundsOf("trivia").reverse();
-  const mark = (r) => eventsOf(r.id, "mark")[0]?.data || null;
-  return { all, mark, forMe: all.filter((r) => r.started_by !== state.userId), byMe: all.filter((r) => r.started_by === state.userId) };
+// ---------- Quick-fire ----------
+// It plays in the "trivia" slot (rounds.sql allows that kind): the rounds before it were Couple trivia questions
+// ({ q }), still shown in Past rounds. A round is { quick: [10 places in QUICK] }; each answer { mine, guess }:
+// true / false for each, and null for a guess the clock ran out on.
+const QF_SECS = 5;
+const isQuick = (r) => Array.isArray(r?.state?.quick);
+const latestQuick = () => roundsOf("trivia").filter(isQuick).at(-1) || null;
+let qf = { round: null, mine: [], guess: [], go: false, timer: 0 };
+/** How many guesses were right, and the longest run of right ones. */
+function qfScore(guess, truth) {
+  let right = 0, run = 0, best = 0;
+  guess.forEach((g, i) => { if (g != null && g === truth[i]) { right++; run++; best = Math.max(best, run); } else run = 0; });
+  return { right, best };
+}
+/** Each statement with what you each said and guessed (theirs only once they've played). */
+function qfResult(r, me, them) {
+  const name = esc(partnerName()), tf = (v) => (v == null ? "no answer" : v ? "True" : "False");
+  const mark = (g, truth) => (g == null ? emojiArt("❌") : g === truth ? emojiArt("✅") : emojiArt("❌"));
+  let top = "";
+  if (me && them) {
+    const a = qfScore(me.guess, them.mine), b = qfScore(them.guess, me.mine);
+    top = html`<div class="gm-score"><span>You <b>${a.right}</b></span><span>${name} <b>${b.right}</b></span><small>right guesses of
+      ${r.state.quick.length}</small></div><p class="gm-verdict">Best streak: you ${a.best}, ${name} ${b.best}</p>`;
+  }
+  const rows = r.state.quick.map((q, i) => html`<div class="qf-row"><p>${esc(QUICK[q] || "")}</p>
+    <small>You: <b>${tf(me?.mine[i])}</b>${them ? html` · ${name} guessed ${tf(them.guess[i])} ${mark(them.guess[i], me?.mine[i])}` : ""}</small>
+    ${them
+      ? html`<small>${name}: <b>${tf(them.mine[i])}</b> · you guessed ${tf(me?.guess[i])} ${mark(me?.guess[i], them.mine[i])}</small>`
+      : html`<small>Your guess for ${name}: <b>${tf(me?.guess[i])}</b></small>`}</div>`).joinHtml("");
+  return html`${top}${rows}`;
 }
 
-function showTrivia() {
-  const t = trivia();
-  const score = (rs) => rs.filter((r) => t.mark(r)?.right).length;
-  const row = (r, mine) => {
-    const q = esc(r.state.q || ""), m = t.mark(r);
-    const theirAns = answerOf(r.id, mine ? other() : state.userId), writer = answerOf(r.id, r.started_by);
-    if (mine) {
-      if (!answeredBy(r.id, other())) return html`<div class="tv-row"><b>${q}</b><small>Answer: ${esc(writer?.text || "")}
-        · waiting for ${esc(partnerName())}</small></div>`;
-      if (!m) return html`<div class="tv-row"><b>${q}</b><small>Yours: ${esc(writer?.text || "")}</small><p>${esc(partnerName())}:
-        “${esc(theirAns?.text || "")}”</p>
-        <div class="row-btns"><button class="btn small" data-action="trivia-mark"
-            data-id="${r.id}" data-right="1">${icon("check", "✓")} Right</button><button
-            class="btn small" data-action="trivia-mark" data-id="${r.id}"
-            data-right="0">${icon("close", "✕")} Wrong</button></div></div>`;
-      return html`<div class="tv-row"><b>${q}</b><small>${esc(partnerName())}: “${esc(theirAns?.text || "")}” ${m.right ? "✅" : "❌"}</small></div>`;
-    }
-    if (!answeredBy(r.id, state.userId)) return html`<button class="tv-row tv-new"
-        data-action="trivia-answer" data-id="${r.id}"><b>${q}</b><small>Tap to answer</small></button>`;
-    return html`<div class="tv-row"><b>${q}</b><small>You: “${esc(theirAns?.text || "")}” ${m
-      ? (m.right ? "✅" : html`❌ · it was “${esc(writer?.text || "")}”`)
-      : html`· waiting for ${esc(partnerName())} to mark it`}</small></div>`;
-  };
-  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
-    <button class="btn primary" data-action="trivia-write">${icon("pencil", "✏️")} Write a question for ${esc(partnerName())}</button>
-    ${t.all.some((r) => t.mark(r))
-      ? html`<div class="gm-score"><span>You <b>${score(t.forMe)}</b></span><span>${esc(partnerName())} <b>${score(t.byMe)}</b></span><small>right
-        answers</small></div>`
-      : ""}
-    <h3 class="rd-h">For you</h3>${t.forMe.length ? t.forMe.slice(0, 20).map((r) => row(r, false)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}
-    <h3 class="rd-h">You wrote</h3>${t.byMe.length ? t.byMe.slice(0, 20).map((r) => row(r, true)).joinHtml("") : html`<p class="muted">Nothing yet.</p>`}
-  </div>`);
+function showQuick() {
+  const r = latestQuick(), name = esc(partnerName());
+  const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
+  clearTimeout(qf.timer);
+  if (!r || (me && them)) {
+    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
+      ${r ? qfResult(r, me, them) : html`<p class="muted">10 statements. Mark each true or false about you, then guess ${name}'s:
+        ${QF_SECS} seconds each.</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="trivia">${r ? "Play again" : "Start"}</button>${logButton("trivia")}</div>`);
+    return;
+  }
+  if (me) {
+    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia"><p class="gm-verdict">Done!</p>
+      <p class="muted gm-wait">Waiting for ${name}. You'll get a notification.</p>${qfResult(r, me, null)}${logButton("trivia")}</div>`);
+    return;
+  }
+  if (qf.round !== r.id) qf = { round: r.id, mine: [], guess: [], go: false, timer: 0 };
+  const n = r.state.quick.length, tfButtons = (action) => html`<div class="qf-tf"><button class="gm-choice" data-action="${action}" data-v="1"><b>True</b></button>
+    <button class="gm-choice" data-action="${action}" data-v="0"><b>False</b></button></div>`;
+  if (qf.mine.length < n) {
+    const i = qf.mine.length;
+    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="mine"><p class="rd-turn">About you · ${i + 1} / ${n}</p>
+      <h2 class="qf-q">${esc(QUICK[r.state.quick[i]] || "")}</h2>${tfButtons("qf-mine")}</div>`);
+    return;
+  }
+  if (!qf.go) {
+    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="ready"><p class="gm-verdict">${emojiArt("⚡")} Now guess ${name}'s</p>
+      <p class="muted">${QF_SECS} seconds each. Run out of time and it counts as wrong.</p>
+      <button class="btn primary" data-action="qf-go">Go</button></div>`);
+    return;
+  }
+  const i = qf.guess.length;
+  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="guess" data-i="${i}"><p class="rd-turn">Guess ${name} · ${i + 1} / ${n}</p>
+    <div class="qf-clock"><i data-i="${i}"></i></div>
+    <h2 class="qf-q">${esc(QUICK[r.state.quick[i]] || "")}</h2>${tfButtons("qf-guess")}</div>`);
+  qf.timer = setTimeout(() => {
+    // still on this statement (not closed, not already answered): time's up
+    if (document.querySelector(`#overlay.open [data-qf=guess][data-i="${i}"]`) && qf.guess.length === i) qfGuess(null);
+  }, QF_SECS * 1000);
 }
 
-export function triviaWrite() {
-  showSheet(html`${head(NAME.trivia)}<div class="games rd tv-form">
-    <label><span>Question</span><input data-tv-q maxlength="200" placeholder="Where was our first date?"></label>
-    <label><span>The answer</span><input data-tv-a maxlength="200" placeholder="Only you see this until they answer"></label>
-    <button class="btn primary" data-action="trivia-save">Send it</button></div>`);
+function qfMine(el) {
+  const r = latestQuick();
+  if (!r || qf.round !== r.id) return;
+  qf.mine.push(el.dataset.v === "1");
+  showQuick();
 }
 
-export async function triviaSave(btn) {
-  const q = document.querySelector("[data-tv-q]")?.value.trim(), a = document.querySelector("[data-tv-a]")?.value.trim();
-  if (!q || !a) { toast("Write the question and its answer"); return; }
-  const id = crypto.randomUUID();
+async function qfGuess(el) {
+  const r = latestQuick();
+  if (!r || qf.round !== r.id || !qf.go) return;
+  clearTimeout(qf.timer);
+  qf.guess.push(el ? el.dataset.v === "1" : null);
+  if (qf.guess.length < r.state.quick.length) { showQuick(); return; }
+  const answer = { mine: [...qf.mine], guess: [...qf.guess] };
   if (await step(async () => {
-    await api.startRound({ id, kind: "trivia", state: { q } });
-    await api.answerRound({ id: crypto.randomUUID(), round_id: id, answer: { text: a } });
-  }, btn)) { toast(`Sent to ${partnerName()} 🎮`); showTrivia(); }
-}
-
-export function triviaAnswer(id) {
-  const r = R().rounds.find((x) => x.id === id);
-  if (!r) return;
-  showSheet(html`${head(NAME.trivia)}<div class="games rd tv-form" data-id="${r.id}"><h2>${esc(r.state.q || "")}</h2>
-    <input data-tv-guess maxlength="200" placeholder="Your answer">
-    <button class="btn primary" data-action="trivia-send">Answer</button></div>`);
-}
-
-export async function triviaSend(btn) {
-  const id = document.querySelector(".tv-form")?.dataset.id, text = document.querySelector("[data-tv-guess]")?.value.trim();
-  if (!id || !text) { toast("Type your answer"); return; }
-  if (await step(() => api.answerRound({ id: crypto.randomUUID(), round_id: id, answer: { text } }), btn)) showTrivia();
-}
-
-export async function triviaMark(el) {
-  const id = el.dataset.id;
-  if (await step(async () => {
-    await api.roundEvent({ id: crypto.randomUUID(), round_id: id, kind: "mark", data: { right: el.dataset.right === "1" } });
-    await api.finishRound(id);
-  }, el)) showTrivia();
+    await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer });
+    if (answeredBy(r.id, other())) await api.finishRound(r.id);
+  }, el)) showQuick();
+  else { qf.guess.pop(); toast("Didn't send: tap your last guess again"); showQuick(); }
 }
 
 // ---------- shared ----------
@@ -505,7 +532,7 @@ export function showRound(kind) {
     hunt: showHunt,
     ttt: () => showBoard("ttt"),
     four: () => showBoard("four"),
-    trivia: showTrivia
+    trivia: showQuick
   })[kind]?.();
 }
 
@@ -514,7 +541,8 @@ export async function newRound(kind, btn) {
     ? { s: pick(STARTERS, 1)[0] }
     : kind === "thisthat"
     ? { qs: freshPairs(10) }
-    : kind === "hunt" ? { items: pick(HUNT, 5) } : {};
+    : kind === "hunt" ? { items: pick(HUNT, 5) }
+    : kind === "trivia" ? { quick: freshPicks("trivia", "quick", QUICK, 10) } : {};
   // an unfinished one of the same game is closed first, so there's only ever one going
   const open = latest(kind);
   if (await step(async () => {
@@ -526,29 +554,24 @@ export async function newRound(kind, btn) {
 /** What's waiting on you in each game: the Games button counts them. */
 export function roundTurn(kind) {
   if (!other()) return false;
-  if (kind === "trivia") {
-    const t = trivia();
-    return t.forMe.some((r) => !answeredBy(r.id, state.userId)) || t.byMe.some((r) => answeredBy(r.id, other()) && !t.mark(r));
-  }
-  const r = latest(kind);
+  const r = kind === "trivia" ? latestQuick() : latest(kind);
   if (!r || r.finished_at) return false;
-  if (kind === "sentence" || kind === "thisthat") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
+  if (kind === "sentence" || kind === "thisthat" || kind === "trivia") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
   if (kind === "hunt") { const h = hunt(r); return !h.winner && h.themReady; }
   return boardTurn(kind);
 }
 
 export function roundStatus(kind) {
   if (roundTurn(kind)) return "Your turn";
-  const r = latest(kind);
+  const r = kind === "trivia" ? latestQuick() : latest(kind);
   if (!r) return {
     sentence: "Finish the same sentence",
     thisthat: "10 quick picks: do you match?",
     hunt: "Race to snap 5 things",
     ttt: "Three in a row",
     four: "Four in a row",
-    trivia: "Questions about you two"
+    trivia: "True or false, against the clock"
   }[kind];
-  if (kind === "trivia") return "Write or answer a question";
   return r.finished_at ? "Play again" : html`Waiting for ${esc(partnerName())}`;
 }
 
@@ -568,9 +591,7 @@ export const actions = {
   "tt-log": () => { showThisThatLog(); },
   "round-log": (el) => { showRoundLog(el.dataset.kind); },
   "hunt-ready": (el) => { huntReady(el); },
-  "trivia-write": () => { triviaWrite(); },
-  "trivia-save": (el) => { triviaSave(el); },
-  "trivia-answer": (el) => { triviaAnswer(el.dataset.id); },
-  "trivia-send": (el) => { triviaSend(el); },
-  "trivia-mark": (el) => { triviaMark(el); },
+  "qf-mine": (el) => { qfMine(el); },
+  "qf-go": () => { qf.go = true; showQuick(); },
+  "qf-guess": (el) => { qfGuess(el); },
 };

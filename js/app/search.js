@@ -128,8 +128,8 @@ export function runSearch(q) {
       return html`<button class="search-hit" data-action="open-day" data-day="${r.day}">
         <span class="sh-pics">${pics.map((p) => html`<span class="sh-pic"><img alt="" data-path="${esc(p.path)}"></span>`).joinHtml("")}</span>
         <span class="sh-text"><b>${esc(dayTitle(r.day))}</b>${lines.map((l) => {
-          const pre = l.pre ? `${l.pre} ` : "", pics = l.art ? html` ${joinHtml(l.art.map(art), "")}` : "";
-          return html`<small>${pre}${mark(short(l.text))}${pics}</small>`;
+          const pre = l.pre ? `${l.pre} ` : "", artPics = l.art ? html` ${joinHtml(l.art.map(art), "")}` : "";
+          return html`<small>${pre}${mark(short(l.text))}${artPics}</small>`;
         }).joinHtml("")}</span></button>`;
     }
     const label = {
