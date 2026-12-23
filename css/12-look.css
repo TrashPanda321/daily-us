@@ -307,3 +307,5 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .cd-new { width: 100%; margin-bottom: 14px; }
 .cd-fold > summary { cursor: pointer; list-style: none; padding: 12px 4px; font-weight: 600; }
 .cd-fold > summary::-webkit-details-marker { display: none; }
+/* Today: the rest of the countdowns scroll inside the open menu instead of stretching the page */
+.cd-menu .add-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

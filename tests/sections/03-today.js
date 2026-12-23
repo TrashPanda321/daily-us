@@ -41,13 +41,14 @@ section("today", async ({ page, t, go, db, img }) => {
     setLook("icons", was); render();
     return ok;
   }));
-  t("countdowns: the next one shows, the rest fold into one button", await page.evaluate(async () => {
+  t("countdowns: the next two show, the rest fold into one button that scrolls", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js");
-    const extra = [{ id: "cd-a", title: "Trip", emoji: "✈️", day: "2099-01-01" }, { id: "cd-b", title: "Party", emoji: "🎉", day: "2099-02-01" }];
+    const extra = [{ id: "cd-a", title: "Trip", emoji: "✈️", day: "2099-01-01" }, { id: "cd-b", title: "Party", emoji: "🎉", day: "2099-02-01" },
+      { id: "cd-c", title: "Beach", emoji: "🏖️", day: "2099-03-01" }];
     state.countdowns.push(...extra); render();
-    const card = document.querySelector(".countdowns");
-    const ok = card.querySelectorAll(":scope > .stack-box .cd").length === 1 && /2 more countdowns/.test(card.querySelector(".cd-menu summary").textContent)
-      && card.querySelectorAll(".cd-menu .cd").length === 2 && !card.querySelector(".cd-menu").open;
+    const card = document.querySelector(".countdowns"), list = card.querySelector(".cd-menu .add-list");
+    const ok = card.querySelectorAll(":scope > .stack-box .cd").length === 2 && /2 more countdowns/.test(card.querySelector(".cd-menu summary").textContent)
+      && card.querySelectorAll(".cd-menu .cd").length === 2 && !card.querySelector(".cd-menu").open && getComputedStyle(list).overflowY === "auto";
     state.countdowns = state.countdowns.filter((c) => !extra.includes(c)); render();
     return ok;
   }));

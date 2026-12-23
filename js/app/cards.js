@@ -203,13 +203,13 @@ export function countdownsCard() {
   if (!up.length) return html`<section class="card card-tap countdowns">
     <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown:
       your next date, a trip, an anniversary…</button></section>`;
-  const more = up.length - 1;
-  // the next one stays out; the rest fold into one button
+  const more = up.length - 2;
+  // the next two stay out; the rest fold into one button, in a box that scrolls
   return html`<section class="card countdowns">
-    <div class="stack-box">${row(up[0])}</div>
+    <div class="stack-box">${up.slice(0, 2).map(row).joinHtml("")}</div>
     <details class="add-menu cd-menu">
       <summary class="btn">${icon("hourglass", "⏳")} ${more ? `${more} more countdown${more === 1 ? "" : "s"}` : "Countdowns"}</summary>
-      <div class="add-list">${up.slice(1).map((c) => html`<div class="add-item cd-item">${row(c)}</div>`).joinHtml("")}
+      <div class="add-list">${up.slice(2).map((c) => html`<div class="add-item cd-item">${row(c)}</div>`).joinHtml("")}
         <button class="add-item" data-action="manage-countdowns">${icon("pencil", "✏️")} Manage countdowns</button></div>
     </details>
   </section>`;
