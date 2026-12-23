@@ -80,7 +80,9 @@ section("today", async ({ page, t, go, db, img }) => {
     state.countdowns = state.countdowns.filter((x) => x !== c); render();
     return /\dh \d\dm/.test(txt) && !/0\s*days/.test(txt);
   }));
+  await page.evaluate(() => document.querySelector("[data-action=new-countdown]").click());
   t("countdown form has a time", !!(await page.$("[data-countdown-form] input[name=at_time]")));
+  await page.evaluate(() => document.querySelector(".sheet-head [data-action=manage-countdowns]").click());
   await page.evaluate(() => document.querySelector(".cd-tap").click());
   await page.fill("[data-countdown-form] input[name=title]", "Date night");
   await page.fill("[data-countdown-form] input[name=at_time]", "19:30");
@@ -93,6 +95,11 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForTimeout(400);
   t("Done saves a changed countdown", await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); return state.countdowns[0].at_time?.startsWith("20:15") && !document.querySelector("[data-countdown-form]"); }));
   await page.evaluate(async () => (await import("/js/app/cards.js")).manageCountdowns());
+  t("the list has a New countdown button and no form", !!(await page.$("[data-action=new-countdown]")) && !(await page.$("[data-countdown-form]"))
+    && await page.evaluate(() => document.querySelector("details.cd-coming")?.open && /Coming up/.test(document.querySelector(".cd-coming summary").textContent)));
+  await page.evaluate(() => document.querySelector("[data-action=new-countdown]").click());
+  t("New countdown opens the form on its own screen, with Back", !!(await page.$("[data-countdown-form]:not([data-id])")) && !(await page.$("details.cd-coming"))
+    && !!(await page.$(".sheet-head [data-action=manage-countdowns]")));
   t("countdown form has a hidden message", !!(await page.$("[data-countdown-form] textarea[name=secret]")) && !!(await page.$("[data-countdown-form] input[name=secret_photo]")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.evaluate(async () => {
@@ -137,9 +144,9 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a reached countdown on Today opens locked, Edit on top", await locked());
   await page.evaluate(async () => (await import("/js/app/cards.js")).manageCountdowns());
   t("past dates sit at the bottom, folded in Our past dates", await page.evaluate(() => {
-    const past = document.querySelector("details.cd-past"), form = document.querySelector("[data-countdown-form]");
+    const past = document.querySelector("details.cd-past"), coming = document.querySelector("details.cd-coming");
     return !!past && !past.open && /Our past dates/.test(past.querySelector("summary").textContent) && !!past.querySelector("[data-action=view-countdown][data-id=now]")
-      && !document.querySelector(".sheet-scroll > .list:not(.cd-past) [data-id=now]") && !!(form.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING);
+      && !coming.querySelector("[data-id=now]") && !!(coming.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING);
   }));
   await page.evaluate(() => { document.querySelector("details.cd-past").open = true; document.querySelector(".cd-past [data-action=view-countdown]").click(); });
   await page.waitForSelector(".cd-surprise", { timeout: 5000 }).catch(() => {});

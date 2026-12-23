@@ -216,7 +216,7 @@ export function countdownsCard() {
 }
 
 export const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];
-/** The countdowns list and form; with an id, the form edits that countdown instead of adding one. */
+/** The countdowns list; with an id the form edits that countdown, with "new" it adds one. */
 export function manageCountdowns(editId) {
   const t = today();
   const ed = state.countdowns.find((c) => c.id === editId);
@@ -238,12 +238,24 @@ export function manageCountdowns(editId) {
       tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
       class="muted">· ${when(c)}</span></span>
     <span class="cd-acts"><button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
+  // Two screens: the list (a New countdown button, then the coming and past dates, each folding away),
+  // and the form, opened by New countdown or Edit (or straight away when there are none yet).
+  if (ed || editId === "new" || !all.length) {
+    openOverlay(html`
+      <div class="sheet-head">${all.length
+        ? html`<button class="link" data-action="manage-countdowns">${icon("back", "‹")} Back</button>`
+        : html`<span></span>`}<b>${ed ? "Edit countdown" : "New countdown"}</b><button class="link" data-action="close-overlay">Done</button></div>
+      <div class="sheet-scroll">${formPart()}</div>`);
+    return;
+  }
   openOverlay(html`
     <div class="sheet-head"><span></span><b>Countdowns</b><button class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">
-      ${coming.length ? html`<div class="card list">${coming.map(comingRow).joinHtml("")}</div>` : ""}
-      ${formPart()}
-      ${past.length ? html`<details class="card list cd-past">
+      <button class="btn primary cd-new" data-action="new-countdown">${icon("plus", "➕")} New countdown</button>
+      ${coming.length ? html`<details class="card list cd-fold cd-coming" open>
+        <summary>${icon("hourglass", "⏳")} Coming up <span class="muted">(${coming.length})</span></summary>
+        ${coming.map(comingRow).joinHtml("")}</details>` : ""}
+      ${past.length ? html`<details class="card list cd-fold cd-past">
         <summary>${emojiArt("💕")} Our past dates <span class="muted">(${past.length})</span></summary>
         ${past.map(pastRow).joinHtml("")}</details>` : ""}
     </div>`);
@@ -373,10 +385,8 @@ export function confetti() {
 export const actions = {
   "milestone": (el) => { openMilestone(el.dataset.id); },
   "manage-countdowns": () => { manageCountdowns(); },
-  "edit-countdown": (el) => {
-    manageCountdowns(el.dataset.id);
-    document.querySelector("[data-countdown-form]")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  },
+  "edit-countdown": (el) => { manageCountdowns(el.dataset.id); },
+  "new-countdown": () => { manageCountdowns("new"); },
   "cd-surprise": (el) => { openSurprise(el.dataset.id); },
   "view-countdown": (el) => { openSurprise(el.dataset.id, true); },
   "cd-reply": (el) => { sendReply(el); },

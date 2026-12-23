@@ -303,6 +303,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .look-opt.w-frame img, .w-frame-none { width: 100%; aspect-ratio: 2 / 1; height: auto; border-radius: 8px; object-fit: cover; display: block; }
 .w-frame-none { border: 1px dashed var(--line); }
 .wx-line .wx-words { min-width: 0; }
-/* Countdowns: dates that have been and gone, folded at the bottom */
-.cd-past > summary { cursor: pointer; list-style: none; padding: 12px 4px; font-weight: 600; }
-.cd-past > summary::-webkit-details-marker { display: none; }
+/* Countdowns: a New button, then the coming dates and the past ones, each folding away */
+.cd-new { width: 100%; margin-bottom: 14px; }
+.cd-fold > summary { cursor: pointer; list-style: none; padding: 12px 4px; font-weight: 600; }
+.cd-fold > summary::-webkit-details-marker { display: none; }
