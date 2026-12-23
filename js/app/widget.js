@@ -292,7 +292,7 @@ async function drawForecast(p, c, frame, lights) {
   if (!wx?.fc || !wx?.hr) return null;
   const f = await forecastFor(wx.fc, wx.hr).catch(() => null);
   if (!f?.hours?.length) return null;
-  const tz = validTz(wx.tz) ? wx.tz : undefined, hours = f.hours.slice(0, 6), days = f.days.slice(0, 5);
+  const tz = validTz(wx.tz) ? wx.tz : undefined, hours = f.hours.slice(0, 6), days = f.days.slice(0, 6); // six and six, so each day sits under an hour
   await emojiArtReady([...hours, ...days].map((x) => skyEmoji(x.sky, x.day)), true);
   const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = cv.getContext("2d");
   const { inW } = await backdrop(w, p, c, frame, lights);
@@ -301,16 +301,19 @@ async function drawForecast(p, c, frame, lights) {
   w.fillText(fitText(w, `${partnerName()}'s weather`, span * 0.6, headH * 0.9), x0, top + headH / 2);
   if (wx.town) { w.textAlign = "right"; w.fillStyle = c.muted; w.font = `${headH * 0.5}px ${FONT}`; w.fillText(fitText(w, String(wx.town), span * 0.38, headH * 0.5), x1, top + headH / 2); }
   const row = (list, y, h, label, value) => list.forEach((x, i) => { // one column each: the label, the painted sky, the temperature
-    const cx = x0 + span * (i + 0.5) / list.length, ic = h * 0.42;
-    w.textAlign = "center"; w.fillStyle = c.muted; w.font = `${h * 0.2}px ${FONT}`; w.fillText(label(x, i), cx, y + h * 0.12);
+    const cx = x0 + span * (i + 0.5) / list.length, ic = h * 0.42, colW = span / list.length * 0.92; // text shrinks to fit its column (100° 99°, -2° -10°)
+    w.textAlign = "center"; w.fillStyle = c.muted; w.fillText(fitText(w, label(x, i), colW, h * 0.2, h * 0.12), cx, y + h * 0.12);
     drawEmoji(w, skyEmoji(x.sky, x.day), cx - ic / 2, y + h * 0.46, ic, true);
-    w.fillStyle = c.text; w.font = `${h * 0.24}px ${FONT}`; w.fillText(value(x), cx, y + h * 0.85);
+    w.fillStyle = c.text; w.fillText(fitText(w, value(x), colW, h * 0.24, h * 0.14), cx, y + h * 0.85);
   });
   const deg = (n) => (n == null ? "" : `${Math.round(Number(n))}°`);
   const hourOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", timeZone: tz });
-  const restH = H - top - headH - inW, h1 = restH * 0.5;
-  row(hours, top + headH, h1, (x, i) => (i ? hourOf(x.t) : "Now"), (x) => deg(x.temp));
-  row(days, top + headH + h1, restH - h1, (x) => String(x.name).replace(/^(This|Tonight)\b.*/, "Today").slice(0, 3), (x) => [deg(x.hi), deg(x.lo)].filter(Boolean).join(" "));
+  // the hours on top, the days dropped to the bottom with room and a faint line between, each centered in its half
+  const y0 = top + headH + H * 0.015, restH = H - inW - y0, gapH = restH * 0.17, rowH = (restH - gapH) / 2;
+  row(hours, y0, rowH, (x, i) => (i ? hourOf(x.t) : "Now"), (x) => deg(x.temp));
+  w.save(); w.globalAlpha = 0.35; w.strokeStyle = c.muted; w.lineWidth = 2; w.beginPath();
+  w.moveTo(x0 + span * 0.04, y0 + rowH + gapH * 0.3); w.lineTo(x1 - span * 0.04, y0 + rowH + gapH * 0.3); w.stroke(); w.restore();
+  row(days, y0 + rowH + gapH, rowH, (x) => (/^(Today|This|Tonight)\b/.test(String(x.name)) ? "Today" : String(x.name).slice(0, 3)), (x) => [deg(x.hi), deg(x.lo)].filter(Boolean).join(" "));
   return cv;
 }
 
