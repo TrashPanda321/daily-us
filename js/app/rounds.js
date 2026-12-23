@@ -3,7 +3,7 @@
 // Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Couple trivia.
 // Hidden answers come from round_answers: your partner's only once you've answered that round too.
 import { api, state } from "./state.js";
-import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
+import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -212,7 +212,7 @@ function showSentence() {
   if (me) {
     showSheet(html`${head(NAME.sentence)}<div class="games rd" data-round-live="sentence"><h2>${esc(STARTERS[r.state.s] || "")}</h2>
       <div class="gm-res"><b>You</b><span>${esc(me.text)}</span></div>
-      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>${ttLogButton()}</div>`);
     return;
   }
   showSheet(html`${head(NAME.sentence)}<div class="games rd">
@@ -236,25 +236,48 @@ export async function sendSentence(btn) {
 
 // ---------- This or that ----------
 let ttPicks = [];
+/** A round's picks side by side (theirs blank if they never finished it), and how many matched. */
+function ttResult(r, me, them) {
+  const rows = r.state.qs.map((q, i) => {
+    const [a, b] = THISTHAT[q] || ["", ""];
+    const m = me?.picks[i], t = them?.picks[i], same = m != null && m === t;
+    const say = (v) => (v == null ? "…" : esc(v ? b : a));
+    return html`<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>${same ? emojiArt("💞") : "·"}</i><span>${say(t)}</span></div>`;
+  }).joinHtml("");
+  const same = me && them ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
+  return html`${me && them ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>` : ""}
+    <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}`;
+}
+/** Earlier rounds either of you played, newest first (the one on screen isn't repeated here). */
+const ttPast = () => roundsOf("thisthat").slice(0, -1).reverse()
+  .filter((r) => answerOf(r.id, state.userId) || answerOf(r.id, other()));
+const ttLogButton = () => (ttPast().length
+  ? html`<button class="link gm-log-btn" data-action="tt-log">${emojiArt("📅")} Past rounds: see what you each picked</button>` : "");
+export function showThisThatLog() {
+  const them = esc(partnerName());
+  showSheet(html`<div class="sheet-head"><button class="link" data-action="round-open" data-kind="thisthat">${icon("back", "‹")} Back</button><b>Past rounds</b>
+    <button class="link strong" data-action="close-overlay">Done</button></div>
+    <div class="games rd gm-log">${ttPast().map((r) => {
+      const me = answerOf(r.id, state.userId), t = answerOf(r.id, other());
+      const same = me && t ? r.state.qs.filter((_, i) => me.picks[i] === t.picks[i]).length : null;
+      return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(new Date(r.created_at).toLocaleDateString("en-CA")))}</b><span class="muted">${same != null
+        ? html`Matched ${same} of ${r.state.qs.length}` : me ? html`${them} didn't finish` : "You didn't finish"}</span></summary>
+        ${ttResult(r, me, t)}</details>`;
+    }).joinHtml("")}</div>`);
+}
 function showThisThat() {
   const r = latest("thisthat");
   const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
   if (!r || (me && them)) {
-    const rows = r ? r.state.qs.map((q, i) => {
-      const [a, b] = THISTHAT[q] || ["", ""];
-      const m = me.picks[i], t = them.picks[i];
-      return html`<div class="tt-row ${m === t ? "same" : ""}"><span>${esc(m ? b : a)}</span><i>${m === t ? emojiArt("💞") : "·"}</i><span>${esc(t ? b : a)}</span></div>`;
-    }).joinHtml("") : "";
-    const same = r ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
     showSheet(html`${head(NAME.thisthat)}<div class="games rd">
-      ${r ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>
-        <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}` : html`<p class="muted">10 quick picks each. See how many you match.</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="thisthat">${r ? "Play again" : "Start"}</button></div>`);
+      ${r ? ttResult(r, me, them) : html`<p class="muted">10 quick picks each. See how many you match.</p>`}
+      <button class="btn primary" data-action="round-new" data-kind="thisthat">${r ? "Play again" : "Start"}</button>
+      ${ttLogButton()}</div>`);
     return;
   }
   if (me) {
     showSheet(html`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
-      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p></div>`);
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>${ttLogButton()}</div>`);
     return;
   }
   if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; }
@@ -497,6 +520,7 @@ export const actions = {
   "board-move": (el) => { boardMove(el); },
   "sentence-send": (el) => { sendSentence(el); },
   "tt-pick": (el) => { ttPick(el); },
+  "tt-log": () => { showThisThatLog(); },
   "hunt-ready": (el) => { huntReady(el); },
   "trivia-write": () => { triviaWrite(); },
   "trivia-save": (el) => { triviaSave(el); },
