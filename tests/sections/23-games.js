@@ -40,8 +40,28 @@ section("games", async ({ page, t, go }) => {
     const rounds = await import("/js/app/rounds.js"), { state } = await import("/js/app/state.js");
     for (let k = 0; k < 4; k++) await rounds.newRound("thisthat");
     const qs = state.rounds.rounds.filter((r) => r.kind === "thisthat").slice(-4).map((r) => r.state.qs);
-    return { sizes: qs.map((q) => q.length), all: qs.flat().length, distinct: new Set(qs.flat()).size };
+    return { sizes: qs.map((q) => q.length), all: qs.flat().length, distinct: new Set(qs.flat()).size, picked: qs.flat() };
   });
   t("This or that: 4 rounds in a row, 40 picks, no pair twice", tt.sizes.every((n) => n === 10) && tt.all === 40 && tt.distinct === 40, JSON.stringify(tt));
+  // know-me: each question shows real choices, none twice; a choice is left out only for one that means the same
+  t("know-me: each question's shown choices are real ones, none twice", await page.evaluate(async () => {
+    const { KNOW, KNOW_SHOW } = await import("/js/app/know-questions.js");
+    return Object.entries(KNOW_SHOW).every(([q, o]) => { const k = KNOW.find((x) => x[0] === q); return k && new Set(o).size === o.length && o.every((i) => k[1][i] != null) && o.length >= 4; });
+  }));
+  t("know-me: steak shows rare to well done, no steak last", await page.evaluate(async () => {
+    const { KNOW, KNOW_SHOW } = await import("/js/app/know-questions.js"), [q, o] = KNOW.find((x) => /steak/.test(x[0]));
+    return KNOW_SHOW[q].map((i) => o[i]).join("/") === "Rare/Medium rare/Medium/Medium well/Well done/No steak";
+  }));
+  // no repeats: a This or that pair still picked isn't another one, or a Would you rather question
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../js/app/rounds.js"), "utf8");
+  const pairs = eval(src.match(/const THISTHAT = (\[[\s\S]*?\n\]);/)[1]), gone = new Set(eval(src.match(/const RETIRED = new Set\((\[[^\]]*\])\)/)[1]));
+  const { WYR, KNOW } = await page.evaluate(async () => ({ WYR: (await import("/js/app/wyr-questions.js")).WYR, KNOW: (await import("/js/app/know-questions.js")).KNOW }));
+  const key = (p) => p.map((x) => x.toLowerCase()).sort().join("|"), dups = (l) => l.filter((k, i) => l.indexOf(k) !== i);
+  const live = pairs.filter((_, i) => !gone.has(i)).map(key), wyr = WYR.map(key);
+  const rep = { live: live.length, tt: dups(live), wyr: dups(wyr), both: live.filter((k) => wyr.includes(k)),
+    know: KNOW.filter(([, a]) => new Set(a.map((x) => x.toLowerCase())).size !== a.length).map(([q]) => q) };
+  t("no repeats: This or that, Would you rather, both, and know-me choices", !rep.tt.length && !rep.wyr.length && !rep.both.length && !rep.know.length, JSON.stringify(rep));
+  t("This or that: a retired pair is never picked", !tt.picked.some((q) => gone.has(q)), tt.picked.filter((q) => gone.has(q)).join());
+  t("This or that: at least 300 pairs still picked (a month of rounds)", rep.live >= 300, rep.live);
 });
 

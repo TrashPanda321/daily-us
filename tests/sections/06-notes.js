@@ -46,7 +46,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
   t("your partner's answer stays hidden until you answer", await page.evaluate(async () => !(await import("/js/app/state.js")).state.gameAnswers.some((a) => a.user_id === "demo-partner")));
   await page.click("[data-action=games]"); await page.click("#overlay [data-action=game-know]");
-  await page.click('#overlay [data-gm="answer"] .gm-opt >> nth=0'); await page.click('#overlay [data-gm="guess"] .gm-opt >> nth=1');
+  await page.click('#overlay [data-gm="answer"] .gm-opt[data-v="0"]'); await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="1"]');
   await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
   t("know-me puts each answer by the guess about it, and scores", (await page.$$("#overlay .gm-about")).length === 2 && /Sam guessed/.test(await page.textContent("#overlay .gm-about >> nth=0")) && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
   // the log: a past day's questions with what you each said and guessed

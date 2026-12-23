@@ -250,3 +250,41 @@ export const KNOW = [
   ["What would I do on our first day of retirement?", ["Sleep in", "Travel", "Garden", "Spoil grandkids", "Fish", "Golf"]],
   ["How do I want to spend our next anniversary?", ["Trip away", "Fancy dinner", "Recreate our first date", "Stay in", "Somewhere new", "Our first date spot"]],
 ];
+
+// The choices each question shows, in order, where that isn't all of them in saved order (answers are saved by
+// position, so choices are never removed or moved in KNOW): steak from rare to well done, "none" kinds of answers last,
+// and a choice that means the same as another one in the question left out (it still reads right in past games).
+export const KNOW_SHOW = {
+  "My perfect night in?": [0, 1, 2, 3, 5], // Movie & cuddles / Takeout & games / Bath & early bed / Cooking together / Talking all night (left out: Gaming)
+  "Which pet would I pick?": [0, 1, 5, 2, 3, 4], // Dog / Cat / Fish / Both / Something weird / Neither
+  "How do I take my coffee?": [0, 4, 5, 1, 2, 3], // Black / Cream & sugar / Just sugar / Lots of cream / Sweet & iced / I don't
+  "How do I like my steak?": [0, 4, 1, 5, 2, 3], // Rare / Medium rare / Medium / Medium well / Well done / No steak
+  "My favorite cereal?": [4, 5, 1, 2, 3], // Frosted Flakes / Cinnamon Toast Crunch / Something plain / Granola / Not a cereal person (left out: Something sugary)
+  "My favorite type of music?": [0, 1, 2, 3, 4], // Pop / Country / Hip-hop / Rock / R&B (left out: Rap)
+  "My favorite time of day?": [0, 1, 5, 2, 3, 4], // Morning / Afternoon / Sunset / Evening / Late night / Midnight
+  "When did I know I liked you?": [0, 4, 1, 2, 3], // Right away / On our first date / After a few dates / After a while / Still deciding 😜 (left out: When we first talked)
+  "What do I love most about who you are?": [0, 1, 2, 3, 4], // You're kind / You're funny / You're smart / You get me / You're loyal (left out: You're caring)
+  "How do I like to be comforted?": [0, 1, 2, 3, 5], // Hold me / Talk it out / Leave me be / Bring food / Distract me (left out: Cuddles)
+  "How many kids do I want?": [0, 1, 2, 4, 5, 3], // None / One / Two / Three / Four or more / A whole team
+  "Which chore don't I mind?": [0, 1, 2, 4, 5, 3], // Dishes / Laundry / Cooking / Vacuuming / Taking out trash / None, I hate all
+  "Which decade would I live in?": [4, 5, 0, 1, 2, 3], // The 50s / The 60s / The 80s / The 90s / The 2000s / Right now
+  "What makes me feel most loved?": [0, 1, 2, 3, 4], // Hearing it / Hugs / Little surprises / Time together / Acts of service (left out: Quality time)
+  "How do I like my eggs?": [0, 4, 1, 5, 2, 3], // Scrambled / Sunny side up / Over easy / Poached / Boiled / No eggs
+  "What do I put on my fries?": [0, 1, 3, 4, 5, 2], // Ketchup / Ranch / Cheese / Mayo / Vinegar / Nothing
+  "My favorite part of winter?": [0, 1, 2, 3, 5], // Christmas / Snow / Cozy nights / Hot drinks / New Year's (left out: Snow days)
+  "My go-to karaoke song?": [0, 1, 2, 4, 5, 3], // A love song / A rap / A throwback / A country song / A rock song / I'm not singing
+  "Which movie would I watch over and over?": [0, 1, 2, 3, 4], // A comedy / A love story / An action movie / A kids' movie / A horror movie (left out: A Disney movie)
+  "How do I fold towels?": [0, 4, 5, 1, 2, 3], // Neatly / In thirds / In half / Rolled / Whatever works / I don't fold them
+  "Jewelry I always wear?": [0, 1, 2, 4, 5, 3], // A ring / A necklace / Earrings / A bracelet / A watch / None
+  "How do I wear my hair most days?": [1, 2, 3, 4, 5], // Down / Hat / Whatever happens / Bun / Ponytail (left out: Up)
+  "What would I change about my look?": [0, 1, 3, 4, 5, 2], // Hair / Style / Get a tattoo / Weight / Teeth / Nothing
+  "What would my tattoo be?": [0, 1, 2, 4, 5, 3], // Something for us / A quote / A flower / A name / An animal / No tattoos
+  "What's my dream travel spot?": [0, 1, 2, 3, 5], // Europe / A tropical island / Japan / Anywhere with you / Greece (left out: Hawaii)
+  "My road trip snack?": [0, 1, 2, 3, 5], // Chips / Candy / Jerky / Gas station roller food / Fruit (left out: Candy & soda)
+  "My favorite vacation activity?": [0, 1, 2, 3, 4], // Relaxing / Exploring / Eating / Shopping / Swimming (left out: Sightseeing)
+  "How do I show I'm jealous?": [0, 1, 2, 4, 5, 3], // Go quiet / Get clingy / Joke about it / Get mad / Ask questions / I don't
+  "What do I want us to try?": [0, 1, 2, 3, 5], // A new hobby / A trip / Cooking class / Dancing / Skydiving (left out: Travel abroad)
+  "What's my biggest dream?": [0, 1, 2, 3, 4], // Our family / My career / Traveling / Being happy / A home (left out: Kids)
+  "What do I value most in people?": [0, 1, 2, 3, 4], // Honesty / Loyalty / Humor / Kindness / Respect (left out: Being genuine)
+  "How do I want to spend our next anniversary?": [0, 1, 2, 3, 4], // Trip away / Fancy dinner / Recreate our first date / Stay in / Somewhere new (left out: Our first date spot)
+};

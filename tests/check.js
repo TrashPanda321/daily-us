@@ -39,6 +39,7 @@ async function run(browser, base, img, name) {
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do
   const watch = (p) => { p.on("pageerror", (e) => errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("console", (m) => m.type() === "error" && errors.push(/Failed to load resource/.test(m.text()) ? `${m.text()} @ ${String(m.location()?.url || "?").replace(base, "")}` : m.text()));
     if (noise) p.removeAllListeners("pageerror"), p.on("pageerror", (e) => !noise.test(e.message) && errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("dialog", (d) => d.accept()); };
+  if (process.env.WRITE_LOG) await noteCalls(ctx); // for the private database write check
   watch(page); ctx.on("page", watch);
   const t = (label, pass, got = "") => checks.push({ label, pass: !!pass, got });
   const go = async () => { await page.goto(`${base}/?demo`); await page.waitForSelector(".tabbar", { timeout: 15000 }); }; // each section has its own fresh phone
@@ -57,6 +58,22 @@ async function run(browser, base, img, name) {
   const unexpected = errors.filter((e) => !expected.some((re) => re.test(e)));
   if (unexpected.length) checks.push({ label: "no page errors", pass: false, got: [...new Set(unexpected)].slice(0, 3).join(" | ") });
   return { name, checks, crash, ms: Date.now() - t0 };
+}
+
+// WRITE_LOG=<file>: every call the app makes on its data layer, with what it sent, goes into the file (one JSON
+// line each), so the private database write check can play the same calls through the real Supabase code.
+async function noteCalls(ctx) {
+  await ctx.exposeBinding("__noteCall", (_, m, a) => fs.appendFileSync(process.env.WRITE_LOG, JSON.stringify([m, a]) + "\n"));
+  const wrap = () => import("/js/app/state.js").then(({ api }) => {
+    if (api.__noted) return;
+    api.__noted = true;
+    const plain = (a) => { try { return JSON.parse(JSON.stringify(a, (k, v) => (v instanceof Blob ? { __blob: v.type, name: v.name } : v))); } catch { return null; } }; // not plain data: noted as null
+    const names = new Set();
+    for (let o = Object.getPrototypeOf(api); o && o !== Object.prototype; o = Object.getPrototypeOf(o)) Object.getOwnPropertyNames(o).forEach((n) => n !== "constructor" && names.add(n));
+    for (const n of names) { const f = api[n]; if (typeof f === "function") api[n] = function (...a) { window.__noteCall(n, plain(a)); return f.apply(this, a); }; }
+  });
+  const each = (p) => p.on("load", () => p.evaluate(wrap).catch(() => {})); // a page that isn't the app (or closed): nothing to note
+  ctx.pages().forEach(each); ctx.on("page", each);
 }
 
 function lint() {

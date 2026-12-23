@@ -10,7 +10,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { openViewer } from "./viewer.js";
 import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
-import { KNOW, KNOW_FIRST } from "./know-questions.js";
+import { KNOW, KNOW_FIRST, KNOW_SHOW } from "./know-questions.js";
 import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
@@ -196,6 +196,8 @@ export function showKnowLog() {
 const logButton = () => (knowDays().length
   ? html`<button class="link gm-log-btn" data-action="game-know-log">${emojiArt("📅")} Past games</button>` : "");
 
+/** The choices' positions in the order they show (data-v stays the saved position). */
+const showOrder = (q, opts) => KNOW_SHOW[q] || opts.map((_, i) => i);
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
   const count = perDay(), set = knowSet(today()), left = knowLeft();
@@ -205,11 +207,11 @@ export function showKnow(show) {
     showSheet(html`${head("How well do you know me?", true)}
       <div class="games gm-know">${step(n)}
         <p class="gm-step">1. About you</p><h2>${esc(q)}</h2>
-        <div class="gm-opts" data-gm="answer">${opts.map((o, i) => html`<button
-            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).joinHtml("")}</div>
+        <div class="gm-opts" data-gm="answer">${showOrder(q, opts).map((i) => html`<button
+            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
         <p class="gm-step">2. Guess ${esc(partnerName())}'s answer</p>
-        <div class="gm-opts" data-gm="guess">${opts.map((o, i) => html`<button
-            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).joinHtml("")}</div>
+        <div class="gm-opts" data-gm="guess">${showOrder(q, opts).map((i) => html`<button
+            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
         ${logButton()}
       </div>`);

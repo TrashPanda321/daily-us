@@ -107,7 +107,21 @@ const THISTHAT = [
   ["Make the bed", "Leave it"],   ["Dishes right away", "Dishes later"],   ["Laundry day", "Grocery day"],
   ["Vacuum", "Mop"],   ["Lake swim", "Ocean swim"],   ["Snow boots", "Rain boots"],
   ["Lightning bugs", "Shooting stars"],   ["Full moon", "New moon"],   ["Sunrise coffee", "Sunset wine"],
+  // added to replace the retired ones below
+  ["Crunchy peanut butter", "Smooth peanut butter"],   ["Cupcakes", "Donuts"],   ["Grilled cheese", "BLT"],
+  ["Hammock", "Porch swing"],   ["Puzzle", "Crossword"],   ["Polaroids", "Phone pics"],
+  ["Vinyl", "Streaming"],   ["Fuzzy socks", "Bare feet"],   ["Weighted blanket", "Light sheet"],
+  ["Bookstore", "Record store"],   ["Museum", "Planetarium"],   ["Fortune cookie", "Lucky penny"],
+  ["Rainbow", "Northern lights"],   ["Treehouse", "Blanket fort"],   ["Snowman", "Snow angel"],
+  ["Sparklers", "Glow sticks"],   ["Love seat", "Recliner"],   ["Morning shower", "Night shower"],
+  ["Lip balm", "Lotion"],   ["Corn dog", "Funnel cake"],   ["Root beer float", "Milkshake"],
+  ["Peach", "Plum"],   ["Lighthouse", "Pier"],   ["Carousel", "Swings"],
+  ["Snow globe", "Music box"],   ["Crayons", "Markers"],   ["Bike ride", "Scooter ride"],
+  ["Sunflower field", "Lavender field"],   ["Mini fridge", "Snack drawer"],   ["Tulips", "Daisies"],
+  ["Paper map", "GPS"],
 ];
+// Kept so past rounds still read right, never picked again: the same as a "Would you rather" question, or as another pair here.
+const RETIRED = new Set([0, 1, 8, 11, 12, 15, 24, 32, 42, 43, 48, 61, 64, 78, 80, 81, 82, 104, 129, 141, 152, 166, 217, 223, 226, 227, 255, 256, 288, 290, 295]);
 const HUNT = [
   "Something red", "A heart shape", "A sign with a number", "Something that smells good", "Something soft",
   "Your shoes", "Something round", "A plant", "Something blue", "Your favorite snack", "Something that reminds you of me",
@@ -129,8 +143,8 @@ const answerOf = (id, uid) => R().answers.find((a) => a.round_id === id && a.use
 function freshPairs(n) {
   const used = [];
   for (const r of roundsOf("thisthat").reverse()) for (const q of r.state?.qs || []) if (!used.includes(q)) used.push(q); // newest first
-  const unused = pick(THISTHAT, THISTHAT.length).filter((q) => !used.includes(q));
-  return [...unused, ...used.reverse()].slice(0, n); // then the ones from longest ago
+  const unused = pick(THISTHAT, THISTHAT.length).filter((q) => !used.includes(q) && !RETIRED.has(q));
+  return [...unused, ...used.reverse().filter((q) => !RETIRED.has(q))].slice(0, n); // then the ones from longest ago
 }
 const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice(0, n);
 
