@@ -110,3 +110,4 @@
 .cd-reply .btn { justify-self: center; }
 p.cd-reply { text-align: center; }
 .cd-surprise .cd-when { margin: 0; }
+.cd-secret-pick.btn { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; color: var(--accent); } /* camera and words side by side, like the other photo buttons */

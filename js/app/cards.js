@@ -155,6 +155,7 @@ export function viewCountdown(id, from = "list") {
   const mine = mySecret(c), theirs = surpriseFrom(c).some((u) => u !== state.userId);
   openOverlay(html`${viewHead(c, from)}
     <div class="sheet-scroll cd-surprise cd-view">
+      <div class="cd-hero">${emojiArt(c.emoji)}</div>
       <p class="muted cd-when">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}</p>
       <div class="cd-n cd-big" data-at="${cdTarget(c)}">${cdLeft(cdTarget(c))}</div>
       ${theirs ? html`<p class="muted">${icon("lock", "🔒")} ${esc(partnerName())} hid a surprise in this one. It opens when it hits zero.</p>` : ""}
@@ -176,6 +177,11 @@ function replyPart(c, s) {
     <label><span class="muted">${r ? "Your answer" : html`Answer ${esc(partnerName())}`}</span><textarea name="reply" rows="3" maxlength="1000"
       placeholder="Write back…">${r ? esc(r.body) : ""}</textarea></label>
     <button class="btn primary" type="button" data-action="cd-reply">${r ? "Change my answer" : "Send"}</button></form>`;
+}
+/** The hidden-photo button says when a photo's been picked (the browser's own "No file chosen" is hidden). */
+export function cdPicPicked(input) {
+  const label = input.closest("label")?.querySelector("[data-cd-pic-label]");
+  if (label) setHTML(label, input.files?.[0] ? html`Hidden photo added ${icon("check", "✓")}` : "Add a hidden photo");
 }
 /** Sends your answer to your partner's surprise. */
 async function sendReply(btn) {
@@ -251,15 +257,15 @@ export function manageCountdowns(editId) {
   const comingRow = (c) => {
     const n = daysUntil(c.day, t);
     return html`<div class="row"><span class="cd-tap" role="button"
-        tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
-        class="muted">· ${when(c)}${n === 0 ? " · today" : ` · ${n}d`}</span></span>
+        tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)}<small
+        class="muted cd-sub">${when(c)}${n === 0 ? " · today" : ` · ${n}d`}</small></span>
       <span class="cd-acts"><button class="link" data-action="edit-countdown" data-id="${c.id}">Edit</button>
       <button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
   };
   // A date that's been and gone opens locked (its surprises and answers); Edit is inside, on top.
   const pastRow = (c) => html`<div class="row"><span class="cd-tap" role="button"
-      tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)} <span
-      class="muted">· ${when(c)}</span></span>
+      tabindex="0" data-action="view-countdown" data-id="${c.id}">${emojiArt(c.emoji)} ${esc(c.title)}<small
+      class="muted cd-sub">${when(c)}</small></span>
     <span class="cd-acts"><button class="link danger-link" data-action="delete-countdown" data-id="${c.id}">Delete</button></span></div>`;
   // Two screens: the list (a New countdown button, then the coming and past dates, each folding away),
   // and the form, opened by New countdown or Edit (or straight away when there are none yet).
@@ -302,8 +308,8 @@ export function manageCountdowns(editId) {
             <label>${icon("letter", "💌")} Your hidden message <span
                 class="muted">(optional, only you see it until it hits zero)</span><textarea
                 name="secret" rows="3" maxlength="1000" placeholder="Something sweet for when it's here…">${mine?.body ? esc(mine.body) : ""}</textarea></label>
-            <label class="cd-secret-pick">${icon("camera", "📷")} ${mine?.path ? "Change your hidden photo" : "Add a hidden photo"} <span
-                class="muted">(optional)</span><input name="secret_photo"
+            <label class="btn cd-secret-pick">${icon("camera", "📷")} <span data-cd-pic-label>${mine?.path
+                ? "Change your hidden photo" : "Add a hidden photo"}</span><input class="file" name="secret_photo" data-cd-pic
                 type="file" accept="image/*"></label>
             ${mine?.path ? html`<label class="check-row"><input type="checkbox" name="secret_remove"> Remove your hidden photo</label>` : ""}`;
         })()}

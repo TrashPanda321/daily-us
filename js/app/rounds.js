@@ -314,7 +314,7 @@ function pastRound(kind, r) {
 export function showRoundLog(kind) {
   showSheet(html`<div class="sheet-head"><button class="link" data-action="round-open" data-kind="${kind}">${icon("back", "‹")} Back</button><b>Past rounds</b>
     <button class="link strong" data-action="close-overlay">Done</button></div>
-    <div class="games rd gm-log">${pastRounds(kind).map((r) => {
+    <div class="games rd gm-log">${pastRounds(kind).length ? "" : html`<p class="muted">Finished rounds will show here.</p>`}${pastRounds(kind).map((r) => {
       const [line, body] = pastRound(kind, r);
       return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(new Date(r.created_at).toLocaleDateString("en-CA")))}</b><span
         class="muted">${line}</span></summary>${body}</details>`;

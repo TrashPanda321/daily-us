@@ -10,7 +10,8 @@
 .dthumb { display: inline-block; line-height: 0; flex: none; }
 .dthumb canvas { border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
 .notes-history { display: grid; gap: 10px; padding: 4px 0 16px; }
-.notes-filter { margin-bottom: 12px; }
+.notes-filter { margin-bottom: 0; }
+.notes-filter + * { margin-top: -14px; } /* in the sheet the notes sit 12px under the switch, not the 26px between sections */
 .notes-history .note-from .muted { font-weight: 500; }
 .draw-pad .editor-stage canvas, .draw-view .editor-stage canvas { border-radius: 8px; }
 /* the drawing pad: the app's own colours, background art and buttons */

@@ -172,6 +172,7 @@ document.addEventListener("change", async (ev) => {
   const cdForm = ev.target.closest?.("[data-countdown-form]");
   if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.matches("[data-pup-pic]")) { pupPicPicked(ev.target); return; }
+  if (ev.target.matches("[data-cd-pic]")) { cards.cdPicPicked(ev.target); return; }
   if (ev.target.matches("[data-hunt-pic]")) { huntPic(ev.target); return; }
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;

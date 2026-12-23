@@ -455,8 +455,11 @@ export function render({ quiet = false } = {}) {
     const body = screenBody();
     const page = html`${api.mode === "demo" ? html`<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
       <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
+    const fromBoot = !!$app.querySelector(":scope > .boot"), newTab = opened && drawnTab != null;
     if (quiet && drawnTab === state.tab) patchHTML($app, page); else setHTML($app, page);
     drawnTab = state.tab;
+    if (fromBoot) $app.classList.add("app-in"); // the loading outline gives way to the real screen
+    else if (newTab) $app.querySelector(":scope > .screen")?.classList.add("tab-in"); // another tab: it fades up
     document.body.classList.toggle("chat-mode", state.tab === "chat");
     if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input", { opened }); // put the cursor back only if it was lost
     if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); }

@@ -29,15 +29,28 @@ import { addRow, keepRows, setRows, setScreen } from "./store.js";
  * Opens a sheet. With { inPlace: true }, a sheet that's already open changes only what's different
  * (no slide-up again, pictures not reloaded): for games, where every tap shows the next step.
  */
+/** The parts of the open sheet under its top bar. */
+const sheetBody = () => [...($overlay.querySelector(".sheet")?.children || [])].filter((el) => !el.classList.contains("sheet-head"));
+/** A new step in a sheet that's already open: its content fades across (the sheet itself stays put). */
+function stepIn() {
+  for (const el of sheetBody()) { el.classList.remove("step-in"); void el.offsetWidth; el.classList.add("step-in"); } // restart the fade
+}
+
 export function openOverlay(content, { inPlace = false } = {}) {
   const markup = html`<div class="sheet-backdrop" data-action="close-overlay"></div><div class="sheet">${content}</div>`;
-  const open = inPlace && $overlay.classList.contains("open") && $overlay.querySelector(".sheet");
-  if (open) {
+  const wasOpen = $overlay.classList.contains("open") && !!$overlay.querySelector(".sheet");
+  const drawn = () => sheetBody().map((el) => el.outerHTML.replace(/ step-in/g, "")).join("");
+  if (inPlace && wasOpen) {
     const title = (el) => el?.querySelector(".sheet-head b")?.textContent || "";
-    const before = title($overlay);
+    const before = title($overlay), was = drawn();
     patchHTML($overlay, markup);
     if (title($overlay) !== before) $overlay.querySelectorAll(".sheet, .sheet-scroll").forEach((el) => { el.scrollTop = 0; }); // another game: from the top
-  } else setHTML($overlay, markup);
+    if (drawn() !== was) stepIn();
+  } else {
+    setHTML($overlay, markup);
+    $overlay.classList.toggle("stepping", wasOpen); // from one sheet to the next: no slide up again
+    if (wasOpen) stepIn();
+  }
   $overlay.classList.add("open");
   document.body.classList.add("no-scroll");
   hydrateImages($overlay);

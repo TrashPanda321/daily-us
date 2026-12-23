@@ -233,6 +233,7 @@ h2, .notif h2, .ms-head b { font-size: 1.25em; }
 .scroll-more .ic { width: 1.8em; height: 1.8em; vertical-align: -0.55em; }
 .cd-n .cd-hms { font-size: 12px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cd-acts { display: flex; gap: 14px; flex-shrink: 0; }
+.cd-tap .cd-sub { display: block; font-size: 13px; margin-top: 2px; } /* the date on its own line under the title */
 .cd-tap { cursor: pointer; flex: 1; }
 .cd-n b.cd-hms-only { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .otd-pics { display: flex; gap: 4px; }
@@ -308,6 +309,15 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 /* Today: countdowns like the bucket list, a heading that opens them all, then the next two, the rest scroll into view */
 .countdowns .cd-head { display: flex; align-items: center; gap: 8px; width: calc(100% + 32px); box-sizing: border-box;
   margin: -16px -16px 8px; padding: 16px; min-height: 56px; text-align: left; } /* the whole bar is the button */
-.cd-view .cd-big { font-size: 28px; text-align: center; }
+/* one countdown on its own: the number big in the middle, its picture above it */
+.cd-view { justify-content: center; min-height: calc(100dvh - 220px); }
+.cd-view .cd-hero { font-size: 64px; line-height: 1; }
+.cd-view .cd-when { font-size: 18px; }
+.cd-view .cd-big { text-align: center; gap: 2px; }
+.cd-view .cd-big b { font-size: 96px; line-height: 1; }
+.cd-view .cd-big span { font-size: 20px; }
+.cd-view .cd-big .cd-hms { font-size: 22px; margin-top: 6px; }
+.cd-view .cd-big b.cd-hms-only { font-size: 48px; }
 .stack-box.cd-scroll { max-height: 170px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
           mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent); }
+.cd-view .cd-hero .em { width: 72px; height: 72px; vertical-align: 0; }

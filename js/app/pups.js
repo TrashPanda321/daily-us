@@ -73,7 +73,7 @@ export function openPupPhoto(index) {
 }
 
 export function momentForm() {
-  openOverlay(html`<div class="sheet-head"><span></span><b>A funny moment</b><button class="link strong" data-action="close-overlay">Cancel</button></div>
+  openOverlay(html`<div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>A funny moment</b><span></span></div>
     <div class="pup-form">
       <textarea data-pup-body rows="5" maxlength="1000" placeholder="What did they do this time?"></textarea>
       <label class="pup-when"><span>When</span><input type="date" data-pup-day max="${today()}" value="${today()}"></label>

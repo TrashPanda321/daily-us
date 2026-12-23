@@ -65,6 +65,8 @@
 .bk-one h2 { margin: 0; overflow-wrap: anywhere; }
 .bk-big { font-size: 64px; line-height: 1.1; }
 .bk-when { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+.bk-when > span { white-space: nowrap; flex-shrink: 0; } /* "We did it on" stays on one line beside the date */
+.bk-when input { min-width: 0; }
 .bk-one .row-btns { justify-content: center; gap: 16px; }
 .bk-surprise .row-btns .btn { flex: 1; }
 .bucket .em, .bucket-card .em { width: 1.4em; height: 1.4em; }

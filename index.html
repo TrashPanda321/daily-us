@@ -35,7 +35,13 @@
   <script src="js/mode.js"></script>
 </head>
 <body>
-  <div id="app"><div class="center"><div class="spinner"></div></div></div>
+  <div id="app"><div class="boot" role="status" aria-label="Loading">
+    <div class="boot-bar w40"></div><div class="boot-bar title"></div>
+    <div class="boot-card"></div>
+    <div class="boot-pair"><div class="boot-photo"></div><div class="boot-photo"></div></div>
+    <div class="boot-card short"></div>
+    <div class="boot-tabs"><i></i><i></i><i></i><i></i></div>
+  </div></div>
   <div id="overlay"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/lock-start.js"></script>

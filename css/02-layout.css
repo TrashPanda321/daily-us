@@ -118,6 +118,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .detail p { margin: 10px 2px 0; }
 .detail-actions { display: flex; gap: 10px; margin-top: 10px; }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+/* moving between steps of an open sheet (a game's next question, a countdown's list and its page): the sheet stays,
+   the content fades across; and another tab fades up */
+#overlay.stepping .sheet, #overlay.stepping .sheet-backdrop { animation: none; }
+/* fades only, nothing slides: whatever's on screen is already where it'll be, so a quick tap lands right */
+.sheet > .step-in { animation: fade .22s ease-out; }
+.screen.tab-in { animation: fade .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sheet > .step-in, .screen.tab-in { animation-duration: .12s; } }
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- toast ---------- */

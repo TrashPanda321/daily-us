@@ -281,7 +281,7 @@ const wyrDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "wy
 export function showWyrLog() {
   showSheet(html`<div class="sheet-head"><button class="link" data-action="game-wyr">${icon("back", "‹")} Back</button><b>Past games</b>
     <button class="link strong" data-action="close-overlay">Done</button></div>
-    <div class="games gm-wyr gm-log">${wyrDays().map((d) => {
+    <div class="games gm-wyr gm-log">${wyrDays().length ? "" : html`<p class="muted">Your past games will show here, starting tomorrow.</p>`}${wyrDays().map((d) => {
       const ns = wyrSet(d).map((_, n) => n).filter((n) => mine("wyr", d, n));
       const both = ns.filter((n) => theirs("wyr", d, n)), same = both.filter((n) => mine("wyr", d, n).answer === theirs("wyr", d, n).answer).length;
       return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(d))}</b><span class="muted">${both.length
