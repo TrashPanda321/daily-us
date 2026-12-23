@@ -2,7 +2,7 @@
 // Games: "How well do you know me?" and "Would you rather" (five a day each), the same
 // for both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
 import { $overlay, api, state } from "./state.js";
-import { esc, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
+import { esc, fmtDay, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
@@ -152,10 +152,10 @@ function knowScore() {
   return { me, them, qs };
 }
 
-/** One question's two answers. */
-function knowResult(n) {
-  const [q, opts] = knowSet(today())[n];
-  const m = mine("know", today(), n), t = theirs("know", today(), n), them = esc(partnerName());
+/** One question's two answers (today's, or a past day's for the log). */
+function knowResult(n, d = today()) {
+  const [q, opts] = knowSet(d)[n];
+  const m = mine("know", d, n), t = theirs("know", d, n), them = esc(partnerName());
   const opt = (v) => esc(opts[v] ?? "");
   const mark = (right) => icon(right ? "check" : "close", right ? "✓" : "✗");
   const row = (who, what, right) => html`<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : html` ${mark(right)}`}</b></div>`;
@@ -166,8 +166,35 @@ function knowResult(n) {
     <div class="gm-about"><p class="gm-about-h">About ${them}</p>
       ${t ? row(html`${them} said`, opt(t.answer)) : row(html`${them} said`, "…")}
       ${row("You guessed", opt(m.guess), t ? m.guess === t.answer : null)}</div>
-    ${t ? "" : html`<p class="muted gm-wait">Waiting for ${them} to answer this one.</p>`}`;
+    ${t ? "" : html`<p class="muted gm-wait">${d < today() ? html`${them} didn't answer this one.` : html`Waiting for ${them} to answer this one.`}</p>`}`;
 }
+
+// ---------- the log: every past day's questions, what you each said and guessed ----------
+const knowDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "know" && a.user_id === state.userId && a.day < today()).map((a) => a.day))]
+  .sort().reverse();
+/** Past games, newest first: each day folds open to its questions and both your answers. */
+export function showKnowLog() {
+  const them = esc(partnerName()), days = knowDays();
+  const dayPart = (d) => {
+    const ns = knowSet(d).map((_, n) => n).filter((n) => mine("know", d, n));
+    let me = 0, they = 0, both = 0;
+    for (const n of ns) {
+      const m = mine("know", d, n), t = theirs("know", d, n);
+      if (!t) continue;
+      both++; if (m.guess === t.answer) me++; if (t.guess === m.answer) they++;
+    }
+    return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(d))}</b><span class="muted">${both
+      ? html`You ${me}/${both} · ${them} ${they}/${both}` : html`${ns.length} answered`}</span></summary>
+      ${ns.map((n) => html`<div class="gm-log-q">${knowResult(n, d)}</div>`).joinHtml("")}</details>`;
+  };
+  showSheet(html`<div class="sheet-head"><button class="link" data-action="game-know">${icon("back", "‹")} Back</button><b>Past games</b>
+    <button class="link strong" data-action="close-overlay">Done</button></div>
+    <div class="games gm-know gm-log">
+      ${days.length ? days.map(dayPart).joinHtml("") : html`<p class="muted">Your past games will show here, starting tomorrow.</p>`}
+    </div>`);
+}
+const logButton = () => (knowDays().length
+  ? html`<button class="link gm-log-btn" data-action="game-know-log">${emojiArt("📅")} Past games: see what you each said</button>` : "");
 
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
@@ -184,6 +211,7 @@ export function showKnow(show) {
         <div class="gm-opts" data-gm="guess">${opts.map((o, i) => html`<button
             class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(o)}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
+        ${logButton()}
       </div>`);
     return;
   }
@@ -198,6 +226,7 @@ export function showKnow(show) {
           guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>`
         : ""}
       ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
+      ${logButton()}
     </div>`);
 }
 
@@ -350,6 +379,7 @@ export const actions = {
   "games-edit": () => { gamesEdit(); },
   "games-fav": (el) => { gamesFav(el.dataset.k); },
   "game-know": () => { showKnow(); },
+  "game-know-log": () => { showKnowLog(); },
   "game-wyr": () => { showWyr(); },
   "game-memory": () => { startMemory(); },
   "gm-pick": (el) => { gmPick(el); },

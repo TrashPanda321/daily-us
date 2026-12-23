@@ -105,3 +105,9 @@
   overflow-y: auto; min-height: 0; flex: 0 1 auto; align-content: start; margin: 0 -18px; padding: 0 18px 40px; -webkit-overflow-scrolling: touch; }
 .rd .lt-big { text-align: center; }
 .rd .lt-big .em, .rd .lt-big .ic { width: 84px; height: 84px; }
+/* How well do you know me: past games */
+.gm-log-btn { display: block; margin: 14px auto 0; }
+.gm-log-day > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.gm-log-day > summary::-webkit-details-marker { display: none; }
+.gm-log-q { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.gm-log-q h2 { font-size: 17px; }

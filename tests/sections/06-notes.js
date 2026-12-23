@@ -49,7 +49,22 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click('#overlay [data-gm="answer"] .gm-opt >> nth=0'); await page.click('#overlay [data-gm="guess"] .gm-opt >> nth=1');
   await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
   t("know-me puts each answer by the guess about it, and scores", (await page.$$("#overlay .gm-about")).length === 2 && /Sam guessed/.test(await page.textContent("#overlay .gm-about >> nth=0")) && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
-  await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-wyr]");
+  // the log: a past day's questions with what you each said and guessed
+  await page.evaluate(async () => {
+    const st = await import("/js/app/store.js"), { state } = await import("/js/app/state.js");
+    const d = new Date(Date.now() - 864e5 * 2).toLocaleDateString("en-CA"), at = new Date().toISOString();
+    st.setRows("gameAnswers", [...state.gameAnswers, { id: "p1", user_id: state.userId, game: "know", day: d, n: 0, answer: "2", guess: "3", created_at: at },
+      { id: "p2", user_id: "demo-partner", game: "know", day: d, n: 0, answer: "3", guess: "1", created_at: at }]);
+    (await import("/js/app/games.js")).showKnow();
+  });
+  t("know-me has a Past games button once there's a past day", !!(await page.$("#overlay [data-action=game-know-log]")));
+  await page.click("#overlay [data-action=game-know-log]"); await page.waitForSelector("#overlay .gm-log-day");
+  t("Past games shows the day, its score and both answers", await page.evaluate(() => {
+    const day = document.querySelector("#overlay .gm-log-day"); day.open = true;
+    return /You 1\/1 · Sam 0\/1/.test(day.querySelector("summary").textContent) && day.querySelectorAll(".gm-about").length === 2
+      && /Sam said/.test(day.textContent) && !!document.querySelector("#overlay .sheet-head [data-action=game-know]");
+  }));
+  await page.click("#overlay .sheet-head [data-action=game-know]"); await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-wyr]");
   await page.click("#overlay [data-action=gm-wyr][data-v='0']"); await page.waitForSelector("#overlay .gm-verdict");
   t("would-you-rather says you matched", /matched/.test(await page.textContent("#overlay .gm-verdict")));
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=game-memory]"); await page.waitForSelector("#overlay .gm-card");
