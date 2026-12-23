@@ -2,7 +2,7 @@
 // App lock: a 4-digit passcode, kept on this device and on your account (app/prefs.js).
 // The passcode itself is never stored: only a salted PBKDF2 hash of it.
 import { html } from "./html.js";
-import { appVersion, appVersionReady, inApp, toApp } from "../app/native.js";
+import { inApp, toApp } from "../app/native.js";
 import { saveLocal } from "./storage.js";
 import { ART, MINI, clipFor, lockArt, photoArt, rain } from "./lock-art.js";
 
@@ -62,12 +62,6 @@ async function bioAsk(setUp = false) {
   const r = await toApp("bio-ask", { setUp }, 120000).catch(() => null);
   return { passed: !!(r?.ok && r.passed === true), why: String(r?.why || "") };
 }
-/** App 2.3: listens for her finger with no box over the app, while the lock screen shows. Resolves once: { passed, why }. */
-async function bioListen() {
-  const r = await toApp("bio-listen", {}, 3600000).catch(() => null);
-  return { passed: !!(r?.ok && r.passed === true), why: String(r?.why || "unsupported") };
-}
-const bioQuiet = () => bioOn() && parseFloat(appVersion()) >= 2.3;
 /** Turns it on (only once her finger has passed) or off (the phone forgets its key too). */
 export async function setBio(on) {
   if (!on) { localStorage.removeItem(BIO_KEY); if (inApp) toApp("bio-off", {}, 3000).catch(() => {}); return true; } // an older app keeps no key
@@ -189,8 +183,6 @@ function showScreen(mode, { onForgot } = {}) {
 
     const finish = (ok, how = "passcode") => {
       if (ok && mode === "unlock") unlockedBy = { how, touches: padTouches, keys: padKeys };
-      if (listening) { listening = false; toApp("bio-stop", {}, 2000).catch(() => {}); } // opened another way: stop listening for her finger
-      document.removeEventListener("visibilitychange", onBack);
       clearInterval(waitTimer); clearInterval(clockTimer); clearInterval(cdTimer);
       document.removeEventListener("keydown", onKey, true);
       const el = root;
@@ -253,27 +245,7 @@ function showScreen(mode, { onForgot } = {}) {
       bioBusy = false;
       if (r.why === "changed") { setBio(false); if (root === shown) say("A fingerprint was added to this phone, so fingerprint unlock is off. Use your passcode, then turn it back on in Settings."); }
       if (r.passed && root && root === shown) { localStorage.removeItem(TRIES_KEY); finish(true, "fingerprint"); }
-      else if (root && root === shown && r.why !== "changed") setTimeout(listen, 300); // back to listening for her finger (app 2.3)
     };
-
-    // app 2.3: her finger on the sensor opens it, with no box over the app (where the phone allows it)
-    let listening = false;
-    const $hint = root.querySelector(".lk-hint");
-    const listen = async () => {
-      await appVersionReady; // the lock shows before the app has said which version it is
-      if (mode !== "unlock" || !bioQuiet() || listening || document.visibilityState !== "visible") return;
-      listening = true; $hint.textContent = "Touch the fingerprint sensor";
-      const shown = root, r = await bioListen();
-      if (root !== shown) return; // the lock has gone
-      listening = false;
-      if (r.passed) { localStorage.removeItem(TRIES_KEY); finish(true, "fingerprint"); return; }
-      if (r.why !== "stopped") $hint.textContent = "";
-      if (r.why === "changed") { setBio(false); say("A fingerprint was added to this phone, so fingerprint unlock is off. Use your passcode, then turn it back on in Settings."); }
-      else if (r.why === "lockout") say("Too many tries with a fingerprint. Use your passcode.");
-    };
-    const onBack = () => { if (document.visibilityState === "visible") setTimeout(listen, 300); }; // the app stops listening when it's put away
-    document.addEventListener("visibilitychange", onBack);
-    listen();
 
     const openUp = () => {
       if (!root?.classList.contains("lk-closed")) return;
