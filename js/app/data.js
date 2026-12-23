@@ -25,11 +25,11 @@ export async function loadAll() {
   const keep = (p) => p.catch(() => undefined);
   try {
     const lists = ["reactions", "notes", "countdowns", "trips", "messages", "day_notes"];
-    const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, cycle, reactLooks, letters, bucket, pups, games, rounds, ...rows] = await Promise.all([
+    const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, replies, cycle, reactLooks, letters, bucket, pups, games, rounds, ...rows] = await Promise.all([
       api.listMembers(), api.listPhotos(), api.listExtras(),
       api.listWeather ? api.listWeather().catch(() => null) : null, api.listCovers().catch(() => null),
       marksDone ? undefined : keep(api.listMarks()), // undefined: try again next time
-      keep(api.getPrefs()), keep(api.listSecrets()), keep(api.surpriseOwners()),
+      keep(api.getPrefs()), keep(api.listSecrets()), keep(api.surpriseOwners()), keep(api.listReplies()),
       keep(api.listCycle()), keep(api.listReactLooks()), keep(api.listLetters()), keep(api.listBucket()),
       keep(api.listPups()), keep(api.listGames(today())), keep(api.listRounds()),
       ...lists.map((t) => keep(api.list(t)))]);
@@ -48,6 +48,7 @@ export async function loadAll() {
     if (trips) setRows("trips", trips);
     if (secrets) setRows("cdSecrets", secrets);
     if (surprises) setRows("cdSurprises", surprises);
+    if (replies) setRows("cdReplies", replies); // missing (SQL not run yet): no answer box
     if (rounds) { setRows("rounds", rounds); refreshOpenRound(); }
     if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
     if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); }

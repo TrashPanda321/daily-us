@@ -130,9 +130,36 @@ export async function openSurprise(id) {
           ? html`<img class="cd-secret-img" alt="" data-path="${esc(s.path)}"
             ${imageUrls.get(s.path) ? html`src="${imageUrls.get(s.path)}"` : ""}>`
           : ""}
-        ${s.body ? html`<p class="cd-secret-text">${esc(s.body)}</p>` : ""}</div>`).joinHtml("") : html`<p
+        ${s.body ? html`<p class="cd-secret-text">${esc(s.body)}</p>` : ""}
+        ${replyPart(c, s)}</div>`).joinHtml("") : html`<p
             class="muted">Couldn't open it right now. Try again in a moment.</p>`}
     </div>`);
+}
+
+/** Under a surprise: theirs to you gets your answer (write it, or change it); yours shows their answer. */
+function replyPart(c, s) {
+  if (!state.cdReplies) return ""; // the database can't keep answers yet
+  const theirs = s.user_id !== state.userId;
+  const r = state.cdReplies.find((x) => x.countdown_id === c.id && x.to_user === s.user_id && x.user_id !== s.user_id);
+  if (!theirs) return r
+    ? html`<div class="cd-reply"><span class="muted">${icon("letter", "💌")} ${esc(partnerName())} answered</span><p class="cd-secret-text">${esc(r.body)}</p></div>`
+    : html`<p class="muted small cd-reply">No answer from ${esc(partnerName())} yet.</p>`;
+  return html`<form class="cd-reply" data-cd-reply="${c.id}" data-to="${s.user_id}">
+    <label><span class="muted">${r ? "Your answer" : html`Answer ${esc(partnerName())}`}</span><textarea name="reply" rows="3" maxlength="1000"
+      placeholder="Write back…">${r ? esc(r.body) : ""}</textarea></label>
+    <button class="btn primary" type="button" data-action="cd-reply">${r ? "Change my answer" : "Send"}</button></form>`;
+}
+/** Sends your answer to your partner's surprise. */
+async function sendReply(btn) {
+  const f = btn.closest("form[data-cd-reply]"), body = f?.reply.value.trim();
+  if (!f || !body) return;
+  btn.disabled = true;
+  try {
+    const row = await api.saveReply(f.dataset.cdReply, f.dataset.to, body);
+    setRows("cdReplies", [...(state.cdReplies || []).filter((x) => !(x.countdown_id === row.countdown_id && x.user_id === row.user_id)), row]);
+    toast("Sent 💌");
+    openSurprise(f.dataset.cdReply);
+  } catch (e) { toast(friendlyError(e)); } finally { btn.disabled = false; } // kept in the box to try again
 }
 
 /** Keep the next countdown on this phone so the lock screen can show it before the app loads. */
@@ -328,6 +355,7 @@ export const actions = {
     document.querySelector("[data-countdown-form]")?.scrollIntoView({ behavior: "smooth", block: "start" });
   },
   "cd-surprise": (el) => { openSurprise(el.dataset.id); },
+  "cd-reply": (el) => { sendReply(el); },
   "cd-party-close": () => {
     closeParty(); render();
   },

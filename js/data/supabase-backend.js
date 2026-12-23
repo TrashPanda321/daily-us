@@ -458,6 +458,20 @@ export class SupabaseBackend {
     if (error) throw error;
     return data;
   }
+  /** Answers to countdown surprises (supabase countdown-replies.sql): yours, and the ones to your surprises. */
+  async listReplies() {
+    const { data, error } = await this.sb.from("countdown_replies").select("countdown_id,to_user,user_id,body,created_at");
+    if (error) throw error;
+    return data;
+  }
+  /** Answer (or change your answer to) your partner's surprise in a countdown that has opened. */
+  async saveReply(countdownId, toUser, body) {
+    const userId = await this.getUserId();
+    const { data, error } = await this.sb.from("countdown_replies").upsert({ countdown_id: countdownId, to_user: toUser, user_id: userId, body }, { onConflict: "countdown_id,user_id" })
+      .select("countdown_id,to_user,user_id,body,created_at").single();
+    if (error) throw error;
+    return data;
+  }
   async uploadSecretPhoto(blob) {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret");
   }

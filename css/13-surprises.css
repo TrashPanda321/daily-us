@@ -103,3 +103,9 @@
 .rv-mood-row span { display: flex; gap: 14px; }
 .rv-mood-row i { font-style: normal; font-size: 34px; display: grid; justify-items: center; }
 .rv-mood-row small { font-size: 13px; opacity: .8; }
+/* answering a surprise (under your partner's), and their answer (under yours) */
+.cd-reply { width: 100%; display: grid; gap: 8px; text-align: left; margin-top: 4px; }
+.cd-reply label { display: grid; gap: 6px; }
+.cd-reply textarea { width: 100%; box-sizing: border-box; }
+.cd-reply .btn { justify-self: center; }
+p.cd-reply { text-align: center; }

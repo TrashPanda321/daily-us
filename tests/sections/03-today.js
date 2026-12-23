@@ -110,6 +110,19 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
   t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
+  // answering their surprise: a box under theirs, none under yours (which waits for their answer)
+  t("you can answer their surprise", (await page.$$(".cd-surprise form[data-cd-reply] textarea")).length === 1);
+  t("yours waits for their answer", /No answer from .* yet/.test(await page.textContent(".cd-surprise")));
+  await page.fill(".cd-surprise form[data-cd-reply] textarea", "Best surprise ever 🥰");
+  await page.click(".cd-surprise [data-action=cd-reply]");
+  await page.waitForFunction(() => /Change my answer/.test(document.querySelector(".cd-surprise")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
+  t("your answer is sent and kept (you can change it)", await page.evaluate(() => /Change my answer/.test(document.querySelector(".cd-surprise").textContent)
+    && document.querySelector(".cd-surprise textarea").value === "Best surprise ever 🥰"
+    && JSON.parse(localStorage.getItem("daily-us-demo")).countdown_replies?.some((r) => r.body === "Best surprise ever 🥰" && r.user_id === "demo-me" && r.to_user !== "demo-me")));
+  t("no answer box before the database can keep them", await page.evaluate(async () => {
+    const st = await import("/js/app/store.js"), { state } = await import("/js/app/state.js"), id = document.querySelector("form[data-cd-reply]").dataset.cdReply;
+    const was = state.cdReplies; st.setRows("cdReplies", null); await (await import("/js/app/cards.js")).openSurprise(id);
+    const none = !document.querySelector(".cd-reply"); st.setRows("cdReplies", was); await (await import("/js/app/cards.js")).openSurprise(id); return none; }));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));

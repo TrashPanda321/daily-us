@@ -184,6 +184,14 @@ export class DemoBackend {
 
   async listSecrets() { return structuredClone(this.db.countdown_secrets || []); }
   async surpriseOwners() { return (this.db.countdown_secrets || []).map(({ countdown_id, user_id }) => ({ countdown_id, user_id })); }
+  async listReplies() { return structuredClone(this.db.countdown_replies || []); }
+  async saveReply(countdownId, toUser, body) {
+    const list = (this.db.countdown_replies ||= []), row = { countdown_id: countdownId, to_user: toUser, user_id: ME, body, created_at: new Date().toISOString() };
+    const i = list.findIndex((r) => r.countdown_id === countdownId && r.user_id === ME);
+    if (i >= 0) list[i] = row; else list.push(row);
+    this.save();
+    return structuredClone(row);
+  }
   async saveSecret(countdownId, body, path) {
     const list = (this.db.countdown_secrets ||= []);
     const i = list.findIndex((s) => s.countdown_id === countdownId && s.user_id === ME);

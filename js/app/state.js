@@ -46,6 +46,7 @@ export const state = {
   reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles
   cdSecrets: [], // the surprises you can see: yours, and your partner's once their day has come
   cdSurprises: [], // { countdown_id, user_id }: who has hidden one where
+  cdReplies: null, // answers to surprises; null until the database has them (countdown-replies.sql): no answer box till then
   marksSynced: false, // what you've opened and solved has been matched up with your account this time the app opened
   dayNotes: [],        // "What we did": one shared note per day
   messages: [],
