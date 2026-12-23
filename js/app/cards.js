@@ -203,16 +203,20 @@ export function countdownsCard() {
   if (!up.length) return html`<section class="card card-tap countdowns">
     <button class="link cd-manage" data-action="manage-countdowns">${icon("hourglass", "⏳")} Add a countdown:
       your next date, a trip, an anniversary…</button></section>`;
-  const more = up.length - 2;
-  // the next two stay out; the rest fold into one button, in a box that scrolls
+  // Like the bucket list: the heading opens them all (and New countdown); under it, the next two show
+  // and the rest scroll up into view in the same box.
+  if (up.length > 2) setTimeout(fitTwo, 0);
   return html`<section class="card countdowns">
-    <div class="stack-box">${up.slice(0, 2).map(row).joinHtml("")}</div>
-    <details class="add-menu cd-menu">
-      <summary class="btn">${icon("hourglass", "⏳")} ${more ? `${more} more countdown${more === 1 ? "" : "s"}` : "Countdowns"}</summary>
-      <div class="add-list">${up.slice(2).map((c) => html`<div class="add-item cd-item">${row(c)}</div>`).joinHtml("")}
-        <button class="add-item" data-action="manage-countdowns">${icon("pencil", "✏️")} Manage countdowns</button></div>
-    </details>
+    <button class="link cd-manage cd-head" data-action="manage-countdowns">${icon("hourglass", "⏳")} Countdowns <span
+      class="muted">· ${up.length} coming up</span></button>
+    <div class="stack-box${up.length > 2 ? " scroll cd-scroll" : ""}">${up.map(row).joinHtml("")}</div>
+    ${up.length > 2 ? html`<div class="scroll-more muted">${icon("scroll", "↕️")} Scroll for all ${up.length}</div>` : ""}
   </section>`;
+}
+/** The countdown box on Today is as tall as its first two. */
+function fitTwo() {
+  const box = document.querySelector(".cd-scroll"), second = box?.children[1];
+  if (second) box.style.maxHeight = `${second.offsetTop - box.firstElementChild.offsetTop + second.offsetHeight + 4}px`;
 }
 
 export const CD_EMOJI = ["💕", "✈️", "💍", "🎂", "🏖️", "🎄", "🎉", "🍷", "🏡", "🎟️", "📅"];

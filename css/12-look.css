@@ -262,8 +262,6 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .notes-menu > summary { position: relative; }
 .notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
 .add-item { position: relative; overflow: hidden; } /* keeps each item's hidden file picker inside that item */
-.cd-menu { margin-top: 10px; }
-.cd-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
 .add-item.cd-item { display: block; cursor: default; color: inherit; font-weight: inherit; }
 /* lock screen: the next countdown under the heart */
 .lk-cd { margin: 14px 0 0; text-align: center; color: #fff; }
@@ -307,5 +305,7 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .cd-new { width: 100%; margin-bottom: 14px; }
 .cd-fold > summary { cursor: pointer; list-style: none; padding: 12px 4px; font-weight: 600; }
 .cd-fold > summary::-webkit-details-marker { display: none; }
-/* Today: the rest of the countdowns scroll inside the open menu instead of stretching the page */
-.cd-menu .add-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* Today: countdowns like the bucket list, a heading that opens them all, then the next two, the rest scroll into view */
+.countdowns .cd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.stack-box.cd-scroll { max-height: 170px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent); }
