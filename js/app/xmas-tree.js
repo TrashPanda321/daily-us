@@ -23,10 +23,10 @@ import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 // Where things sit on the picture, in % of its width and height (set to the tree picture once it's made).
 // ORNAMENTS: hooks for the photo baubles, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
 const ORNAMENTS = [
-  [50, 22], [44, 30], [56, 31], [39, 39], [50, 38], [61, 40], [35, 48], [46, 47], [56, 49], [66, 48],
-  [31, 57], [41, 56], [51, 58], [61, 57], [70, 56], [28, 66], [38, 65], [48, 67], [58, 66], [68, 65], [74, 64]
+  [57.9, 33.9], [62.1, 44.4], [33.6, 46.7], [45, 46.9], [31.8, 53.6], [63.9, 56.1], [40.7, 56.1], [49.3, 56.7],
+  [33.6, 59.4], [66.4, 63.9], [30.7, 66.7], [45.7, 68.1], [50.4, 70.8]
 ];
-const PRESENTS = [[14, 80, 18, 14], [34, 82, 16, 13], [52, 81, 17, 14], [70, 80, 17, 15]];
+const PRESENTS = [[38.6, 73.9, 10.7, 13.3], [49.3, 80.3, 5, 8.6], [54.3, 80, 8.9, 9.4], [36.1, 82.5, 5.7, 6.4]];
 const SEEN_KEY = (id) => `daily-us-gift-${id}`;
 
 const mine = (g) => g.from_user === state.userId;
@@ -34,7 +34,7 @@ const arrived = (g) => g.day <= today();
 /** Gifts that can be watched: given to you (the database hands them over from their day), or yours once their day has come. */
 const watchable = () => state.gifts.filter((g) => g.path && arrived(g)).sort((a, b) => b.day.localeCompare(a.day));
 
-const PUPS = 6; // how many of the ornaments are the dogs (from the Pups album)
+const PUPS = 4; // how many of the ornaments are the dogs (from the Pups album)
 /** The ornaments: your most-loved photos (the same rule as Year in review), with some of the dogs mixed in. */
 function lovedPhotos(n) {
   const loves = (i) => reactionsFor(i.id).length;
