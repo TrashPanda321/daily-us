@@ -41,6 +41,7 @@ section("christmas", async ({ page, t, go, img }) => {
     const paths = new Set([...state.photos, ...state.extras].filter((x) => dogs.has(x.id)).map((x) => x.path));
     return [...document.querySelectorAll("#xmas .xm-orn img")].some((i) => paths.has(i.dataset.path));
   }));
+  t("a plain picture has no painted-in photos to tap", await page.$$eval("#xmas .xm-keep", (bs) => bs.every((b) => b.hidden)));
   t("the picture sits at its own shape, ornaments over it", await page.$eval("#xmas .xm-pic", (b) => parseFloat(b.style.width) > 50 && parseFloat(b.style.height) > 50));
   await page.$eval("#xmas .xm-orn", (b) => b.click()); // (the pop-in waits on the paused test clock)
   t("an ornament tapped shows its photo big", !(await page.$eval("#xmas .xm-zoom", (z) => z.hidden)));

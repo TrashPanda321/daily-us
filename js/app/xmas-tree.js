@@ -21,9 +21,12 @@ import { saveLocal } from "../features/storage.js";
 import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
 // Where things sit on the tree picture, in % of its width and height.
-// ORNAMENTS: centres of its empty gold frames, top to bottom (four more frames already hold photos in the picture itself).
-// PRESENTS: [left, top, width, height] of each present under it.
+// ORNAMENTS: centres of its empty gold frames, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
+// KEEPSAKES: frames with a photo painted in. The picture file may carry those photos whole, as a column of squares to the
+// right of the tree (top to bottom in this order), so tapping the frame shows the photo big; the app never holds them.
 const ORNAMENTS = [[56.8, 28.6], [49.9, 39], [31.5, 42.2], [68.6, 51.5], [28.1, 54.4], [36.6, 61.1], [69.9, 63.2]];
+const KEEPSAKES = [[39.3, 30.9], [64.3, 37.3], [44.4, 55.4], [55.8, 65.8]];
+const TREE_SHAPE = 1536 / 2752; // the tree's own width / height
 const PRESENTS = [[20.7, 68, 10.3, 7.4], [36, 68.2, 20, 13], [52, 73.6, 9.6, 6.8], [61.6, 74.2, 11.6, 6.2]];
 const SEEN_KEY = (id) => `daily-us-gift-${id}`;
 
@@ -112,13 +115,14 @@ export function playGift(s) {
         ${pics.map((p, n) => html`<button class="xm-orn" data-xm="orn" data-n="${n}"
           style="left:${pct(ORNAMENTS[n][0])};top:${pct(ORNAMENTS[n][1])};animation-delay:${0.6 + n * 0.12}s"><img
           alt="" data-path="${esc(p.path)}"></button>`).joinHtml("")}
+        ${KEEPSAKES.map(([x, y], n) => html`<button class="xm-orn xm-keep" data-xm="keep" data-n="${n}" aria-label="A photo" hidden
+          style="left:${pct(x)};top:${pct(y)}"></button>`).joinHtml("")}
         ${PRESENTS.map(([l, t, w, h], n) => html`<button class="xm-present" data-xm="present" data-n="${n}" aria-label="A present"
-          style="left:${pct(l)};top:${pct(t)};width:${pct(w)};height:${pct(h)};--bx:${pct(l * 100 / (100 - w))};--by:${pct(t * 100 / (100 - h))};
-          --bw:${pct(10000 / w)};--bh:${pct(10000 / h)}"></button>`).joinHtml("")}
+          style="left:${pct(l)};top:${pct(t)};width:${pct(w)};height:${pct(h)}"></button>`).joinHtml("")}
       </div></div>
       <p class="xm-hint">Tap the presents under the tree</p>
     </div>
-    <div class="xm-zoom" hidden><img alt=""></div>
+    <div class="xm-zoom" hidden><img alt=""><div class="xm-zoom-keep" hidden></div></div>
     <div class="xm-letter" hidden><article class="xm-paper">
       <div class="xm-paper-gift">${emojiArt("🎁")}</div>
       <h2>${esc(heading(s))}</h2>
@@ -131,11 +135,25 @@ export function playGift(s) {
   // the presents under the tree shake the picture itself: each one shows its own piece of it
   const tree = root.querySelector(".xm-tree");
   const frame = root.querySelector(".xm-frame"), box = root.querySelector(".xm-pic");
-  const fit = () => { // the picture at its own shape, filling the screen; ornaments and presents sit on it in %
+  let cut = { tw: 0, side: 0, nw: 0, nh: 0 };
+  const fit = () => { // the tree at its own shape, filling the screen; ornaments and presents sit on it in %
     if (!root || !tree.naturalWidth) return;
-    const k = Math.max(frame.clientWidth / tree.naturalWidth, frame.clientHeight / tree.naturalHeight);
-    box.style.width = `${Math.round(tree.naturalWidth * k)}px`;
-    box.style.height = `${Math.round(tree.naturalHeight * k)}px`;
+    const nw = tree.naturalWidth, nh = tree.naturalHeight, tw0 = Math.round(nh * TREE_SHAPE);
+    const extra = nw - tw0; // a column of exactly one square per keepsake beside the tree, or none
+    const side = extra > 8 && Math.abs(extra * KEEPSAKES.length - nh) <= KEEPSAKES.length * 2 ? extra : 0;
+    const tw = side ? tw0 : nw, kept = side ? KEEPSAKES.length : 0;
+    cut = { tw, side, nw, nh };
+    const k = Math.max(frame.clientWidth / tw, frame.clientHeight / nh), bw = tw * k, bh = nh * k;
+    box.style.width = `${Math.round(bw)}px`;
+    box.style.height = `${Math.round(bh)}px`;
+    tree.style.width = `${Math.round(nw * k)}px`;
+    tree.style.height = `${Math.round(bh)}px`;
+    root.querySelectorAll(".xm-keep").forEach((b) => { b.hidden = Number(b.dataset.n) >= kept; });
+    root.querySelectorAll(".xm-present").forEach((b) => { // each present shows its own piece of the picture
+      const [l, t] = PRESENTS[Number(b.dataset.n)];
+      b.style.backgroundSize = `${nw * k}px ${bh}px`;
+      b.style.backgroundPosition = `${-l / 100 * bw}px ${-t / 100 * bh}px`;
+    });
   };
   const paint = () => { if (tree.src) root.style.setProperty("--xm-tree", `url("${tree.src}")`); fit(); };
   addEventListener("resize", fit);
@@ -154,6 +172,16 @@ export function playGift(s) {
     } else if (what === "orn") {
       const z = root.querySelector(".xm-zoom");
       z.querySelector("img").src = b.querySelector("img").src;
+      z.querySelector("img").hidden = false;
+      z.querySelector(".xm-zoom-keep").hidden = true;
+      z.hidden = false;
+    } else if (what === "keep" && cut.side) { // a painted-in photo: its whole square from beside the tree
+      const z = root.querySelector(".xm-zoom"), sq = z.querySelector(".xm-zoom-keep");
+      const S = Math.min(innerWidth, innerHeight) - 48, f = S / cut.side;
+      Object.assign(sq.style, { width: `${S}px`, height: `${S}px`, backgroundSize: `${cut.nw * f}px ${cut.nh * f}px`,
+        backgroundPosition: `${-cut.tw * f}px ${-Number(b.dataset.n) * S}px` });
+      z.querySelector("img").hidden = true;
+      sq.hidden = false;
       z.hidden = false;
     } else if (what === "present") {
       b.classList.remove("shake");
