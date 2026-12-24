@@ -480,17 +480,18 @@ export class SupabaseBackend {
   }
   /** Gifts: yours always; the other's only from its day (the database won't hand it over before). */
   async listGifts() {
-    const { data, error } = await this.sb.from("gifts").select("id,from_user,day,title,body,path,created_at").order("day");
+    const { data, error } = await this.sb.from("gifts").select("id,from_user,day,title,body,path,photos,created_at").order("day");
     if (error) throw error;
     return data || [];
   }
   /** Set (or change) a gift; the id is made on the phone, so a retried first save can't make two. */
   async saveGift(row) {
-    const { id, day, title, body, path } = row;
+    const { id, day, title, body, path, photos = [] } = row;
     const { data: had, error: e1 } = await this.sb.from("gifts").select("id").eq("id", id).maybeSingle();
     if (e1) throw e1;
-    const q = had ? this.sb.from("gifts").update({ day, title, body, path }).eq("id", id) : this.sb.from("gifts").insert({ id, day, title, body, path });
-    const { data, error } = await q.select("id,from_user,day,title,body,path,created_at").single();
+    const q = had ? this.sb.from("gifts").update({ day, title, body, path, photos }).eq("id", id)
+      : this.sb.from("gifts").insert({ id, day, title, body, path, photos });
+    const { data, error } = await q.select("id,from_user,day,title,body,path,photos,created_at").single();
     if (error) throw error;
     return data;
   }

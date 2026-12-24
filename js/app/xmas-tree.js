@@ -47,6 +47,14 @@ function lovedPhotos(n) {
   return out.slice(0, n);
 }
 
+/** What hangs on the tree: the giver's own ornament photos, spread through it, then the most-loved photos fill the rest. */
+function ornamentPhotos(g) {
+  const n = ORNAMENTS.length, own = (g.photos || []).slice(0, n).map((path) => ({ path }));
+  const out = lovedPhotos(n - own.length);
+  own.forEach((p, k) => out.splice(Math.min(out.length, Math.round(k * (n / own.length))), 0, p));
+  return out.slice(0, n);
+}
+
 /** On opening the app (after the passcode) on or after its day: a gift given to you plays once by itself on this phone. */
 export function giftOnOpen() {
   const g = watchable().find((x) => !mine(x) && !seen(x));
@@ -94,7 +102,7 @@ export function closeChristmas() {
 export function playGift(s) {
   if (!s?.path) return;
   closeChristmas();
-  const pics = lovedPhotos(ORNAMENTS.length);
+  const pics = ornamentPhotos(s);
   const pct = (v) => `${v}%`;
   root = document.createElement("div");
   root.id = "xmas";
@@ -189,6 +197,11 @@ export function openGiftSetup() {
       <label class="btn cd-secret-pick">${icon("camera", "📷")} <span data-gift-pic-label>${g?.path ? "Change the picture" : "Add the picture"}</span><input
         class="file" name="picture" data-gift-pic type="file" accept="image/*"></label>
       ${g?.path ? html`<img class="cd-secret-img" alt="" data-path="${esc(g.path)}">` : ""}
+      <label class="btn cd-secret-pick">${icon("camera", "📷")} <span data-gift-pic-label>${g?.photos?.length
+        ? `Change the ornament photos (${g.photos.length})` : "Add ornament photos"}</span><input
+        class="file" name="photos" data-gift-pic data-gift-photos type="file" accept="image/*" multiple></label>
+      <p class="muted">Up to ${ORNAMENTS.length}. They hang on the tree first; your most-loved photos fill the rest.</p>
+      ${g?.photos?.length ? html`<div class="gift-thumbs">${g.photos.map((p) => html`<img alt="" data-path="${esc(p)}">`).joinHtml("")}</div>` : ""}
       <button class="btn primary" type="submit">${g ? "Save" : "Set the gift"}</button>
       ${g?.path ? html`<button class="btn" type="button" data-action="play-gift" data-id="${g.id}">Preview</button>` : ""}
       ${g ? html`<button class="link danger" type="button" data-action="delete-gift" data-id="${g.id}">Take it back</button>` : ""}
@@ -203,15 +216,23 @@ export async function saveGift(form) {
     let path = old?.path || null;
     if (data.picture && data.picture.size) { toast("Wrapping your picture…", 60000); path = await api.uploadGiftPhoto(await preparePhoto(data.picture)); }
     if (!path) { toast("Add the picture first."); return; }
-    const row = await api.saveGift({ id: old?.id || crypto.randomUUID(), day: data.day, title: data.title.trim() || null, body: data.body.trim() || null, path });
+    let photos = old?.photos || [];
+    const picked = [...(form.querySelector("[data-gift-photos]")?.files || [])].slice(0, ORNAMENTS.length);
+    if (picked.length) {
+      toast("Wrapping your photos…", 60000);
+      photos = [];
+      for (const f of picked) photos.push(await api.uploadGiftPhoto(await preparePhoto(f)));
+    }
+    const row = await api.saveGift({ id: old?.id || crypto.randomUUID(), day: data.day, title: data.title.trim() || null,
+      body: data.body.trim() || null, path, photos });
     if (old) updateRow(old, row); else addRow("gifts", row);
     toast("Your gift is set ✓");
     openGiftSetup();
   } catch (e) { toast(friendlyError(e)); } finally { btn.disabled = false; }
 }
 export function giftPicPicked(input) {
-  const label = input.closest("label")?.querySelector("[data-gift-pic-label]");
-  if (label && input.files?.length) label.textContent = "Picture added ✓";
+  const label = input.closest("label")?.querySelector("[data-gift-pic-label]"), n = input.files?.length || 0;
+  if (label && n) label.textContent = input.multiple ? `${Math.min(n, ORNAMENTS.length)} ornament photo${n > 1 ? "s" : ""} added ✓` : "Picture added ✓";
 }
 
 export const actions = {

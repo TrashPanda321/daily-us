@@ -78,11 +78,16 @@ section("christmas", async ({ page, t, go, img }) => {
   t("…/#gift opens the setup", true);
   await page.fill("#overlay [name=title]", "Merry Christmas Sam");
   await page.fill("#overlay [name=body]", "Love you.");
-  await page.setInputFiles("#overlay [data-gift-pic]", img);
+  await page.setInputFiles("#overlay [data-gift-pic]:not([data-gift-photos])", img);
+  await page.setInputFiles("#overlay [data-gift-photos]", [img, { ...img, name: "two.jpg" }]);
   await page.click("#overlay [data-gift-form] [type=submit]");
   await page.waitForSelector("#overlay [data-action=play-gift]");
   const mine = await page.evaluate(async () => { const { api, state } = await import("/js/app/state.js"); return api.db.gifts.find((g) => g.from_user === state.userId); });
   t("your gift is saved with its picture, heading and message", mine?.title === "Merry Christmas Sam" && mine.body === "Love you." && !!mine.path, JSON.stringify(mine));
+  t("and with the ornament photos you picked", mine?.photos?.length === 2, JSON.stringify(mine?.photos));
   await page.click("#overlay [data-action=play-gift]");
   t("Preview plays it", !!(await page.$("#xmas .xm-gift")));
+  const hung = await page.$$eval("#xmas .xm-orn img", (is) => is.map((i) => i.dataset.path));
+  t("your ornament photos hang on the tree, and loved photos fill the rest",
+    mine.photos.every((p) => hung.includes(p)) && hung.length > mine.photos.length, JSON.stringify(hung));
 });
