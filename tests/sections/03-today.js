@@ -214,7 +214,7 @@ section("today", async ({ page, t, go, db, img }) => {
     t("tapping your weather shows 24 hours and the week", (await page.$$("#overlay .wx-hr")).length === 24 && (live ? days >= 6 && days <= 8 : days === 7),
       `${(await page.$$("#overlay .wx-hr")).length} hours, ${(await page.$$("#overlay .wx-day")).length} days`);
     const day2 = await page.textContent("#overlay .wx-day:nth-of-type(2)");
-    t("each day has its high and low", live ? /day[\s\S]*-?\d+°[\s\S]*-?\d+°/.test(day2) : /Monday[\s\S]*61°[\s\S]*79°/.test(day2), day2);
+    t("each day has its high and low", live ? /day[\s\S]*-?\d+°[\s\S]*-?\d+°/i.test(day2) : /Monday[\s\S]*61°[\s\S]*79°/.test(day2), day2);
     await page.click("#overlay [data-action=open-weather]"); await page.waitForSelector("#overlay .wx-pair");
     await page.click("#overlay [data-action=weather-forecast][data-who=them]");
     await page.waitForFunction(() => /forecast shows once/.test(document.querySelector("#overlay").textContent), null, { timeout: 8000 });
