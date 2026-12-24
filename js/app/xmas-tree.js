@@ -125,7 +125,6 @@ export function playGift(s) {
       <div class="xm-paper-gift">${emojiArt("🎁")}</div>
       <h2>${esc(heading(s))}</h2>
       ${message(s) ? html`<p class="xm-body">${esc(message(s))}</p>` : ""}
-      <div class="xm-sign">— ${esc(mine(s) ? "You" : partnerName())}</div>
       <button class="btn primary" data-xm="done">Merry Christmas ${icon("hearts", "💞")}</button>
     </article></div>`;
   document.body.appendChild(root);

@@ -83,7 +83,6 @@
 .xm-paper-gift img, .xm-paper-gift .ic { width: 54px; height: 54px; }
 .xm-paper h2 { margin: 6px 0 12px; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 40px; line-height: 1.15; color: #b5132f; }
 .xm-body { margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; line-height: 1.55; text-align: left; }
-.xm-sign { text-align: right; font-family: "Great Vibes", cursive; font-size: 28px; margin-bottom: 16px; }
 .xm-paper .btn { width: 100%; }
 @keyframes xm-unfold { from { opacity: 0; transform: translateY(30px) scale(.9) rotate(-2deg); } }
 

@@ -53,7 +53,7 @@ section("christmas", async ({ page, t, go, img }) => {
     if (!(await page.$eval("#xmas .xm-letter", (l) => l.hidden))) { opened = true; break; }
   }
   t("one of the presents opens the message", opened);
-  t("the message reads as a love note, signed by them", /Every day with you is a gift\./.test(await page.textContent("#xmas .xm-body")) && /—/.test(await page.textContent("#xmas .xm-sign")));
+  t("the message reads as a love note, signed only as they wrote it", /Every day with you is a gift\./.test(await page.textContent("#xmas .xm-body")) && !(await page.$("#xmas .xm-sign")));
   await page.click("#xmas [data-xm=done]");
   t("then it opens Today", !(await page.$("#xmas")) && !!(await page.$(".pair")));
 
