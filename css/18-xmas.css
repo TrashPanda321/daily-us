@@ -78,10 +78,13 @@
 .xm-letter { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 22px; background: rgba(10, 3, 6, .7);
   overflow-y: auto; animation: fade .6s; }
 .xm-letter[hidden] { display: none; }
-.xm-paper { width: min(100%, 420px); padding: 26px 22px 22px; border-radius: 18px; text-align: center; color: #3b1d26;
-  background: linear-gradient(180deg, #fffaf3, #fff1ea); box-shadow: 0 16px 50px rgba(0, 0, 0, .5); animation: xm-unfold .8s cubic-bezier(.2, .9, .3, 1.2); }
+/* the note: the app's own page (its colours, and the Look background art, as a sheet has), with a gold edge */
+.xm-paper { width: min(100%, 420px); padding: 26px 22px 22px; border-radius: 18px; text-align: center; color: var(--text);
+  background: var(--bg); border: 1.5px solid rgba(222, 178, 92, .8); box-shadow: 0 16px 50px rgba(0, 0, 0, .5); animation: xm-unfold .8s cubic-bezier(.2, .9, .3, 1.2); }
+:root[data-look-bg="pink"] .xm-paper { background: linear-gradient(var(--look-wash), var(--look-wash)), url(../art/bg-pink.webp) center / cover; }
+:root[data-look-bg="satin"] .xm-paper { background: linear-gradient(var(--look-wash), var(--look-wash)), url(../art/bg-satin.webp) center / cover; }
 .xm-paper-gift img, .xm-paper-gift .ic { width: 54px; height: 54px; }
-.xm-paper h2 { margin: 6px 0 12px; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 40px; line-height: 1.15; color: #b5132f; }
+.xm-paper h2 { margin: 6px 0 12px; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 40px; line-height: 1.15; color: var(--accent); }
 .xm-body { margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; line-height: 1.55; text-align: left; }
 .xm-paper .btn { width: 100%; }
 @keyframes xm-unfold { from { opacity: 0; transform: translateY(30px) scale(.9) rotate(-2deg); } }
