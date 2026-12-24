@@ -21,11 +21,9 @@ import { saveLocal } from "../features/storage.js";
 import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
 // Where things sit on the tree picture, in % of its width and height.
-// ORNAMENTS: centres of its empty gold frames, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
-const ORNAMENTS = [
-  [56.8, 28.6], [39.3, 30.9], [64.3, 37.3], [49.9, 39], [31.5, 42.2], [68.6, 51.5], [28.1, 54.4], [44.4, 55.4],
-  [36.6, 61.1], [69.9, 63.2], [55.8, 65.8]
-];
+// ORNAMENTS: centres of its empty gold frames, top to bottom (four more frames already hold photos in the picture itself).
+// PRESENTS: [left, top, width, height] of each present under it.
+const ORNAMENTS = [[56.8, 28.6], [49.9, 39], [31.5, 42.2], [68.6, 51.5], [28.1, 54.4], [36.6, 61.1], [69.9, 63.2]];
 const PRESENTS = [[20.7, 68, 10.3, 7.4], [36, 68.2, 20, 13], [52, 73.6, 9.6, 6.8], [61.6, 74.2, 11.6, 6.2]];
 const SEEN_KEY = (id) => `daily-us-gift-${id}`;
 
