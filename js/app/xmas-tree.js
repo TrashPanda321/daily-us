@@ -103,9 +103,8 @@ export function playGift(s) {
     <div class="xm-snow" aria-hidden="true">${Array.from({ length: 30 }, (_, i) => html`<i
       style="left:${(i * 37) % 100}%;animation-delay:${(i % 10) * 0.7}s;animation-duration:${6 + (i % 5)}s"></i>`).joinHtml("")}</div>
     <button class="xm-gift" data-xm="unwrap" aria-label="Open your present">
-      <span class="xm-lid"><span class="xm-bow"><i></i><i></i></span></span>
-      <span class="xm-box"></span>
-      <span class="xm-ribbon-v"></span><span class="xm-ribbon-h"></span>
+      <img class="xm-box" src="art/gift-box.webp" alt="">
+      <img class="xm-lid" src="art/gift-lid.webp" alt="">
       <span class="xm-tag">Tap to open</span>
     </button>
     <div class="xm-scene" aria-hidden="true">

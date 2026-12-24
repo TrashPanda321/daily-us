@@ -28,7 +28,7 @@ const SHELL = [
   "./art/extras4-satin.webp", "./art/extras5-pink.webp", "./art/extras5-satin.webp",
   "./art/emoji-pink.webp", "./art/emoji-satin.webp", "./art/bucket-pink.webp", "./art/bucket-satin.webp", "./art/puzzle-bg.webp", "./art/puzzle-finish.webp", "./art/puzzle-cover.webp", "./art/badges-pink.webp", "./art/badges-satin.webp", "./art/reacts-pink.webp", "./art/reacts-satin.webp",
   "./art/env-pink.webp", "./art/env-satin.webp", "./art/empty-pink.webp", "./art/empty-satin.webp",
-  "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
+  "./art/bg-pink.webp", "./art/bg-satin.webp", "./art/gift-lid.webp", "./art/gift-box.webp", "./art/chat-pink.webp", "./art/chat-satin.webp",
   "./art/bg-pink-thumb.webp", "./art/bg-satin-thumb.webp", "./art/chat-pink-thumb.webp", "./art/chat-satin-thumb.webp",
   "./art/empty-pink-thumb.webp", "./art/lock-key.webp", "./art/lock-steam.webp", "./art/key.webp", "./art/steam-love.webp", "./art/steam-day-love.webp", "./art/steam-day-miss-you.webp", "./art/steam-day-kiss-me.webp", "./art/steam-day-only-you.webp", "./art/steam-day-xoxo.webp", "./art/steam-day-all-yours.webp", "./art/steam-day-hey-babe.webp", "./art/key-day-love.webp", "./art/key-day-miss-you.webp", "./art/key-day-kiss-me.webp", "./art/key-day-only-you.webp", "./art/key-day-xoxo.webp", "./art/key-day-all-yours.webp", "./art/key-day-hey-babe.webp", "./art/empty-satin-thumb.webp",
 ];
