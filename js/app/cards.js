@@ -12,7 +12,6 @@ import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
 import { setHTML } from "./patch.js";
 import { addRow, keepRows, setRows } from "./store.js";
-import { christmasOnArrival, isChristmasCountdown, playChristmas } from "./xmas-tree.js";
 
 // ---------- question of the day ----------
 /** A question with its emoji at the end shown as art. */
@@ -89,17 +88,12 @@ const surpriseFrom = (c) => [...new Set([...state.cdSurprises, ...state.cdSecret
 const hasSecret = (c) => surpriseFrom(c).length > 0;
 export const mySecret = (c) => state.cdSecrets.find((s) => s.countdown_id === c?.id && s.user_id === state.userId);
 const fromWho = (ids) => ids.length > 1 ? "you both" : ids[0] === state.userId ? "you" : partnerName();
-const isXmasDay = (c) => /-12-25$/.test(c.day);
 function celebrate() {
   if (document.querySelector(".cd-party") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode
   const t = today(), done = celebrated();
   const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(x.id));
   if (!c) return;
   saveLocal(CELEBRATED_KEY, JSON.stringify([...done, c.id].slice(-200)));
-  if (isXmasDay(c)) { christmasOnArrival(c).then((played) => { if (!played) party(c); }); return; } // a Christmas surprise unveils itself
-  party(c);
-}
-function party(c) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bits = ["💖", "💕", "🎉", "✨", "💗", c.emoji];
   const el = document.createElement("div");
@@ -123,7 +117,6 @@ export const closeParty = () => document.querySelector(".cd-party")?.remove();
 export async function openSurprise(id, fromList = false) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c || !cdReached(c)) return;
-  if (isChristmasCountdown(c)) { closeParty(); playChristmas(c); return; } // the Christmas one plays again
   surpriseFromList = fromList;
   closeParty();
   setRows("cdSecrets", await api.listSecrets().catch((e) => { logFailure("countdown: load surprises")(e);

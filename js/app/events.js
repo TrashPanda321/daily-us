@@ -175,6 +175,7 @@ document.addEventListener("change", async (ev) => {
   if (cdForm) cdForm.dataset.dirty = "1";
   if (ev.target.matches("[data-pup-pic]")) { pupPicPicked(ev.target); return; }
   if (ev.target.matches("[data-cd-pic]")) { cards.cdPicPicked(ev.target); return; }
+  if (ev.target.matches("[data-gift-pic]")) { xmas.giftPicPicked(ev.target); return; }
   if (ev.target.matches("[data-hunt-pic]")) { huntPic(ev.target); return; }
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;
@@ -257,6 +258,7 @@ document.addEventListener("submit", async (ev) => {
   if (!button) return;
   button.disabled = true;
   try {
+    if (form.matches("[data-gift-form]")) { await xmas.saveGift(form); return; }
     if (form.matches("[data-chat-form]")) {
       const text = (data.m || "").trim();
       if (text) await sendChat(text);

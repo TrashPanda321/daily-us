@@ -206,6 +206,24 @@ export class DemoBackend {
     await cachedBlob(path, async () => blob);
     return path;
   }
+  /** Gifts: yours always; the other's only from its day (as the database does). */
+  async listGifts() {
+    const d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return structuredClone((this.db.gifts ||= []).filter((g) => g.from_user === ME || g.day <= t));
+  }
+  async saveGift(row) {
+    const list = (this.db.gifts ||= []), i = list.findIndex((g) => g.id === row.id);
+    const saved = { ...(i >= 0 ? list[i] : { from_user: ME, created_at: new Date().toISOString() }), ...row };
+    if (i >= 0) list[i] = saved; else list.push(saved);
+    this.save();
+    return structuredClone(saved);
+  }
+  async deleteGift(id) { this.db.gifts = (this.db.gifts || []).filter((g) => g.id !== id); this.save(); }
+  async uploadGiftPhoto(blob) {
+    const path = `${ME}/gift-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
   async listMarks() { return structuredClone(this.db.marks ||= []); }
   async listRounds() {
     const db = this.db;

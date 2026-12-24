@@ -1,30 +1,35 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Checks: christmas — a Dec 25 countdown with a hidden picture from your partner plays as an unveiling on the day:
-// the present shakes, tapping it opens onto the picture with photo ornaments, the presents under it shake until one
-// opens the message, then Today. It plays by itself once; Today has a card to watch it again. Nothing before the day.
+// Checks: christmas — the hidden gift. Nothing of it shows before its day (no countdown, no card); on the day it plays
+// when the app opens: the present shakes, tapping opens onto the picture with photo ornaments, the presents under it shake
+// until one opens the message, then Today. It plays by itself once; Memories keeps a card to watch it again, for good.
+// Setting one up is at …/#gift, which nothing in the app points to.
 const { section } = require("../lib");
+const shut = (page) => page.evaluate(async () => (await import("/js/app/compose.js")).closeOverlay()); // the "new photos" sheet
 
-section("christmas", async ({ page, t, go }) => {
-  await page.clock.install({ time: new Date("2026-12-24T15:00:00") });
+section("christmas", async ({ page, t, go, img }) => {
+  await page.clock.install({ time: new Date("2026-12-20T15:00:00") });
   await go();
-  // hide a surprise in a Dec 25 countdown, as your partner, with a picture and a message
-  const id = await page.evaluate(async () => {
+  // your partner sets a gift for Dec 25
+  await page.evaluate(async () => {
     const { api, state } = await import("/js/app/state.js");
     const them = state.members.find((m) => m.user_id !== state.userId).user_id;
     const pic = state.photos.find((p) => p.path && !p.video_path).path;
-    const c = await api.insert("countdowns", { title: "Christmas", emoji: "🎄", day: "2026-12-25" });
-    (api.db.countdown_secrets ||= []).push({ countdown_id: c.id, user_id: them, body: "Merry Christmas Alex\nEvery day with you is a gift.", path: pic, created_at: new Date().toISOString() });
+    (api.db.gifts ||= []).push({ id: "gift-1", from_user: them, day: "2026-12-25", title: "Merry Christmas Alex", body: "Every day with you is a gift.", path: pic, created_at: new Date().toISOString() });
     api.save();
-    return c.id;
   });
   await go();
-  t("the day before: no present, no card", !(await page.$("#xmas")) && !(await page.$(".xm-card")));
+  await shut(page);
+  const before = await page.evaluate(() => document.body.innerText);
+  t("before the day: nothing shows, no present, no card, no countdown", !(await page.$("#xmas")) && !/Merry Christmas Alex/.test(before));
+  await page.click("[data-tab=memories]");
+  t("before the day: no card in Memories either", !(await page.$(".xm-card")));
+  t("before the day: the gift isn't even on the phone", await page.evaluate(async () => (await import("/js/app/state.js")).state.gifts.length === 0));
 
   await page.clock.setSystemTime(new Date("2026-12-25T09:00:00"));
   await go();
   await page.waitForSelector("#xmas .xm-gift", { timeout: 5000 });
-  t("Christmas Day: the present is waiting, shaking", await page.$eval("#xmas .xm-gift", (g) => getComputedStyle(g).animationName === "xm-wiggle"));
-  t("the heading comes from the hidden message, not the code", (await page.textContent("#xmas .xm-title")).trim() === "Merry Christmas Alex");
+  t("on the day: the present plays when the app opens, shaking", await page.$eval("#xmas .xm-gift", (g) => getComputedStyle(g).animationName === "xm-wiggle"));
+  t("the heading is the one they set", (await page.textContent("#xmas .xm-title")).trim() === "Merry Christmas Alex");
   await page.click("#xmas .xm-gift", { force: true });
   t("tapped: it unwraps and the lid comes off", await page.$eval("#xmas", (x) => x.classList.contains("xm-opening")) && await page.$eval("#xmas .xm-lid", (l) => getComputedStyle(l).animationName === "xm-lid"));
   await page.clock.runFor(1800);
@@ -34,7 +39,6 @@ section("christmas", async ({ page, t, go }) => {
   await page.$eval("#xmas .xm-orn", (b) => b.click()); // (the pop-in waits on the paused test clock)
   t("an ornament tapped shows its photo big", !(await page.$eval("#xmas .xm-zoom", (z) => z.hidden)));
   await page.click("#xmas .xm-zoom");
-  // tap presents until the right one opens
   let opened = false;
   for (const p of await page.$$("#xmas .xm-present")) {
     await p.click({ force: true });
@@ -43,16 +47,36 @@ section("christmas", async ({ page, t, go }) => {
     if (!(await page.$eval("#xmas .xm-letter", (l) => l.hidden))) { opened = true; break; }
   }
   t("one of the presents opens the message", opened);
-  t("the message reads as a love note: heading, words, signed", /Every day with you is a gift\./.test(await page.textContent("#xmas .xm-body")) && /—/.test(await page.textContent("#xmas .xm-sign")));
+  t("the message reads as a love note, signed by them", /Every day with you is a gift\./.test(await page.textContent("#xmas .xm-body")) && /—/.test(await page.textContent("#xmas .xm-sign")));
   await page.click("#xmas [data-xm=done]");
-  t("then it opens Today", !(await page.$("#xmas")) && !!(await page.$("[data-tab=today].on, [data-tab=today][aria-current], .tab.on[data-tab=today]")) || !!(await page.$(".pair")));
+  t("then it opens Today", !(await page.$("#xmas")) && !!(await page.$(".pair")));
 
   await go();
   t("it plays by itself only once", !(await page.$("#xmas")));
-  t("Today has a card to watch it again", (await page.textContent(".xm-card")).includes("Merry Christmas Alex"));
+  await shut(page);
+  await page.click("[data-tab=memories]");
+  t("Memories keeps a card to watch it again", (await page.textContent(".xm-card")).includes("Merry Christmas Alex"));
   await page.$eval(".xm-card", (b) => b.click());
-  t("Today's card plays it again", !!(await page.$("#xmas .xm-gift")));
+  t("the card plays it again", !!(await page.$("#xmas .xm-gift")));
   await page.evaluate(async () => (await import("/js/app/xmas-tree.js")).closeChristmas());
-  await page.evaluate(async (cid) => (await import("/js/app/cards.js")).openSurprise(cid, true), id);
-  t("the countdown's surprise plays it again too", !!(await page.$("#xmas .xm-gift")));
+  await page.clock.setSystemTime(new Date("2027-03-01T09:00:00"));
+  await go();
+  await shut(page);
+  await page.click("[data-tab=memories]");
+  t("months later the card is still there", !!(await page.$(".xm-card")));
+
+  // setting one up: …/#gift
+  await page.goto(page.url().replace(/#.*$/, "") + "#gift");
+  await page.reload();
+  await page.waitForSelector("#overlay [data-gift-form]");
+  t("…/#gift opens the setup", true);
+  await page.fill("#overlay [name=title]", "Merry Christmas Sam");
+  await page.fill("#overlay [name=body]", "Love you.");
+  await page.setInputFiles("#overlay [data-gift-pic]", img);
+  await page.click("#overlay [data-gift-form] [type=submit]");
+  await page.waitForSelector("#overlay [data-action=play-gift]");
+  const mine = await page.evaluate(async () => { const { api, state } = await import("/js/app/state.js"); return api.db.gifts.find((g) => g.from_user === state.userId); });
+  t("your gift is saved with its picture, heading and message", mine?.title === "Merry Christmas Sam" && mine.body === "Love you." && !!mine.path, JSON.stringify(mine));
+  await page.click("#overlay [data-action=play-gift]");
+  t("Preview plays it", !!(await page.$("#xmas .xm-gift")));
 });

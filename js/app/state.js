@@ -35,6 +35,7 @@ export const state = {
   openDayKey: null,
   adding: false,
   letters: [], // open-when letters
+  gifts: [], // hidden gifts (the Christmas unveiling): yours, and your partner's once its day has come
   bucket: [], // the shared bucket list
   pupTags: [], // photos in the pups album ({ item_id })
   pupMoments: [], // the pups' funny moments

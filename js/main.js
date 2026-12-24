@@ -27,7 +27,7 @@ import { closeViewer } from "./app/viewer.js";
 import { render } from "./app/views.js";
 import { openNewOn } from "./app/earlier-new.js";
 import { reviewOnNewYear } from "./app/review.js";
-import { christmasOnOpen } from "./app/xmas-tree.js";
+import { giftOnOpen, openGiftSetup } from "./app/xmas-tree.js";
 import { clearAccount, setScreen } from "./app/store.js";
 import { backupOnOpen, watchBackup } from "./app/backup.js";
 import { checkHandovers } from "./app/restore.js";
@@ -53,7 +53,8 @@ async function onSignedIn() {
     history.replaceState(null, "", location.pathname + location.search.replace(/[?&]new=[^&]*/, "").replace(/^&/, "?") + location.hash);
     openNewOn(opening);
   }
-  if (!christmasOnOpen() && !reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
+  if (location.hash === "#gift") { history.replaceState(null, "", location.pathname + location.search); openGiftSetup(); } // setting up a gift: nothing in the app points here
+  else if (!giftOnOpen() && !reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
   updateMyWeather(() => render({ quiet: true }));
   api.subscribe(() => refresh(), [
     "messages",

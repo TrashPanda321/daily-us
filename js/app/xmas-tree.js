@@ -1,21 +1,23 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Christmas: a countdown landing on Dec 25 whose hidden surprise (from your partner) has a picture plays as an unveiling.
-// A wrapped present shakes; tap it and it unwraps, the lid comes off and the picture (a tree) shows, with your most-loved
-// photos hung on it as ornaments. The presents under the tree shake when tapped until one opens: the message. Then Today.
-// The picture and the words live only in the database (countdown_secrets): nothing of theirs is in this file.
-// The first line of the hidden message is the heading ("Merry Christmas …"); the rest is the message.
+// The hidden gift (the Christmas unveiling). One of you sets a picture, a heading and a message for the other, for a day
+// (`gifts`, supabase gifts.sql). The database won't hand it to the other phone before that day, so there's no hint
+// anywhere until they open the app that day. Then it plays once by itself: a wrapped present shakes; tapped, it unwraps,
+// the lid comes off and the picture shows with your most-loved photos hung on it as ornaments. The presents under it shake
+// when tapped until one (a different one each time) opens the message, a love-note page; then Today. After that,
+// Memories has a card to watch it again, for good. Setting one up: open the app at …/#gift (nothing in the app points there).
+// The picture and the words live only in the database: nothing of theirs is in this file.
 import { api, imageUrls, state } from "./state.js";
-import { esc, isHidden, partnerName, today } from "./helpers.js";
+import { esc, isHidden, partnerName, toast, today, friendlyError } from "./helpers.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { reactionsFor } from "./reactions.js";
-import { hydrateImages } from "./media.js";
+import { hydrateImages, preparePhoto } from "./media.js";
 import { render } from "./views.js";
+import { openOverlay, closeOverlay } from "./compose.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
-import { logFailure } from "./errors.js";
-import { setRows, setScreen } from "./store.js";
+import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
 // Where things sit on the picture, in % of its width and height (set to the tree picture once it's made).
 // ORNAMENTS: hooks for the photo baubles, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
@@ -24,21 +26,12 @@ const ORNAMENTS = [
   [31, 57], [41, 56], [51, 58], [61, 57], [70, 56], [28, 66], [38, 65], [48, 67], [58, 66], [68, 65], [74, 64]
 ];
 const PRESENTS = [[14, 80, 18, 14], [34, 82, 16, 13], [52, 81, 17, 14], [70, 80, 17, 15]];
-const SEEN_KEY = (y) => `daily-us-xmas-${y}`;
+const SEEN_KEY = (id) => `daily-us-gift-${id}`;
 
-const isXmas = (c) => /-12-25$/.test(c?.day || "");
-const theirs = (c) => state.cdSecrets.find((s) => s.countdown_id === c.id && s.user_id !== state.userId && s.path);
-/** The Christmas surprise you've been given, once its day has come: { c, s } or null. */
-export function christmasGift() {
-  const t = today();
-  for (const c of state.countdowns) {
-    if (!isXmas(c) || c.day > t) continue;
-    const s = theirs(c);
-    if (s) return { c, s };
-  }
-  return null;
-}
-export const isChristmasCountdown = (c) => isXmas(c) && !!theirs(c);
+const mine = (g) => g.from_user === state.userId;
+const arrived = (g) => g.day <= today();
+/** Gifts that can be watched: given to you (the database hands them over from their day), or yours once their day has come. */
+const watchable = () => state.gifts.filter((g) => g.path && arrived(g)).sort((a, b) => b.day.localeCompare(a.day));
 
 /** Your most-loved photos (the same rule as Year in review), for the ornaments. */
 function lovedPhotos(n) {
@@ -49,50 +42,39 @@ function lovedPhotos(n) {
     .slice(0, n);
 }
 
-/** When the countdown hits zero: plays by itself once (per phone). True if it's a Christmas surprise (played now or before). */
-export async function christmasOnArrival(c) {
-  if (!isXmas(c)) return false;
-  if (!theirs(c)) { // it comes down from the database on its day: fetch it now if the app was already open
-    const rows = await api.listSecrets().catch(logFailure("christmas: load the surprise"));
-    if (rows) setRows("cdSecrets", rows);
-  }
-  if (!theirs(c)) return false;
-  try { if (localStorage.getItem(SEEN_KEY(c.day))) return true; } catch { return true; } // storage off: no auto-play, the card's there
-  saveLocal(SEEN_KEY(c.day), "1");
-  playChristmas(c);
-  return true;
-}
-/** On opening the app (after the passcode) on or after the day: plays once if it hasn't yet on this phone. */
-export function christmasOnOpen() {
-  const g = christmasGift();
+/** On opening the app (after the passcode) on or after its day: a gift given to you plays once by itself on this phone. */
+export function giftOnOpen() {
+  const g = watchable().find((x) => !mine(x) && !seen(x));
   if (!g) return false;
-  try { if (localStorage.getItem(SEEN_KEY(g.c.day))) return false; } catch { return false; } // storage off: no auto-play
   if (document.body.classList.contains("locked")) { // the passcode's up: play once it's opened
     const watch = new MutationObserver(() => {
       if (document.body.classList.contains("locked")) return;
       watch.disconnect();
-      christmasOnOpen();
+      giftOnOpen();
     });
     watch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     return true;
   }
-  saveLocal(SEEN_KEY(g.c.day), "1");
-  playChristmas(g.c);
+  saveLocal(SEEN_KEY(g.id), "1");
+  playGift(g);
   return true;
 }
-
-/** Today: through New Year's Eve, a card to watch it again. */
-export function christmasCard() {
-  const g = christmasGift();
-  if (!g || today() > g.c.day.slice(0, 4) + "-12-31") return "";
-  return html`<button class="card xm-card" data-action="play-christmas" data-id="${g.c.id}"><span
-    class="xm-card-gift">${emojiArt("🎁")}</span><span class="xm-card-words"><b>${esc(heading(g.s))}</b><span
-    class="muted">Watch it again</span></span><span
-    class="chev">${icon("chev", "›")}</span></button>`;
+function seen(g) {
+  try { return !!localStorage.getItem(SEEN_KEY(g.id)); } catch { return true; } // storage off: don't replay on every open; the card's there
 }
 
-const heading = (s) => (s.body || "").split("\n")[0].trim() || "Merry Christmas";
-const message = (s) => (s.body || "").split("\n").slice(1).join("\n").trim();
+/** Memories: a card for each gift, to watch it again (for good). */
+export function giftCards() {
+  const list = watchable();
+  if (!list.length) return "";
+  return html`<section class="review-cards">${list.map((g) => html`<button class="card xm-card" data-action="play-gift" data-id="${g.id}"><span
+    class="xm-card-gift">${emojiArt("🎁")}</span><span class="xm-card-words"><b>${esc(heading(g))}</b><span
+    class="muted">${mine(g) ? "Your gift · watch it again" : "Watch it again"}</span></span><span
+    class="chev">${icon("chev", "›")}</span></button>`).joinHtml("")}</section>`;
+}
+
+const heading = (g) => (g.title || "").trim() || "Merry Christmas";
+const message = (g) => (g.body || "").trim();
 
 let root = null;
 export function closeChristmas() {
@@ -104,9 +86,8 @@ export function closeChristmas() {
 }
 
 /** Plays it: present → unwrap → tree with ornaments → presents under it → the message → Today. */
-export function playChristmas(c) {
-  const s = theirs(c);
-  if (!s) return;
+export function playGift(s) {
+  if (!s?.path) return;
   closeChristmas();
   const pics = lovedPhotos(ORNAMENTS.length);
   const pct = (v) => `${v}%`;
@@ -140,7 +121,7 @@ export function playChristmas(c) {
       <div class="xm-paper-gift">${emojiArt("🎁")}</div>
       <h2>${esc(heading(s))}</h2>
       ${message(s) ? html`<p class="xm-body">${esc(message(s))}</p>` : ""}
-      <div class="xm-sign">— ${esc(partnerName())}</div>
+      <div class="xm-sign">— ${esc(mine(s) ? "You" : partnerName())}</div>
       <button class="btn primary" data-xm="done">Merry Christmas ${icon("hearts", "💞")}</button>
     </article></div>`;
   document.body.appendChild(root);
@@ -191,9 +172,53 @@ export function playChristmas(c) {
   });
 }
 
+// ---------- setting one up (…/#gift) ----------
+const nextChristmas = () => { const t = today(), y = Number(t.slice(0, 4)); return t <= `${y}-12-25` ? `${y}-12-25` : `${y + 1}-12-25`; };
+/** The setup page: your gift's day, heading, message and picture; Preview plays it as they'll see it. */
+export function openGiftSetup() {
+  const g = state.gifts.find(mine);
+  openOverlay(html`<div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>${emojiArt("🎁")} Your gift</b><span></span></div>
+    <form class="form sheet-scroll gift-form" data-gift-form data-id="${g ? g.id : ""}">
+      <p class="muted">Only you can see this. It reaches ${esc(partnerName())}'s phone on its day, and plays when they open the app.</p>
+      <label>Day<input name="day" type="date" required value="${esc(g?.day || nextChristmas())}"></label>
+      <label>Heading<input name="title" maxlength="120" placeholder="Merry Christmas" value="${esc(g?.title || "")}"></label>
+      <label>Your message<textarea name="body" rows="7" maxlength="4000" placeholder="What you want to say…">${esc(g?.body || "")}</textarea></label>
+      <label class="btn cd-secret-pick">${icon("camera", "📷")} <span data-gift-pic-label>${g?.path ? "Change the picture" : "Add the picture"}</span><input
+        class="file" name="picture" data-gift-pic type="file" accept="image/*"></label>
+      ${g?.path ? html`<img class="cd-secret-img" alt="" data-path="${esc(g.path)}">` : ""}
+      <button class="btn primary" type="submit">${g ? "Save" : "Set the gift"}</button>
+      ${g?.path ? html`<button class="btn" type="button" data-action="play-gift" data-id="${g.id}">Preview</button>` : ""}
+      ${g ? html`<button class="link danger" type="button" data-action="delete-gift" data-id="${g.id}">Take it back</button>` : ""}
+    </form>`);
+  hydrateImages(document.querySelector("#overlay"));
+}
+/** The setup form sent. */
+export async function saveGift(form) {
+  const btn = form.querySelector("[type=submit]"), data = Object.fromEntries(new FormData(form)), old = state.gifts.find(mine);
+  btn.disabled = true;
+  try {
+    let path = old?.path || null;
+    if (data.picture && data.picture.size) { toast("Wrapping your picture…", 60000); path = await api.uploadGiftPhoto(await preparePhoto(data.picture)); }
+    if (!path) { toast("Add the picture first."); return; }
+    const row = await api.saveGift({ id: old?.id || crypto.randomUUID(), day: data.day, title: data.title.trim() || null, body: data.body.trim() || null, path });
+    if (old) updateRow(old, row); else addRow("gifts", row);
+    toast("Your gift is set ✓");
+    openGiftSetup();
+  } catch (e) { toast(friendlyError(e)); } finally { btn.disabled = false; }
+}
+export function giftPicPicked(input) {
+  const label = input.closest("label")?.querySelector("[data-gift-pic-label]");
+  if (label && input.files?.length) label.textContent = "Picture added ✓";
+}
+
 export const actions = {
-  "play-christmas": (b) => {
-    const c = state.countdowns.find((x) => x.id === b.dataset.id);
-    if (c) playChristmas(c);
+  "play-gift": (b) => {
+    const g = state.gifts.find((x) => x.id === b.dataset.id);
+    if (g) playGift(g);
+  },
+  "delete-gift": async (b) => {
+    if (!confirm("Take the gift back? It won't be given.")) return;
+    try { await api.deleteGift(b.dataset.id); keepRows("gifts", (g) => g.id !== b.dataset.id); closeOverlay(); toast("Taken back."); }
+    catch (e) { toast(friendlyError(e)); }
   }
 };
