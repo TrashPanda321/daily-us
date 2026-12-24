@@ -11,6 +11,7 @@ import { esc, isHidden, partnerName, toast, today, friendlyError } from "./helpe
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { reactionsFor } from "./reactions.js";
+import { isPup } from "./pups.js";
 import { hydrateImages, preparePhoto } from "./media.js";
 import { render } from "./views.js";
 import { openOverlay, closeOverlay } from "./compose.js";
@@ -33,13 +34,17 @@ const arrived = (g) => g.day <= today();
 /** Gifts that can be watched: given to you (the database hands them over from their day), or yours once their day has come. */
 const watchable = () => state.gifts.filter((g) => g.path && arrived(g)).sort((a, b) => b.day.localeCompare(a.day));
 
-/** Your most-loved photos (the same rule as Year in review), for the ornaments. */
+const PUPS = 6; // how many of the ornaments are the dogs (from the Pups album)
+/** The ornaments: your most-loved photos (the same rule as Year in review), with some of the dogs mixed in. */
 function lovedPhotos(n) {
   const loves = (i) => reactionsFor(i.id).length;
-  return [...state.photos, ...state.extras]
+  const all = [...state.photos, ...state.extras]
     .filter((i) => i.path && !i.video_path && !isHidden(i) && !blurOn(i) && !puzzleLocked(i))
-    .sort((a, b) => loves(b) - loves(a) || (b.created_at || "").localeCompare(a.created_at || ""))
-    .slice(0, n);
+    .sort((a, b) => loves(b) - loves(a) || (b.created_at || "").localeCompare(a.created_at || ""));
+  const dogs = all.filter((i) => isPup(i.id)).slice(0, PUPS), rest = all.filter((i) => !dogs.includes(i)).slice(0, n - dogs.length);
+  const out = [...rest]; // the dogs spread through the tree, not bunched together
+  dogs.forEach((d, k) => out.splice(Math.min(out.length, Math.round((k + 0.5) * (n / Math.max(1, dogs.length)))), 0, d));
+  return out.slice(0, n);
 }
 
 /** On opening the app (after the passcode) on or after its day: a gift given to you plays once by itself on this phone. */

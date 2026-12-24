@@ -14,6 +14,7 @@ section("christmas", async ({ page, t, go, img }) => {
     const { api, state } = await import("/js/app/state.js");
     const them = state.members.find((m) => m.user_id !== state.userId).user_id;
     const pic = state.photos.find((p) => p.path && !p.video_path).path;
+    for (const p of state.photos.filter((x) => x.path && !x.video_path).slice(-2)) (api.db.pup_tags ||= []).push({ item_id: p.id, tagged_by: them, created_at: new Date().toISOString() });
     (api.db.gifts ||= []).push({ id: "gift-1", from_user: them, day: "2026-12-25", title: "Merry Christmas Alex", body: "Every day with you is a gift.", path: pic, created_at: new Date().toISOString() });
     api.save();
   });
@@ -35,6 +36,11 @@ section("christmas", async ({ page, t, go, img }) => {
   await page.clock.runFor(1800);
   await page.waitForSelector("#xmas.xm-tree-on .xm-scene", { state: "visible" });
   t("the tree shows: the picture, with photo ornaments", await page.$eval("#xmas .xm-tree", (i) => !!i.getAttribute("data-path")) && (await page.$$("#xmas .xm-orn img")).length > 0);
+  t("some of the ornaments are the dogs", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), dogs = new Set(state.pupTags.map((x) => x.item_id));
+    const paths = new Set([...state.photos, ...state.extras].filter((x) => dogs.has(x.id)).map((x) => x.path));
+    return [...document.querySelectorAll("#xmas .xm-orn img")].some((i) => paths.has(i.dataset.path));
+  }));
   t("the picture sits at its own shape, ornaments over it", await page.$eval("#xmas .xm-pic", (b) => parseFloat(b.style.width) > 50 && parseFloat(b.style.height) > 50));
   await page.$eval("#xmas .xm-orn", (b) => b.click()); // (the pop-in waits on the paused test clock)
   t("an ornament tapped shows its photo big", !(await page.$eval("#xmas .xm-zoom", (z) => z.hidden)));
