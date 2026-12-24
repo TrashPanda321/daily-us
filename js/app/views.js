@@ -14,6 +14,7 @@ import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
 import { dayTitle, days, entries, esc, extrasOf, isHidden, isMember, me, partner, partnerName, partnerNick,
   partnerOwnName, streak, today } from "./helpers.js";
 import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
+import { christmasCard } from "./xmas-tree.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
 import { dayNote } from "./day.js";
 import { exportCard } from "./download.js";
@@ -135,6 +136,7 @@ export function viewToday() {
       ${s > 0 ? html`<div class="chip">${icon("fire", "🔥")} ${s} day${s === 1 ? "" : "s"}</div>` : ""}
     </header>
     ${activeTripBanner()}
+    ${christmasCard()}
     ${questionCard()}
     ${weatherLine()}
     <section class="pair">

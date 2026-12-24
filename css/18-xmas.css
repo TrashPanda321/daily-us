@@ -1,0 +1,121 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE. */
+/* Christmas: the present, the unwrap, the tree with photo ornaments, the presents under it, the message (app/xmas-tree.js). */
+#xmas { position: fixed; inset: 0; z-index: 950; overflow: hidden; color: #fff; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(120% 80% at 50% 0%, #3a0d1c 0%, #1a0710 55%, #0b0306 100%); display: grid; place-items: center; }
+#xmas button { font: inherit; }
+
+/* falling snow */
+.xm-snow { position: absolute; inset: 0; pointer-events: none; }
+.xm-snow i { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .8;
+  box-shadow: 0 0 6px rgba(255, 255, 255, .8); animation: xm-fall linear infinite; }
+.xm-snow i:nth-child(3n) { width: 4px; height: 4px; opacity: .6; }
+@keyframes xm-fall { to { transform: translate3d(30px, 110vh, 0); } }
+
+/* the present: shakes now and then until it's tapped */
+.xm-gift { all: unset; position: relative; width: min(64vw, 300px); aspect-ratio: 1 / 1.05; cursor: pointer; display: block;
+  animation: xm-wiggle 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.xm-box { position: absolute; left: 4%; right: 4%; bottom: 0; height: 74%; border-radius: 10px;
+  background: linear-gradient(135deg, #e0284a, #a3112c 60%, #7d0b20); box-shadow: inset 0 -12px 24px rgba(0, 0, 0, .25), 0 24px 50px rgba(0, 0, 0, .5); }
+.xm-lid { position: absolute; left: 0; right: 0; top: 14%; height: 18%; border-radius: 10px; z-index: 3;
+  background: linear-gradient(135deg, #ef3a5c, #b5132f 70%); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.xm-ribbon-v { position: absolute; left: 50%; width: 15%; transform: translateX(-50%); top: 14%; bottom: 0; z-index: 2;
+  background: linear-gradient(90deg, #c99a2e, #ffe08a 45%, #e2b34a 55%, #b8862a); }
+.xm-ribbon-h { position: absolute; left: 4%; right: 4%; top: 58%; height: 12%; z-index: 2;
+  background: linear-gradient(180deg, #c99a2e, #ffe08a 45%, #e2b34a 55%, #b8862a); }
+.xm-lid::before { content: ""; position: absolute; left: 50%; width: 15%; transform: translateX(-50%); top: 0; bottom: 0;
+  background: linear-gradient(90deg, #c99a2e, #ffe08a 45%, #e2b34a 55%, #b8862a); }
+.xm-bow { position: absolute; left: 50%; bottom: 80%; width: 56%; height: 70%; transform: translateX(-50%); }
+.xm-bow i { position: absolute; bottom: 0; width: 50%; height: 100%; border-radius: 50% 50% 10% 50%; border: 9px solid #f2c75c; box-sizing: border-box;
+  background: radial-gradient(circle at 60% 40%, rgba(255, 240, 190, .5), transparent 60%); }
+.xm-bow i:first-child { left: 2%; transform: rotate(-22deg); transform-origin: 100% 100%; }
+.xm-bow i:last-child { right: 2%; border-radius: 50% 50% 50% 10%; transform: rotate(22deg); transform-origin: 0 100%; }
+.xm-bow::after { content: ""; position: absolute; left: 50%; bottom: -6%; width: 18%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 40%;
+  background: radial-gradient(circle at 40% 35%, #ffe7a0, #d9a63c 70%); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.xm-tag { position: absolute; left: 50%; top: 108%; transform: translateX(-50%); white-space: nowrap; font-size: 22px; opacity: .9;
+  animation: xm-glow 2s ease-in-out infinite; }
+@keyframes xm-wiggle {
+  0%, 62%, 100% { transform: rotate(0); }
+  66% { transform: rotate(-6deg) scale(1.02); } 70% { transform: rotate(5deg) scale(1.02); } 74% { transform: rotate(-4deg); }
+  78% { transform: rotate(3deg); } 82% { transform: rotate(-1deg); }
+}
+@keyframes xm-glow { 50% { opacity: .5; } }
+
+/* tapped: the ribbon comes off, the lid flies up, the box drops away, light floods in */
+#xmas.xm-opening .xm-gift { animation: none; pointer-events: none; }
+#xmas.xm-opening .xm-tag { opacity: 0; transition: opacity .2s; }
+#xmas.xm-opening .xm-ribbon-h { animation: xm-untie .5s ease-in forwards; }
+#xmas.xm-opening .xm-ribbon-v { animation: xm-untie-v .5s ease-in .1s forwards; }
+#xmas.xm-opening .xm-lid { animation: xm-lid 1s cubic-bezier(.3, .6, .4, 1) .45s forwards; }
+#xmas.xm-opening .xm-box { animation: xm-box .7s ease-in 1.05s forwards; }
+#xmas.xm-opening::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgba(255, 236, 180, .95), rgba(255, 236, 180, 0) 60%); opacity: 0; animation: xm-flash 1.2s ease-out .7s; }
+@keyframes xm-untie { to { transform: scaleX(0); opacity: 0; } }
+@keyframes xm-untie-v { to { transform: translateX(-50%) scaleY(0); opacity: 0; } }
+@keyframes xm-lid { 40% { transform: translateY(-60%) rotate(-12deg); } to { transform: translate(60vw, -70vh) rotate(40deg); opacity: 0; } }
+@keyframes xm-box { to { transform: translateY(70vh); opacity: 0; } }
+@keyframes xm-flash { 30% { opacity: 1; } to { opacity: 0; } }
+
+/* the tree */
+.xm-scene { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: max(16px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+#xmas.xm-tree-on .xm-gift { display: none; }
+#xmas.xm-tree-on .xm-scene { display: flex; animation: fade .9s ease-out; }
+.xm-title { margin: 0; font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(34px, 10vw, 56px); line-height: 1.1; text-align: center;
+  color: #ffe9a8; text-shadow: 0 0 18px rgba(255, 210, 110, .7), 0 2px 4px rgba(0, 0, 0, .5); animation: xm-title 1.4s ease-out both; }
+@keyframes xm-title { from { opacity: 0; transform: translateY(-12px) scale(.96); } }
+.xm-frame { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+/* the picture at its own shape (sized by xmas-tree.js); the ornaments and presents sit on it in % */
+.xm-pic { position: relative; width: 100%; height: 100%; }
+.xm-tree { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.xm-hint { margin: 0; font-size: 17px; opacity: 0; animation: xm-hint 1s ease-out 3.4s forwards; }
+@keyframes xm-hint { to { opacity: .85; } }
+
+/* photo baubles */
+.xm-orn { all: unset; position: absolute; width: clamp(30px, 9vw, 48px); aspect-ratio: 1; margin: calc(clamp(30px, 9vw, 48px) / -2) 0 0 calc(clamp(30px, 9vw, 48px) / -2);
+  border-radius: 50%; cursor: pointer; transform: scale(0); animation: xm-pop .5s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.xm-orn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid #f2c75c; box-sizing: border-box;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .45), inset 0 0 6px rgba(255, 255, 255, .4); background: #5a1220; }
+.xm-orn::before { content: ""; position: absolute; left: 50%; top: -5px; width: 9px; height: 7px; transform: translateX(-50%); border-radius: 2px;
+  background: linear-gradient(90deg, #b8862a, #ffe08a, #b8862a); }
+.xm-orn::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .55), transparent 40%); }
+@keyframes xm-pop { to { transform: scale(1); } }
+
+/* presents under the tree: each shows its own piece of the picture, and shakes when tapped */
+.xm-present { all: unset; position: absolute; cursor: pointer; border-radius: 6px;
+  background-image: var(--xm-tree); background-size: var(--bw) var(--bh); background-position: var(--bx) var(--by); transform-origin: 50% 100%; }
+.xm-present.shake { animation: xm-shake .6s ease-in-out; z-index: 2; }
+@keyframes xm-shake {
+  15% { transform: rotate(-9deg) translateY(-6px); } 30% { transform: rotate(8deg) translateY(-6px); } 45% { transform: rotate(-6deg); }
+  60% { transform: rotate(5deg); } 75% { transform: rotate(-2deg); } 100% { transform: none; }
+}
+
+/* a photo bauble tapped: the photo big */
+.xm-zoom { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 24px; background: rgba(10, 3, 6, .88); animation: fade .25s; }
+.xm-zoom[hidden] { display: none; }
+.xm-zoom img { max-width: 100%; max-height: 100%; border-radius: 16px; border: 3px solid #f2c75c; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+
+/* the message: a love-note page */
+.xm-letter { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 22px; background: rgba(10, 3, 6, .7);
+  overflow-y: auto; animation: fade .6s; }
+.xm-letter[hidden] { display: none; }
+.xm-paper { width: min(100%, 420px); padding: 26px 22px 22px; border-radius: 18px; text-align: center; color: #3b1d26;
+  background: linear-gradient(180deg, #fffaf3, #fff1ea); box-shadow: 0 16px 50px rgba(0, 0, 0, .5); animation: xm-unfold .8s cubic-bezier(.2, .9, .3, 1.2); }
+.xm-paper-gift img, .xm-paper-gift .ic { width: 54px; height: 54px; }
+.xm-paper h2 { margin: 6px 0 12px; font-family: "Great Vibes", cursive; font-weight: 400; font-size: 40px; line-height: 1.15; color: #b5132f; }
+.xm-body { margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; line-height: 1.55; text-align: left; }
+.xm-sign { text-align: right; font-family: "Great Vibes", cursive; font-size: 28px; margin-bottom: 16px; }
+.xm-paper .btn { width: 100%; }
+@keyframes xm-unfold { from { opacity: 0; transform: translateY(30px) scale(.9) rotate(-2deg); } }
+
+/* Today: watch it again */
+.xm-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.xm-card-words { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.xm-card b { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 26px; line-height: 1.15; }
+.xm-card-gift img, .xm-card-gift .ic { width: 34px; height: 34px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xm-snow, .xm-gift { animation: none; }
+  .xm-orn { animation-duration: .01s; animation-delay: 0s !important; }
+  #xmas.xm-opening .xm-lid, #xmas.xm-opening .xm-box, #xmas.xm-opening .xm-ribbon-h, #xmas.xm-opening .xm-ribbon-v { animation-duration: .3s; }
+}

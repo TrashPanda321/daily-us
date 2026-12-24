@@ -46,6 +46,7 @@ import * as edit from "./edit.js";
 import * as extras from "./extras.js";
 import * as music from "./music.js";
 import * as reactions from "./reactions.js";
+import * as xmas from "./xmas-tree.js";
 import * as widget from "./widget-settings.js";
 import * as viewerActs from "./viewer.js";
 import * as collage from "./collage.js";
@@ -151,6 +152,7 @@ const FEATURES = [
   extras,
   music,
   reactions,
+  xmas,
   viewerActs,
   collage,
   compose,
