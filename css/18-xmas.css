@@ -56,27 +56,24 @@
 @keyframes xm-flash { 30% { opacity: 1; } to { opacity: 0; } }
 
 /* the tree */
-.xm-scene { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+.xm-scene { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: space-between;
   padding: max(16px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; }
 #xmas.xm-tree-on .xm-gift { display: none; }
 #xmas.xm-tree-on .xm-scene { display: flex; animation: fade .9s ease-out; }
-.xm-title { margin: 0; font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(34px, 10vw, 56px); line-height: 1.1; text-align: center;
+.xm-title { position: relative; z-index: 1; margin: 0; font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(26px, 8.2vw, 46px); line-height: 1.1; text-align: center; white-space: nowrap;
   color: #ffe9a8; text-shadow: 0 0 18px rgba(255, 210, 110, .7), 0 2px 4px rgba(0, 0, 0, .5); animation: xm-title 1.4s ease-out both; }
 @keyframes xm-title { from { opacity: 0; transform: translateY(-12px) scale(.96); } }
-.xm-frame { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
-/* the picture at its own shape (sized by xmas-tree.js); the ornaments and presents sit on it in % */
-.xm-pic { position: relative; width: 100%; height: 100%; }
-.xm-tree { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
-.xm-hint { margin: 0; font-size: 17px; opacity: 0; animation: xm-hint 1s ease-out 3.4s forwards; }
+/* the picture fills the screen at its own shape (sized by xmas-tree.js); the ornaments and presents sit on it in % */
+.xm-frame { position: absolute; inset: 0; overflow: hidden; }
+.xm-pic { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%); }
+.xm-tree { display: block; width: 100%; height: 100%; object-fit: cover; }
+.xm-hint { position: relative; z-index: 1; margin: 0; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); font-size: 17px; opacity: 0; animation: xm-hint 1s ease-out 3.4s forwards; }
 @keyframes xm-hint { to { opacity: .85; } }
 
-/* photo baubles */
-.xm-orn { --s: clamp(20px, 5.6vw, 34px); all: unset; position: absolute; width: var(--s); aspect-ratio: 1; margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+/* photo baubles: the app's photos in the tree's painted gold frames */
+.xm-orn { all: unset; position: absolute; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%;
   border-radius: 50%; cursor: pointer; transform: scale(0); animation: xm-pop .5s cubic-bezier(.3, 1.6, .5, 1) forwards; }
-.xm-orn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid #f2c75c; box-sizing: border-box;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .45), inset 0 0 6px rgba(255, 255, 255, .4); background: #5a1220; }
-.xm-orn::before { content: ""; position: absolute; left: 50%; top: -5px; width: 9px; height: 7px; transform: translateX(-50%); border-radius: 2px;
-  background: linear-gradient(90deg, #b8862a, #ffe08a, #b8862a); }
+.xm-orn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 1px solid #c99a2e; box-sizing: border-box; background: #f3e6c8; }
 .xm-orn::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .55), transparent 40%); }
 @keyframes xm-pop { to { transform: scale(1); } }

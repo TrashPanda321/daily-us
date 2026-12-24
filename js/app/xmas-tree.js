@@ -20,13 +20,13 @@ import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
-// Where things sit on the picture, in % of its width and height (set to the tree picture once it's made).
-// ORNAMENTS: hooks for the photo baubles, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
+// Where things sit on the tree picture, in % of its width and height.
+// ORNAMENTS: centres of its empty gold frames, top to bottom. PRESENTS: [left, top, width, height] of each present under it.
 const ORNAMENTS = [
-  [57.9, 33.9], [62.1, 44.4], [33.6, 46.7], [45, 46.9], [31.8, 53.6], [63.9, 56.1], [40.7, 56.1], [49.3, 56.7],
-  [33.6, 59.4], [66.4, 63.9], [30.7, 66.7], [45.7, 68.1], [50.4, 70.8]
+  [56.8, 28.6], [39.3, 30.9], [64.3, 37.3], [49.9, 39], [31.5, 42.2], [68.6, 51.5], [28.1, 54.4], [44.4, 55.4],
+  [36.6, 61.1], [69.9, 63.2], [55.8, 65.8]
 ];
-const PRESENTS = [[38.6, 73.9, 10.7, 13.3], [49.3, 80.3, 5, 8.6], [54.3, 80, 8.9, 9.4], [36.1, 82.5, 5.7, 6.4]];
+const PRESENTS = [[20.7, 68, 10.3, 7.4], [36, 68.2, 20, 13], [52, 73.6, 9.6, 6.8], [61.6, 74.2, 11.6, 6.2]];
 const SEEN_KEY = (id) => `daily-us-gift-${id}`;
 
 const mine = (g) => g.from_user === state.userId;
@@ -135,9 +135,9 @@ export function playGift(s) {
   // the presents under the tree shake the picture itself: each one shows its own piece of it
   const tree = root.querySelector(".xm-tree");
   const frame = root.querySelector(".xm-frame"), box = root.querySelector(".xm-pic");
-  const fit = () => { // the picture at its own shape, as big as fits; ornaments and presents sit on it in %
+  const fit = () => { // the picture at its own shape, filling the screen; ornaments and presents sit on it in %
     if (!root || !tree.naturalWidth) return;
-    const k = Math.min(frame.clientWidth / tree.naturalWidth, frame.clientHeight / tree.naturalHeight);
+    const k = Math.max(frame.clientWidth / tree.naturalWidth, frame.clientHeight / tree.naturalHeight);
     box.style.width = `${Math.round(tree.naturalWidth * k)}px`;
     box.style.height = `${Math.round(tree.naturalHeight * k)}px`;
   };
