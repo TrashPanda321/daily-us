@@ -4,7 +4,7 @@ import { blurCover } from "./blur.js";
 import { drawingThumb, isDrawing, showDrawing, upright } from "../features/draw.js";
 import { openDrawPad } from "../features/draw-pad.js";
 import { $overlay, afterUpdateCheck, api, isReloading, state } from "./state.js";
-import { entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
+import { dayLocked, entries, esc, fmtDay, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { makeSortable } from "./arrange.js";
 import { scrollBox } from "./cards.js";
 import { closeOverlay, openOverlay } from "./compose.js";
@@ -44,7 +44,6 @@ function noteText(n, tag = "span") {
 export function notesCard() {
   if (!partner()) return "";
   const t = today();
-  const posted = !!entries(t).mine;
   // All waiting notes, unopened first, then the newest; past two they scroll inside their box so the page stays short.
   const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
   const incoming = waiting
@@ -53,7 +52,7 @@ export function notesCard() {
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
-    if (n.day === t && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
+    if (dayLocked(n.day)) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
         class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
     if (!n.opened_at) return html`<button class="note sealed"
         data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap to open</span></button>`;
@@ -325,11 +324,10 @@ export const notesOnDay = (day) => state.notes.filter((n) => n.day === day).sort
 export function dayLoveNotes(day) {
   const list = notesOnDay(day);
   if (!list.length) return "";
-  const posted = !!entries(day).mine;
   const item = (n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
     if (n.to_user === state.userId) {
-      if (day === today() && !posted) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
+      if (dayLocked(day)) return html`<div class="note locked">${icon("letter", "💌")} <b>${esc(partnerName())} left you a love note.</b><span
           class="muted">Post today's photo to open it ${icon("lock", "🔒")}</span></div>`;
       if (!n.opened_at) return html`<button class="note sealed"
           data-action="open-note" data-id="${n.id}"><span class="seal">💌</span> <b>A love note from ${esc(partnerName())}</b><span>Tap

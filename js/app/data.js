@@ -14,6 +14,7 @@ import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
 import { setRows, setScreen } from "./store.js";
 import { checkAppUpdate } from "./update.js";
+import { keepTimeZone } from "./push.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -36,6 +37,7 @@ export async function loadAll() {
     if (prefs !== undefined) applyPrefs(prefs); // render() below shows any that changed on another phone
     if (marks !== undefined) { marksDone = true; syncMarks(marks); }
     setRows("members", members);
+    keepTimeZone();
     setRows("photos", photos);
     setRows("extras", extras);
     setScreen({ loadError: null });

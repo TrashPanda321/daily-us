@@ -105,6 +105,13 @@ export async function savePrefs(prefs) {
   Object.assign(me() || {}, all);
 }
 
+/** Keeps the account's time zone the phone's own (it moves when you travel): reminders and "today" in notifications go by it,
+ * and so does when a countdown surprise opens for you (supabase/done/countdown-local.sql). */
+export function keepTimeZone() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (me() && me().tz !== tz) savePrefs({}).catch(logFailure("save the time zone"));
+}
+
 export function hourOptions(selected) {
   let opts = html`<option value="" ${selected == null ? "selected" : ""}>Off</option>`;
   for (let h = 6; h <= 23; h++) {

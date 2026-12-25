@@ -11,8 +11,7 @@ import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
 import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
-import { dayTitle, days, entries, esc, extrasOf, isHidden, isMember, me, partner, partnerName, partnerNick,
-  partnerOwnName, streak, today } from "./helpers.js";
+import { dayLocked, days, dayTitle, entries, esc, extrasOf, isHidden, isMember, me, partner, partnerName, partnerNick, partnerOwnName, streak, today } from "./helpers.js";
 import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
 import { giftCards } from "./xmas-tree.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
@@ -332,7 +331,7 @@ export function viewMemories() {
     body = html`<section class="days">
       ${ds.map((d) => {
         const { mine, theirs } = entries(d);
-        const locked = d === today() && !mine;
+        const locked = dayLocked(d);
         const p = partner()?.user_id;
         return html`<div class="day-row-wrap"><button class="day-row" data-action="open-day" data-day="${d}">
           <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length

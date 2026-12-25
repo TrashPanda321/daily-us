@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // A day's page in Memories, with its "What we did" note.
 import { api, state } from "./state.js";
-import { dayTitle, entries, esc, extrasOf, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
+import { dayLocked, dayTitle, entries, esc, extrasOf, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { extraAccept } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -123,7 +123,7 @@ export function openDay(day, back) {
   const backTo = state.dayBack?.day === day ? state.dayBack.back : null;
   setScreen({ openDayKey: day });
   const { mine, theirs } = entries(day);
-  const locked = day === today() && !mine;
+  const locked = dayLocked(day);
   const part = (photo, name, userId, isMine) => {
     const hidden = !isMine && locked;
     const ex = userId ? extrasOf(day, userId) : [];

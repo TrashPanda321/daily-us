@@ -65,8 +65,11 @@ export async function closeReminders() {
 }
 
 /** Your partner's photos for today stay hidden until you've posted yours. */
+/** A day whose partner side stays shut for you: it's today or later where you are, and you haven't posted for it.
+ * "Or later": in different time zones your partner can already be on tomorrow (theirs opens once it's that day for you too). */
+export const dayLocked = (day) => day >= today() && !entries(day).mine;
 export function isHidden(item) {
-  return item.user_id !== state.userId && item.day === today() && !entries(today()).mine;
+  return item.user_id !== state.userId && dayLocked(item.day);
 }
 
 export const POS_LAST = 1e15;
