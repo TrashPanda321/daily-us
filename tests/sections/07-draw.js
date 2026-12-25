@@ -59,6 +59,7 @@ section("draw", async ({ page, t, go, db }) => {
   await page.click("[data-dp=clear]");
   t("clear empties the drawing", await page.$eval("[data-dp=send]", (b) => b.disabled) && await page.$eval("[data-dp=undo]", (b) => b.disabled));
   await page.click("[data-dp=cancel]"); await page.waitForSelector(".draw-pad", { state: "detached" });
+  await page.waitForTimeout(300); // the back button's history step goes first (js/app/back.js), then the reload
   // Sam sends one back: it pops up and plays
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); const m = d.notes.find((n) => n.drawing); d.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
   await page.reload(); await page.waitForSelector(".draw-view canvas", { timeout: 15000 });

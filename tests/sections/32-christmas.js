@@ -74,7 +74,7 @@ section("christmas", async ({ page, t, go, img }) => {
   t("then the countdown's party comes, with its surprise", !!(await page.$(".cd-party")) && /Open your surprise/.test(await page.textContent(".cd-party")));
   await page.click(".cd-party [data-action=cd-party-close]");
   t("and after it, the photos they added", /added .*photos/.test(await page.textContent("#overlay.open")));
-  await shut(page);
+  await shut(page); await page.waitForTimeout(300); // the back button's history step goes first (js/app/back.js), then the reload
 
   await go();
   t("it plays by itself only once", !(await page.$("#xmas")));
