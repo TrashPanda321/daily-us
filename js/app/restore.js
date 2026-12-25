@@ -27,7 +27,8 @@ export async function planRestore() {
   const me = state.userId, other = partner()?.user_id;
   const out = { mine: [], theirs: [], counts: {}, theirCount: 0, savedAt: data.savedAt };
   for (const k of KINDS) {
-    const rows = (data.rows[k.kind] || []).filter((r) => r && typeof r === "object" && !gone.has(`${k.table}:${keyOf(k, r)}`));
+    const rows = (data.rows[k.kind] || []).filter((r) => r && typeof r === "object" && (!k.ok || k.ok(r))
+      && !gone.has(`${k.table}:${keyOf(k, r)}`));
     if (!rows.length) continue;
     const have = await api.existingKeys(k.table, k.key, rows);
     const missing = rows.filter((r) => !have.has(keyOf(k, r)));

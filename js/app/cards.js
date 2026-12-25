@@ -350,8 +350,16 @@ export function milestoneStats() {
     months: first ? Math.max(0, Math.round((parseDay(today()) - parseDay(first)) / 864e5)) : 0 };
 }
 
+/** Every milestone, and whether you have it: once earned it stays earned (on the account, MS_KEY), even if a
+ *  count goes back down later (a mood taken off, a photo deleted, a streak broken). */
+function milestonesNow() {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(MS_KEY)) || []; } catch {} // unreadable: only what the counts say
+  return milestones(milestoneStats()).map((m) => (m.got || !seen.includes(m.id) ? m : { ...m, got: true }));
+}
+
 export function milestonesCard() {
-  const ms = milestones(milestoneStats());
+  const ms = milestonesNow();
   const got = ms.filter((m) => m.got);
   const left = ms.filter((m) => !m.got); // the ones you don't have yet: scroll along to see them all
   if (!got.length && !left.length) return "";
@@ -383,9 +391,9 @@ function earnedOn(m) {
 }
 
 export function openMilestone(id) {
-  const m = milestones(milestoneStats()).find((x) => x.id === id);
+  const m = milestonesNow().find((x) => x.id === id);
   if (!m) return;
-  const have = Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
+  const have = m.got ? m.goal : Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
   const on = m.got ? earnedOn(m) : "";
   openOverlay(html`
     <div class="sheet-head"><span></span><b>Milestone</b><button class="link" data-action="close-overlay">Done</button></div>

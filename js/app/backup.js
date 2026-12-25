@@ -31,7 +31,12 @@ export const KINDS = [
   { kind: "notes", table: "notes", owner: "from_user", key: ["id"], label: "love notes" },
   { kind: "pupTags", table: "pup_tags", owner: "tagged_by", key: ["item_id"], label: "pup tags" },
   { kind: "cdSecrets", table: "countdown_secrets", owner: "user_id", key: ["countdown_id", "user_id"], label: "countdown surprises" },
-  { kind: "moods", table: "moods", owner: "user_id", key: ["user_id", "day"], label: "moods" }
+  { kind: "moods", table: "moods", owner: "user_id", key: ["user_id", "day"], label: "moods" },
+  // a letter goes back only with its words (one written to you that you hadn't opened is back up on their phone)
+  { kind: "letters", table: "letters", owner: "from_user", key: ["id"], label: "open-when letters", ok: (r) => typeof r.body === "string" },
+  { kind: "gifts", table: "gifts", owner: "from_user", key: ["id"], label: "hidden gifts" },
+  { kind: "cdReplies", table: "countdown_replies", owner: "user_id", key: ["countdown_id", "user_id"], label: "countdown answers" },
+  { kind: "gameAnswers", table: "game_answers", owner: "user_id", key: ["id"], label: "game answers" }
 ];
 export const keyOf = (k, row) => k.key.map((c) => row[c] ?? "").join("|");
 /** Every stored file a row points to. */

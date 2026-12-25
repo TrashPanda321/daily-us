@@ -345,9 +345,9 @@ export async function drawWidgets(p = widgetPrefs()) {
     w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`; w.fillText(fitText(w, head.name, W * 0.42, headH * 0.9), inW, top + headH / 2);
     let end = inW + Math.min(w.measureText(head.name).width, W * 0.42);
     if (head.tz) {
-      w.fillStyle = c.muted; w.font = `${headH * 0.6}px ${FONT}`;
+      w.fillStyle = c.text; w.globalAlpha = 0.85; w.font = `${headH * 0.72}px ${FONT}`; // the time: a little bigger and brighter than the date
       const t = `${head.name ? " – " : ""}${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: head.tz })}`;
-      w.fillText(t, end, top + headH / 2); end += w.measureText(t).width;
+      w.fillText(t, end, top + headH / 2); end += w.measureText(t).width; w.globalAlpha = 1;
     }
     head.end = end; // where the time ends; the note goes halfway between it and the date
   }

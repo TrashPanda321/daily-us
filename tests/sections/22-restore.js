@@ -9,6 +9,15 @@ section("restore", async ({ page, t, go, db }) => {
     const { api } = await import("/js/app/state.js"); const { putRow } = await import("/js/app/store.js");
     putRow("moods", await api.setMood("2026-12-01", "😴"), (x, y) => x.user_id === y.user_id && x.day === y.day);
   });
+  await page.evaluate(() => { // an open-when letter and a game answer of yours, too
+    const d = JSON.parse(localStorage.getItem("daily-us-demo"));
+    (d.letters ||= []).push({ id: "letter-lost", from_user: "demo-me", to_user: "demo-partner", label: "you miss me", body: "Here I am",
+      opened_at: null, created_at: "2026-12-02T10:00:00Z" });
+    (d.game_answers ||= []).push({ id: "answer-lost", user_id: "demo-me", game: "wyr", day: "2026-12-02", answer: "a", guess: null, n: 0,
+      created_at: "2026-12-02T10:00:00Z" });
+    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+  });
+  await page.reload(); await page.waitForSelector(".tabbar");
   await page.evaluate(async () => { const b = await import("/js/app/backup.js"); await b.runBackup(); });
   // lose some things (not through the app), and delete one on purpose
   const lost = await page.evaluate(() => {
@@ -18,6 +27,7 @@ section("restore", async ({ page, t, go, db }) => {
     d.photos = d.photos.filter((p) => ![...gone, onPurpose].includes(p));
     (d.deleted_items ||= []).push({ kind: "photos", item_key: onPurpose.id, at: new Date().toISOString() });
     d.moods = (d.moods || []).filter((m) => !(m.user_id === "demo-me" && m.day === "2026-12-01"));
+    d.letters = d.letters.filter((l) => l.id !== "letter-lost"); d.game_answers = d.game_answers.filter((x) => x.id !== "answer-lost");
     localStorage.setItem("daily-us-demo", JSON.stringify(d));
     return { mine: [mine[0].id, mine[1].id], theirs: theirs[0].id, onPurpose: onPurpose.id };
   });
@@ -34,6 +44,8 @@ section("restore", async ({ page, t, go, db }) => {
   const after = await db();
   t("yours are back", lost.mine.every((id) => after.photos.some((p) => p.id === id)));
   t("a lost mood comes back too", /1 moods?/.test(sheet) && after.moods.some((m) => m.user_id === "demo-me" && m.day === "2026-12-01" && m.mood === "😴"), sheet);
+  t("a lost open-when letter and game answer come back", /1 open-when letters?/.test(sheet) && /1 game answers?/.test(sheet)
+    && after.letters.some((l) => l.id === "letter-lost" && l.body === "Here I am") && after.game_answers.some((x) => x.id === "answer-lost"), sheet);
   t("deleted on purpose stays deleted", !after.photos.some((p) => p.id === lost.onPurpose));
   t("theirs isn't added for them", !after.photos.some((p) => p.id === lost.theirs));
   const h = after.handovers[0];

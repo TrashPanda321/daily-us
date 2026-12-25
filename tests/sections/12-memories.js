@@ -77,6 +77,14 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(() => document.querySelector(".ms-row .badge:not(.next)").click());
   t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => { const c = e.cloneNode(true); c.querySelectorAll(".em").forEach((i) => i.replaceWith(i.getAttribute("aria-label"))); return c.innerText; }).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
+  t("a medal once earned stays, even if its count goes back down", await page.evaluate(async () => {
+    const { milestonesCard, MS_KEY } = await import("/js/app/cards.js");
+    const had = localStorage.getItem(MS_KEY);
+    localStorage.setItem(MS_KEY, JSON.stringify([...(JSON.parse(had) || []), "mood100"])); // earned once, 100 moods then
+    const box = document.createElement("div"); box.innerHTML = String(milestonesCard());
+    localStorage.setItem(MS_KEY, had);
+    return !!box.querySelector('.badge:not(.next)[data-id="mood100"]');
+  }));
   // her cycle: logged in Settings, shown on the month when switched on
   await page.click("[data-tab=settings]"); await page.click("[data-fold$=Us]"); await page.waitForSelector(".cycle-settings");
   await page.evaluate(() => document.querySelector(".cycle-settings h2").click());
