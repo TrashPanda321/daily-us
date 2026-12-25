@@ -56,6 +56,8 @@ const EXTRAS3 = ["☃️", "⛄", "🎅", "🤶", "🦌", "🍪", "🥛", "🧦"
 const EXTRAS4 = ["💝", "🍫", "🍺", "💚", "🐥", "🍔", "🌭", "🍉", "🦅", "🇺🇸", "🕷️", "🕸️", "🧙", "🍭", "🌕", "💀"];
 // The rest: fall and spring bits, effects, the demo's photos, the empty favorite star and the editor's handles (art/extras5-*.webp).
 const EXTRAS5 = ["🧡", "🥧", "🌽", "🍎", "🕊️", "💒", "🌳", "🍃", "🐇", "🌇", "🍜", "🍦", "🇵🇹", "☆", "↻", "✕"];
+// The new milestones' medals: first step, medal, calendar, trophy, letter (art/extras6-*.webp; 5 of its 16 spots used).
+const EXTRAS6 = ["🌱", "🏅", "📆", "🏆", "✉️"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
   "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
@@ -74,7 +76,7 @@ const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭"
 const sheet4 = (name, list) => ({ name, list, cols: 4, rows: 4 });
 const EMOJI_SHEETS = [{ name: "emoji", list: EMOJI, cols: 10, rows: 8 }, sheet4("bucket", BUCKET), "icons", sheet4("reacts", REACTS),
   sheet4("extras", EXTRAS), sheet4("extras2", EXTRAS2), sheet4("extras3", EXTRAS3), sheet4("extras4", EXTRAS4), sheet4("extras5", EXTRAS5),
-  sheet4("weather", WEATHER)];
+  sheet4("extras6", EXTRAS6), sheet4("weather", WEATHER)];
 const ART = new Map();
 for (const sh of EMOJI_SHEETS) {
   const spots = sh === "icons"
