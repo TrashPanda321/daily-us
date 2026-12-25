@@ -43,7 +43,6 @@
 #snow.up i { top: auto; bottom: -30px; animation-name: floatup; }
 @keyframes floatup { to { transform: translateY(-110vh) translateX(-24px) rotate(-20deg); } }
 @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
-.themes-h { margin: 16px 0 8px; font-size: 15px; }
 .theme-swatch i { font-style: normal; font-size: 16px; display: grid !important; place-items: center; }
 .themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .theme-swatch { border: 2px solid transparent; background: var(--bg); border-radius: 14px; padding: 8px 4px; display: grid; justify-items: center; gap: 4px; cursor: pointer; color: var(--text); font-size: 12px; font-weight: 600; }
@@ -63,6 +62,5 @@
 .holiday-chip.off b { color: var(--muted); }
 
 /* ---------- appearance (light / dark) ---------- */
-.themes-h.first { margin-top: 4px; }
 .mode-seg { margin-bottom: 6px; }
 .mode-note { margin: 0 2px 4px; }

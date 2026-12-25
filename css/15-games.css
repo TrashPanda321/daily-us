@@ -64,7 +64,6 @@
 .rd .btn { width: 100%; }
 .rd textarea, .rd input:not(.file) { width: 100%; box-sizing: border-box; font-size: 17px; }
 .rd-turn { text-align: center; margin: 0; font-weight: 600; color: var(--muted); }
-.rd-h { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 26px; margin: 8px 0 0; }
 .gm-turn { color: var(--accent) !important; font-weight: 700; }
 .rd-legend { display: flex; justify-content: center; gap: 22px; font-weight: 600; }
 .rd-legend .ic { width: 26px; height: 26px; }

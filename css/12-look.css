@@ -107,7 +107,6 @@
 :root[data-look-empty] .tile-add { border: 0; }
 
 /* ---------- the Look picker in Settings ---------- */
-.look-all-plain { font-size: 20px; }
 .look-rows { display: grid; }
 .look-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .look-row:first-child { border-top: 0; }
@@ -269,7 +268,6 @@ button.badge { all: unset; flex: none; width: 84px; display: grid; justify-items
 .notes-menu > summary { position: relative; }
 .notes-menu { margin-top: 10px; } .notes-menu > summary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; }
 .add-item { position: relative; overflow: hidden; } /* keeps each item's hidden file picker inside that item */
-.add-item.cd-item { display: block; cursor: default; color: inherit; font-weight: inherit; }
 /* lock screen: the next countdown under the heart */
 .lk-cd { margin: 14px 0 0; text-align: center; color: #fff; }
 .lk-cd span { display: block; font-size: 17px; opacity: .85; }

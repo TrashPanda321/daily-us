@@ -4,7 +4,6 @@
 /* ==================== 9. Love notes and drawings ==================== */
 
 /* ---------- drawings (love notes) ---------- */
-.note-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .note.drawing-note { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; cursor: pointer; font: inherit; color: inherit; }
 .note.drawing-note > span:last-child { display: grid; gap: 2px; }
 .dthumb { display: inline-block; line-height: 0; flex: none; }

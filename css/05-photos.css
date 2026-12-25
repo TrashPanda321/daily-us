@@ -23,7 +23,6 @@
 .add-more { margin-top: 12px; width: 100%; }
 .tile-btn { all: unset; display: block; width: 100%; cursor: zoom-in; }
 .tile-btn[disabled] { cursor: default; }
-.retake-row { text-align: center; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
 .link.inline { position: relative; padding: 4px 2px; font-size: 14px; font-weight: 600; overflow: hidden; }
 
 /* ---------- decorator ---------- */
