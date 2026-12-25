@@ -26,16 +26,14 @@ export function moodsOf(uid) {
 }
 
 /** Your mood for today, by your name under your photo: tap it (or "+ mood") and a small box of the 12 moods opens under it.
- *  Picking one closes it; tapping the one you have clears it. Until the moods table is there, just the photo's mood shows. */
+ *  Picking one sets it and closes the box; picking another later changes it. Until the moods table is there, just the photo's mood shows. */
 export function moodPicker() {
   const mine = moodOf(state.userId, today());
   if (!moodsReady()) return emojiArt(mine);
   return html`<details class="mood-pick" id="checkin"><summary class="${mine ? "mood-now" : "mood-add"}"
       aria-label="${mine ? "Your mood today: change it" : "Add your mood for today"}">${mine ? emojiArt(mine) : "+ mood"}</summary>
     <div class="mood-row mood-pop" role="group" aria-label="How are you feeling?">${MOODS.map((m) => html`<button
-      class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}${mine
-      ? html`<span class="mood-hint muted small">Tap it again to clear</span>`
-      : ""}</div>
+      class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}</div>
   </details>`;
 }
 
@@ -50,7 +48,8 @@ const sameMood = (a, b) => a.user_id === b.user_id && a.day === b.day;
 
 async function checkIn(mood) {
   const day = today(), was = state.moods.find((m) => m.user_id === state.userId && m.day === day) || null;
-  const next = was?.mood === mood ? null : mood;
+  if (was?.mood === mood) { render(); return; } // the one you already have: it stays, the box just closes
+  const next = mood;
   const put = (row) => { keepRows("moods", (m) => !(m.user_id === state.userId && m.day === day)); if (row) putRow("moods", row, sameMood); };
   put(next && { user_id: state.userId, day, mood: next, updated_at: new Date().toISOString() }); // shows at once
   render();

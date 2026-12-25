@@ -306,9 +306,7 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem("daily-us-demo")).moods || []).some((m) => m.user_id === "demo-me" && m.mood === "😴"));
   t("checking in with no photo saves it, shows by your name, and closes the box", await page.$eval('#checkin [data-v="😴"]', (b) => b.classList.contains("on"))
     && !(await page.$("#checkin[open]")) && !!(await page.$("#checkin > summary.mood-now")));
-  await page.click("#checkin > summary");
-  t("with one picked, the box says how to clear it", /Tap it again to clear/.test(await page.textContent("#checkin .mood-pop")));
-  await page.click("#checkin > summary");
+
   await page.setInputFiles("input[data-pick]:not([capture])", img);
   await page.waitForSelector(".preview");
   t("no mood row when posting", !(await page.$("#overlay [data-action=set-mood]")));
@@ -321,9 +319,8 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => { const m = JSON.parse(localStorage.getItem("daily-us-demo")).moods.filter((x) => x.user_id === "demo-me");
     return m.length && m.every((x) => x.mood === "🥰" || x.day !== new Date().toLocaleDateString("en-CA")); });
   t("changing it later in the day", (await page.$$('#checkin .mood.on')).length === 1 && /🥰|mood/.test(await page.innerHTML(".pair figure:first-child .fig-head b")));
-  await pick("🥰");
-  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).moods.some((x) => x.user_id === "demo-me" && x.day === new Date().toLocaleDateString("en-CA")));
-  t("tapping it again clears it", !(await page.$('#checkin .mood.on')));
+  await pick("🥰"); await page.waitForTimeout(300);
+  t("tapping the same one again keeps it", (await db()).moods.some((x) => x.user_id === "demo-me" && x.mood === "🥰") && !!(await page.$('#checkin .mood.on[data-v="🥰"]')));
   t("before the moods table is there: the mood row is on the photo, as before", await page.evaluate(async () => {
     const { setRows } = await import("/js/app/store.js"); const { moodsReady } = await import("/js/app/checkin.js");
     const { metaBox } = await import("/js/app/mood-place.js"); const { state } = await import("/js/app/state.js");
