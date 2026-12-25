@@ -83,6 +83,8 @@
 .tt-row { padding: 8px; border-radius: 12px; background: var(--bg); }
 .tt-row.same { background: var(--accent-soft); }
 .tt-row i { font-style: normal; }
+.tt-ask { margin: 10px 0 2px; text-align: center; font-size: 13px; color: var(--muted); }
+.tt-q { text-align: center; margin: 4px 0 12px; }
 .tt-row .em { width: 24px; height: 24px; }
 .hn-ready { display: flex; justify-content: space-around; font-weight: 600; }
 .hn-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); cursor: pointer; position: relative; }

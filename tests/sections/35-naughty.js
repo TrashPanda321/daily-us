@@ -96,6 +96,16 @@ section("naughty", async ({ page, t, go, img }) => {
   await page.waitForSelector("#overlay [data-action=tt-pick]");
   const pairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.steamy.flat());
   t("This or that: steamy picks", pairs.includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
+  t("each pick asks its question above the two answers", !!(await page.textContent("#overlay .tt-q").catch(() => "")).trim());
+  t("cards: every one still picked has a question, no retired one is ever picked, old rounds keep their words", await page.evaluate(async () => {
+    const { PAIRS, STATEMENTS, DARES, RETIRED, freshCard } = await import("/js/app/naughty-decks.js");
+    const asks = ["flirty", "steamy"].every((h) => PAIRS[h].every((c, i) => RETIRED.pairs[h].has(i) || (c.length === 3 && c.every(Boolean))));
+    const never = ["flirty", "steamy"].every((h) => [[PAIRS, "pairs"], [STATEMENTS, "statements"], [DARES, "dares"]]
+      .every(([deck, k]) => Array.from({ length: 200 }, () => freshCard(deck[h], RETIRED[k][h])).every((i) => !RETIRED[k][h].has(i))));
+    return asks && never && PAIRS.steamy[0][0] === "Lights on";
+  }));
+  t("a round's picks are all cards with questions", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat" && r.state.naughty)
+    .every((r) => r.state.qs.every((q) => q >= 24))));
   for (let i = 0; i < 10; i++) { await page.click("#overlay [data-action=tt-pick][data-v='1']"); await page.waitForTimeout(60); }
   await page.waitForFunction(() => /Picked all 10/.test(document.querySelector("#overlay").textContent));
   t("no notification promised for it", !/notification/.test(await sheet()));

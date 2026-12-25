@@ -11,7 +11,7 @@ import { html } from "../features/html.js";
 import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
 import { QUICK } from "./quick-statements.js";
-import { PAIRS, STATEMENTS, heatName } from "./naughty-decks.js";
+import { PAIRS, RETIRED as NAUGHTY_RETIRED, STATEMENTS, heatName } from "./naughty-decks.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
@@ -26,6 +26,8 @@ const baseOf = (kind) => kind.replace(/^n-/, "");
 const spicy = (kind) => kind.startsWith(SPICY);
 const nameOf = (kind) => (spicy(kind) ? `Naughty ${NAME[baseOf(kind)]}` : NAME[kind]);
 const pairsOf = (r) => (r.state?.naughty ? PAIRS[r.state.naughty] || [] : THISTHAT);
+/** One This or that card: a question (newer naughty cards have one) and its two answers. */
+const pairOf = (r, q) => { const c = pairsOf(r)[q] || ["", ""]; return c.length === 3 ? { ask: c[0], a: c[1], b: c[2] } : { ask: "", a: c[0], b: c[1] }; };
 const statementsOf = (r) => (r.state?.naughty ? STATEMENTS[r.state.naughty] || [] : QUICK);
 
 const STARTERS = [
@@ -304,10 +306,10 @@ let ttPicks = []; // this round's picks so far (ttPicks.at: the one on screen; g
 /** A round's picks side by side (theirs blank if they never finished it), and how many matched. */
 function ttResult(r, me, them) {
   const rows = r.state.qs.map((q, i) => {
-    const [a, b] = pairsOf(r)[q] || ["", ""];
+    const { ask, a, b } = pairOf(r, q);
     const m = me?.picks[i], t = them?.picks[i], same = m != null && m === t;
     const say = (v) => (v == null ? "…" : esc(v ? b : a));
-    return html`<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>·</i><span>${say(t)}</span></div>`;
+    return html`${ask ? html`<p class="tt-ask">${esc(ask)}</p>` : ""}<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>·</i><span>${say(t)}</span></div>`;
   }).joinHtml("");
   const same = me && them ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
   return html`${me && them ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>` : ""}
@@ -389,10 +391,11 @@ function showThisThat(kind = "thisthat") {
   if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; ttPicks.at = 0; }
   ttPicks.kind = kind;
   const i = ttPicks.at, was = ttPicks[i];
-  const [a, b] = pairsOf(r)[r.state.qs[i]] || ["", ""];
+  const { ask, a, b } = pairOf(r, r.state.qs[i]);
   showSheet(html`${head(title, kind)}<div class="games rd">
     <p class="rd-turn tt-turn">${i ? html`<button class="tt-back" data-action="tt-back" aria-label="Back a question">${icon("back", "‹")}</button>` : ""}${i + 1} / ${r.state.qs.length}</p>
-    <div class="gm-ab"><button class="gm-choice ${was === 0 ? "on" : ""}" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
+    ${ask ? html`<h2 class="qf-q tt-q">${esc(ask)}</h2>` : ""}<div class="gm-ab"><button class="gm-choice ${was === 0 ? "on" : ""}"
+      data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
       <button class="gm-choice ${was === 1 ? "on" : ""}" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
 }
 
@@ -607,9 +610,10 @@ export async function newRound(kind, btn, heat = null) {
   const st = base === "sentence"
     ? { s: pick(STARTERS, 1)[0] }
     : base === "thisthat"
-    ? (hot ? { naughty: hot, qs: freshPicks(kind, "qs", PAIRS[hot], 10, new Set(), hot) } : { qs: freshPairs(10) })
+    ? (hot ? { naughty: hot, qs: freshPicks(kind, "qs", PAIRS[hot], 10, NAUGHTY_RETIRED.pairs[hot], hot) } : { qs: freshPairs(10) })
     : base === "hunt" ? { items: pick(HUNT, 5) }
-    : base === "trivia" ? { ...(hot ? { naughty: hot } : {}), quick: freshPicks(kind, "quick", hot ? STATEMENTS[hot] : QUICK, 10, new Set(), hot) } : {};
+    : base === "trivia" ? { ...(hot ? { naughty: hot } : {}), quick: freshPicks(kind, "quick", hot ? STATEMENTS[hot] : QUICK, 10,
+    hot ? NAUGHTY_RETIRED.statements[hot] : new Set(), hot) } : {};
   // an unfinished one of the same game is closed first, so there's only ever one going
   const open = latest(kind);
   if (await step(async () => {

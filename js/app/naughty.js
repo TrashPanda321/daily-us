@@ -14,7 +14,7 @@ import { setRows } from "./store.js";
 import { logFailure } from "./errors.js";
 import { confirmLock } from "../features/lock.js";
 import { roundStatus, roundTurn } from "./rounds.js";
-import { DARES, DICE, HEATS, TIMER, heatName } from "./naughty-decks.js";
+import { DARES, DICE, HEATS, RETIRED, TIMER, freshCard, heatName } from "./naughty-decks.js";
 
 const NAUGHTY_KEY = "daily-us-naughty"; // "1": the naughty games show for you (kept on the account: prefs.js)
 export const naughtyOn = () => { try { return localStorage.getItem(NAUGHTY_KEY) === "1"; } catch { return false; } };
@@ -269,7 +269,7 @@ export const actions = {
     const h = heatOf(el);
     if (el.dataset.game === "dice") { dice = { heat: h, act: -1, spot: -1, rolling: false, timer: 0 }; showDice(); }
     else if (el.dataset.game === "timer") { tease = { heat: h, i: -1, left: 0, phase: "ready", timer: 0, done: 0 }; nextTease(); }
-    else if (el.dataset.game === "dare") { dareDraft = { heat: h, d: rand(DARES[h].length) }; showDareDraft(); }
+    else if (el.dataset.game === "dare") { dareDraft = { heat: h, d: freshCard(DARES[h], RETIRED.dares[h]) }; showDareDraft(); }
   }),
   "nt-roll": only(() => roll()),
   "nt-go": only(() => goTimer()),
@@ -277,7 +277,7 @@ export const actions = {
   "nt-next": only(() => nextTease()),
   "nt-dares": only(() => { if (ready()) showDares(); }),
   "nt-dare-new": only(() => askHeat("dare", "Photo dare")),
-  "nt-dare-another": only(() => { dareDraft.d = rand(DARES[dareDraft.heat].length, dareDraft.d); showDareDraft(); }),
+  "nt-dare-another": only(() => { dareDraft.d = freshCard(DARES[dareDraft.heat], RETIRED.dares[dareDraft.heat], dareDraft.d); showDareDraft(); }),
   "nt-dare-send": only((el) => { sendDare(el); }),
   "nt-dare-delete": only((el) => { deleteDare(el); }),
   "nt-album": only(() => { if (ready()) showAlbum(); }),
