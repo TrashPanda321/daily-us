@@ -6,7 +6,7 @@ import { lastSpot, rememberSpot } from "../features/places.js";
 import { icon, weatherArt } from "../features/look.js";
 import { api, state } from "./state.js";
 import { openOverlay } from "./compose.js";
-import { esc, friendlyError, partner, partnerName, toast } from "./helpers.js";
+import { esc, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
 
@@ -107,17 +107,29 @@ function side(who, w, ping = false) {
   </div>`;
 }
 
+// A new saying each day (the same on both phones and the widget): picked by the date.
+const SAME_SKY = [
+  "Same weather, same sky", "Same sky, miles apart", "Under the same clouds today", "Matching weather, matching hearts",
+  "The sky is on our side today", "Same forecast, same feelings", "Same sky, thinking of you", "Twin weather today",
+];
+const BOTH_RAIN = [
+  "Rain for both of you today. Cuddle weather", "Rainy day for two. Blanket weather", "Rain on both roofs. Movie and cuddle day",
+  "Same rain, same umbrella", "Rainy skies for both. Hoodie weather", "Rain for you both. Hot cocoa weather",
+  "Raindrops for two today", "Rain all around. Stay in and cuddle",
+];
+const ofDay = (list) => list[[...today()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100003, 7) % list.length];
+
 /** What the weather line says, as plain words and the emoji at its end (the widget draws it too). */
 export function weatherWords(a, b) {
   const n = partnerName();
   if (!a || !b) return { text: "Today's weather", emoji: "⛅", lead: true };
   const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
   const d = Math.round(Number(b.temp) - Number(a.temp));
-  if (wetA && wetB) return { text: "Rain for both of you today. Cuddle weather", emoji: "🌧️" };
+  if (wetA && wetB) return { text: ofDay(BOTH_RAIN), emoji: "🌧️" };
   if (wetB) return { text: `Rain's headed ${n}'s way. Maybe send a cozy note`, emoji: "☔" };
   if (wetA) return { text: `Rain's on your side today, ${n} has it drier`, emoji: "☀️" };
   if (Math.abs(d) >= 3) return { text: `It's ${Math.abs(d)}° ${d > 0 ? "warmer" : "cooler"} where ${n} is`, emoji: d > 0 ? "☀️" : "🌡️" };
-  if (Number.isFinite(d)) return { text: "Same weather, same sky", emoji: "⛅" };
+  if (Number.isFinite(d)) return { text: ofDay(SAME_SKY), emoji: "⛅" };
   return { text: "Today's weather", emoji: "⛅", lead: true };
 }
 
