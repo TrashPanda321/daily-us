@@ -25,6 +25,15 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(async () => { const v = document.querySelector("[data-action=viewer-close]"); if (v) v.click(); (await import("/js/app/compose.js")).closeOverlay(); });
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
+  await page.evaluate(async () => { // a few chat messages and a love note from earlier this year, for the review
+    const { addRow } = await import("/js/app/store.js"); const { state } = await import("/js/app/state.js");
+    const y = new Date().getFullYear(), them = state.members.find((m) => m.user_id !== state.userId).user_id;
+    for (const [i, body] of ["Morning love 😘", "Miss you 😘", "Dinner? 🍜"].entries()) {
+      addRow("messages", { id: `rv-m${i}`, from_user: i ? state.userId : them, to_user: i ? them : state.userId, body, created_at: `${y}-03-0${i + 1}T10:00:00Z` });
+    }
+    addRow("notes", { id: "rv-n", from_user: them, to_user: state.userId, day: `${y}-02-14`, body: "Every day with you is my favorite day, thank you for being mine.",
+      created_at: `${y}-02-14T09:00:00Z` });
+  });
   await page.click(".review-card"); await page.waitForSelector("#review .rv-slide.on");
   t("each day in the list shows the question asked that day", (await page.$$(".days .day-row .day-q")).length > 3
     && !!(await page.textContent(".days .day-row .day-q")).trim());
@@ -34,10 +43,34 @@ section("memories", async ({ page, t, go, db }) => {
     return old.includes(questionFor("2026-12-10")) && QUESTIONS.slice(0, 60).includes(questionFor("2026-12-20"))
       && questionOf({ day: "2026-12-10", question: "Saved one" }) === "Saved one" && questionOf({ day: "2026-12-10" }) === questionFor("2026-12-10");
   }));
-  t("year in review plays: the year, loved photos, months, moods", await page.evaluate(() => !!document.querySelector("#review .rv-intro") && !!document.querySelector("#review .rv-photo") && !!document.querySelector("#review .rv-months figure") && !!document.querySelector("#review .rv-moods")));
+  t("year in review plays: the year, then vs now, our questions, months, awards, love notes", await page.evaluate(() => ["rv-intro", "rv-then", "rv-questions",
+    "rv-months", "rv-awards", "rv-notes"].every((c) => document.querySelector(`#review .${c}`))), await page.evaluate(() => [...document.querySelectorAll("#review .rv-slide")].map((s) => s.className).join(" | ")));
+  t("the year's questions show both photos", await page.evaluate(() => document.querySelectorAll("#review .rv-q .rv-two img").length >= 2));
+  t("the awards name a winner", await page.evaluate(() => /Early bird|Reaction royalty|Chatterbox|Voice of the year|Mood of the year/.test(document.querySelector("#review .rv-awards").textContent)));
+  t("music plays with it, and the sound button turns it off", await page.evaluate(() => { const r = document.getElementById("review"); const was = !r.classList.contains("muted");
+    r.querySelector("[data-rv=sound]").click(); return was && r.classList.contains("muted"); }));
+  t("the last slide stays, with Save our year", await page.evaluate(() => { const r = document.getElementById("review"); const s = [...r.querySelectorAll(".rv-slide")];
+    for (let i = 0; i < s.length - 1; i++) r.querySelector(".rv-stage").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: innerWidth - 5 }));
+    return !!document.getElementById("review") && s.at(-1).classList.contains("on") && !!r.querySelector(".rv-end.on [data-rv=save]"); }));
+  t("Save our year makes the collage", await page.evaluate(async () => {
+    window.__saved = null; const save = (await import("/js/app/save-photos.js")); // saveBlob downloads in a test browser: catch the link
+    const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; };
+    document.querySelector("#review [data-rv=save]").click();
+    for (let i = 0; i < 60 && !window.__saved; i++) await new Promise((r) => setTimeout(r, 100));
+    HTMLAnchorElement.prototype.click = orig; return !!save && /in-review\.jpg$/.test(window.__saved || "");
+  }));
   await page.click("#review [data-rv=close]");
   t("year in review closes", !(await page.$("#review")));
-  t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 16 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
+  await page.click(".days .day-row >> nth=1"); await page.waitForSelector("#overlay .tile-btn[data-action=open-viewer]");
+  await page.click("#overlay .tile-btn[data-action=open-viewer] >> nth=0"); await page.waitForSelector("#viewer.open");
+  t("the viewer shows the question under a main photo", !!(await page.textContent("#viewer .v-question")).trim());
+  await page.click("[data-action=viewer-close]"); await page.evaluate(async () => (await import("/js/app/compose.js")).closeOverlay());
+  t("milestones you don't have yet show too", await page.$$eval(".ms-row .badge", (b) => b.length) === 43 && await page.$$eval(".ms-row .badge.next", (b) => b.length) > 1);
+  t("the new milestones count love notes, check-ins, notes and more", await page.evaluate(async () => {
+    const { milestoneStats } = await import("/js/app/cards.js"); const { state } = await import("/js/app/state.js");
+    const s = milestoneStats();
+    return s.notes === state.notes.length && s.moods > 0 && s.dayNotes === state.dayNotes.length && s.months >= 0 && typeof s.holidays === "number";
+  }));
   await page.evaluate(() => document.querySelector(".ms-row .badge.next").click());
   t("tapping a badge shows how close you are", /of \d/.test(await page.$eval(".ms-page", (e) => e.innerText).catch(() => "")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
@@ -45,7 +78,7 @@ section("memories", async ({ page, t, go, db }) => {
   t("an earned badge shows the day it was earned", /Earned 🎉 on \w+ \d+, \d{4}/.test(await page.$eval(".ms-status", (e) => { const c = e.cloneNode(true); c.querySelectorAll(".em").forEach((i) => i.replaceWith(i.getAttribute("aria-label"))); return c.innerText; }).catch(() => "")), await page.$eval(".ms-status", (e) => e.innerText).catch(() => ""));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   // her cycle: logged in Settings, shown on the month when switched on
-  await page.click("[data-tab=settings]"); await page.waitForSelector(".cycle-settings");
+  await page.click("[data-tab=settings]"); await page.click("[data-fold$=Us]"); await page.waitForSelector(".cycle-settings");
   await page.evaluate(() => document.querySelector(".cycle-settings h2").click());
   const ago = (n) => page.evaluate((k) => { const d = new Date(); d.setDate(d.getDate() - k); return d.toLocaleDateString("en-CA"); }, n); // the phone's day, not this computer's
   await page.fill("[data-cycle-date]", await ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");

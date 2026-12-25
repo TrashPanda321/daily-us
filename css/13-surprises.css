@@ -103,6 +103,22 @@
 .rv-mood-row span { display: flex; gap: 14px; }
 .rv-mood-row i { font-style: normal; font-size: 34px; display: grid; justify-items: center; }
 .rv-mood-row small { font-size: 13px; opacity: .8; }
+.rv-sound { position: absolute; top: calc(var(--safe-top) + 20px); right: 56px; z-index: 3; background: rgba(0, 0, 0, .35); color: #fff; border: 0; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; }
+#review.muted .rv-sound { opacity: .45; }
+.rv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 440px; }
+.rv-two figure { margin: 0; display: grid; gap: 6px; text-align: center; font-size: 14px; opacity: .95; }
+.rv-two img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+.rv-two.small img { aspect-ratio: 1; border-radius: 10px; }
+.rv-slide.on .rv-two { animation: rv-in .7s ease; }
+.rv-questions { justify-content: flex-start; overflow-y: auto; }
+.rv-q { width: 100%; max-width: 440px; margin-bottom: 14px; }
+.rv-q p { margin: 0 0 6px; font-size: 17px; text-align: center; }
+.rv-awards li b, .rv-notes li b { display: grid; justify-items: end; text-align: right; }
+.rv-awards li small { font-size: 12px; color: #fff; opacity: .7; font-weight: 400; }
+.rv-note { margin: 4px 0 0; max-width: 380px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .1); font-size: 17px; font-style: italic;
+  max-height: 30vh; overflow: hidden; }
+.rv-note cite { display: block; margin-top: 8px; font-size: 13px; opacity: .75; font-style: normal; }
+.rv-save { margin-top: 18px; }
 /* answering a surprise (under your partner's), and their answer (under yours) */
 .cd-reply { width: 100%; display: grid; gap: 8px; text-align: left; margin-top: 4px; }
 .cd-reply label { display: grid; gap: 6px; }

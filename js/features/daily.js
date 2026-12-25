@@ -149,12 +149,14 @@ export function daysUntil(day, today) {
 }
 
 // ---------- milestones ----------
-export function milestones({ streak, best, together, photos, voice, trips, reactions }) {
-  const counts = { best, together, photos, voice, trips, reactions };
+export function milestones(counts) {
   // what each kind counts, for the badge's page
   const how = { best: "Most days in a row you've both posted", together: "Days you've both posted", photos: "Photos and extras between you",
-    voice: "Voice notes on your photos", trips: "Trips saved in Places", reactions: "Reactions and comments" };
-  const m = (id, icon, title, kind, goal) => ({ id, icon, title, kind, have: counts[kind], goal, got: counts[kind] >= goal, how: how[kind] });
+    voice: "Voice notes on your photos", trips: "Trips saved in Places", reactions: "Reactions and comments", notes: "Love notes between you",
+    dayNotes: "Days with a \"What we did\" note", moods: "Moods you've checked in", letters: "Open-when letters written",
+    bucket: "Bucket list things done together", games: "Daily game answers", holidays: "Holidays you both posted on",
+    months: "Days since your first day together", pups: "Photos in the pups album" };
+  const m = (id, icon, title, kind, goal) => ({ id, icon, title, kind, have: counts[kind] || 0, goal, got: (counts[kind] || 0) >= goal, how: how[kind] });
   return [
     m("first", "🌱", "First day together", "together", 1),
     m("s3", "🔥", "3-day streak", "best", 3),
@@ -166,12 +168,39 @@ export function milestones({ streak, best, together, photos, voice, trips, react
     m("d10", "📅", "10 days together", "together", 10),
     m("d50", "🗓️", "50 days together", "together", 50),
     m("d100", "💞", "100 days together", "together", 100),
+    m("d200", "💞", "200 days together", "together", 200),
+    m("d365", "💍", "365 days together", "together", 365),
+    m("m1", "📆", "One month since our first day", "months", 30),
+    m("m6", "🌷", "Six months since our first day", "months", 182),
+    m("y1", "🎂", "A year since our first day", "months", 365),
     m("p100", "📸", "100 photos", "photos", 100),
+    m("p250", "📸", "250 photos", "photos", 250),
     m("p500", "🖼️", "500 photos", "photos", 500),
     m("p1000", "🏆", "1,000 photos", "photos", 1000),
+    m("p2000", "🏆", "2,000 photos", "photos", 2000),
     m("voice", "🎙️", "First voice note", "voice", 1),
+    m("voice10", "🎙️", "10 voice notes", "voice", 10),
+    m("voice50", "🎙️", "50 voice notes", "voice", 50),
     m("trip", "✈️", "First trip", "trips", 1),
+    m("trip5", "✈️", "5 trips", "trips", 5),
     m("react", "😍", "10 reactions", "reactions", 10),
+    m("react100", "😍", "100 reactions", "reactions", 100),
+    m("react500", "😍", "500 reactions", "reactions", 500),
+    m("note1", "💌", "First love note", "notes", 1),
+    m("note25", "💌", "25 love notes", "notes", 25),
+    m("note100", "💌", "100 love notes", "notes", 100),
+    m("did1", "📝", "First \"What we did\"", "dayNotes", 1),
+    m("did30", "📝", "30 days of \"What we did\"", "dayNotes", 30),
+    m("mood7", "😊", "7 mood check-ins", "moods", 7),
+    m("mood100", "😊", "100 mood check-ins", "moods", 100),
+    m("letter1", "✉️", "First open-when letter", "letters", 1),
+    m("bucket1", "🪣", "First bucket list thing done", "bucket", 1),
+    m("bucket10", "🪣", "10 bucket list things done", "bucket", 10),
+    m("game10", "🎮", "10 game answers", "games", 10),
+    m("game100", "🎮", "100 game answers", "games", 100),
+    m("hol1", "🎉", "Our first holiday", "holidays", 1),
+    m("hol5", "🎉", "5 holidays together", "holidays", 5),
+    m("pups10", "🐶", "10 pup photos", "pups", 10),
   ];
 }
 

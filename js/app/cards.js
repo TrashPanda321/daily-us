@@ -2,7 +2,9 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, parseDay, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
+import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
+import { moodsOf } from "./checkin.js";
+import { HOLIDAYS } from "../features/frames.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
@@ -319,15 +321,33 @@ export function manageCountdowns(editId) {
 }
 
 // ---------- milestones ----------
-export function milestoneStats() {
+/** The days you both posted a main photo, in order. */
+function bothDays() {
   const byDay = {};
   for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
-  const both = Object.keys(byDay).filter((d) => byDay[d].size >= 2);
-  const all = [...state.photos, ...state.extras];
+  return Object.keys(byDay).filter((d) => byDay[d].size >= 2).sort();
+}
+const dayKeyOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+/** Of the days you both posted, the ones that were a holiday's main day (Christmas, Valentine's…). */
+const holidayDays = (both) => both.filter((d) => HOLIDAYS.some((h) => h.date && dayKeyOf(h.date(Number(d.slice(0, 4)))) === d));
+/** Everything a milestone counts, each kind as a list (sorted by when), so a badge can say the day it was earned. */
+function milestoneLists() {
+  const both = bothDays(), all = [...state.photos, ...state.extras];
+  const at = (x) => x.created_at || (x.day ? `${x.day}T12:00` : "");
+  const sorted = (list, key = at) => list.map(key).filter(Boolean).sort();
+  const moods = [state.userId, partner()?.user_id].filter(Boolean).flatMap((u) => moodsOf(u).map((m) => m.day));
   return {
-    streak: streak(), best: bestStreak(both), together: both.length, photos: all.length,
-    voice: all.filter((x) => x.audio_path).length, trips: state.trips.length, reactions: state.reactions.length,
+    together: both, photos: sorted(all), voice: sorted(all.filter((x) => x.audio_path)), trips: sorted(state.trips),
+    reactions: sorted(state.reactions), notes: sorted(state.notes), dayNotes: sorted(state.dayNotes), moods: moods.sort(),
+    letters: sorted(state.letters || []), bucket: sorted((state.bucket || []).filter((b) => b.done_on), (b) => b.done_on),
+    games: sorted(state.gameAnswers || []), holidays: holidayDays(both), pups: sorted(state.pupTags || []),
   };
+}
+export function milestoneStats() {
+  const L = milestoneLists(), first = L.together[0];
+  const counts = Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length]));
+  return { ...counts, streak: streak(), best: bestStreak(L.together),
+    months: first ? Math.max(0, Math.round((parseDay(today()) - parseDay(first)) / 864e5)) : 0 };
 }
 
 export function milestonesCard() {
@@ -345,11 +365,7 @@ export function milestonesCard() {
 /** A badge's own page: what it is, and how close you are. */
 // the day a milestone was reached: the goal-th day, photo, reaction… in order
 function earnedOn(m) {
-  const byDay = {};
-  for (const p of state.photos) (byDay[p.day] ||= new Set()).add(p.user_id);
-  const both = Object.keys(byDay).filter((d) => byDay[d].size >= 2).sort();
-  const nth = (list, key) => list.map(key).filter(Boolean).sort()[m.goal - 1];
-  const at = (x) => x.created_at || (x.day ? `${x.day}T12:00` : "");
+  const L = milestoneLists(), both = L.together;
   let when;
   if (m.kind === "best") {
     let run = 0, prev = null;
@@ -358,11 +374,9 @@ function earnedOn(m) {
       run = prev !== null && n === prev + 1 ? run + 1 : 1; prev = n;
       if (run >= m.goal) { when = d; break; }
     }
-  } else if (m.kind === "together") when = both[m.goal - 1];
-  else if (m.kind === "photos") when = nth([...state.photos, ...state.extras], at);
-  else if (m.kind === "voice") when = nth([...state.photos, ...state.extras].filter((x) => x.audio_path), at);
-  else if (m.kind === "trips") when = nth(state.trips, at);
-  else if (m.kind === "reactions") when = nth(state.reactions, at);
+  } else if (m.kind === "months") {
+    if (both[0]) { const d = parseDay(both[0]); d.setDate(d.getDate() + m.goal); when = dayKeyOf(d); }
+  } else when = L[m.kind]?.[m.goal - 1];
   if (!when) return "";
   const d = /^\d{4}-\d\d-\d\d$/.test(when) ? parseDay(when) : new Date(when);
   return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
