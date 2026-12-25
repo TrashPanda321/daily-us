@@ -23,4 +23,24 @@ section("extras", async ({ page, t, go, db }) => {
   t("both are added", (await db()).extras.length === before + 2, `${before} → ${(await db()).extras.length}`);
   const logged = await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-errors") || "[]").some((r) => /extras: read/.test(r.place || "")));
   t("the unreadable one goes in the problem log", logged);
+
+  // arranging: a small ⠿ by your name (the default), or hold one of your small photos (Settings → Look)
+  await page.waitForSelector(".pair figure:first-child .strip .thumb");
+  t("the ⠿ by your name, no word", await page.$eval(".pair figure:first-child .fig-head .arrange-link", (b) => b.getAttribute("aria-label") === "Arrange" && !/Arrange/.test(b.textContent)));
+  await page.click(".pair figure:first-child .fig-head .arrange-link"); await page.waitForSelector("#overlay .arr-thumb");
+  t("⠿ opens Arrange", true);
+  await page.evaluate(async () => { (await import("/js/app/compose.js")).closeOverlay(); });
+  await page.click("[data-tab=settings]"); await page.click("[data-fold$=Look]"); await page.click("[data-fold$='Arranging photos']");
+  await page.click("[data-action=arrange-mode][data-v=hold]");
+  t("Settings: hold a photo instead", await page.$eval("[data-action=arrange-mode][data-v=hold]", (b) => b.classList.contains("on")));
+  await page.click("[data-tab=today]"); await page.waitForSelector(".pair figure:first-child .strip .thumb");
+  t("then no button, and your small photos can be held", !(await page.$(".pair figure:first-child .fig-head .arrange-link"))
+    && !!(await page.$(".pair figure:first-child .strip .thumb[data-hold-day]")) && !(await page.$(".pair figure:last-child [data-hold-day]")));
+  const box = await (await page.$(".pair figure:first-child .strip .thumb")).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+  await page.waitForSelector("#overlay .arr-thumb");
+  t("holding one opens Arrange, not the photo", !(await page.$("#viewer.open")));
+  await page.evaluate(async () => { (await import("/js/app/compose.js")).closeOverlay(); });
+  await page.click(".pair figure:first-child .strip .thumb"); await page.waitForSelector("#viewer.open");
+  t("a quick tap still opens the photo", true);
 });

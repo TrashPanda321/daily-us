@@ -7,6 +7,51 @@ import { loadAll } from "./data.js";
 import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
+
+// ---------- how arranging starts (Settings → Look → Arranging photos) ----------
+// "icon": a small ⠿ by your name; "hold": no button, press and hold one of your small photos. Each of you picks your own (synced, prefs.js).
+export const ARRANGE_KEY = "daily-us-arrange";
+export const arrangeMode = () => (localStorage.getItem(ARRANGE_KEY) === "hold" ? "hold" : "icon");
+export function setArrangeMode(v) { saveLocal(ARRANGE_KEY, v === "hold" ? "hold" : "icon"); }
+/** Settings → Look: how arranging starts. */
+export function arrangeCard() {
+  const mode = arrangeMode();
+  return html`<div class="card"><h2>${icon("grip", "⠿")} Arranging photos</h2>
+    <div class="segmented" role="radiogroup" aria-label="Arranging photos">${[["icon", "⠿ button"], ["hold", "Hold a photo"]].map(([v, label]) =>
+      html`<button class="${mode === v ? "on" : ""}" role="radio" aria-checked="${mode === v}" data-action="arrange-mode" data-v="${v}">${label}</button>`)
+      .joinHtml("")}</div>
+    <p class="muted small">${mode === "icon"
+      ? "Tap the ⠿ by your name to put the day's photos in order."
+      : "Press and hold one of your small photos to put the day's photos in order."}</p></div>`;
+}
+
+/** The ⠿ that opens Arrange for a day (nothing when it's set to hold a photo). */
+export function arrangeLink(day) {
+  return arrangeMode() === "icon"
+    ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${day}" aria-label="Arrange"
+      title="Arrange">${icon("grip", "⠿")}</button>`
+    : "";
+}
+/** Put on your own small photos: pressing and holding one opens Arrange (when it's set to hold). */
+export const holdAttr = (day) => (arrangeMode() === "hold" ? html` data-hold-day="${day}"` : "");
+
+/** Press and hold (half a second, finger still) on a small photo with data-hold-day: Arrange opens, and the tap that
+ *  ends the press doesn't also open the photo. */
+export function watchArrangeHold() {
+  let timer = 0, start = null, fired = false;
+  const stop = () => { clearTimeout(timer); timer = 0; start = null; };
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest?.("[data-hold-day]");
+    if (!el) return;
+    fired = false; start = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(() => { fired = true; stop(); navigator.vibrate?.(15); arrangeDay(el.dataset.holdDay); }, 500);
+  }, true);
+  document.addEventListener("pointermove", (e) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop(); }, true);
+  for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, stop, true);
+  document.addEventListener("click", (e) => { if (fired && e.target.closest?.("[data-hold-day]")) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest?.("[data-hold-day]")) e.preventDefault(); }, true); // no photo menu while holding
+}
 
 // ---------- arrange a day's photos ----------
 export function arrangeDay(day) {

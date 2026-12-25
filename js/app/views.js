@@ -35,6 +35,7 @@ import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
 import { reviewCard } from "./review.js";
 import { moodOf, moodPicker } from "./checkin.js";
+import { arrangeCard, arrangeLink, holdAttr } from "./arrange.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";
 import { backupCard, backupLink } from "./backup.js";
@@ -80,7 +81,9 @@ export function extrasStrip(day, userId, locked) {
   if (locked) return html`<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
   const shown = ex.slice(0, 3);
   return html`<div class="strip">
-    ${shown.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"`)).joinHtml("")}
+    ${shown.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"${userId === state.userId
+      ? holdAttr(day)
+      : ""}`)).joinHtml("")}
     ${ex.length > 3 ? html`<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
   </div>`;
 }
@@ -148,9 +151,9 @@ export function viewToday() {
             class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span
             class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>${tileLine("take", partnerName())}</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${moodPicker()}</b>${extrasOf(t, state.userId).length
-          ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">${icon("grip", "↕")} Arrange</button>`
-          : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
+        <figcaption><div class="fig-head"><b>You ${moodPicker()}</b>${extrasOf(t, state.userId).length ? arrangeLink(t) : ""}</div>${mine?.caption
+          ? html`<span>${esc(mine.caption)}</span>`
+          : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
       </figure>
       <figure>
@@ -381,7 +384,7 @@ export function viewSettings() {
           class="muted small">A Naughty section in Games, opened only with your passcode. Only changes it for you.</span></span>
         <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>`)}
     ${notificationsCard()}
-    ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}
+    ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}${arrangeCard()}
       <p class="muted small group-note">Appearance, colors, backgrounds and the lock screen are just for this phone, so you can each pick your own.</p>`,
       "look-card")}
     ${widgetCard()}

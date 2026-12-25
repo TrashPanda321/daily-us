@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
+import { setArrangeMode } from "./arrange.js";
 import { showWidgetPreview } from "./widget-settings.js";
 import { coverCard } from "./cover-settings.js";
 import {
@@ -212,6 +213,7 @@ export const actions = {
   "holiday-skip": (el) => {
     toggleHolidaySkip(el.dataset.v); applyTheme(); render();
   },
+  "arrange-mode": (el) => { setArrangeMode(el.dataset.v); render(); },
   "mode": (el) => {
     setMode(el.dataset.v); render();
   },

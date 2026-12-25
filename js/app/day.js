@@ -14,7 +14,7 @@ import { thumb, tile, timeOf } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
 import { drawingThumb, isDrawing, showDrawing, upright } from "../features/draw.js";
 import { openDrawPad } from "../features/draw-pad.js";
-import { arrangeDay, makeMain } from "./arrange.js";
+import { arrangeDay, arrangeLink, holdAttr, makeMain } from "./arrange.js";
 import { openRecap } from "./collage.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setScreen } from "./store.js";
@@ -175,10 +175,10 @@ export function openDay(day, back, scroll = 0) {
       ${ex.length ? (hidden
         ? html`<p class="muted">+${ex.length} more photo${ex.length === 1 ? "" : "s"} ${icon("lock", "🔒")}</p>`
         : html`<div class="extras-head muted">${ex.length} more photo${ex.length === 1 ? "" : "s"}${isMine
-          ? html` <button class="link small arrange-link" data-action="arrange-day" data-day="${day}">${icon("grip", "↕")} Arrange</button>`
+          ? html` ${arrangeLink(day)}`
           : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}"
-             data-user="${userId}" data-id="${e.id}"`)).joinHtml("")}</div>`) : ""}
+             data-user="${userId}" data-id="${e.id}"${isMine ? holdAttr(day) : ""}`)).joinHtml("")}</div>`) : ""}
       ${isMine && (photo || day >= today()) ? html`<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")}
         Add photos or videos to this day
           <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
