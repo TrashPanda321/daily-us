@@ -39,11 +39,11 @@ section("memories", async ({ page, t, go, db }) => {
   // her cycle: logged in Settings, shown on the month when switched on
   await page.click("[data-tab=settings]"); await page.waitForSelector(".cycle-settings");
   await page.evaluate(() => document.querySelector(".cycle-settings h2").click());
-  const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  await page.fill("[data-cycle-date]", ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");
-  await page.fill("[data-cycle-date]", ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
+  const ago = (n) => page.evaluate((k) => { const d = new Date(); d.setDate(d.getDate() - k); return d.toLocaleDateString("en-CA"); }, n); // the phone's day, not this computer's
+  await page.fill("[data-cycle-date]", await ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");
+  await page.fill("[data-cycle-date]", await ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
   t("cycle logged", (await db()).cycle_starts?.length === 2);
-  const thisMonth = () => page.evaluate(() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`).click(); }); // later months show while the cycle does
+  const thisMonth = () => page.evaluate(() => { const d = new Date(Date.now() - 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`).click(); }); // yesterday's month: on the 1st this month has no photos yet; later months show while the cycle does
   await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await thisMonth();
   t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
   await page.click("#overlay [data-action=recap-all]"); await page.waitForTimeout(700);
@@ -52,7 +52,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
   await page.click("[data-tab=memories]"); await thisMonth(); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-period");
-  t("the month starts on Sunday", await page.evaluate(() => { const cells = [...document.querySelectorAll("#overlay .month-grid > *")].filter((c) => !c.classList.contains("wk-letter")); const blanks = cells.findIndex((c) => c.innerHTML.trim()); const n = new Date(); return document.querySelector("#overlay .month-grid .wk-letter")?.textContent === "S" && blanks === new Date(n.getFullYear(), n.getMonth(), 1).getDay(); }));
+  t("the month starts on Sunday", await page.evaluate(() => { const cells = [...document.querySelectorAll("#overlay .month-grid > *")].filter((c) => !c.classList.contains("wk-letter")); const blanks = cells.findIndex((c) => c.innerHTML.trim()); const n = new Date(Date.now() - 864e5); return document.querySelector("#overlay .month-grid .wk-letter")?.textContent === "S" && blanks === new Date(n.getFullYear(), n.getMonth(), 1).getDay(); }));
   t("the photo month itself shows period days, with what the marks mean", await page.evaluate(() => !!document.querySelector("#overlay .month-grid .cal-cell.cy-period .cy-mark") && !!document.querySelector("#overlay .cy-key")));
   t("no separate cycle card", !(await page.$("#overlay .cycle-card")));
   await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark", { state: "attached" });
@@ -63,7 +63,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-action=mem-view][data-view=months]");
   await thisMonth();
   await page.waitForSelector(".sheet .mood-grid");
-  await page.click(".sheet button.mood-cell >> nth=2"); await page.waitForSelector("[data-action=day-note-edit]");
+  await page.click(".sheet button.mood-cell >> nth=0"); // the 1st: always a day that has come, even on the 1st or 2nd await page.waitForSelector("[data-action=day-note-edit]");
   await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Ramen at our spot 🍜");
   await page.click("[data-action=day-note-draw]"); await page.waitForSelector(".draw-pad canvas");
   t("pad says Done", (await page.textContent("[data-dp=send]")).trim() === "Done");
@@ -86,7 +86,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-action=mem-view][data-view=trips]"); await page.waitForSelector(".trip-card");
   t("Portugal trip", /Portugal/.test(await page.textContent(".trip-card")));
   await page.click("[data-action=new-trip]");
-  const day = new Date().toLocaleDateString("en-CA");
+  const day = await page.evaluate(() => new Date().toLocaleDateString("en-CA")); // the phone's day
   await page.fill("[data-trip-form] input[name=name]", "Weekend away");
   await page.fill("[data-trip-form] input[name=start_day]", day); await page.fill("[data-trip-form] input[name=end_day]", day);
   await page.click("[data-trip-form] button[type=submit]");

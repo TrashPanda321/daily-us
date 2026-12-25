@@ -235,7 +235,8 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.click('[data-action=set-mood][data-v="🥰"]');
   await page.click("[data-action=post]");
   await page.waitForSelector(".pair .tile-btn");
-  const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === (new Date()).toLocaleDateString("en-CA"));
+  const todayHere = await page.evaluate(() => new Date().toLocaleDateString("en-CA")); // the phone's day, not this computer's
+  const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === todayHere);
   t("photo saved with mood", mine?.mood === "🥰", JSON.stringify(mine && { mood: mine.mood }));
   t("Sam's photo unlocked", !(await page.$(".pair .tile.locked")));
 });

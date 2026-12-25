@@ -4,7 +4,7 @@
 //   node tests/check.js                 every section
 //   node tests/check.js notes chat      just those sections
 //   --android  as a Pixel (default iPhone)   --live  real NOAA instead of the saved answers
-//   HER=1      her setup: red satin, Christmas theme, dark mode
+//   HER=1      her setup: red satin, Christmas theme, dark mode   TODAY=2027-01-02  as on that day
 //   --shots    a picture per section (saved outside the repo)   --lint  eslint too   --list  section names
 // It serves the repo itself, so no other server is needed. Exit code 1 if anything fails.
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -29,11 +29,15 @@ async function run(browser, base, img, name) {
   if (!flag("live") && !opts.live) await noaa(ctx);
   // Page code turned into text by mistake (it would show as <span…> on screen) is collected here: see js/features/html.js.
   await ctx.addInitScript(() => { globalThis.__htmlSlips = []; });
+  // In January the app plays last year's review by itself on first opening; every section is a fresh phone, so mark it seen
+  // (the review itself is checked from its Memories card).
+  await ctx.addInitScript(() => { try { for (let y = 2024; y < 2100; y++) if (!localStorage.getItem(`daily-us-review-${y}`)) localStorage.setItem(`daily-us-review-${y}`, "1"); } catch {} }); // eslint-disable-line no-empty -- private mode: nothing to mark
   if (process.env.HER) await ctx.addInitScript(() => { try { // HER=1: her setup (red satin everywhere, Christmas, dark), unless a section sets its own
     if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify(Object.fromEntries(["bg", "chat", "notes", "empty", "icons", "reacts", "badges"].map((k) => [k, "satin"]))));
     if (!localStorage.getItem("daily-us-theme")) localStorage.setItem("daily-us-theme", "christmas");
     if (!localStorage.getItem("daily-us-mode")) localStorage.setItem("daily-us-mode", "dark"); } catch {} });
   if (process.env.ICONS) await ctx.addInitScript((s) => { try { if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify({ icons: s })); } catch {} }, process.env.ICONS); // ICONS=satin: run with painted icons
+  if (process.env.TODAY && !opts.clock) await ctx.clock.setSystemTime(new Date(`${process.env.TODAY}T12:00:00`)); // TODAY=2027-01-02: run as on that day
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const errors = [], checks = [];
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do

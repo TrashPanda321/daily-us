@@ -10,7 +10,7 @@ section("search", async ({ page, t, go, put }) => {
   t("finds captions, newest first, with the word marked", await page.evaluate(() => { const h = [...document.querySelectorAll("#overlay .search-hit")]; return h.length >= 2 && h.every((x) => /Walk home/i.test(x.textContent)) && !!h[0].querySelector("mark"); }));
   await page.fill("#search-q", "PANCAKES");
   t("finds “What we did”, any letter case", /Pancakes at the diner/.test(await page.textContent("#overlay .search-results")));
-  await page.fill("#search-q", "december");
+  await page.fill("#search-q", await page.evaluate(() => new Date(Date.now() - 864e5).toLocaleString("en-US", { month: "long" }).toLowerCase())); // yesterday's month always has photos
   t("finds by month", (await page.$$("#overlay .search-hit")).length > 0);
   await page.fill("#search-q", "zzzqq");
   t("says when there's nothing", /Nothing found/.test(await page.textContent("#overlay .search-results")));
