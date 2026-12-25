@@ -319,8 +319,9 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => { const m = JSON.parse(localStorage.getItem("daily-us-demo")).moods.filter((x) => x.user_id === "demo-me");
     return m.length && m.every((x) => x.mood === "🥰" || x.day !== new Date().toLocaleDateString("en-CA")); });
   t("changing it later in the day", (await page.$$('#checkin .mood.on')).length === 1 && /🥰|mood/.test(await page.innerHTML(".pair figure:first-child .fig-head b")));
-  await pick("🥰"); await page.waitForTimeout(300);
-  t("tapping the same one again keeps it", (await db()).moods.some((x) => x.user_id === "demo-me" && x.mood === "🥰") && !!(await page.$('#checkin .mood.on[data-v="🥰"]')));
+  await pick("🥰");
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).moods.some((x) => x.user_id === "demo-me" && x.day === new Date().toLocaleDateString("en-CA")));
+  t("tapping the same one again takes it off", !(await page.$('#checkin .mood.on')) && /\+ mood/.test(await page.textContent("#checkin summary")));
   t("before the moods table is there: the mood row is on the photo, as before", await page.evaluate(async () => {
     const { setRows } = await import("/js/app/store.js"); const { moodsReady } = await import("/js/app/checkin.js");
     const { metaBox } = await import("/js/app/mood-place.js"); const { state } = await import("/js/app/state.js");
