@@ -28,8 +28,8 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 /**
  * Redraws the widgets while the app is closed: opens widget.html unseen (signed in as the app is,
- * since it shares the app's storage), which reads today's photos and draws the pictures. It never
- * writes anything. Runs when a photo is posted (PushService) and now and then (the widgets' timer).
+ * since it shares the app's storage), which reads today's photos and draws the pictures. Its one write
+ * is clearing the notifications it has just handed to the app (yours only). Runs when a photo is posted (PushService) and now and then (the widgets' timer).
  */
 public class WidgetRefresh extends ListenableWorker {
   private static final long TIMEOUT_MS = 45_000;

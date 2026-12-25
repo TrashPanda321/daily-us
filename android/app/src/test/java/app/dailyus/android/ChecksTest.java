@@ -229,4 +229,57 @@ public class ChecksTest {
       assertNotNull(wide.apply(c, null));
     }
   }
+
+  private android.content.SharedPreferences widgetPrefs() { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
+
+  @Test public void theWeatherSideFlipsOnlyWithAForecast() throws Exception {
+    File dir = new File(c.getFilesDir(), "widget");
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0)));                        // no forecast
+    WidgetStore.flip(c);
+    assertFalse(widgetPrefs().getBoolean("flipped", false));                           // nothing to flip to
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", png(960, 480))));
+    assertTrue(new File(dir, "forecast.png").isFile());
+    WidgetStore.flip(c);
+    assertTrue(widgetPrefs().getBoolean("flipped", false));
+    assertNotNull(WidgetStore.views(c).apply(c, null));                                // the forecast side draws
+    WidgetStore.flip(c);
+    assertFalse(widgetPrefs().getBoolean("flipped", false));                           // and back
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0)));                        // pages stop sending it
+    assertFalse(new File(dir, "forecast.png").exists());
+    WidgetStore.flip(c);
+    assertFalse(widgetPrefs().getBoolean("flipped", false));
+  }
+
+  @Test public void aBadForecastChangesNothing() throws Exception {
+    File dir = new File(c.getFilesDir(), "widget");
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", png(960, 480))));
+    long before = new File(dir, "wide.png").lastModified();
+    assertFalse(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", png(480, 480))));  // wrong size
+    assertFalse(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", "bm90IGEgcGljdHVyZQ==")));
+    assertEquals(before, new File(dir, "wide.png").lastModified());
+    assertTrue(new File(dir, "forecast.png").isFile());                                // the good one stays
+  }
+
+  @Test public void keepsOnlyKnownSideChoices() throws Exception {
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("left", "games").put("right", "weather")));
+    assertEquals("games", widgetPrefs().getString("left", null));
+    assertEquals("weather", widgetPrefs().getString("right", null));
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("left", "javascript:alert(1)").put("right", "../x")));
+    assertEquals("", widgetPrefs().getString("left", null));                          // unknown: just opens the app
+    assertEquals("", widgetPrefs().getString("right", null));
+    for (String side : new String[]{"games", "weather", "mine", "note", "none", ""}) {    // every kind of tap builds
+      assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", png(960, 480)).put("left", side).put("right", side)));
+      assertNotNull(WidgetStore.views(c).apply(c, null));
+    }
+  }
+
+  @Test public void signingOutForgetsTheChoicesAndTheFlip() throws Exception {
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("forecast", png(960, 480)).put("left", "games")));
+    WidgetStore.flip(c);
+    WidgetStore.clear(c);
+    assertFalse(widgetPrefs().contains("left"));
+    assertFalse(widgetPrefs().contains("flipped"));
+    WidgetStore.flip(c);
+    assertFalse(widgetPrefs().getBoolean("flipped", false));                           // no forecast left to flip to
+  }
 }
