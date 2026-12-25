@@ -85,10 +85,16 @@
 .mood { flex: none; border: 2px solid transparent; background: var(--card); border-radius: 12px; font-size: 22px; padding: 4px 6px; cursor: pointer; }
 .mood.on { border-color: var(--accent); background: var(--accent-soft); }
 /* the daily check-in on Today: all 12 at once, two rows of six */
-.checkin { display: grid; gap: 8px; }
-.checkin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.checkin .mood-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
-.checkin .mood { padding: 6px 0; }
+.mood-pick { display: inline-block; position: relative; vertical-align: middle; font-weight: normal; }
+.mood-pick > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; border-radius: 999px; }
+.mood-pick > summary::-webkit-details-marker { display: none; }
+.mood-pick .mood-add { font-size: .8em; opacity: .6; border: 1px dashed currentColor; padding: 0 8px; }
+.mood-pick .mood-now { padding: 0 2px; }
+.mood-pick[open] > summary { outline: 2px solid var(--accent); }
+.mood-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 40px));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 18px;
+  background: var(--card); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.mood-pop .mood { padding: 6px 0; }
 .place-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .place-form { display: flex; gap: 6px; flex: 1; min-width: 220px; }
 .place-form input { flex: 1; min-width: 0; padding: 9px 12px; }

@@ -34,7 +34,7 @@ import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
 import { reviewCard } from "./review.js";
-import { checkinCard, moodOf } from "./checkin.js";
+import { moodOf, moodPicker } from "./checkin.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";
 import { backupCard, backupLink } from "./backup.js";
@@ -148,7 +148,7 @@ export function viewToday() {
             class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span
             class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>${tileLine("take", partnerName())}</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${emojiArt(moodOf(state.userId, t))}</b>${extrasOf(t, state.userId).length
+        <figcaption><div class="fig-head"><b>You ${moodPicker()}</b>${extrasOf(t, state.userId).length
           ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">${icon("grip", "↕")} Arrange</button>`
           : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
@@ -165,7 +165,6 @@ export function viewToday() {
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
-    ${checkinCard()}
     ${newCard()}
     ${mine ? html`
     <section class="actions">

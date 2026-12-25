@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// The daily mood check-in: "How are you feeling?" on Today, one mood per person per day, photo or not
+// The daily mood check-in: tap the mood by your name on Today, one mood per person per day, photo or not
 // (supabase moods table, checkin-covers-question.sql). Until that's run, the mood comes from the day's main photo, as before.
 import { api, state } from "./state.js";
 import { dayLocked, friendlyError, toast, today } from "./helpers.js";
@@ -25,15 +25,16 @@ export function moodsOf(uid) {
   return list.filter((m) => m.user_id === uid && m.mood && !(uid !== state.userId && dayLocked(m.day))).map((m) => ({ day: m.day, mood: m.mood }));
 }
 
-export function checkinCard() {
-  if (!moodsReady()) return "";
+/** Your mood for today, by your name under your photo: tap it (or "+ mood") and a small box of the 12 moods opens under it.
+ *  Picking one closes it; tapping the one you have clears it. Until the moods table is there, just the photo's mood shows. */
+export function moodPicker() {
   const mine = moodOf(state.userId, today());
-  return html`<section class="card checkin" id="checkin"><div class="checkin-head"><b>How are you feeling?</b>${mine
-    ? html`<span class="muted small-text">Tap it again to clear</span>`
-    : ""}</div>
-    <div class="mood-row" role="group" aria-label="How are you feeling?">${MOODS.map((m) => html`<button
+  if (!moodsReady()) return emojiArt(mine);
+  return html`<details class="mood-pick" id="checkin"><summary class="${mine ? "mood-now" : "mood-add"}"
+      aria-label="${mine ? "Your mood today: change it" : "Add your mood for today"}">${mine ? emojiArt(mine) : "+ mood"}</summary>
+    <div class="mood-row mood-pop" role="group" aria-label="How are you feeling?">${MOODS.map((m) => html`<button
       class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}</div>
-  </section>`;
+  </details>`;
 }
 
 const sameMood = (a, b) => a.user_id === b.user_id && a.day === b.day;

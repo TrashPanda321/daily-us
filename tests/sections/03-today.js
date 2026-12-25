@@ -281,16 +281,22 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => document.getElementById("toast")?.textContent.trim());
   t("ping toast", true);
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
-  // the mood check-in: on Today, its own thing, not part of posting
+  // the mood check-in: the mood by your name on Today opens a small box of moods; not part of posting
   t("Love notes, Bucket list and Games: three tiles in one row", await page.evaluate(() => {
     const tiles = [...document.querySelectorAll(".today-tiles > .today-tile")];
     return tiles.length === 3 && new Set(tiles.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1
       && /Love notes/.test(tiles[0].textContent) && /Bucket list/.test(tiles[1].textContent) && /Games/.test(tiles[2].textContent);
   }), await page.evaluate(() => [...document.querySelectorAll(".today-tiles > *")].map((x) => `${x.className}@${Math.round(x.getBoundingClientRect().top)}`).join(" ")));
-  t("check-in on Today, before posting too", !!(await page.$("#checkin [data-action=check-in]")));
+  t("no check-in card on Today, just \"+ mood\" by your name", !(await page.$("section.checkin"))
+    && /\+ mood/.test(await page.textContent(".pair figure:first-child .fig-head #checkin summary")));
+  const pick = async (m) => { await page.click("#checkin > summary"); await page.click(`#checkin [data-action=check-in][data-v="${m}"]`); };
+  await page.click("#checkin > summary");
+  t("tapping it opens the 12 moods", await page.$$eval("#checkin[open] .mood-pop .mood", (b) => b.length === 12 && b.every((x) => x.getBoundingClientRect().width > 0)));
+  t("the box fits on screen", await page.$eval("#checkin .mood-pop", (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
   await page.click('#checkin [data-action=check-in][data-v="😴"]');
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem("daily-us-demo")).moods || []).some((m) => m.user_id === "demo-me" && m.mood === "😴"));
-  t("checking in with no photo saves it", await page.$eval('#checkin [data-v="😴"]', (b) => b.classList.contains("on")));
+  t("checking in with no photo saves it, shows by your name, and closes the box", await page.$eval('#checkin [data-v="😴"]', (b) => b.classList.contains("on"))
+    && !(await page.$("#checkin[open]")) && !!(await page.$("#checkin > summary.mood-now")));
   await page.setInputFiles("input[data-pick]:not([capture])", img);
   await page.waitForSelector(".preview");
   t("no mood row when posting", !(await page.$("#overlay [data-action=set-mood]")));
@@ -299,11 +305,11 @@ section("today", async ({ page, t, go, db, img }) => {
   const todayHere = await page.evaluate(() => new Date().toLocaleDateString("en-CA")); // the phone's day, not this computer's
   const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === todayHere);
   t("the photo saved with the day's question", !!mine?.question && mine.question === await page.evaluate(async (d) => (await import("/js/features/daily.js")).questionFor(d), todayHere));
-  await page.click('#checkin [data-action=check-in][data-v="🥰"]');
+  await pick("🥰");
   await page.waitForFunction(() => { const m = JSON.parse(localStorage.getItem("daily-us-demo")).moods.filter((x) => x.user_id === "demo-me");
     return m.length && m.every((x) => x.mood === "🥰" || x.day !== new Date().toLocaleDateString("en-CA")); });
   t("changing it later in the day", (await page.$$('#checkin .mood.on')).length === 1 && /🥰|mood/.test(await page.innerHTML(".pair figure:first-child .fig-head b")));
-  await page.click('#checkin [data-action=check-in][data-v="🥰"]');
+  await pick("🥰");
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).moods.some((x) => x.user_id === "demo-me" && x.day === new Date().toLocaleDateString("en-CA")));
   t("tapping it again clears it", !(await page.$('#checkin .mood.on')));
   t("before the moods table is there: the mood row is on the photo, as before", await page.evaluate(async () => {
