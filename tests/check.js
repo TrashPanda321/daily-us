@@ -46,12 +46,16 @@ async function run(browser, base, img, name) {
   if (process.env.WRITE_LOG) await noteCalls(ctx); // for the private database write check
   watch(page); ctx.on("page", watch);
   const t = (label, pass, got = "") => checks.push({ label, pass: !!pass, got });
-  // each section has its own fresh phone; a goto that lands just as a sheet closes can be cut off by the back button's
-  // history step (js/app/back.js), so one that's aborted is tried again
-  const go = async () => {
-    await page.goto(`${base}/?demo`).catch(async (e) => { if (!/ERR_ABORTED|frame was detached/.test(e.message)) throw e; await page.goto(`${base}/?demo`); });
-    await page.waitForSelector(".tabbar", { timeout: 15000 });
-  };
+  // A reload or goto just as a sheet closes can be cut off by the back button's history step (js/app/back.js): each one
+  // waits a moment for that step, and one that's cut off anyway is tried again.
+  for (const name of ["reload", "goto"]) {
+    const nav = page[name].bind(page);
+    page[name] = async (...a) => {
+      await page.waitForTimeout(250);
+      try { return await nav(...a); } catch (e) { if (!/ERR_ABORTED|frame was detached|Timeout/.test(e.message)) throw e; return nav(...a); }
+    };
+  }
+  const go = async () => { await page.goto(`${base}/?demo`); await page.waitForSelector(".tabbar", { timeout: 15000 }); }; // each section has its own fresh phone
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
   const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
   const t0 = Date.now(); let crash = null;
