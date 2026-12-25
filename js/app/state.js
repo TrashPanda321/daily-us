@@ -41,7 +41,8 @@ export const state = {
   pupMoments: [], // the pups' funny moments
   pupView: "album", // album | moments
   gameAnswers: [], // daily game answers you may see (yours, and your partner's once you've answered)
-  gamesWaiting: [], // today's games your partner has answered
+  gamesWaiting: [], // games whose current questions your partner has answered and you haven't
+  gameSets: {}, // per daily game, its latest set of questions: { day, theirs } (how many your partner has answered); see gameDay()
   rounds: { rounds: [], events: [], answers: [], answered: [] }, // games played in rounds (supabase/done/rounds.sql)
   cycle: [], // { user_id, day }: the days her period started
   reactLooks: null, // { user_id: "pink" | "satin" | "plain" }: each of your reaction styles
@@ -68,4 +69,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 313; // keep in step with VERSION in sw.js
+export const APP_VERSION = 314; // keep in step with VERSION in sw.js

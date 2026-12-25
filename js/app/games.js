@@ -38,9 +38,18 @@ export function wyrSet(d) {
   const start = (dayN(d) - dayN(FIVE_FROM)) * 5 + oneWyr(FIVE_FROM);
   return Array.from({ length: perDay(d) }, (_, i) => WYR[(start + i) % WYR.length]);
 }
-const mine = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id === state.userId);
-const theirs = (game, d = today(), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id !== state.userId);
-const leftToday = (g) => Array.from({ length: perDay() }, (_, n) => n).filter((n) => !mine(g, today(), n));
+/** The day whose questions are up for a daily game. A set carries over until you've both answered every one of it;
+ * the next day after that brings a new set. (Without the database's game_sets, as before: a new set each day.) */
+export function gameDay(g) {
+  const t = today(), s = state.gameSets[g];
+  if (!s) return t;
+  const full = perDay(s.day), mineN = state.gameAnswers.filter((a) => a.game === g && a.day === s.day && a.user_id === state.userId).length;
+  if (mineN < full || s.theirs < full) return s.day;
+  return s.day > t ? s.day : t; // your partner can be a day ahead of you (time zones)
+}
+const mine = (game, d = gameDay(game), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id === state.userId);
+const theirs = (game, d = gameDay(game), n = 0) => state.gameAnswers.find((a) => a.game === game && a.day === d && (a.n || 0) === n && a.user_id !== state.userId);
+const leftToday = (g) => Array.from({ length: perDay(gameDay(g)) }, (_, n) => n).filter((n) => !mine(g, gameDay(g), n));
 const knowLeft = () => leftToday("know");
 const done = (g) => !leftToday(g).length;
 const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length
@@ -59,19 +68,21 @@ const head = (title, back = false) => html`<div class="sheet-head">
   ${back ? html`<button class="link" data-action="games">${icon("back", "‹")} Back</button>` : html`<span></span>`}<b>${title}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
+/** "Today's 5 questions", or "5 questions from Dec 24" for a set carried over. */
+const setName = (game, what) => (gameDay(game) < today() ? `${what} from ${fmtDay(gameDay(game))}` : `Today's ${what}`);
 function status(game) {
-  if (perDay() > 1) {
+  if (perDay(gameDay(game)) > 1) {
     const left = leftToday(game).length;
     if (left) return state.gamesWaiting.includes(game)
       ? html`${esc(partnerName())} answered · your turn`
       : left === 5
-      ? `Today's 5 ${game === "know" ? "questions" : "picks"}`
+      ? setName(game, `5 ${game === "know" ? "questions" : "picks"}`)
       : `${left} of 5 left`;
-    const both = Array.from({ length: 5 }, (_, n) => theirs(game, today(), n)).filter(Boolean).length;
+    const both = Array.from({ length: 5 }, (_, n) => theirs(game, gameDay(game), n)).filter(Boolean).length;
     return both === 5 ? "See how you did" : html`Waiting for ${esc(partnerName())}`;
   }
   if (mine(game)) return theirs(game) ? "See how you did" : html`Waiting for ${esc(partnerName())}`;
-  return state.gamesWaiting.includes(game) ? html`${esc(partnerName())} answered · your turn` : "Today's question";
+  return state.gamesWaiting.includes(game) ? html`${esc(partnerName())} answered · your turn` : setName(game, "question");
 }
 
 const ORDER_KEY = "daily-us-games-order", FAV_KEY = "daily-us-games-fav"; // your own, kept on the account (prefs.js)
@@ -132,11 +143,17 @@ async function answer(row, btn) {
     await api.answerGame(row);
     // now your partner's answer may be handed over
     const got = await api.listGames(today()).catch(() => null);
-    if (got) { setRows("gameAnswers", got.answers); setRows("gamesWaiting", got.waiting); }
+    if (got) { setRows("gameAnswers", got.answers); setRows("gamesWaiting", got.waiting); setRows("gameSets", got.sets || {}); }
     else addRow("gameAnswers", { ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;
   } catch (e) { toast(friendlyError(e)); return false; }
   finally { if (btn) btn.disabled = false; } // the sheet now updates in place, so the button stays: it mustn't stay off
+}
+
+/** After your last answer: new ones come once you've both answered, the day after. */
+function nextSet(game, what) {
+  const d = gameDay(game), they = Array.from({ length: perDay(d) }, (_, n) => theirs(game, d, n)).filter(Boolean).length;
+  return they < perDay(d) && state.gameSets[game] ? `${what} once ${partnerName()} has answered these.` : `${what} tomorrow.`;
 }
 
 // ---------- How well do you know me? ----------
@@ -153,7 +170,7 @@ function knowScore() {
 }
 
 /** One question's two answers (today's, or a past day's for the log). */
-function knowResult(n, d = today()) {
+function knowResult(n, d = gameDay("know")) {
   const [q, opts] = knowSet(d)[n];
   const m = mine("know", d, n), t = theirs("know", d, n), them = esc(partnerName());
   const opt = (v) => esc(opts[v] ?? "");
@@ -166,11 +183,11 @@ function knowResult(n, d = today()) {
     <div class="gm-about"><p class="gm-about-h">About ${them}</p>
       ${t ? row(html`${them} said`, opt(t.answer)) : row(html`${them} said`, "…")}
       ${row("You guessed", opt(m.guess), t ? m.guess === t.answer : null)}</div>
-    ${t ? "" : html`<p class="muted gm-wait">${d < today() ? html`${them} didn't answer this one.` : html`Waiting for ${them} to answer this one.`}</p>`}`;
+    ${t ? "" : html`<p class="muted gm-wait">${d < gameDay("know") ? html`${them} didn't answer this one.` : html`Waiting for ${them} to answer this one.`}</p>`}`;
 }
 
 // ---------- the log: every past day's questions, what you each said and guessed ----------
-const knowDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "know" && a.user_id === state.userId && a.day < today()).map((a) => a.day))]
+const knowDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "know" && a.user_id === state.userId && a.day < gameDay("know")).map((a) => a.day))]
   .sort().reverse();
 /** Past games, newest first: each day folds open to its questions and both your answers. */
 export function showKnowLog() {
@@ -200,7 +217,7 @@ const logButton = () => (knowDays().length
 const showOrder = (q, opts) => KNOW_SHOW[q] || opts.map((_, i) => i);
 /** The next question to answer, or how the one just answered went ("show"), or all of today's. */
 export function showKnow(show) {
-  const count = perDay(), set = knowSet(today()), left = knowLeft();
+  const d = gameDay("know"), count = perDay(d), set = knowSet(d), left = knowLeft();
   const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">Question ${n + 1} of ${count}</p>` : "");
   if (show == null && left.length) {
     const n = left[0], [q, opts] = set[n];
@@ -218,7 +235,7 @@ export function showKnow(show) {
     return;
   }
   const s = knowScore();
-  const shown = show != null && left.length ? [show] : set.map((_, n) => n).filter((n) => mine("know", today(), n));
+  const shown = show != null && left.length ? [show] : set.map((_, n) => n).filter((n) => mine("know", d, n));
   showSheet(html`${head("How well do you know me?", true)}
     <div class="games gm-know">
       ${shown.map((n) => html`${step(n)}${knowResult(n)}`).joinHtml("")}
@@ -227,7 +244,7 @@ export function showKnow(show) {
         ? html`<div class="gm-score"><span>You <b>${s.me}</b></span><span>${esc(partnerName())} <b>${s.them}</b></span><small>right
           guesses over ${s.qs} question${s.qs === 1 ? "" : "s"}</small></div>`
         : ""}
-      ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new questions" : "A new question"} tomorrow.</p>`}
+      ${left.length ? "" : html`<p class="muted small gm-next">${nextSet("know", count > 1 ? "5 new questions" : "A new question")}</p>`}
       ${logButton()}
     </div>`);
 }
@@ -242,7 +259,7 @@ export async function sendKnow(btn) {
   if (a == null) { toast("Pick your answer first"); return; }
   if (g == null) { toast(`Guess ${partnerName()}'s answer`); return; }
   const n = Number(btn.dataset.n) || 0;
-  if (await answer({ id: crypto.randomUUID(), game: "know", day: today(), ...(n ? { n } : {}), answer: a, guess: g }, btn)) showKnow(n);
+  if (await answer({ id: crypto.randomUUID(), game: "know", day: gameDay("know"), ...(n ? { n } : {}), answer: a, guess: g }, btn)) showKnow(n);
 }
 
 // ---------- Would you rather ----------
@@ -258,7 +275,7 @@ function wyrMatches() {
 }
 
 /** One pair: the two choices, who picked which, and whether you matched. */
-function wyrPair(n, d = today()) {
+function wyrPair(n, d = gameDay("wyr")) {
   const pair = wyrSet(d)[n], m = mine("wyr", d, n), t = theirs("wyr", d, n);
   return html`<div class="gm-ab">${pair.map((o, i) => {
       const v = String(i);
@@ -272,11 +289,11 @@ function wyrPair(n, d = today()) {
       ? (t ? html`<p class="gm-verdict">${m.answer === t.answer
       ? html`You matched! ${emojiArt("💞")}`
       : html`You picked differently ${emojiArt("🤪")}`}</p>` : html`<p
-        class="muted gm-wait">${d < today() ? html`${esc(partnerName())} didn't pick this one.` : html`Waiting for ${esc(partnerName())} to pick this one.`}</p>`)
+        class="muted gm-wait">${d < gameDay("wyr") ? html`${esc(partnerName())} didn't pick this one.` : html`Waiting for ${esc(partnerName())} to pick this one.`}</p>`)
       : ""}`;
 }
 /** Past games, newest first: each day folds open to its pairs and who picked what. */
-const wyrDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "wyr" && a.user_id === state.userId && a.day < today()).map((a) => a.day))]
+const wyrDays = () => [...new Set(state.gameAnswers.filter((a) => a.game === "wyr" && a.user_id === state.userId && a.day < gameDay("wyr")).map((a) => a.day))]
   .sort().reverse();
 export function showWyrLog() {
   showSheet(html`<div class="sheet-head"><button class="link" data-action="game-wyr">${icon("back", "‹")} Back</button><b>Past games</b>
@@ -294,7 +311,7 @@ const wyrLogButton = () => (wyrDays().length
 
 /** The next pair to pick, or how the one just picked went ("show"), or all of today's. */
 export function showWyr(show) {
-  const count = perDay(), left = leftToday("wyr"), s = wyrMatches();
+  const count = perDay(gameDay("wyr")), left = leftToday("wyr"), s = wyrMatches();
   const step = (n) => (count > 1 ? html`<p class="gm-step gm-num">${n + 1} of ${count}</p>` : "");
   const shown = show == null && left.length ? [left[0]] : show != null && left.length ? [show] : Array.from({ length: count }, (_, n) => n);
   const picking = show == null && left.length;
@@ -306,7 +323,7 @@ export function showWyr(show) {
         ? html`Next question ${icon("chev", "›")}` : html`Finish ${icon("check", "✓")}`}</button>` : ""}
       ${!picking && left.length ? html`<button class="btn primary" data-action="game-wyr">Next one ${icon("chev", "›")}</button>` : ""}
       ${s.qs ? html`<div class="gm-score"><span>Matched <b>${s.matched}</b> of ${s.qs}</span></div>` : ""}
-      ${left.length ? "" : html`<p class="muted small gm-next">${count > 1 ? "5 new ones" : "A new one"} tomorrow.</p>`}
+      ${left.length ? "" : html`<p class="muted small gm-next">${nextSet("wyr", count > 1 ? "5 new ones" : "A new one")}</p>`}
       ${wyrLogButton()}
     </div>`);
 }
@@ -318,9 +335,9 @@ function pickWyr(el) {
 /** Sends the marked choice, then on to the next one (or, after the last, how they all went). */
 export async function sendWyr(btn) {
   const n = Number(btn.dataset.n) || 0, v = document.querySelector(`#overlay .gm-choice.on[data-n="${n}"]`)?.dataset.v;
-  if (mine("wyr", today(), n)) return;
+  if (mine("wyr", gameDay("wyr"), n)) return;
   if (v == null) { toast("Pick one first"); return; }
-  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: today(), ...(n ? { n } : {}), answer: v }, btn)) showWyr();
+  if (await answer({ id: crypto.randomUUID(), game: "wyr", day: gameDay("wyr"), ...(n ? { n } : {}), answer: v }, btn)) showWyr();
 }
 
 // ---------- Memory match ----------

@@ -96,11 +96,21 @@ section("database", async ({ page, t, go }) => {
     return be.putFile("me/a.jpg", new Blob(["x"]), "image/jpeg", { keep: false }).then(() => false, (e) => /too large/.test(e.message) && be.calls.length === 1);
   }));
 
-  t("daily games: answers with their number, and whose turn it is", await check(async () => {
-    const be = await makeBackend((q) => (q.rpc === "games_waiting" ? { data: ["know"], error: null } : { data: [{ id: "a", n: 2 }], error: null }));
+  t("daily games: answers with their number, and each game's carried-over set", await check(async () => {
+    const be = await makeBackend((q) => (q.rpc === "game_sets"
+      ? { data: [{ game: "know", set_day: "2026-12-20", theirs: 2, waiting: true }, { game: "wyr", set_day: "2026-12-21", theirs: 5, waiting: false }], error: null }
+      : { data: [{ id: "a", n: 2 }], error: null }));
     const g = await be.listGames("2026-12-21");
-    const rows = be.calls.find((q) => q.table === "game_answers"), wait = be.calls.find((q) => q.rpc);
-    return g.answers[0].n === 2 && g.waiting[0] === "know" && /\bn\b/.test(op(rows, "select")[0]) && wait.args.d === "2026-12-21";
+    const rows = be.calls.find((q) => q.table === "game_answers");
+    return g.answers[0].n === 2 && /\bn\b/.test(op(rows, "select")[0]) && g.waiting.join() === "know"
+      && g.sets.know.day === "2026-12-20" && g.sets.know.theirs === 2 && g.sets.wyr.theirs === 5 && !be.calls.some((q) => q.rpc === "games_waiting");
+  }));
+  t("daily games, before game-sets.sql is run: today's, and whose turn it is", await check(async () => {
+    const be = await makeBackend((q) => (q.rpc === "game_sets" ? { data: null, error: { code: "PGRST202", message: "not found" } }
+      : q.rpc === "games_waiting" ? { data: ["know"], error: null } : { data: [{ id: "a", n: 2 }], error: null }));
+    const g = await be.listGames("2026-12-21");
+    const wait = be.calls.find((q) => q.rpc === "games_waiting");
+    return g.answers[0].n === 2 && g.waiting[0] === "know" && g.sets === null && wait.args.d === "2026-12-21";
   }));
 
   t("problem log: one already saved counts as saved", await check(async () => {

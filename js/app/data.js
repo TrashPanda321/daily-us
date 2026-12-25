@@ -52,7 +52,7 @@ export async function loadAll() {
     if (surprises) setRows("cdSurprises", surprises);
     if (replies) setRows("cdReplies", replies); // missing (SQL not run yet): no answer box
     if (rounds) { setRows("rounds", rounds); refreshOpenRound(); }
-    if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
+    if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); setRows("gameSets", games.sets || {}); }
     if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); }
     if (bucket) setRows("bucket", bucket);
     if (letters) setRows("letters", letters);

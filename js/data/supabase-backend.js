@@ -621,14 +621,19 @@ export class SupabaseBackend {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt");
   }
   /** Daily games (supabase/done/games.sql): the answers you may see, and which of today's your partner has done. */
+  /** Your answers (and your partner's you may see), and each daily game's latest set of questions (supabase/game-sets.sql):
+   * how many your partner has answered of it, and whether they've answered one you haven't. Until that's run: today's, as before. */
   async listGames(day) {
     const cols = "id,user_id,game,day,answer,guess,n,created_at";
-    const [rows, waiting] = await Promise.all([
-      this.sb.from("game_answers").select(cols).order("day"),
-      this.sb.rpc("games_waiting", { d: day })]);
-    const error = rows.error || waiting.error;
-    if (error) throw error;
-    return { answers: rows.data, waiting: waiting.data || [] };
+    const [rows, sets] = await Promise.all([this.sb.from("game_answers").select(cols).order("day"), this.sb.rpc("game_sets")]);
+    if (rows.error) throw rows.error;
+    if (!sets.error) {
+      return { answers: rows.data, waiting: (sets.data || []).filter((s) => s.waiting).map((s) => s.game),
+        sets: Object.fromEntries((sets.data || []).map((s) => [s.game, { day: s.set_day, theirs: s.theirs }])) };
+    }
+    const waiting = await this.sb.rpc("games_waiting", { d: day });
+    if (waiting.error) throw waiting.error;
+    return { answers: rows.data, waiting: waiting.data || [], sets: null };
   }
   async answerGame(row) {
     const { error } = await this.sb.from("game_answers").insert(row);

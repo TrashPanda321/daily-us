@@ -39,7 +39,7 @@ async function redraw() {
   if (countdowns) setRows("countdowns", countdowns);
   if (bucket) setRows("bucket", bucket);
   if (rounds) setRows("rounds", rounds);
-  if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); }
+  if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); setRows("gameSets", games.sets || {}); }
   if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover])));
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings
   const d = await drawWidgets();

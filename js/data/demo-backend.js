@@ -251,8 +251,13 @@ export class DemoBackend {
   async listGames(day) {
     const all = this.db.game_answers ||= [];
     const mine = (x) => all.some((y) => y.user_id === ME && y.game === x.game && y.day === x.day && (y.n || 0) === (x.n || 0));
-    return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x))),
-      waiting: [...new Set(all.filter((x) => x.user_id !== ME && x.day === day && !mine(x)).map((x) => x.game))] };
+    const sets = {}, waiting = [];
+    for (const g of [...new Set(all.map((x) => x.game))]) {
+      const d = all.filter((x) => x.game === g).map((x) => x.day).sort().at(-1), theirs = all.filter((x) => x.game === g && x.day === d && x.user_id !== ME);
+      sets[g] = { day: d, theirs: theirs.length };
+      if (theirs.some((x) => !mine(x))) waiting.push(g);
+    }
+    return { answers: structuredClone(all.filter((x) => x.user_id === ME || mine(x))), waiting, sets };
   }
   async answerGame(row) {
     const all = this.db.game_answers ||= [];
