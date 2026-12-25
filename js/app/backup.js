@@ -30,7 +30,8 @@ export const KINDS = [
   { kind: "reactions", table: "reactions", owner: "user_id", key: ["id"], label: "reactions" },
   { kind: "notes", table: "notes", owner: "from_user", key: ["id"], label: "love notes" },
   { kind: "pupTags", table: "pup_tags", owner: "tagged_by", key: ["item_id"], label: "pup tags" },
-  { kind: "cdSecrets", table: "countdown_secrets", owner: "user_id", key: ["countdown_id", "user_id"], label: "countdown surprises" }
+  { kind: "cdSecrets", table: "countdown_secrets", owner: "user_id", key: ["countdown_id", "user_id"], label: "countdown surprises" },
+  { kind: "moods", table: "moods", owner: "user_id", key: ["user_id", "day"], label: "moods" }
 ];
 export const keyOf = (k, row) => k.key.map((c) => row[c] ?? "").join("|");
 /** Every stored file a row points to. */

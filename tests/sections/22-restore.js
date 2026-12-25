@@ -5,6 +5,10 @@ const { section } = require("../lib");
 
 section("restore", async ({ page, t, go, db }) => {
   await go();
+  await page.evaluate(async () => { // a mood check-in of yours, so it's in the backup too
+    const { api } = await import("/js/app/state.js"); const { putRow } = await import("/js/app/store.js");
+    putRow("moods", await api.setMood("2026-12-01", "😴"), (x, y) => x.user_id === y.user_id && x.day === y.day);
+  });
   await page.evaluate(async () => { const b = await import("/js/app/backup.js"); await b.runBackup(); });
   // lose some things (not through the app), and delete one on purpose
   const lost = await page.evaluate(() => {
@@ -13,6 +17,7 @@ section("restore", async ({ page, t, go, db }) => {
     const gone = [mine[0], mine[1], theirs[0]], onPurpose = mine[2];
     d.photos = d.photos.filter((p) => ![...gone, onPurpose].includes(p));
     (d.deleted_items ||= []).push({ kind: "photos", item_key: onPurpose.id, at: new Date().toISOString() });
+    d.moods = (d.moods || []).filter((m) => !(m.user_id === "demo-me" && m.day === "2026-12-01"));
     localStorage.setItem("daily-us-demo", JSON.stringify(d));
     return { mine: [mine[0].id, mine[1].id], theirs: theirs[0].id, onPurpose: onPurpose.id };
   });
@@ -28,6 +33,7 @@ section("restore", async ({ page, t, go, db }) => {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).handovers?.length, null, { timeout: 15000 });
   const after = await db();
   t("yours are back", lost.mine.every((id) => after.photos.some((p) => p.id === id)));
+  t("a lost mood comes back too", /1 moods?/.test(sheet) && after.moods.some((m) => m.user_id === "demo-me" && m.day === "2026-12-01" && m.mood === "😴"), sheet);
   t("deleted on purpose stays deleted", !after.photos.some((p) => p.id === lost.onPurpose));
   t("theirs isn't added for them", !after.photos.some((p) => p.id === lost.theirs));
   const h = after.handovers[0];
