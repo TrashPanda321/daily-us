@@ -10,6 +10,7 @@ import { esc, friendlyError, partner, partnerName, toast, today } from "./helper
 import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
+import { reportError } from "./errors.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -41,8 +42,10 @@ export async function updateMyWeather(after) {
     await api.saveWeather(w);
     setKey("weather", state.userId, w);
     after?.();
-  } catch {
-    // location off or NOAA busy: the card keeps the last weather
+  } catch (e) {
+    // the card keeps the last weather, but the Problem log gets why (location refused: code 1; no signal isn't logged)
+    const how = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "home-screen app" : window.DailyUsApp ? "Android app" : "browser";
+    reportError("promise", e, `weather: couldn't share mine · code ${e?.code ?? "?"} · ${how}`);
   } finally {
     updating = false;
   }

@@ -127,8 +127,10 @@ section("memories", async ({ page, t, go, db }) => {
   }));
   await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
   t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
-  t("Back lands on the same spot, not the top", tappedAt > 50
-    && Math.abs((await page.$eval("#overlay .sheet-scroll", (e) => e.scrollTop)) - tappedAt) < 30);
+  // (the sheet's pictures load after it's drawn, so the spot can take a moment to be reachable on a busy phone)
+  const landed = await page.waitForFunction((at) => Math.abs(document.querySelector("#overlay .sheet-scroll").scrollTop - at) < 30, tappedAt, { timeout: 3000 })
+    .then(() => true, () => false);
+  t("Back lands on the same spot, not the top", tappedAt > 50 && landed, `landed at ${await page.$eval("#overlay .sheet-scroll", (e) => e.scrollTop)}, tapped at ${tappedAt}`);
   // both writing the same day's note: the second save doesn't write over the first, it keeps both
   await page.click(".sheet button.mood-cell >> nth=1"); await page.waitForSelector("[data-action=day-note-edit]");
   await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Movie night");

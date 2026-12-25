@@ -67,7 +67,8 @@ async function onSignedIn() {
     "game_answers",
     "game_rounds",
     "round_events",
-    "round_answers"
+    "round_answers",
+    "moods" // a mood check-in shows on the other phone at once
   ]);
   checkPush().then(render);
   setTimeout(() => { backupOnOpen(); checkHandovers(); }, 15000); // the weekly backup on this phone, once the app has settled

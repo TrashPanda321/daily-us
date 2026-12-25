@@ -198,6 +198,22 @@ export function openDay(day, back, scroll = 0) {
       part(theirs, partnerName(), partner()?.user_id, false)}</div>`);
 }
 
+/** Scroll a rebuilt sheet back to where it was. Its pictures load after it's drawn, so at first it can be too short to
+ *  reach the spot (a slow phone lands short of it): keep trying for a moment as it grows, unless a finger takes over. */
+function backToSpot(box, scroll) {
+  if (!box || !scroll) return;
+  const until = performance.now() + 2000;
+  let stop = false;
+  const quit = () => { stop = true; };
+  box.addEventListener("touchstart", quit, { once: true, passive: true }); box.addEventListener("wheel", quit, { once: true, passive: true });
+  const go = () => {
+    if (stop || !box.isConnected) return;
+    box.scrollTop = scroll;
+    if (Math.abs(box.scrollTop - scroll) > 2 && performance.now() < until) requestAnimationFrame(go);
+  };
+  go();
+}
+
 // ---------- taps (data-action) ----------
 export const actions = {
   "open-day": (el) => {
@@ -210,8 +226,7 @@ export const actions = {
     const [kind, key] = [back.slice(0, back.indexOf(":")), back.slice(back.indexOf(":") + 1)];
     setScreen({ dayBack: null });
     openRecap(kind, key);
-    const box = document.querySelector("#overlay .sheet-scroll"); // back on the spot the day was tapped from, not the top
-    if (box && scroll) box.scrollTop = scroll;
+    backToSpot(document.querySelector("#overlay .sheet-scroll"), scroll); // back on the spot the day was tapped from, not the top
   },
   "day-note-draw": (el) => { drawDayNote(el.dataset.day); },
   "day-note-undraw": (el) => { undrawDayNote(el.dataset.day); },
