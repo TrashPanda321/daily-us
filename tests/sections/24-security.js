@@ -27,7 +27,7 @@ section("security", async ({ page, t, go, expectErrors }) => {
   t("nothing from the guard's own checks ran", !guard.ran);
 
   // password: 12 or more, typed the same twice
-  await page.click("[data-tab=settings]"); await page.click("[data-fold$='Security']"); await page.click("[data-fold$='Sign-in security']");
+  await page.click("[data-tab=settings]"); await page.click("[data-fold$='Privacy & security']"); await page.click("[data-fold$='Sign-in security']");
   await page.fill("#password-form [name=password]", "short1234"); await page.fill("#password-form [name=again]", "short1234");
   t("a short password is refused", await page.evaluate(() => !document.querySelector("#password-form").checkValidity()));
   await page.fill("#password-form [name=password]", "three random words"); await page.fill("#password-form [name=again]", "three random words");

@@ -281,14 +281,32 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.waitForFunction(() => document.getElementById("toast")?.textContent.trim());
   t("ping toast", true);
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
-  // post today's photo with a mood
+  // the mood check-in: on Today, its own thing, not part of posting
+  t("check-in on Today, before posting too", !!(await page.$("#checkin [data-action=check-in]")));
+  await page.click('#checkin [data-action=check-in][data-v="😴"]');
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem("daily-us-demo")).moods || []).some((m) => m.user_id === "demo-me" && m.mood === "😴"));
+  t("checking in with no photo saves it", await page.$eval('#checkin [data-v="😴"]', (b) => b.classList.contains("on")));
   await page.setInputFiles("input[data-pick]:not([capture])", img);
   await page.waitForSelector(".preview");
-  await page.click('[data-action=set-mood][data-v="🥰"]');
+  t("no mood row when posting", !(await page.$("#overlay [data-action=set-mood]")));
   await page.click("[data-action=post]");
   await page.waitForSelector(".pair .tile-btn");
   const todayHere = await page.evaluate(() => new Date().toLocaleDateString("en-CA")); // the phone's day, not this computer's
   const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === todayHere);
-  t("photo saved with mood", mine?.mood === "🥰", JSON.stringify(mine && { mood: mine.mood }));
+  t("the photo saved with the day's question", !!mine?.question && mine.question === await page.evaluate(async (d) => (await import("/js/features/daily.js")).questionFor(d), todayHere));
+  await page.click('#checkin [data-action=check-in][data-v="🥰"]');
+  await page.waitForFunction(() => { const m = JSON.parse(localStorage.getItem("daily-us-demo")).moods.filter((x) => x.user_id === "demo-me");
+    return m.length && m.every((x) => x.mood === "🥰" || x.day !== new Date().toLocaleDateString("en-CA")); });
+  t("changing it later in the day", (await page.$$('#checkin .mood.on')).length === 1 && /🥰|mood/.test(await page.innerHTML(".pair figure:first-child .fig-head b")));
+  await page.click('#checkin [data-action=check-in][data-v="🥰"]');
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).moods.some((x) => x.user_id === "demo-me" && x.day === new Date().toLocaleDateString("en-CA")));
+  t("tapping it again clears it", !(await page.$('#checkin .mood.on')));
+  t("before the moods table is there: the mood row is on the photo, as before", await page.evaluate(async () => {
+    const { setRows } = await import("/js/app/store.js"); const { moodsReady } = await import("/js/app/checkin.js");
+    const { metaBox } = await import("/js/app/mood-place.js"); const { state } = await import("/js/app/state.js");
+    const keep = state.moods; setRows("moods", null);
+    const ok = !moodsReady() && /set-mood/.test(String(metaBox({ mood: null }, { mood: !moodsReady() })));
+    setRows("moods", keep); return ok;
+  }));
   t("Sam's photo unlocked", !(await page.$(".pair .tile.locked")));
 });

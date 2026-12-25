@@ -9,6 +9,7 @@ import { puzzleOn, puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
 import { openDay } from "./day.js";
 import { metaBox } from "./mood-place.js";
+import { moodsReady } from "./checkin.js";
 import { decoOf, musicPicker, photoMusicOf, withMusic } from "./music.js";
 import { closeViewer } from "./viewer.js";
 import { render } from "./views.js";
@@ -59,7 +60,7 @@ export function renderEditItem() {
       <button class="btn decorate-btn" data-action="edit-decorate">${icon("sparkles", "✨")} ${e.edit || e.blob ? "Change decorations" : "Decorate"}</button>
       ${voiceButton(audio, html`data-action="edit-voice"`)}
     </div>
-    ${metaBox(e, { mood: e.kind === "main" })}
+    ${metaBox(e, { mood: e.kind === "main" && !moodsReady() })}
     ${e.kind === "main" ? html`<textarea id="edit-caption" rows="2" maxlength="500" placeholder="Add a caption (optional)">${esc(caption)}</textarea>` : ""}
     ${e.item.video_path ? "" : musicPicker(e.music, "edit")}
     ${blurSwitch(e.blur, "edit")}

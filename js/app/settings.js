@@ -102,12 +102,12 @@ function lookPreview(part, style) {
   return html`<img src="./art/${part}-${style}-thumb.webp" alt="">`;
 }
 
-export function lookCard() {
+/** Settings → Look: the lock screen art, covers, and backgrounds & icons (the group itself is built in views.js). */
+export function lookParts() {
   const all = lookAll();
   const big = {};
   LOCK_ARTS.forEach((a) => { if (a.thumb) big[a.id] = html`<img src="${a.thumb}" alt="">`; });
-  return html`<div class="card notif look-card group-card"><h2>${icon("sparkles", "✨")} Look</h2>
-    ${lockSupported() ? html`<div class="card"><h2>${icon("lock", "🔒")} Lock screen</h2>
+  return html`${lockSupported() ? html`<div class="card"><h2>${icon("lock", "🔒")} Lock screen</h2>
     <div class="lock-arts">${LOCK_ARTS.map((a) => html`<button
         class="lock-art ${a.id === lockArt().id ? "on" : ""}"
         data-action="lock-art" data-v="${a.id}" aria-pressed="${a.id === lockArt().id}">
@@ -128,8 +128,7 @@ export function lookCard() {
       html`<button class="look-opt ${look(p.id) === s.id ? "on" : ""}"
           data-action="look" data-part="${p.id}" data-v="${s.id}"
           aria-pressed="${look(p.id) === s.id}" aria-label="${esc(`${p.label}: ${s.label}`)}"
-          title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).joinHtml("")}</span></div>`).joinHtml("")}</div></div>
-    <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
+          title="${esc(s.label)}">${lookPreview(p.id, s.id)}</button>`).joinHtml("")}</span></div>`).joinHtml("")}</div></div>`;
 }
 
 // ---------- themes ----------
@@ -144,7 +143,8 @@ export function setMode(v) {
   window.dailyUsApplyMode?.();
 }
 
-export function themeCard() {
+/** Settings → Look: appearance, colors and holidays. */
+export function themeParts() {
   const cur = shownTheme();
   const mode = currentMode();
   const alwaysDark = ["midnight", "halloween", "newyear"].includes(cur);
@@ -153,8 +153,7 @@ export function themeCard() {
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const usual = themeOf(currentTheme()) || THEMES[0];
   const paused = auto && !active && holidayOn();
-  return html`<div class="card notif group-card"><h2>${icon("auto", "🌗")} Theme</h2>
-    <div class="card"><h2>${icon("moon", "🌙")} Appearance</h2>
+  return html`<div class="card"><h2>${icon("moon", "🌙")} Appearance</h2>
     <div class="segmented mode-seg" role="radiogroup" aria-label="Appearance">${MODES.map(([id, label, ic]) =>
       html`<button class="${mode === id ? "on" : ""}" role="radio"
           aria-checked="${mode === id}" data-action="mode" data-v="${id}">${icon(ic, label.split(" ")[0])} ${label.split(" ")[1]}</button>`).joinHtml("")}</div>
@@ -182,8 +181,7 @@ export function themeCard() {
       ${upcomingHolidays().map((h) => html`<button class="holiday-chip ${skip.includes(h.id) ? "off" : ""}"
           data-action="holiday-skip" data-v="${h.id}" aria-pressed="${!skip.includes(h.id)}">
         <span>${themeOf(h.id)?.icon ? emojiArt(themeOf(h.id).icon) : ""} ${esc(themeOf(h.id)?.label || h.id)}</span><span
-            class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).joinHtml("")}</div>` : ""}</div>
-    <p class="muted small group-note">Just for this phone, so you can each pick your own.</p></div>`;
+            class="muted">${md(h.start)} – ${md(h.end)}</span><b>${skip.includes(h.id) ? "Off" : "On"}</b></button>`).joinHtml("")}</div>` : ""}</div>`;
 }
 
 // ---------- folding: each group opens and closes by tapping its title ----------

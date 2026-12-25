@@ -41,6 +41,7 @@ import * as pups from "./pups.js";
 import * as bucket from "./bucket.js";
 import * as letters from "./letters.js";
 import * as day from "./day.js";
+import * as checkin from "./checkin.js";
 import * as notes from "./notes.js";
 import * as cards from "./cards.js";
 import * as trips from "./trips.js";
@@ -143,6 +144,7 @@ const coreActions = {
 // once every file has loaded.
 const FEATURES = [
   games,
+  checkin,
   naughty,
   rounds,
   pups,

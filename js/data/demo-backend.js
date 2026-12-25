@@ -380,6 +380,22 @@ export class DemoBackend {
   async listCovers() { return [{ user_id: ME, cover: "key" }, { user_id: PARTNER, cover: "steam" }]; }
   async listCoverPicks() { return Object.fromEntries(this.db.members.map((m) => [m.user_id, m.covers || []])); }
   async setCoverPicks(list) { this.db.members[0].covers = list; this.save(); }
+  async listCoversHidden() { return Object.fromEntries(this.db.members.map((m) => [m.user_id, m.covers_hidden || []])); }
+  async setCoversHidden(list) { this.db.members[0].covers_hidden = list; this.save(); }
+  /** The mood check-ins; the first time, the moods already on photos carry over (as checkin-covers-question.sql does). */
+  demoMoods() {
+    return (this.db.moods ||= this.db.photos.filter((p) => p.mood)
+      .map((p) => ({ user_id: p.user_id, day: p.day, mood: p.mood, updated_at: p.created_at })));
+  }
+  async listMoods() { return structuredClone(this.demoMoods()).sort((a, b) => b.day.localeCompare(a.day)); }
+  async setMood(day, mood) {
+    const list = this.demoMoods(), at = list.findIndex((m) => m.user_id === ME && m.day === day);
+    if (at >= 0) list.splice(at, 1);
+    const row = mood ? { user_id: ME, day, mood, updated_at: new Date().toISOString() } : null;
+    if (row) list.push(row);
+    this.save();
+    return row && structuredClone(row);
+  }
   async listWeather() {
     const at = new Date().toISOString();
     return [
@@ -482,7 +498,7 @@ export class DemoBackend {
     return path;
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null, keepPrevious }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null, keepPrevious, question = null }) {
     const path = `${ME}/${day}-${Date.now()}.jpg`;
     let original_path = null;
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}.jpg`; await cachedBlob(original_path, async () => original); }
@@ -500,6 +516,7 @@ export class DemoBackend {
       edit: edit || null,
       mood,
       place,
+      question,
       created_at: new Date().toISOString()
     };
     this.db.photos.push(photo);

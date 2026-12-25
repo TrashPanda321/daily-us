@@ -16,7 +16,7 @@ section("dropped", async ({ page, t, go, img }) => {
   // Refresh doesn't say "Up to date" when it failed
   await page.click("[data-tab=settings]");
   await app(async () => { const { api } = await import("/js/app/state.js"); window.__members = api.listMembers; api.listMembers = async () => { throw new Error("Load failed"); }; });
-  await page.click("[data-action=refresh]"); await page.waitForTimeout(150);
+  await page.click("[data-fold$='Backups & app']"); await page.click("[data-action=refresh]"); await page.waitForTimeout(150);
   t("failed refresh isn't 'Up to date'", !/Up to date/.test(await page.textContent("#toast")), await page.textContent("#toast"));
   await app(async () => { const { api } = await import("/js/app/state.js"); api.listMembers = window.__members; });
   // old milestones never celebrate twice

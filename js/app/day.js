@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // A day's page in Memories, with its "What we did" note.
+import { questionFor, questionOf } from "../features/daily.js";
 import { api, state } from "./state.js";
 import { dayLocked, dayTitle, entries, esc, extrasOf, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
@@ -18,6 +19,13 @@ import { openRecap } from "./collage.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setScreen } from "./store.js";
 import { replaceHTML } from "./patch.js";
+import { moodOf } from "./checkin.js";
+
+/** The question that was asked on a day: the one saved on either photo, or worked out from the date. */
+export function dayQuestion(day) {
+  const { mine, theirs } = entries(day);
+  return questionOf(mine) || questionOf(theirs) || questionFor(day);
+}
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -118,8 +126,9 @@ export async function saveDayNote(day, btn) {
   }
 }
 
-export function openDay(day, back) {
-  if (back !== undefined) setScreen({ dayBack: back ? { day, back } : null });
+/** back: "month:<key>" / "week:<key>" when opened from that sheet; scroll: where that sheet was, to land back on the same spot. */
+export function openDay(day, back, scroll = 0) {
+  if (back !== undefined) setScreen({ dayBack: back ? { day, back, scroll } : null });
   const backTo = state.dayBack?.day === day ? state.dayBack.back : null;
   setScreen({ openDayKey: day });
   const { mine, theirs } = entries(day);
@@ -142,7 +151,7 @@ export function openDay(day, back) {
         : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
       ${photo && !hidden && photo.caption ? html`<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden
-        ? html`<div class="detail-meta">${photo.mood ? html`<span>${emojiArt(photo.mood)}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>`
+        ? html`<div class="detail-meta">${moodOf(userId, day) ? html`<span>${emojiArt(moodOf(userId, day))}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>`
         : ""}
       ${photo && !hidden ? html`<div class="detail-actions">
           <button class="btn small" data-action="save-photo" data-path="${esc(photo.path)}" data-day="${day}">${isSaved(photo.path)
@@ -168,7 +177,7 @@ export function openDay(day, back) {
       ? html`<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>`
       : html`<span></span>`}<b>${esc(dayTitle(day))}</b><button
         class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${
+    <div class="sheet-scroll"><p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
       slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
       dayItems(day).length ? saveDayButton(day) : ""}${
       dayNoteCard(day)}${
@@ -179,12 +188,18 @@ export function openDay(day, back) {
 
 // ---------- taps (data-action) ----------
 export const actions = {
-  "open-day": (el) => { openDay(el.dataset.day, el.dataset.back || null); },
+  "open-day": (el) => {
+    const from = el.dataset.back ? el.closest("#overlay")?.querySelector(".sheet-scroll") : null;
+    openDay(el.dataset.day, el.dataset.back || null, from?.scrollTop || 0);
+  },
   "open-day-again": (el) => { openDay(el.dataset.day); },
   "day-back": () => {
-    const [kind, key] = [state.dayBack.back.slice(0, state.dayBack.back.indexOf(":")), state.dayBack.back.slice(state.dayBack.back.indexOf(":") + 1)];
+    const { back, scroll } = state.dayBack;
+    const [kind, key] = [back.slice(0, back.indexOf(":")), back.slice(back.indexOf(":") + 1)];
     setScreen({ dayBack: null });
     openRecap(kind, key);
+    const box = document.querySelector("#overlay .sheet-scroll"); // back on the spot the day was tapped from, not the top
+    if (box && scroll) box.scrollTop = scroll;
   },
   "day-note-draw": (el) => { drawDayNote(el.dataset.day); },
   "day-note-undraw": (el) => { undrawDayNote(el.dataset.day); },

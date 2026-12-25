@@ -2,6 +2,7 @@
 // Sharing today's photo: the sheet you see after picking one, and posting it.
 import { patchHTML, setHTML } from "./patch.js";
 import { questionFor } from "../features/daily.js";
+import { moodsReady } from "./checkin.js";
 import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
 import { $overlay, api, imageUrls, state } from "./state.js";
@@ -94,7 +95,7 @@ export function openCompose(blob, day = null, keep = null) {
       <button class="btn decorate-btn" data-action="decorate">${icon("sparkles", "✨")} Decorate</button>
       ${voiceButton(draft.audio, html`data-action="record-voice"`)}
     </div>
-    ${metaBox(draft)}
+    ${metaBox(draft, { mood: !moodsReady() })}
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html`
       · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
@@ -142,7 +143,7 @@ export async function post() {
     const previous = entries(day).mine;
     const keep = draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: true,
-      mood: draft.mood, place: draft.place,
+      mood: moodsReady() ? undefined : draft.mood, place: draft.place, question: questionFor(day),
       original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, draft.music), draft.blur), draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     keepRows("photos", (p) => !(p.user_id === photo.user_id && p.day === photo.day));

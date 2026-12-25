@@ -1,5 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // The full-screen photo viewer.
+import { questionOf } from "../features/daily.js";
+import { moodOf } from "./checkin.js";
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state, api } from "./state.js";
 import { dayTitle, esc, partnerName, friendlyError, isHidden, itemsOf, toast } from "./helpers.js";
@@ -107,9 +109,10 @@ export function renderViewer() {
     </div>
     <div class="v-bottom">
       ${covered ? "" : whoReacted(item)}
-      <div><b>${esc(who)} ${emojiArt(item.mood)}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main"
+      <div><b>${esc(who)} ${item.kind === "main" ? emojiArt(moodOf(item.user_id, item.day)) : ""}</b> · ${esc(dayTitle(item.day))} · ${esc(timeOf(item))}${item.kind === "main"
         ? " · main photo"
         : item.video_path ? " · clip" : ""}</div>
+      ${item.kind === "main" ? html`<p class="v-question">${esc(questionOf(item))}</p>` : ""}
       ${item.caption ? html`<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
       <div class="v-actions">

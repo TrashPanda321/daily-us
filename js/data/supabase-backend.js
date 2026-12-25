@@ -203,6 +203,7 @@ export class SupabaseBackend {
       .select("*")
       .order("day", { ascending: false });
     if (error) throw error;
+    this.hasQuestion = data.some((r) => "question" in r); // checkin-covers-question.sql has been run: save the day's question too
     return data;
   }
 
@@ -287,7 +288,7 @@ export class SupabaseBackend {
     paths.forEach(forgetBlob);
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious, question }) {
     const userId = await this.getUserId();
     const path = await this.putFile(`${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg");
     let audio_path = null;
@@ -298,6 +299,7 @@ export class SupabaseBackend {
     if (audio_path || previous?.audio_path) row.audio_path = audio_path;
     if (mood !== undefined) row.mood = mood;
     if (place !== undefined) row.place = place;
+    if (question && this.hasQuestion) row.question = question;
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
@@ -424,6 +426,39 @@ export class SupabaseBackend {
     const userId = await this.getUserId();
     const { error } = await this.sb.from("members").update({ covers: list }).eq("user_id", userId);
     if (error) throw error;
+  }
+
+  /** The covers each of you would rather not see on the other's photos (checkin-covers-question.sql). */
+  async listCoversHidden() {
+    const { data, error } = await this.sb.from("members").select("user_id, covers_hidden");
+    if (error) throw error;
+    return Object.fromEntries(data.map((m) => [m.user_id, m.covers_hidden || []]));
+  }
+
+  async setCoversHidden(list) {
+    const userId = await this.getUserId();
+    const { error } = await this.sb.from("members").update({ covers_hidden: list }).eq("user_id", userId);
+    if (error) throw error;
+  }
+
+  /** The daily mood check-in, one per person per day (checkin-covers-question.sql). */
+  async listMoods() {
+    const { data, error } = await this.sb.from("moods").select("user_id, day, mood, updated_at").order("day", { ascending: false });
+    if (error) throw error;
+    return data;
+  }
+
+  /** Sets (or with no mood, clears) your mood for a day. Returns the row, or null once cleared. */
+  async setMood(day, mood) {
+    const userId = await this.getUserId();
+    if (!mood) {
+      const { error } = await this.sb.from("moods").delete().eq("user_id", userId).eq("day", day);
+      if (error) throw error;
+      return null;
+    }
+    const { data, error } = await this.sb.from("moods").upsert({ day, mood }, { onConflict: "user_id,day" }).select().single();
+    if (error) throw error;
+    return data;
   }
 
   /** Sends the other person a notification asking for their weather. */

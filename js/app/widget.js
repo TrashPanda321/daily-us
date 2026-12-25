@@ -5,6 +5,7 @@
 // Your partner's photo stays covered exactly as on Today: hidden until you've posted, and blurred or
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
+import { moodOf } from "./checkin.js";
 import { appVersion, inApp, toApp } from "./native.js";
 import { PAINTED, drawGlow, paintedSrc } from "./widget-art.js";
 import { api, state } from "./state.js";
@@ -372,7 +373,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   const tiles = {
     mine: need.includes("mine") ? await tileFor(state.userId) : null,
     theirs: need.includes("theirs") ? (other ? await tileFor(other) : { kind: "empty" }) : null };
-  const moods = [itemsOf(today(), state.userId)[0]?.mood, itemsOf(today(), other)[0]?.mood].filter(Boolean);
+  const moods = [moodOf(state.userId, today()), moodOf(other, today())].filter(Boolean);
   await emojiArtReady(["📷", "🔒", "💭", "📅", "🪣", ...moods, ...(state.bucket || []).map((b) => b.emoji).filter(Boolean)]);
   const sub = bgArt ? c.text : c.muted; // grey is hard to read on the background picture
   const slot = (kind, x) => {
@@ -429,9 +430,8 @@ export async function drawWidgets(p = widgetPrefs()) {
       lines(pick.title, py + ph * 0.6, ph * 0.13, c.text, 2); return line("On our bucket list", py + ph * 0.84, ph * 0.1, sub);
     }
     if (kind === "mood") {
-      const mineIt = itemsOf(today(), state.userId)[0], theirIt = itemsOf(today(), partner()?.user_id)[0];
-      const theirMood = theirIt && !isHidden(theirIt) && !lockEnabled() ? theirIt.mood : null, ms = ph * 0.3;
-      [[myName, mineIt?.mood], [theirName, theirMood]].forEach(([name, mood], i) => {
+      const theirMood = !lockEnabled() ? moodOf(partner()?.user_id, today()) : null, ms = ph * 0.3;
+      [[myName, moodOf(state.userId, today())], [theirName, theirMood]].forEach(([name, mood], i) => {
         const cx = x + pw * (i ? 0.72 : 0.28);
         if (mood) drawEmoji(w, mood, cx - ms / 2, py + ph * 0.42, ms);
         else { w.textAlign = "center"; w.fillStyle = sub; w.font = `${ph * 0.2}px ${FONT}`; w.fillText("–", cx, py + ph * 0.42); }
@@ -476,7 +476,7 @@ function widgetSignature() {
   const day = today(), ids = [state.userId, partner()?.user_id];
   const items = ids.map((u) => { const it = u && itemsOf(day, u)[0]; return it ? [it.path, it.mood, blurOn(it), puzzleLocked(it), isHidden(it)] : null; });
   const n = noteToday();
-  return JSON.stringify([day, items, state.covers, state.coverPicks, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
+  return JSON.stringify([day, items, ids.map((u) => moodOf(u, day)), state.covers, state.coverPicks, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
     state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
     document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), boardStatus(), noteWaiting()]);
 }

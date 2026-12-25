@@ -47,7 +47,7 @@ section("backup", async ({ page, t, go }) => {
   await page.reload(); await page.waitForSelector(".tabbar");
   await page.click("[data-tab=settings]"); await page.waitForSelector("#backup-card", { state: "attached" });
   t("Settings says when", /Last backup/.test(await page.textContent("#backup-card")));
-  await page.click("[data-fold$='Backups']"); await page.click("[data-fold$='Backup on this phone']");
+  await page.click("[data-fold$='Backups & app']"); await page.click("[data-fold$='Backup on this phone']");
   await page.click("[data-action=backup-save]");
   await page.waitForSelector("[data-action=export-save]", { timeout: 15000 });
   const zip = await page.evaluate(async () => { const { exportJob } = await import("/js/app/download.js"); return { name: exportJob.ready.name, count: exportJob.ready.count }; });

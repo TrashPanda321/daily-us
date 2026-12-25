@@ -26,7 +26,7 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   const settings = async () => {
     await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
     await page.waitForTimeout(300);
-    for (const name of ["Security", "App lock"]) { // open the folds down to the switch
+    for (const name of ["Privacy & security", "App lock"]) { // open the folds down to the switch
       const h = (await page.evaluateHandle((n) => [...document.querySelectorAll(".card.folded > h2")].find((e) => e.textContent.includes(n)) || null, name)).asElement();
       if (h) { await h.scrollIntoViewIfNeeded(); await h.click(); await page.waitForTimeout(200); }
     }

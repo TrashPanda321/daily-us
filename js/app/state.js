@@ -59,6 +59,8 @@ export const state = {
   trips: [],
   covers: {},          // user_id -> "key" | "steam" (supabase/done/covers.sql)
   coverPicks: null,    // user_id -> the covers they picked (covers-pick.sql); null until it's loaded
+  coversHidden: null,  // user_id -> the covers they'd rather not see on the other's photos; null until loaded (checkin-covers-question.sql)
+  moods: null,         // the daily mood check-ins { user_id, day, mood }; null until loaded (checkin-covers-question.sql)
 };
 export const imageUrls = new Map(); // path -> object URL
 

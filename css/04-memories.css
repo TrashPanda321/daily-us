@@ -7,6 +7,9 @@
 .days { display: grid; gap: 22px; }
 .day-row { all: unset; display: block; cursor: pointer; }
 .day-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+.day-q { font-size: 13px; margin: -6px 0 8px; } /* the question asked that day */
+.day-question { margin: 0 0 10px; font-size: 14px; }
+.gifts-row { margin-top: 18px; }
 .empty-state { text-align: center; color: var(--muted); padding: 80px 20px; }
 .big-emoji { font-size: 52px; }
 

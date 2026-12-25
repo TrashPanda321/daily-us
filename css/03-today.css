@@ -84,6 +84,11 @@
 .mood-row { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .mood { flex: none; border: 2px solid transparent; background: var(--card); border-radius: 12px; font-size: 22px; padding: 4px 6px; cursor: pointer; }
 .mood.on { border-color: var(--accent); background: var(--accent-soft); }
+/* the daily check-in on Today: all 12 at once, two rows of six */
+.checkin { display: grid; gap: 8px; }
+.checkin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.checkin .mood-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+.checkin .mood { padding: 6px 0; }
 .place-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .place-form { display: flex; gap: 6px; flex: 1; min-width: 220px; }
 .place-form input { flex: 1; min-width: 0; padding: 9px 12px; }

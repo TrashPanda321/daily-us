@@ -4,8 +4,9 @@
 // bucket list, all already on the phone. An emoji typed from the keyboard finds the painted one, and
 // any heart finds any heart. Today's photo from your partner stays hidden until you've posted,
 // and blurred or puzzle photos stay covered in the results.
+import { moodsOf } from "./checkin.js";
 import { $overlay, state } from "./state.js";
-import { dayTitle, entries, esc, isHidden, partnerName } from "./helpers.js";
+import { dayTitle, entries, esc, isHidden, partner, partnerName } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { emojiArt, icon } from "../features/look.js";
 import { townText } from "../features/places.js";
@@ -51,11 +52,13 @@ function index() {
     if (isHidden(p)) continue; // your partner's today, before you've posted
     const who = p.user_id === state.userId ? "You" : pName;
     if (p.caption) add(p.day, p.caption, { text: `${who}: ${p.caption}` });
-    if (p.mood) add(p.day, `${p.mood} ${MOOD_WORDS[p.mood] || ""}`, null);
     if (p.place?.name) { const town = townText(p.place); add(p.day, `${town} ${p.place.name}`, { pre: icon("pin", "📍"), text: town }); }
     add(p.day, " ", null); // every day with a photo can be found by its date
     const reacts = [...new Set(state.reactions.filter((r) => r.item_id === p.id && r.emoji).map((r) => r.emoji))];
     if (reacts.length) add(p.day, reacts.join(" "), { art: reacts, text: `Reactions on ${p.user_id === state.userId ? "your" : `${pName}’s`} photo` });
+  }
+  for (const uid of [state.userId, partner()?.user_id].filter(Boolean)) {
+    for (const m of moodsOf(uid)) add(m.day, `${m.mood} ${MOOD_WORDS[m.mood] || ""}`, null);
   }
   for (const n of state.dayNotes || []) if (n.body) add(n.day, n.body, { text: `What we did: ${n.body}` });
   for (const [day, d] of dayInfo) {

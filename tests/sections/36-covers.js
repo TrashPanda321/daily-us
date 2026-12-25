@@ -82,6 +82,21 @@ section("covers", async ({ page, t, go, db }) => {
       holidayDays: K.coverKind("demo-partner", "2027-12-24") === "h-christmas" && K.coverKind("demo-partner", "2027-12-26") === "h-christmas",
       eachOpens: K.openOf("h-christmas") === "gift" && K.openOf("h-easter") === "egg" && K.openOf("h-valentine") === "letter" && K.openOf("steam") === "wipe",
       everyPicture: found.every(Boolean) && new Set(pictures).size === pictures.length,
+      ...(() => { // "Covers I see": one you've switched off is skipped on their photos, for you only
+        setRows("coversHidden", { "demo-me": ["letter", "h-christmas"] });
+        const mine = days.map((d) => K.coverKind("demo-partner", d));
+        const r = {
+          hiddenSkipped: mine.every((k) => ["curtains", "polaroid"].includes(k)),
+          hiddenHolidayFallsBack: ["curtains", "polaroid"].includes(K.coverKind("demo-partner", "2027-12-25"))
+            && K.coverKind("demo-partner", "2027-02-14") === "h-valentine",
+          hiddenOnlyForMe: K.coverKind("demo-partner", "2027-12-25", "demo-partner") === "h-christmas",
+        };
+        setRows("coversHidden", { "demo-me": ["curtains", "letter", "polaroid"] });
+        r.allTheirsHiddenStillCovered = K.PICKABLE.includes(K.coverKind("demo-partner", "2027-04-02"))
+          && !["curtains", "letter", "polaroid"].includes(K.coverKind("demo-partner", "2027-04-02"));
+        setRows("coversHidden", {});
+        return r;
+      })(),
     };
   });
   for (const [k, v] of Object.entries(daily)) t(`daily: ${k}`, v);
@@ -111,4 +126,18 @@ section("covers", async ({ page, t, go, db }) => {
   await page.waitForTimeout(200);
   t("Settings: the last one can't be unticked", JSON.stringify((await db()).members[0].covers) === JSON.stringify(["key"])
     && await page.$eval("[data-action=cover-pick][data-v=key]", (e) => e.checked));
+  // "Covers I see": switch one off for you; it's saved, and the owner's list says so
+  await page.evaluate(async () => { const { setRows } = await import("/js/app/store.js"); setRows("coverPicks", { "demo-me": ["key"], "demo-partner": ["steam", "frost"] });
+    setRows("coversHidden", {}); (await import("/js/app/views.js")).render(); });
+  await page.waitForSelector("[data-action=cover-seen][data-v=frost]", { state: "attached" });
+  await page.evaluate(() => document.querySelector("[data-action=cover-seen][data-v=frost]").click());
+  await page.waitForFunction(() => JSON.stringify(JSON.parse(localStorage.getItem("daily-us-demo")).members[0].covers_hidden) === '["frost"]');
+  t("Covers I see: switching one off is saved for you", !(await page.$eval("[data-action=cover-seen][data-v=frost]", (e) => e.checked)));
+  t("Covers I see: never the partner's name followed by 's", !/'s photos/.test(await page.textContent(".cover-seen-head + p")));
+  t("the owner sees a note on the one you switched off", await page.evaluate(async () => {
+    const { setRows } = await import("/js/app/store.js"); setRows("coversHidden", { "demo-partner": ["letter"] });
+    (await import("/js/app/views.js")).render();
+    return /turned this off/.test(document.querySelector("[data-action=cover-pick][data-v=letter]").closest(".cover-pick").textContent)
+      && !/turned this off/.test(document.querySelector("[data-action=cover-pick][data-v=key]").closest(".cover-pick").textContent);
+  }));
 });

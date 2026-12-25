@@ -4,10 +4,10 @@ const { section, VERSION } = require("../lib");
 
 section("settings", async ({ page, t, go }) => {
   await go();
-  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-fold$=Theme]");
+  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-fold$=Look]");
   t("both names at the top", /Guest[\s\S]*Sam/.test(await page.textContent(".us-names")));
   t("settings groups start closed", !(await page.isVisible("[data-fold$=Colors]")) && (await page.$$(".card.fold.folded")).length >= 5);
-  await page.click("[data-fold$=Theme]"); await page.click("[data-fold$=Colors]");
+  await page.click("[data-fold$=Look]"); await page.click("[data-fold$=Colors]");
   t("tapping a title opens it, and each part inside", await page.isVisible("[data-action=theme][data-v=snowy]"));
   { const y = await page.evaluate(() => { window.scrollTo(0, 300); return window.scrollY; });
     await page.click("[data-tab=today]"); await page.click("[data-tab=settings]");
@@ -26,9 +26,14 @@ section("settings", async ({ page, t, go }) => {
     return localStorage.getItem("daily-us-theme") === "snowy" && document.documentElement.dataset.theme === "snowy" && localStorage.getItem("daily-us-lock-tries") !== "x";
   }));
   t("stays open while you change it", await page.isVisible("[data-action=theme][data-v=snowy]"));
-  await page.click("[data-fold$=Theme]");
+  await page.click("[data-fold$=Look]");
   t("tapping it again closes it", !(await page.isVisible("[data-action=theme]")));
   await page.evaluate(() => localStorage.setItem("daily-us-milestones-seen", "[]"));
+  await page.click("[data-fold$='Backups & app']");
+  t("Sync now, Problem log and Sign out are in Backups & app", await page.isVisible("[data-action=refresh]") && await page.isVisible("[data-action=signout]"));
+  t("the six groups, in order", JSON.stringify(await page.$$eval(".screen > .card.fold > h2", (hs) => hs.map((h) => h.textContent.trim().replace(/^[^A-Za-z]+/, ""))))
+    === JSON.stringify(["Us", "Notifications", "Look", "Widget", "Privacy & security", "Backups & app"]),
+    JSON.stringify(await page.$$eval(".card.fold > h2", (hs) => hs.map((h) => `${h.parentElement.parentElement.id || h.parentElement.parentElement.className}:${h.textContent.trim()}`))));
   await page.click("[data-action=refresh]"); await page.waitForSelector(".confetti", { timeout: 5000 }).catch(() => {});
   t("milestone celebration", !!(await page.$(".confetti")));
   t("version shown", (await page.textContent("main")).includes(VERSION));

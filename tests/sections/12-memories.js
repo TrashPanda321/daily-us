@@ -26,6 +26,14 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
   await page.click(".review-card"); await page.waitForSelector("#review .rv-slide.on");
+  t("each day in the list shows the question asked that day", (await page.$$(".days .day-row .day-q")).length > 3
+    && !!(await page.textContent(".days .day-row .day-q")).trim());
+  t("older days keep the question they were asked with", await page.evaluate(async () => {
+    const { questionFor, questionOf, QUESTIONS } = await import("/js/features/daily.js");
+    const { QUESTIONS_TILL_DEC_17: old } = await import("/js/features/old-questions.js");
+    return old.includes(questionFor("2026-12-10")) && QUESTIONS.slice(0, 60).includes(questionFor("2026-12-20"))
+      && questionOf({ day: "2026-12-10", question: "Saved one" }) === "Saved one" && questionOf({ day: "2026-12-10" }) === questionFor("2026-12-10");
+  }));
   t("year in review plays: the year, loved photos, months, moods", await page.evaluate(() => !!document.querySelector("#review .rv-intro") && !!document.querySelector("#review .rv-photo") && !!document.querySelector("#review .rv-months figure") && !!document.querySelector("#review .rv-moods")));
   await page.click("#review [data-rv=close]");
   t("year in review closes", !(await page.$("#review")));
@@ -63,6 +71,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-action=mem-view][data-view=months]");
   await thisMonth();
   await page.waitForSelector(".sheet .mood-grid");
+  const tappedAt = await page.$eval(".sheet .mood-grid", (g) => { g.scrollIntoView(); return g.closest(".sheet-scroll").scrollTop; });
   await page.click(".sheet button.mood-cell >> nth=0"); // the 1st: always a day that has come, even on the 1st or 2nd await page.waitForSelector("[data-action=day-note-edit]");
   await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Ramen at our spot 🍜");
   await page.click("[data-action=day-note-draw]"); await page.waitForSelector(".draw-pad canvas");
@@ -79,8 +88,14 @@ section("memories", async ({ page, t, go, db }) => {
   t("drawing on the day note", true);
   await page.click("#day-note [data-action=day-note-view-drawing]"); await page.waitForSelector(".draw-view canvas");
   t("drawing opens", true); await page.click("[data-dv=close]"); await page.waitForSelector(".draw-view", { state: "detached" });
+  t("the day shows the question asked that day", await page.evaluate(async () => {
+    const day = document.querySelector("#overlay [data-day]")?.dataset.day; const { dayQuestion } = await import("/js/app/day.js");
+    return !!day && document.querySelector("#overlay .day-question").textContent.includes(dayQuestion(day).replace(/\s\S+$/, ""));
+  }));
   await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
   t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
+  t("Back lands on the same spot, not the top", tappedAt > 50
+    && Math.abs((await page.$eval("#overlay .sheet-scroll", (e) => e.scrollTop)) - tappedAt) < 30);
   await page.click(".sheet-head [data-action=close-overlay]");
   // trips
   await page.click("[data-action=mem-view][data-view=trips]"); await page.waitForSelector(".trip-card");

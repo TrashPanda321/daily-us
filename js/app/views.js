@@ -17,7 +17,7 @@ import { dayLocked, days, dayTitle, entries, esc, extrasOf, isHidden, isMember, 
 import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
 import { giftCards } from "./xmas-tree.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
-import { dayNote } from "./day.js";
+import { dayNote, dayQuestion } from "./day.js";
 import { exportCard } from "./download.js";
 import { applyBlur, lockClass, lockStyle } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
@@ -29,11 +29,12 @@ import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
 import { notificationsCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { saveDayButton, saveSetButton } from "./save-photos.js";
-import { foldCards, lockCard, lookCard, privacyCard, themeCard } from "./settings.js";
+import { foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
 import { reviewCard } from "./review.js";
+import { checkinCard, moodOf } from "./checkin.js";
 import { html, raw } from "../features/html.js";
 import { reportError } from "./errors.js";
 import { backupCard, backupLink } from "./backup.js";
@@ -147,7 +148,7 @@ export function viewToday() {
             class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span
             class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>${tileLine("take", partnerName())}</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
-        <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length
+        <figcaption><div class="fig-head"><b>You ${emojiArt(moodOf(state.userId, t))}</b>${extrasOf(t, state.userId).length
           ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">${icon("grip", "↕")} Arrange</button>`
           : ""}</div>${mine?.caption ? html`<span>${esc(mine.caption)}</span>` : ""}${placeLine(mine)}${reactionSummary(mine)}</figcaption>
         ${extrasStrip(t, state.userId, false)}
@@ -158,12 +159,13 @@ export function viewToday() {
             data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}"
             aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>`
           : tile(theirs, { locked: !mine, empty: tileLine("waiting", partnerName()), emptyIcon: icon("hourglass", "⏳") })}
-        <figcaption><b>${esc(partnerName())} ${mine ? emojiArt(theirs?.mood) : ""}</b>${mine && theirs?.caption
+        <figcaption><b>${esc(partnerName())} ${emojiArt(moodOf(partner()?.user_id, t))}</b>${mine && theirs?.caption
           ? html`<span>${esc(theirs.caption)}</span>`
           : ""}${mine ? html`${placeLine(theirs)}${reactionSummary(theirs)}` : ""}</figcaption>
         ${partner() ? extrasStrip(t, partner().user_id, !mine) : ""}
       </figure>
     </section>
+    ${checkinCard()}
     ${newCard()}
     ${mine ? html`
     <section class="actions">
@@ -262,7 +264,6 @@ export function moodPair(a, b, two) {
 export function moodCalendar(key) {
   const cells = monthGrid(key);
   const t = today();
-  const moodOf = (d, uid) => state.photos.find((p) => p.day === d && p.user_id === uid && !isHidden(p))?.mood || "";
   const pid = partner()?.user_id;
   const back = `month:${key}`;
   return html`<div class="card"><div class="ms-head"><b>Moods & what we did</b><span class="muted">you · ${esc(partnerName())}</span></div>
@@ -272,7 +273,7 @@ export function moodCalendar(key) {
     ${cells.map((d) => {
       if (!d) return html`<div></div>`;
       const inner = html`<span class="cal-num">${Number(d.slice(8))}</span>
-        <span class="mood-pair">${moodPair(moodOf(d, state.userId), pid ? moodOf(d, pid) : "", !!pid)}</span>
+        <span class="mood-pair">${moodPair(moodOf(state.userId, d), pid ? moodOf(pid, d) : "", !!pid)}</span>
         ${dayNote(d) ? html`<span class="mood-note" aria-label="has a note">${icon("memo", "📝")}</span>` : ""}`;
       return d > t ? html`<div class="mood-cell future">${inner}</div>`
         : html`<button class="mood-cell" data-action="open-day" data-day="${d}" data-back="${back}" aria-label="${esc(dayTitle(d))}">${inner}</button>`;
@@ -339,6 +340,7 @@ export function viewMemories() {
           <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length
             ? html` <span class="day-notes-chip">${icon("letter", "💌")} ${notesOnDay(d).length}</span>`
             : ""}</div>
+          <div class="day-q muted">${esc(dayQuestion(d))}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
@@ -349,9 +351,10 @@ export function viewMemories() {
   }
   return html`<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div>
     <button class="search-btn" data-action="search" aria-label="Search">${emojiArt("🔍")}</button></header>
-    ${state.memView === "days" ? html`${giftCards()}${reviewCard()}${milestonesCard()}` : ""}
+    ${state.memView === "days" ? html`${reviewCard()}${milestonesCard()}` : ""}
     ${memoriesSwitcher()}
-    ${body}`;
+    ${body}
+    ${state.memView === "days" ? giftCards() : ""}`;
 }
 
 export function viewSettings() {
@@ -364,7 +367,7 @@ export function viewSettings() {
       <div class="us-stats">${run ? html`<span>${icon("fire", "🔥")} ${run}-day streak</span>` : ""}<span>${icon("camera", "📷")} ${photos}
         photo${photos === 1 ? "" : "s"}</span></div>
     </section>
-    <form id="name-form" class="card form names-form">
+    ${group("Us", icon("hearts", "💞"), html`<form id="name-form" class="card form names-form">
       <h2>${icon("pencil", "✏️")} Names</h2>
       <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
       ${partner() ? html`<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
@@ -374,29 +377,31 @@ export function viewSettings() {
       <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}
       <button class="btn" type="submit">Save names</button>
     </form>
-    ${notificationsCard()}
-    ${slideshowCard()}
-    ${themeCard()}
-    ${lookCard()}
-    ${widgetCard()}
-    <div class="card notif group-card"><h2>${icon("lock", "🔒")} Security</h2>${lockCard()}${accountCard()}</div>
-    <div class="card notif group-card"><h2>${icon("box", "📦")} Backups</h2>${exportCard()}${backupCard()}</div>
-    ${privacyCard()}
     ${cycleSettingsCard()}
     <div class="card notif naughty-settings"><h2>${icon("fire", "🔥")} Naughty games</h2>
       <label class="switch-row holiday-auto"><span><b>Show naughty games</b><span
           class="muted small">A Naughty section in Games, opened only with your passcode. Only changes it for you.</span></span>
-        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>
+        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>`)}
+    ${notificationsCard()}
+    ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}
+      <p class="muted small group-note">Appearance, colors, backgrounds and the lock screen are just for this phone, so you can each pick your own.</p>`,
+      "look-card")}
+    ${widgetCard()}
+    ${group("Privacy & security", icon("lock", "🔒"), html`${lockCard()}${accountCard()}${privacyCard()}`)}
+    ${group("Backups & app", icon("box", "📦"), html`${exportCard()}${backupCard()}
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
       <button class="row btn-row" data-action="problem-log">Problem log</button>
       <button class="row btn-row danger" data-action="signout">Sign out</button>
       ${api.mode === "demo" ? html`<button class="row btn-row danger" data-action="reset-demo">Reset demo</button>` : ""}
-    </div>
+    </div>`)}
     <p class="footnote muted">Version ${APP_VERSION}${inApp ? html`<br>Android app <span id="app-version">${appVersion() || "…"}</span>` : ""}<br>Signed in as ${esc(state.email)}<br>Daily Us
       · your photos are private to the two of you.<br>© 2026 The Daily Us Authors. All rights reserved.</p>`;
 }
+
+/** A Settings group: one card that folds open, with its parts inside (each folds too). */
+const group = (title, pic, inner, cls = "") => html`<div class="card notif group-card ${cls}"><h2>${pic} ${title}</h2>${inner}</div>`;
 
 export function isStandalone() {
   return inApp || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

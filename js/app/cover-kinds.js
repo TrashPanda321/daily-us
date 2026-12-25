@@ -57,13 +57,21 @@ const GIFT_OF = { christmas: "christmas", newyear: "newyear", valentine: "valent
 /** The kinds someone picked for their photos, or [] when none are saved. */
 export const picksOf = (uid) => (state.coverPicks?.[uid] || []).filter((k) => PICKABLE.includes(k));
 
-/** The cover on someone's hidden photos on a day ("" when there's none: the plain "Tap to peek"). */
-export function coverKind(uid, day = today()) {
+/** The covers someone would rather not see on the other's photos (Settings → Covers I see; members.covers_hidden). */
+export const hiddenBy = (viewer) => state.coversHidden?.[viewer] || [];
+
+/** The cover on someone's hidden photos on a day ("" when there's none: the plain "Tap to peek"), as the one looking
+ * at it sees it: a cover they've turned off is skipped (a holiday's goes back to the daily one). */
+export function coverKind(uid, day = today(), viewer = state.userId) {
   if (!uid) return "";
+  const off = viewer && viewer !== uid ? hiddenBy(viewer) : [];
+  const shown = (k) => k && !off.includes(k);
+  const other = () => PICKABLE.find(shown) || "";
   const picks = picksOf(uid);
-  if (!picks.length) return baseCover(uid); // nothing picked yet: the one cover, as before (no gift)
-  if (giftHoliday(day)) return `h-${giftHoliday(day)}`;
-  return picks[hash(`${day}${uid}`) % picks.length];
+  if (!picks.length) { const base = baseCover(uid); return !base || shown(base) ? base : other(); } // nothing picked: the one cover, as before
+  if (giftHoliday(day) && shown(`h-${giftHoliday(day)}`)) return `h-${giftHoliday(day)}`;
+  const left = picks.filter(shown);
+  return left.length ? left[hash(`${day}${uid}`) % left.length] : other();
 }
 /** The one cover saved before picks (members.cover): "key", "steam" or "". */
 function baseCover(uid) {
@@ -73,8 +81,10 @@ function baseCover(uid) {
   if (!other) return "";
   return other === "key" ? "steam" : "key";
 }
+/** The covers your partner's phone shows on your photos (their picks, or their one cover), for "Covers I see". */
+export const theirPicks = (uid) => (picksOf(uid).length ? picksOf(uid) : [baseCover(uid)].filter(Boolean));
 /** The kinds ticked in Settings for you: your picks, or the one you have now. */
-export const myPicks = () => (picksOf(state.userId).length ? picksOf(state.userId) : [baseCover(state.userId)].filter(Boolean));
+export const myPicks = () => theirPicks(state.userId);
 
 // The 7 painted steam and key sayings (ElevenLabs): one a day now, the same for every photo.
 const PAINTED = ["love", "miss-you", "kiss-me", "only-you", "xoxo", "all-yours", "hey-babe"];

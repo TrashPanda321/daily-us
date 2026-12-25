@@ -81,6 +81,8 @@ section("christmas", async ({ page, t, go, img }) => {
   await shut(page);
   await page.click("[data-tab=memories]");
   t("Memories keeps a card to watch it again", (await page.textContent(".xm-card")).includes("Merry Christmas Alex"));
+  t("it sits at the bottom under Our gifts, after the days", !!(await page.$(".days ~ .gifts-row .xm-card"))
+    && (await page.textContent(".gifts-row .day-title")) === "Our gifts");
   await page.$eval(".xm-card", (b) => b.click());
   t("the card plays it again", !!(await page.$("#xmas .xm-gift")));
   await page.evaluate(async () => (await import("/js/app/xmas-tree.js")).closeChristmas());

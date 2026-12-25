@@ -76,11 +76,11 @@ function seen(g) {
   try { return !!localStorage.getItem(SEEN_KEY(g.id)); } catch { return true; } // storage off: don't replay on every open; the card's there
 }
 
-/** Memories: a card for each gift, to watch it again (for good). */
+/** The bottom of Memories: "Our gifts", a card for each gift, to watch it again (for good). */
 export function giftCards() {
   const list = watchable();
   if (!list.length) return "";
-  return html`<section class="review-cards">${list.map((g) => html`<button class="card xm-card" data-action="play-gift" data-id="${g.id}"><span
+  return html`<section class="review-cards gifts-row"><div class="day-title">Our gifts</div>${list.map((g) => html`<button class="card xm-card" data-action="play-gift" data-id="${g.id}"><span
     class="xm-card-gift">${emojiArt("🎁")}</span><span class="xm-card-words"><b>${esc(heading(g))}</b><span
     class="muted">${mine(g) ? "Your gift · watch it again" : "Watch it again"}</span></span><span
     class="chev">${icon("chev", "›")}</span></button>`).joinHtml("")}</section>`;

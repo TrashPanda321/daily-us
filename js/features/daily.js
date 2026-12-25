@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us — question of the day, "on this day", milestones, moods, themes.
+import { QUESTIONS_TILL_DEC_17 } from "./old-questions.js";
 import { html } from "./html.js";
 import { hasArt } from "./look.js";
 
@@ -108,11 +109,16 @@ function dayNumber(day) {
   return Math.floor(Date.UTC(y, m - 1, d) / 864e5);
 }
 
-/** Same question for both of you on the same day. */
+/** Same question for both of you on the same day. The list grew over time (40 till Dec 17, 2026, then 60 till Dec 25,
+ * then all), and a day keeps the question it was asked with, so Memories shows the real one. */
 export function questionFor(day) {
+  const list = day <= "2026-12-17" ? QUESTIONS_TILL_DEC_17 : day <= "2026-12-25" ? QUESTIONS.slice(0, 60) : QUESTIONS;
   const n = dayNumber(day);
-  return QUESTIONS[((n * 7) % QUESTIONS.length + QUESTIONS.length) % QUESTIONS.length];
+  return list[((n * 7) % list.length + list.length) % list.length];
 }
+
+/** The question a photo was posted with: saved on it (photos.question) from v320, worked out from its day before that. */
+export const questionOf = (photo) => photo?.question || (photo?.day ? questionFor(photo.day) : "");
 
 // ---------- on this day ----------
 function shift(day, { months = 0, years = 0, days = 0 }) {
