@@ -27,4 +27,13 @@ section("places", async ({ page, t, go, db, img }) => {
   await page.click("#overlay .btn.primary[data-action=extras-add]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).extras.some((e) => e.user_id === "demo-me" && e.place?.lat != null));
   t("extra saved with spot", true);
+  // the phone says no: the message shows, and the Problem log keeps the phone's own reason and how the app was opened
+  await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1, message: "User denied Geolocation" }); });
+  await page.setInputFiles("input[data-pick-extra]:not([capture])", [img]); await page.waitForSelector("#overlay [data-place-form]");
+  await page.click("#overlay [data-action=locate]"); await page.waitForTimeout(300);
+  t("location refused: says so", /Location is turned off/.test(await page.textContent("#toast")));
+  t("and it's in the Problem log, with the phone's reason", await page.evaluate(() => {
+    const q = JSON.parse(localStorage.getItem("daily-us-errors") || "[]"), sent = (JSON.parse(localStorage.getItem("daily-us-demo")).app_errors || []);
+    return [...q, ...sent].some((r) => /code 1 · phone said "User denied Geolocation" · (browser|home-screen app)/.test(r.place || ""));
+  }));
 });

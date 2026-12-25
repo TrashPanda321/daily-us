@@ -10,6 +10,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { replaceHTML } from "./patch.js";
 import { moodsReady } from "./checkin.js";
+import { reportError } from "./errors.js";
 
 // ---------- mood & place on a photo ----------
 export function metaTarget() { return editing || draft || pendingExtras; } // added photos share one place
@@ -50,7 +51,12 @@ export async function locate(button) {
     t.place = { ...here, name: note || here.name };
     refreshMetaBox();
   }
-  catch (e) { button.classList.remove("finding"); button.disabled = false; toast(e.message, 5000); }
+  catch (e) {
+    button.classList.remove("finding"); button.disabled = false; toast(e.message, 5000);
+    // into the Problem log too, with the phone's own reason and how the app was opened (home screen or browser)
+    const how = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "home-screen app" : "browser";
+    reportError("shown", e, `location: code ${e.code ?? "?"} · phone said "${e.said || "nothing"}" · ${how}`);
+  }
 }
 
 const typedNote = () => document.querySelector("[data-place-form] input")?.value.trim();

@@ -8,9 +8,10 @@ import { saveLocal } from "./storage.js";
 export async function currentPlace() {
   if (!navigator.geolocation) throw new Error("This phone can't share its location.");
   const pos = await new Promise((res, rej) =>
-    navigator.geolocation.getCurrentPosition(res, (e) => rej(new Error(e.code === 1
+    navigator.geolocation.getCurrentPosition(res, (e) => rej(Object.assign(new Error(e.code === 1
       ? "Location is turned off for Daily Us. Allow it in your phone's settings, or type the place."
-      : "Couldn't find your location. Try typing the place instead.")), { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }));
+      : "Couldn't find your location. Try typing the place instead."), { code: e.code, said: e.message })), // what the phone said, for the Problem log
+    { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }));
   // Rounded to about 1 km before it leaves the phone: enough for the town, not the street.
   const lat = coarsen(pos.coords.latitude), lng = coarsen(pos.coords.longitude);
   rememberSpot(lat, lng);
