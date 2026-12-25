@@ -202,15 +202,19 @@ export function openDay(day, back, scroll = 0) {
  *  reach the spot (a slow phone lands short of it): keep trying for a moment as it grows, unless a finger takes over. */
 function backToSpot(box, scroll) {
   if (!box || !scroll) return;
-  const until = performance.now() + 2000;
-  let stop = false;
-  const quit = () => { stop = true; };
-  box.addEventListener("touchstart", quit, { once: true, passive: true }); box.addEventListener("wheel", quit, { once: true, passive: true });
+  // The sheet comes back short and fills in as its parts and pictures load (on a busy phone that can take seconds),
+  // so the spot isn't reachable at first. Keep going back to it each time the sheet grows, until it's reached,
+  // you touch or scroll it yourself, or 10 seconds pass.
+  const until = performance.now() + 10000;
+  let stop = false, grow = null;
+  const quit = () => { stop = true; grow?.disconnect(); };
+  for (const ev of ["touchstart", "wheel", "keydown"]) box.addEventListener(ev, quit, { once: true, passive: true });
   const go = () => {
-    if (stop || !box.isConnected) return;
+    if (stop || !box.isConnected || performance.now() > until) { quit(); return; }
     box.scrollTop = scroll;
-    if (Math.abs(box.scrollTop - scroll) > 2 && performance.now() < until) requestAnimationFrame(go);
+    if (Math.abs(box.scrollTop - scroll) <= 2) quit();
   };
+  if (typeof ResizeObserver === "function") { grow = new ResizeObserver(go); for (const c of box.children) grow.observe(c); }
   go();
 }
 
