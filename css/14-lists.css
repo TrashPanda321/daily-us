@@ -23,6 +23,7 @@
 .lt-label input { flex: 1; font-size: 17px; font-family: inherit; }
 .lt-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .lt-chip { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; }
+.lt-more { background: none; box-shadow: inset 0 0 0 1px var(--accent-soft); }
 .lt-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; resize: vertical; }
 .lt-form .btn { width: 100%; }
 .lt-ask { text-align: center; padding-top: 12px; }

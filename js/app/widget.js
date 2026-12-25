@@ -13,6 +13,7 @@ import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
 import { lockEnabled } from "../features/lock.js";
 import { partnerWeather, weatherWords } from "./weather.js";
+import { tileLine } from "./daily-lines.js";
 import { forecastFor, skyEmoji } from "../features/weather.js";
 import { BOARD_GAMES, boardTurn, latestRound } from "./boards.js";
 import { FRAMES, drawFrameUnder, frameEmoji } from "../features/frames.js";
@@ -157,7 +158,7 @@ function drawTile(ctx, t, x, y, w, h, c) {
     const s = Math.min(w, h) * 0.2;
     drawEmoji(ctx, "🔒", x + w / 2 - s / 2, y + h / 2 - s * 0.3, s);
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(fitText(ctx, "Post yours to see", w * 0.86, s * 0.62), x + w / 2, y + h / 2 + s * 0.6);
+    ctx.fillText(fitText(ctx, tileLine("locked", partner() ? partnerName() : ""), w * 0.86, s * 0.62), x + w / 2, y + h / 2 + s * 0.6);
   }
   ctx.restore();
 }

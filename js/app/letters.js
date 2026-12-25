@@ -7,17 +7,36 @@ import { openOverlay } from "./compose.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, updateRow } from "./store.js";
+import { setHTML } from "./patch.js";
 
 const IDEAS = [
-  "you miss me",
-  "you can't sleep",
-  "you're sad",
-  "you need a laugh",
-  "we just had a fight",
-  "you're proud of yourself",
-  "you're stressed",
-  "you need a hug"
+  "you miss me", "you can't sleep", "you're sad", "you need a laugh", "we just had a fight", "you're proud of yourself",
+  "you're stressed", "you need a hug",
+  // Dec 25: more (8 show at a time, the ones you haven't written yet first; "More ideas" shows the next 8)
+  "it's our anniversary", "you wake up before me", "you're having a bad day", "you need a reminder of how loved you are",
+  "it's raining", "you can't stop thinking about me", "you're far from home", "you're about to fall asleep", "you want to smile",
+  "you're nervous", "it's your birthday", "you feel lonely", "you're happy", "you need motivation", "it's a snow day",
+  "you're on a trip", "you just woke up", "you're thinking about our future", "you want to remember how we met",
+  "you're sick", "you did something brave", "it's been a long week", "you need to hear I'm proud of you", "you're celebrating",
+  "you miss my voice",
 ];
+const SHOWN = 8;
+let ideaAt = 0;
+/** 8 ideas: the ones you haven't written yet first, starting where "More ideas" left off. */
+function ideaChips() {
+  const used = new Set(fromMe().map((l) => l.label.toLowerCase()));
+  const list = [...IDEAS.filter((t) => !used.has(t)), ...IDEAS.filter((t) => used.has(t))];
+  const at = ideaAt % list.length;
+  return html`${[...list.slice(at), ...list.slice(0, at)].slice(0, SHOWN).map((t) => html`<button class="lt-chip"
+    data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).joinHtml("")}<button class="lt-chip lt-more"
+    data-action="letter-ideas-more">More ideas</button>`;
+}
+/** The next 8, in place (what you've typed stays). */
+function moreIdeas() {
+  ideaAt += SHOWN;
+  const box = document.querySelector("#overlay .lt-ideas");
+  if (box) setHTML(box, ideaChips());
+}
 const forMe = () => state.letters.filter((l) => l.to_user === state.userId);
 const fromMe = () => state.letters.filter((l) => l.from_user === state.userId);
 const when = (l) => html`Open when ${esc(l.label)}`;
@@ -65,8 +84,7 @@ export function writeLetter(id = null) {
   openOverlay(html`${head(l ? "Change your letter" : "A letter for later", true)}
     <div class="letters lt-form" data-id="${l ? l.id : ""}">
       <label class="lt-label"><span>Open when</span><input data-letter-label maxlength="70" placeholder="you miss me" value="${esc(l?.label || "")}"></label>
-      <div class="lt-ideas">${IDEAS.map((t) => html`<button class="lt-chip"
-          data-action="letter-idea" data-v="${esc(t)}">${esc(t)}</button>`).joinHtml("")}</div>
+      <div class="lt-ideas">${ideaChips()}</div>
       <textarea data-letter-body rows="9" maxlength="4000" placeholder="Write it for that moment…">${esc(l?.body || "")}</textarea>
       <p class="muted small">${esc(partnerName())} sees only "Open when …" until they open it. It opens once.</p>
       <button class="btn primary" data-action="letter-save">${icon("lock", "🔒")} ${l ? "Save" : "Seal it"}</button>
@@ -148,6 +166,7 @@ export const actions = {
   "open-when": () => { showLetters(); },
   "letter-write": (el) => { writeLetter(el.dataset.id || null); },
   "letter-idea": (el) => { pickIdea(el.dataset.v); },
+  "letter-ideas-more": () => { moreIdeas(); },
   "letter-save": (el) => { saveLetter(el); },
   "letter-delete": (el) => { deleteLetter(el.dataset.id); },
   "letter-ask": (el) => { askLetter(el.dataset.id); },

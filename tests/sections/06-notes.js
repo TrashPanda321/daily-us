@@ -7,7 +7,18 @@ section("notes", async ({ page, t, go, db, img }) => {
   // open-when letters: write one sealed; open one written for you (once)
   await page.evaluate(() => { document.querySelector(".notes-menu").open = true; document.querySelector("[data-action=open-when]").click(); });
   await page.waitForSelector("#overlay .letters");
-  await page.click("#overlay [data-action=letter-write]"); await page.click("#overlay .lt-chip >> nth=0");
+  await page.click("#overlay [data-action=letter-write]");
+  const ideasBefore = await page.$$eval("#overlay .lt-chip[data-action=letter-idea]", (els) => els.map((e) => e.textContent));
+  await page.fill("#overlay [data-letter-body]", "kept while browsing ideas");
+  await page.click("#overlay [data-action=letter-ideas-more]");
+  const ideasAfter = await page.$$eval("#overlay .lt-chip[data-action=letter-idea]", (els) => els.map((e) => e.textContent));
+  t("open-when: 8 ideas at a time, More ideas shows the next 8, typing kept", ideasBefore.length === 8 && ideasAfter.length === 8
+    && ideasAfter[0] !== ideasBefore[0] && await page.inputValue("#overlay [data-letter-body]") === "kept while browsing ideas");
+  await page.fill("#overlay [data-letter-body]", "");
+  const chip = await page.textContent("#overlay .lt-chip >> nth=0");
+  await page.click("#overlay .lt-chip >> nth=0");
+  t("tapping an idea fills in Open when", await page.inputValue("#overlay [data-letter-label]") === chip);
+  await page.fill("#overlay [data-letter-label]", "you miss me");
   await page.fill("#overlay [data-letter-body]", "I miss you too. Look up at the moon tonight.");
   await page.click("#overlay [data-action=letter-save]"); await page.waitForSelector("#overlay .lt-sent .lt-row");
   t("a letter is written and sealed", /Open when you miss me[\s\S]*Sealed/.test(await page.textContent("#overlay .lt-sent")) && (await db()).letters?.[0]?.to_user === "demo-partner");

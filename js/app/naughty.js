@@ -178,7 +178,7 @@ function showDares() {
       <label class="btn primary nt-snap">${icon("camera", "📷")} Answer with a photo<input class="file" type="file" accept="image/*"
         data-dare-pic data-id="${r.id}"></label></div>`).joinHtml("")}
     ${partner() ? html`<button class="btn ${forMe().length ? "" : "primary"}" data-action="nt-dare-new">Send ${name} a dare</button>` : ""}
-    ${mine.length ? html`<p class="rd-turn">Waiting for ${name}'s photo</p>${mine.map((r) => html`<div class="card nt-dare"><b>${esc(dareText(r))}</b>
+    ${mine.length ? html`<p class="rd-turn">Waiting for a photo from ${name}</p>${mine.map((r) => html`<div class="card nt-dare"><b>${esc(dareText(r))}</b>
       <button class="link" data-action="nt-dare-delete" data-id="${r.id}">Take it back</button></div>`).joinHtml("")}` : ""}
     ${album().length ? html`<button class="link gm-log-btn" data-action="nt-album">${emojiArt("🖼️")} Naughty album</button>` : ""}
   </div>`);

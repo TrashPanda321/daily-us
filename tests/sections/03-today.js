@@ -222,6 +222,19 @@ section("today", async ({ page, t, go, db, img }) => {
     return out;
   });
   for (const [k, v] of Object.entries(wx)) t(`weather line: ${k}`, v);
+  // the photo tiles' words and Today's question: a new one each day, the same all day, no "'s" after the name, every emoji painted
+  const daily = await page.evaluate(async () => {
+    const L = await import("/js/app/daily-lines.js"), D = await import("/js/features/daily.js"), { hasArt } = await import("/js/features/look.js");
+    const { partnerName, today } = await import("/js/app/helpers.js"), n = partnerName();
+    const src = await (await fetch("/js/app/daily-lines.js")).text();
+    const shown = ["take", "locked", "waiting"].every((k) => L.tileLine(k, n).length > 5 && !L.tileLine(k, n).includes("{n}") && L.tileLine(k, n) === L.tileLine(k, n));
+    const onToday = document.querySelector(".empty-inner b")?.textContent === L.tileLine("take", n);
+    const qs = D.QUESTIONS, emoji = qs.map((q) => q.split(" ").at(-1));
+    const steps = new Set(qs.map((_, i) => (i * 7) % qs.length)).size === qs.length;
+    return { shown, onToday, noNameS: !src.includes("{n}'s"), questions: qs.length >= 360 && new Set(qs).size === qs.length && steps,
+      questionArt: emoji.every((e) => hasArt(e)), questionToday: !!D.questionFor(today()) };
+  });
+  for (const [k, v] of Object.entries(daily)) t(`daily words: ${k}`, v);
   t("the weather picture sits with its words, not off on its own", await page.$$eval(".wx-line > *", (els) => els.length === 2 && els[0].classList.contains("wx-words")));
   await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
   t("weather sheet shows both", (await page.$$("#overlay .wx-pair > *")).length === 2);

@@ -9,6 +9,7 @@ import { viewPups } from "./pups.js";
 import { gamesButton } from "./games.js";
 import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
 import { naughtyOn } from "./naughty.js";
+import { tileLine } from "./daily-lines.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
 import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
@@ -51,7 +52,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
   return html`<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? html`src="${src}"` : ""}>
       ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
-      ${locked ? html`<div class="lock ${lockArt(photo.user_id)}"><span>${icon("lock", "🔒")}</span><b>Post yours to see</b></div>` : ""}
+      ${locked ? html`<div class="lock ${lockArt(photo.user_id)}"><span>${icon("lock", "🔒")}</span><b>${tileLine("locked", partnerName())}</b></div>` : ""}
       ${photo.audio_path && !locked ? html`<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? html`<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? html`<span class="more-badge">+${more}</span>` : ""}
@@ -144,7 +145,7 @@ export function viewToday() {
             data-day="${t}" data-user="${state.userId}" data-id="${mine.id}"
             aria-label="Open your photo">${tile(mine)}</button>` : html`<label
             class="tile empty tile-add tile-take ${state.posting ? "disabled" : ""}"><span
-            class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>Take today's photo</b></span>
+            class="empty-inner"><span class="empty-icon">${icon("camera", "📷")}</span><b>${tileLine("take", partnerName())}</b></span>
             <input class="file" type="file" accept="image/*" capture="environment" data-pick></label>`}
         <figcaption><div class="fig-head"><b>You ${emojiArt(mine?.mood)}</b>${extrasOf(t, state.userId).length
           ? html`<button class="link small arrange-link" data-action="arrange-day" data-day="${t}">${icon("grip", "↕")} Arrange</button>`
@@ -156,7 +157,7 @@ export function viewToday() {
           ? html`<button class="tile-btn" data-action="open-viewer"
             data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}"
             aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>`
-          : tile(theirs, { locked: !mine, empty: `Waiting for ${partnerName()}…`, emptyIcon: icon("hourglass", "⏳") })}
+          : tile(theirs, { locked: !mine, empty: tileLine("waiting", partnerName()), emptyIcon: icon("hourglass", "⏳") })}
         <figcaption><b>${esc(partnerName())} ${mine ? emojiArt(theirs?.mood) : ""}</b>${mine && theirs?.caption
           ? html`<span>${esc(theirs.caption)}</span>`
           : ""}${mine ? html`${placeLine(theirs)}${reactionSummary(theirs)}` : ""}</figcaption>
