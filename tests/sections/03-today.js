@@ -282,6 +282,11 @@ section("today", async ({ page, t, go, db, img }) => {
   t("ping toast", true);
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
   // the mood check-in: on Today, its own thing, not part of posting
+  t("Love notes, Bucket list and Games: three tiles in one row", await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll(".today-tiles > .today-tile")];
+    return tiles.length === 3 && new Set(tiles.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1
+      && /Love notes/.test(tiles[0].textContent) && /Bucket list/.test(tiles[1].textContent) && /Games/.test(tiles[2].textContent);
+  }), await page.evaluate(() => [...document.querySelectorAll(".today-tiles > *")].map((x) => `${x.className}@${Math.round(x.getBoundingClientRect().top)}`).join(" ")));
   t("check-in on Today, before posting too", !!(await page.$("#checkin [data-action=check-in]")));
   await page.click('#checkin [data-action=check-in][data-v="😴"]');
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem("daily-us-demo")).moods || []).some((m) => m.user_id === "demo-me" && m.mood === "😴"));

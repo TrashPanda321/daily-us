@@ -33,7 +33,7 @@
 :root.dark[data-theme="easter"]       { --accent: #c3a0f0; --accent-soft: #2e2445; --bg: #121018; --line: #29243a; --empty: #221d33; }
 :root.dark[data-theme="july4"]        { --accent: #6b8ff0; --accent-soft: #3a1a1f; --bg: #0c111b; --line: #1d283a; --empty: #172030; }
 :root.dark[data-theme="thanksgiving"] { --accent: #e08a45; --accent-soft: #3a2414; --bg: #15100c; --line: #2e241c; --empty: #261c15; }
-#snow { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; } /* behind the cards and words, over the background picture */
 #snow i { position: absolute; top: -20px; color: #b9dcf7; font-style: normal; opacity: .8; animation: snowfall linear infinite; }
 @keyframes snowfall { to { transform: translateY(110vh) translateX(30px) rotate(200deg); } }
 

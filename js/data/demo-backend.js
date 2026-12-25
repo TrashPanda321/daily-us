@@ -364,10 +364,13 @@ export class DemoBackend {
     this.save();
     return structuredClone(row);
   }
-  async saveDayNote(day, body, drawing) {
+  async saveDayNote(day, body, drawing, base) {
     body = body.trim();
     const list = (this.db.day_notes ||= []);
     const at = list.findIndex((n) => n.day === day);
+    if (base !== undefined && at >= 0 && list[at].updated_by !== ME && list[at].updated_at !== base) {
+      throw Object.assign(new Error("changed meanwhile"), { changedBy: structuredClone(list[at]) });
+    }
     const keep = drawing === undefined ? list[at]?.drawing || null : drawing;
     if (!body && !keep) { if (at >= 0) list.splice(at, 1); this.save(); return null; }
     const now = new Date().toISOString();

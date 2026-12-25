@@ -26,12 +26,12 @@ const done = () => state.bucket.filter((b) => b.done_on).sort((a, b) => b.done_o
 const byWho = (id) => (id === state.userId ? "You" : partnerName());
 
 /** The button on Today. */
+/** The Bucket list tile on Today, beside Love notes and Games. */
 export function bucketButton() {
   const n = todo().length, d = done().length;
-  return html`<section class="card card-tap bucket-card"><button
-      class="link cd-manage" data-action="bucket">${emojiArt("🪣")} Bucket list${state.bucket.length
-    ? html` <span class="muted">· ${n} to go${d ? `, ${d} done` : ""}</span>`
-    : ""}</button></section>`;
+  return html`<button class="card today-tile bucket-card" data-action="bucket">${emojiArt("🪣")}<b>Bucket list</b>${state.bucket.length
+    ? html`<small class="muted">${n} to go${d ? `, ${d} done` : ""}</small>`
+    : ""}</button>`;
 }
 
 const head = (title, back = false) => html`<div class="sheet-head">

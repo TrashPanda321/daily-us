@@ -48,7 +48,6 @@ export function notesCard() {
   const waiting = state.notes.filter((n) => n.to_user === state.userId && (n.day === t || !n.opened_at));
   const incoming = waiting
     .sort((a, b) => (!a.opened_at === !b.opened_at ? 0 : a.opened_at ? 1 : -1) || b.created_at.localeCompare(a.created_at));
-  const extra = 0;
   const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === t);
   const notes = incoming.map((n) => {
     if (isDrawing(n.drawing)) return drawingNote(n);
@@ -61,23 +60,29 @@ export function notesCard() {
         ? html` <span class="note-fav" aria-label="Favorite">⭐</span>`
         : ""}</span>${noteText(n)}${noteReactLine(n)}</button>`;
   }).joinHtml("");
-  const history = noteHistory();
-  const moreInHistory = extra > 0 || history.length > 0;
   const sentText = sentStatus(sent);
+  if (!incoming.length && !sent.length) return "";
   return html`<section class="card notes-card">${incoming.length ? scrollBox(notes, incoming.length, "notes") : ""}
-    <details class="add-menu notes-menu">
-      <summary class="btn">${icon("letter", "💌")} Love notes</summary>
+    ${sent.length ? html`<p class="muted small">${sentText}</p>` : ""}
+  </section>`;
+}
+
+/** The Love notes tile on Today (one of three, beside Bucket list and Games): its menu drops down under the row. */
+export function notesTile() {
+  if (!partner()) return "";
+  const sent = state.notes.filter((n) => n.from_user === state.userId && n.day === today());
+  const moreInHistory = noteHistory().length > 0;
+  return html`<details class="card add-menu notes-menu today-tile">
+      <summary>${icon("letter", "💌")}<b>Love notes</b></summary>
       <div class="add-list">
         <button class="add-item" data-action="write-note">${icon("letter", "💌")} ${sent.length ? "Write another love note" : "Leave a love note"}</button>
         <button class="add-item" data-action="draw-note">${icon("pencil", "✏️")} Draw</button>
         ${lettersMenuItem()}
         ${moreInHistory ? html`<button class="add-item" data-action="all-notes"
-            data-show="all">${icon("letter", "💌")} ${extra > 0 ? `${extra} more · ` : ""}All your love notes</button>
+            data-show="all">${icon("letter", "💌")} All your love notes</button>
         <button class="add-item" data-action="all-notes" data-show="favorites">${icon("star", "⭐")} Favorites</button>` : ""}
       </div>
-    </details>
-    ${sent.length ? html`<p class="muted small">${sentText}</p>` : ""}
-  </section>`;
+    </details>`;
 }
 
 /** "1 note waiting for Sam · Sam opened your drawing 💕" — only unopened ones count as waiting. */

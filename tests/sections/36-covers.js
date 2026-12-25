@@ -1,5 +1,5 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// Checks: the covers on hidden photos (js/app/cover-kinds.js, js/features/cover-paint.js, cover.js):
+// Checks: the covers on hidden photos (js/app/cover-kinds.js, js/features/cover.js):
 // each opens by its gesture and by Enter, one a day from the owner's picks, each holiday's own cover, Settings picks.
 const { section } = require("../lib");
 

@@ -25,7 +25,7 @@ import { placeLine } from "./mood-place.js";
 import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } from "./new-hearts.js";
-import { hydrateDrawings, notesCard, notesOnDay } from "./notes.js";
+import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
 import { notificationsCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { saveDayButton, saveSetButton } from "./save-photos.js";
@@ -198,13 +198,12 @@ export function viewToday() {
       </label>
     </section>`}
     ${notesCard()}
+    <section class="today-tiles">${notesTile()}${bucketButton()}${gamesButton()}</section>
     ${!partner()
       ? html`<div class="card hint"><span>👋 Send ${api.mode === "demo" ? "" : "this app's link to "}your
         partner so they can create their account. You'll see their photos here once they post.</span></div>`
       : ""}
     ${countdownsCard()}
-    ${bucketButton()}
-    ${gamesButton()}
     ${onThisDayCard()}
     ${installHint()}`;
 }

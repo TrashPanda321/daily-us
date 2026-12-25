@@ -101,6 +101,9 @@ export function viewDayNoteDrawing(day, editing) {
 }
 /** Leaving the note without saving forgets the drawing you added. */
 export const forgetDayNoteDraft = () => { draft = { day: null, drawing: undefined }; };
+// The note as it was when you started writing (its last save), so a save of the other's in the meantime isn't written over.
+let editBase = { day: null, at: null };
+const baseFor = (day) => (editBase.day === day ? editBase.at : dayNote(day)?.updated_at || null);
 
 /** Show the other person's change to the open day's note, unless you're in the middle of writing one. */
 export function refreshDayNote() {
@@ -113,8 +116,9 @@ export async function saveDayNote(day, btn) {
   const text = document.getElementById("day-note-text")?.value || "";
   btn.disabled = true; btn.textContent = "Saving…";
   try {
-    const row = await api.saveDayNote(day, text, draft.day === day ? draft.drawing : undefined);
+    const row = await api.saveDayNote(day, text, draft.day === day ? draft.drawing : undefined, baseFor(day));
     forgetDayNoteDraft();
+    editBase = { day: null, at: null };
     keepRows("dayNotes", (n) => n.day !== day);
     if (row) addRow("dayNotes", row);
     const el = document.getElementById("day-note");
@@ -122,7 +126,15 @@ export async function saveDayNote(day, btn) {
     toast(row ? "Saved 💗" : "Note cleared");
   } catch (e) {
     btn.disabled = false; btn.textContent = "Save";
-    toast(`Couldn't save: ${friendlyError(e)}`, 5000);
+    if (!e?.changedBy) { toast(`Couldn't save: ${friendlyError(e)}`, 5000); return; }
+    // the other one saved this day's note while you were writing: keep both, theirs first, and let you tidy it up
+    const theirs = e.changedBy;
+    keepRows("dayNotes", (n) => n.day !== day);
+    addRow("dayNotes", theirs);
+    editBase = { day, at: theirs.updated_at };
+    const box = document.getElementById("day-note-text");
+    if (box && theirs.body && !box.value.includes(theirs.body)) box.value = `${theirs.body}\n\n${box.value}`.slice(0, 2000);
+    toast(`${partnerName()} changed this note while you were writing. Both are in the box now: fix it up and Save.`, 7000);
   }
 }
 
@@ -206,6 +218,7 @@ export const actions = {
   "day-note-view-drawing": (el) => { viewDayNoteDrawing(el.dataset.day, !!el.closest(".day-note.editing")); },
   "day-note-edit": (el) => {
     forgetDayNoteDraft();
+    editBase = { day: el.dataset.day, at: dayNote(el.dataset.day)?.updated_at || null };
     const card = document.getElementById("day-note");
     if (card) { replaceHTML(card, dayNoteCard(el.dataset.day, true));
       const ta = document.getElementById("day-note-text"); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); }

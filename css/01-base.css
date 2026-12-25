@@ -34,6 +34,7 @@
 /* page basics */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+body:has(> #snow) { background: transparent; } /* html keeps the colour; the falling bits sit between it and the page */
 body {
   font: 16px/1.4 "Great Vibes", cursive;
   -webkit-font-smoothing: antialiased;

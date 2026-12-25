@@ -16,6 +16,10 @@ section("settings", async ({ page, t, go }) => {
     t("tapping the tab you're on goes to the top", (await page.evaluate(() => window.scrollY)) === 0); }
   await page.click("[data-action=theme][data-v=snowy]");
   t("snowy theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "snowy" && !!(await page.$("#snow")));
+  t("the falling snow passes behind the cards and words", await page.evaluate(() => {
+    const snow = document.getElementById("snow"), card = document.querySelector(".card");
+    return getComputedStyle(snow).zIndex === "-1" && getComputedStyle(document.body).backgroundColor === "rgba(0, 0, 0, 0)" && !!card;
+  }));
   await page.click("[data-action=theme][data-v=midnight]");
   t("midnight theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "midnight");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo-prefs") || "{}")["daily-us-theme"] === "midnight", null, { timeout: 8000 });

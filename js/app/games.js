@@ -57,12 +57,12 @@ const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes
   + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
 /** The button on Today. */
+/** The Games tile on Today, beside Love notes and Bucket list. */
 export function gamesButton() {
   const n = yourTurn();
-  return html`<section class="card card-tap games-card"><button
-      class="link cd-manage" data-action="games">${icon("puzzle", "🧩")} Games${n
-    ? html` <b class="lt-count">${n}</b> <span class="muted">your turn</span>`
-    : ""}</button></section>`;
+  return html`<button class="card today-tile games-card" data-action="games">${icon("puzzle", "🧩")}<b>Games</b>${n
+    ? html`<small><b class="lt-count">${n}</b> your turn</small>`
+    : ""}</button>`;
 }
 
 const head = (title, back = false) => html`<div class="sheet-head">

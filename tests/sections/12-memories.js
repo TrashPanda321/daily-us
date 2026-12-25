@@ -129,6 +129,19 @@ section("memories", async ({ page, t, go, db }) => {
   t("note marker on calendar", (await page.$$(".sheet .mood-note")).length === 1);
   t("Back lands on the same spot, not the top", tappedAt > 50
     && Math.abs((await page.$eval("#overlay .sheet-scroll", (e) => e.scrollTop)) - tappedAt) < 30);
+  // both writing the same day's note: the second save doesn't write over the first, it keeps both
+  await page.click(".sheet button.mood-cell >> nth=1"); await page.waitForSelector("[data-action=day-note-edit]");
+  await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Movie night");
+  await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = document.getElementById("day-note").dataset.day;
+    (api.db.day_notes ||= []).push({ id: "dn-them", day: d, body: "Tacos and a walk", drawing: null, updated_by: "demo-partner",
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); api.save(); });
+  await page.click("[data-action=day-note-save]"); await page.waitForTimeout(300);
+  t("a note they saved meanwhile isn't written over", await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")).day_notes.some((n) => n.body === "Tacos and a walk")));
+  t("both versions are in the box to tidy up", /Tacos and a walk[\s\S]*Movie night/.test(await page.inputValue("#day-note-text")));
+  await page.click("[data-action=day-note-save]");
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).day_notes.some((n) => /Tacos and a walk\s+Movie night/.test(n.body)));
+  t("saving again keeps both", true);
+  await page.click("[data-action=day-back]"); await page.waitForSelector(".sheet .mood-grid");
   await page.click(".sheet-head [data-action=close-overlay]");
   // trips
   await page.click("[data-action=mem-view][data-view=trips]"); await page.waitForSelector(".trip-card");

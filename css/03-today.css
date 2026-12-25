@@ -158,3 +158,14 @@ a.place-tag { color: var(--accent); text-decoration: none; }
 /* love notes: buttons and the line under them sit centered, like the "All your love notes" link */
 .note-actions { justify-content: center; }
 .notes-card > .muted.small { margin: 0; text-align: center; }
+
+/* Love notes, Bucket list and Games: three tiles in a row; the Love notes menu drops down under the row */
+.today-tiles { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.today-tile { margin: 0; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 12px 4px; text-align: center;
+  color: var(--accent); font: inherit; cursor: pointer; min-height: 92px; box-sizing: border-box; border: 0; }
+.today-tile > .em, .today-tile > i, .today-tile > summary > .em, .today-tile > summary > i { transform: scale(1.5); margin: 8px 0 6px; }
+.today-tile b { font-size: 18px; font-weight: inherit; }
+.today-tile small { font-size: 12px; }
+.today-tiles details.today-tile { position: static; padding: 0; margin: 0; }
+details.today-tile > summary { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 12px 4px; min-height: 92px; box-sizing: border-box; width: 100%; }
+details.today-tile > .add-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; text-align: left; color: var(--text); }

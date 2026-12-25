@@ -30,6 +30,7 @@ import { reviewOnNewYear } from "./app/review.js";
 import { giftOnOpen, openGiftSetup } from "./app/xmas-tree.js";
 import { clearAccount, setScreen } from "./app/store.js";
 import { backupOnOpen, watchBackup } from "./app/backup.js";
+import { watchBack } from "./app/back.js";
 import { checkHandovers } from "./app/restore.js";
 import { askForCode } from "./app/account.js";
 
@@ -94,6 +95,7 @@ api.onAuthChange(async (event) => {
 applyTheme();
 applyLook();
 watchEmoji(); // any emoji that has a picture shows as the picture, wherever it appears
+watchBack(); // the phone's back button closes what's open instead of leaving the app
 watchBackup(() => { if (state.tab === "settings" && state.userId) render({ quiet: true }); }); // Settings shows how far it's got
 watchTowns();
 

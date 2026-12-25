@@ -556,8 +556,16 @@ export class SupabaseBackend {
 
 
   /** Write a day's shared note and its drawing (undefined: leave the drawing as it is). An empty note with no drawing clears it. */
-  async saveDayNote(day, body, drawing) {
+  /** base: the note's updated_at when you started writing (null: there was none). If the other one has saved it since,
+   * nothing is written: it throws with changedBy (their note), so both versions can be kept. */
+  async saveDayNote(day, body, drawing, base) {
     body = body.trim();
+    if (base !== undefined) {
+      const now = await this.sb.from("day_notes").select("*").eq("day", day).maybeSingle();
+      if (now.error) throw now.error;
+      const me = await this.getUserId();
+      if (now.data && now.data.updated_by !== me && now.data.updated_at !== base) throw Object.assign(new Error("changed meanwhile"), { changedBy: now.data });
+    }
     const keep = drawing === undefined ? (await this.sb.from("day_notes").select("drawing").eq("day", day).maybeSingle()).data?.drawing : drawing;
     if (!body && !keep) {
       const { error } = await this.sb.from("day_notes").delete().eq("day", day);

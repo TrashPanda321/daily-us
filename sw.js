@@ -7,7 +7,7 @@ const SHELL = [
   "./css/01-base.css", "./css/02-layout.css", "./css/03-today.css", "./css/04-memories.css", "./css/05-photos.css", "./css/06-viewer.css", "./css/07-themes.css", "./css/08-effects.css", "./css/09-notes.css", "./css/10-chat.css", "./css/11-settings.css", "./css/12-look.css", "./css/13-surprises.css", "./css/14-lists.css", "./css/15-games.css", "./css/16-log-search.css", "./css/18-xmas.css", "./css/19-naughty.css", "./css/20-covers.css",
   "./js/config.js", "./js/main.js", "./js/mode.js", "./js/lock-start.js",
   "./js/app/arrange.js", "./js/app/earlier-new.js", "./js/app/review.js", "./js/app/letters.js", "./js/app/bucket.js", "./js/app/pups.js", "./js/app/games.js", "./js/app/errors.js", "./js/app/patch.js", "./js/app/search.js", "./js/app/know-questions.js", "./js/app/wyr-questions.js", "./js/app/quick-statements.js", "./js/app/rounds.js", "./js/app/blur.js", "./js/app/puzzles.js", "./js/app/marks.js", "./js/app/prefs.js", "./js/app/cards.js", "./js/app/chat.js", "./js/app/collage.js", "./js/app/cycle.js",
-  "./js/app/compose.js", "./js/app/data.js", "./js/app/day.js", "./js/app/checkin.js", "./js/app/download.js",
+  "./js/app/compose.js", "./js/app/data.js", "./js/app/day.js", "./js/app/checkin.js", "./js/app/back.js", "./js/app/download.js",
   "./js/app/backup.js", "./js/app/restore.js", "./js/app/account.js", "./js/trusted.js", "./js/app/edit.js",
   "./js/app/events.js", "./js/app/extras.js", "./js/app/guard.js", "./js/app/helpers.js", "./js/app/media.js",
   "./js/app/mood-place.js", "./js/app/music.js", "./js/app/new-hearts.js", "./js/app/notes.js", "./js/app/push.js",
