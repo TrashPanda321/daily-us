@@ -5,6 +5,7 @@ import { imageUrls, state, api } from "./state.js";
 import { dayTitle, esc, partnerName, friendlyError, isHidden, itemsOf, toast } from "./helpers.js";
 import { blurCover, blurOn, canToggleBlur, coverMarkup, lockArt, peekedAt, revealed, toggleBlur } from "./blur.js";
 import { mountCover } from "../features/cover.js";
+import { openOf } from "./cover-kinds.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { clipMusicOf, musicLabel, photoMusicOf, stopViewerMusic, tuneButtonText } from "./music.js";
@@ -140,7 +141,7 @@ export function renderViewer() {
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
-  if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), art.replace(/^art-/, ""), () => { revealed.add(item.id); renderViewer(); });
+  if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), openOf(art.replace(/^art-/, "")), () => { revealed.add(item.id); renderViewer(); });
   if (item.edit?.effect && !item.video_path && !covered) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
 }
 

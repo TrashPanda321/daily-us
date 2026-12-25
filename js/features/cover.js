@@ -9,17 +9,17 @@ const artFor = (src) => { if (!arts[src]) { arts[src] = new Image(); arts[src].s
 let clip = null; // the unlock clip, fetched once
 const clipUrl = () => (clip ||= fetch("art/key-turn.mp4").then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => (clip = null)));
 
-/** el: the .v-cover; kind: key, a wiped one (steam, scratch, frost, lipstick, petals), a split one (curtains,
- * letter, gift) or polaroid; open(): called once it's uncovered. Returns a cleanup. */
+/** el: the .v-cover; kind: how it opens ("key", "wipe", "curtains", "letter", "gift", "egg" or "polaroid", from
+ * cover-kinds.js openOf); open(): called once it's uncovered. Returns a cleanup. */
 export function mountCover(el, kind, open) {
   if (kind === "key") return keyCover(el, open);
-  if (kind === "curtains" || kind === "letter" || kind === "gift") return splitCover(el, kind, open);
+  if (["curtains", "letter", "gift", "egg"].includes(kind)) return splitCover(el, kind, open);
   if (kind === "polaroid") return polaroidCover(el, open);
   return steamCover(el, open);
 }
 const photoOf = (el) => el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img");
 
-// Curtains (swipe sideways), the gift (pull the ribbon down) and the letter (tap the seal): the picture is two halves
+// Curtains (swipe sideways), the gift (pull the ribbon down), the letter (tap the seal) and the egg (tap it): two halves
 // that follow the finger, then part. Let go too soon and they close again.
 function splitCover(el, kind, open) {
   const pad = el.querySelector(".cv-pad"), photo = photoOf(el);
@@ -48,7 +48,7 @@ function splitCover(el, kind, open) {
     if (!start || start.id !== e.pointerId || done) return;
     const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
     start = null; el.classList.remove("held");
-    if (kind === "letter" && moved < 12) { finish(); return; } // a tap on the seal
+    if ((kind === "letter" || kind === "egg") && moved < 12) { finish(); return; } // a tap on the seal or the egg
     set(0); el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 500); // not far enough: closes, and shows which way
   };
   pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
@@ -56,7 +56,7 @@ function splitCover(el, kind, open) {
   return () => clearTimeout(timer);
 }
 
-// The polaroid develops as you rub it (or shake the phone): the dark film fades, then the frame lifts away.
+// The polaroid develops as you rub it (or shake the phone): the painted polaroid fades and the photo comes through.
 function polaroidCover(el, open) {
   const pad = el.querySelector(".cv-pad"), photo = photoOf(el);
   let p = 0, last = null, done = false, timer = 0, asked = false;

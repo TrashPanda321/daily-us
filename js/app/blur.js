@@ -9,7 +9,7 @@ import { icon } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 import { puzzlePaths } from "./puzzles.js";
 import { html, raw } from "../features/html.js";
-import { SPLIT, WIPED, coverKind, coverPicture, coverSaying } from "./cover-kinds.js";
+import { coverKind, coverPicture, howOf, openOf } from "./cover-kinds.js";
 
 // ---------- blurred until tapped: for photos you don't want popping up when the app opens ----------
 // Saved as edit.blur = true next to the photo's other extras, so it's blurred on both phones.
@@ -33,7 +33,7 @@ export function blurredPaths() {
   return s;
 }
 // The cover on a hidden photo (locked until you post, or blurred), the same on both phones: the key, the steamy
-// glass, or one of the drawn ones (app/cover-kinds.js), picked per person and per day. Which ones each person gets
+// glass, or one of the painted ones (app/cover-kinds.js), picked per person and per day. Which ones each person gets
 // is saved on their account (members.cover / members.covers), never guessed from names.
 /** The cover's class for someone's photos today ("art-key", "art-curtains"…), or "" when there's none. */
 export function lockArt(uid) {
@@ -46,41 +46,39 @@ const kindOfArt = (art) => art.replace(/^art-/, "");
 export const artUrl = (path) => (path.startsWith("data:") ? `url('${path}')` : `url('${new URL(path, document.baseURI).href}')`);
 /** The style that puts a kind's picture of the day on a cover, a lock or a thumbnail. */
 const pictureStyle = (kind, day) => {
-  const v = kind === "key" ? "--key" : WIPED.includes(kind) ? "--steam" : "--cv";
+  const v = kind === "key" ? "--key" : openOf(kind) === "wipe" ? "--steam" : "--cv";
   return html` style="${v}: ${artUrl(coverPicture(kind, day))}"`;
 };
-/** The extra classes a kind's cover gets. */
-const familyOf = (kind) => (kind === "key" ? "" : WIPED.includes(kind) ? " cv-wipe" : SPLIT.includes(kind) ? " cv-split cv-pic" : " cv-polaroid cv-pic");
+/** The extra classes a kind's cover gets: how it opens (op-curtains, op-letter…). */
+const familyOf = (kind) => {
+  const op = openOf(kind);
+  if (op === "key") return "";
+  if (op === "wipe") return " cv-wipe";
+  return op === "polaroid" ? " cv-polaroid cv-pic" : ` cv-split cv-pic op-${op}`;
+};
 /** The classes on Today's "Post yours to see" lock: the key and steam have their own lock pictures. */
 export const lockClass = (uid) => { const kind = coverKind(uid); return !kind ? "" : kind === "key" || kind === "steam" ? `art-${kind}` : `art-${kind} cv-pic`; };
 /** The style on Today's "Post yours to see" lock. */
 export const lockStyle = (uid) => { const kind = coverKind(uid); return kind ? html`${pictureStyle(kind, today())}` : ""; };
-const HOW = {
-  steam: "Steamy photo. Wipe the steam off to see it", scratch: "Scratch-off photo. Scratch the gold off to see it",
-  frost: "Frosted photo. Rub the frost away to see it", lipstick: "Lipstick on the mirror. Wipe it off to see the photo",
-  petals: "Covered in petals. Swipe them away to see it", curtains: "Behind the curtains. Swipe them open to see it",
-  letter: "A sealed letter. Tap the seal to open it", gift: "A wrapped gift. Pull the ribbon down to open it",
-  polaroid: "A polaroid. Rub it or shake the phone to develop it",
-};
 /**
  * A working cover (the viewer, a Today tile, Try it). front: a Today tile (the photo sits beside it); img: the
- * photo's own <img> markup inside it (the viewer). Opened with mountCover(el, kind, …).
+ * photo's own <img> markup inside it (the viewer). Opened with mountCover(el, openOf(kind), …).
  */
 export function coverMarkup(kind, { front = false, img = "", day = today() } = {}) {
   const tag = front ? "span" : "div", cls = `${front ? "blur-cover v-cover t-cover" : "v-cover"} art-${kind}${familyOf(kind)}`;
-  const inner = kind === "key"
+  const op = openOf(kind), label = `Hidden photo. ${howOf(kind)} to see it`;
+  const inner = op === "key"
     ? html`${html`<span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span
         class="key-glow"></span>`}${html`<span class="cover-key" role="button" tabindex="0"
         aria-label="Locked photo. Drag the key into the keyhole to open it"><img src="art/key.webp" alt="" draggable="false"></span>`}`
-    : WIPED.includes(kind)
-    ? html`<canvas class="steam-glass" tabindex="0" role="button" aria-label="${HOW[kind]}"></canvas>`
-    : kind === "polaroid"
-    ? html`<span class="cv-frame"><span class="cv-film"></span><b class="cv-cap">${coverSaying(kind, day)}</b></span><span
-        class="cv-pad" role="button" tabindex="0" aria-label="${HOW[kind]}"></span>`
+    : op === "wipe"
+    ? html`<canvas class="steam-glass" tabindex="0" role="button" aria-label="${label}"></canvas>`
+    : op === "polaroid"
+    ? html`<span class="cv-film"></span><span class="cv-pad" role="button" tabindex="0" aria-label="${label}"></span>`
     : html`<span class="cv-half a"></span><span class="cv-half b"></span><span class="cv-pad" role="button" tabindex="0"
-        aria-label="${HOW[kind]}"></span>`;
-  const art = WIPED.includes(kind) ? html` data-art="${coverPicture(kind, day)}"` : "";
-  return html`<${raw(tag)} class="${cls}" data-kind="${kind}"${art}${kind === "polaroid" ? "" : pictureStyle(kind, day)}>${img}${inner}</${raw(tag)}>`;
+        aria-label="${label}"></span>`;
+  const art = op === "wipe" ? html` data-art="${coverPicture(kind, day)}"` : "";
+  return html`<${raw(tag)} class="${cls}" data-kind="${kind}"${art}${pictureStyle(kind, day)}>${img}${inner}</${raw(tag)}>`;
 }
 const ownerOf = (path = "") => path.split("/")[0]; // photos are stored under their owner's id
 /** The cover over a blurred picture: its owner's picture of the day, or the "Tap to peek" badge when there's none (big: in the viewer). */
@@ -117,7 +115,7 @@ export function applyBlur(root) {
         img.insertAdjacentHTML("afterend", coverMarkup(kindOfArt(art), { front: true }));
         const el = img.nextElementSibling;
         el.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); }); // working the cover doesn't open the photo
-        frontCovers.set(el, mountCover(el, kindOfArt(art), () => { peeked.add(path); applyBlur(document); }));
+        frontCovers.set(el, mountCover(el, openOf(kindOfArt(art)), () => { peeked.add(path); applyBlur(document); }));
       } else img.insertAdjacentHTML("afterend", blurCover(false, ownerOf(path))); // right after the picture, so badges stay on top
     } else if (!on && cover) cover.remove();
   });

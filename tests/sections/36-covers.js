@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Checks: the covers on hidden photos (js/app/cover-kinds.js, js/features/cover-paint.js, cover.js):
-// each opens by its gesture and by Enter, one a day from the owner's picks, the gift near a holiday, Settings picks.
+// each opens by its gesture and by Enter, one a day from the owner's picks, each holiday's own cover, Settings picks.
 const { section } = require("../lib");
 
 section("covers", async ({ page, t, go, db }) => {
@@ -16,7 +16,7 @@ section("covers", async ({ page, t, go, db }) => {
   const drag = async (a, b, steps = 14) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps }); await page.mouse.up(); };
 
   // each opens by its own gesture
-  for (const kind of ["scratch", "frost", "lipstick", "petals"]) {
+  for (const kind of ["scratch", "frost", "lipstick", "petals", "h-newyear", "h-halloween"]) {
     await tryIt(kind); await page.waitForSelector(`#overlay .art-${kind}.ready`);
     const g = await page.$eval("#overlay .steam-glass", (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     for (let row = 0; row < 9 && !(await page.$("#overlay .try-done")); row++) {
@@ -29,9 +29,18 @@ section("covers", async ({ page, t, go, db }) => {
   t("curtains: a little swipe isn't enough", !(await page.$("#overlay .try-done")) && !(await page.$("#overlay .cv-split.open")));
   await drag({ x: r.x + r.w * 0.3, y: r.y + r.h / 2 }, { x: r.x + r.w * 0.95, y: r.y + r.h / 2 });
   t("curtains: swiping them open", await opened());
-  r = await tryIt("gift");
+  r = await tryIt("h-july4");
+  await drag({ x: r.x + r.w * 0.3, y: r.y + r.h / 2 }, { x: r.x + r.w * 0.95, y: r.y + r.h / 2 });
+  t("July 4th: swiping the flag curtains open", await opened());
+  r = await tryIt("h-valentine");
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h * 0.55);
+  t("Valentine's: tapping the seal", await opened());
+  r = await tryIt("h-easter");
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+  t("Easter: tapping the egg cracks it", await opened());
+  r = await tryIt("h-christmas");
   await drag({ x: r.x + r.w / 2, y: r.y + r.h * 0.3 }, { x: r.x + r.w / 2, y: r.y + r.h * 0.9 });
-  t("gift: pulling the ribbon down", await opened());
+  t("Christmas: pulling the ribbon down", await opened());
   r = await tryIt("letter");
   await page.mouse.click(r.x + r.w / 2, r.y + r.h * 0.55);
   t("letter: tapping the seal", await opened());
@@ -45,7 +54,8 @@ section("covers", async ({ page, t, go, db }) => {
   t("polaroid: rubbing develops it", await opened());
   // and every one by the keyboard
   const keyed = [];
-  for (const kind of ["key", "steam", "scratch", "frost", "lipstick", "petals", "curtains", "letter", "gift", "polaroid"]) {
+  for (const kind of ["key", "steam", "scratch", "frost", "lipstick", "petals", "curtains", "letter", "polaroid",
+    "h-christmas", "h-newyear", "h-valentine", "h-stpatrick", "h-easter", "h-july4", "h-halloween", "h-thanksgiving"]) {
     await tryIt(kind);
     await page.focus("#overlay .cover-try [tabindex='0']"); await page.keyboard.press("Enter");
     if (!(await opened())) keyed.push(kind);
@@ -53,24 +63,25 @@ section("covers", async ({ page, t, go, db }) => {
   t("every cover opens with Enter", !keyed.length, keyed.join(", "));
   await page.click("#overlay .sheet-head [data-action=close-overlay]");
 
-  // one a day from the owner's picks, the same all day; the gift near a holiday; nothing picked: as before
+  // one a day from the owner's picks, the same all day; each holiday's own cover; nothing picked: as before
   const daily = await page.evaluate(async () => {
     const K = await import("/js/app/cover-kinds.js"), { setRows } = await import("/js/app/store.js");
     const before = K.coverKind("demo-partner", "2027-03-04");
     setRows("coverPicks", { "demo-partner": ["curtains", "letter", "polaroid"] });
     const days = Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2027, 3, 1 + i)).toISOString().slice(0, 10)); // April 2027: no holiday
     const kinds = days.map((d) => K.coverKind("demo-partner", d));
-    const sayings = days.map((d) => K.coverSaying("letter", d));
+    const pictures = [...K.PICKABLE, ...K.HOLIDAY_COVERS.map((h) => `h-${h.id}`)].map((k) => K.coverPicture(k, "2027-03-04"));
+    const found = await Promise.all(pictures.map((u) => fetch(u).then((r) => r.ok && /image/.test(r.headers.get("content-type") || ""))));
     return {
       asBefore: before === "steam" && K.coverKind("demo-me", "2027-12-25") === "key",
       onlyPicks: kinds.every((k) => ["curtains", "letter", "polaroid"].includes(k)) && new Set(kinds).size === 3,
-      sameAllDay: K.coverKind("demo-partner", "2027-03-05") === K.coverKind("demo-partner", "2027-03-05")
-        && K.coverPicture("letter", "2027-03-05") === K.coverPicture("letter", "2027-03-05"),
-      sayingsChange: new Set(sayings).size >= 8 && K.COVER_SAYINGS.every((s) => !/'s\b/.test(s) || /^(It|That|Here)/.test(s)),
-      gift: K.coverKind("demo-partner", "2027-12-25") === "gift" && K.coverKind("demo-partner", "2027-02-14") === "gift"
-        && K.coverKind("demo-partner", "2027-12-10") !== "gift" && K.coverKind("demo-partner", "2027-10-31") === "gift",
-      giftWords: K.coverSaying("gift", "2027-12-25") === "Merry Christmas",
-      painted: ["scratch", "frost", "lipstick", "petals", "curtains", "letter", "polaroid", "gift"].every((k) => K.coverPicture(k, "2027-03-04").startsWith("data:image/jpeg")),
+      sameAllDay: K.coverKind("demo-partner", "2027-03-05") === K.coverKind("demo-partner", "2027-03-05"),
+      holidays: K.coverKind("demo-partner", "2027-12-25") === "h-christmas" && K.coverKind("demo-partner", "2027-02-14") === "h-valentine"
+        && K.coverKind("demo-partner", "2027-12-10") !== "h-christmas" && K.coverKind("demo-partner", "2027-10-31") === "h-halloween"
+        && K.coverKind("demo-partner", "2027-03-17") === "h-stpatrick" && K.coverKind("demo-partner", "2027-07-04") === "h-july4",
+      holidayDays: K.coverKind("demo-partner", "2027-12-24") === "h-christmas" && K.coverKind("demo-partner", "2027-12-26") === "h-christmas",
+      eachOpens: K.openOf("h-christmas") === "gift" && K.openOf("h-easter") === "egg" && K.openOf("h-valentine") === "letter" && K.openOf("steam") === "wipe",
+      everyPicture: found.every(Boolean) && new Set(pictures).size === pictures.length,
     };
   });
   for (const [k, v] of Object.entries(daily)) t(`daily: ${k}`, v);
@@ -85,7 +96,7 @@ section("covers", async ({ page, t, go, db }) => {
   });
   await page.click("[data-tab=today]");
   const gift = await page.evaluate(async () => (await import("/js/app/cover-kinds.js")).giftHoliday());
-  const want = `.pair .art-${gift ? "gift" : "curtains"}`; // their lock (you haven't posted) or the cover on their blurred photo
+  const want = `.pair .art-${gift ? `h-${gift}` : "curtains"}`; // their lock (you haven't posted) or the cover on their blurred photo
   await page.waitForSelector(want, { timeout: 8000 }).catch(() => {});
   t("Today: the partner's pick covers their photo", !!(await page.$(want)), await page.$eval(".pair", (e) => e.innerHTML.slice(0, 300)).catch(() => ""));
 
