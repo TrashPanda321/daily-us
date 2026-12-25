@@ -9,6 +9,7 @@ import { openOverlay } from "./compose.js";
 import { esc, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
+import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 let updating = false;
@@ -107,48 +108,51 @@ function side(who, w, ping = false) {
   </div>`;
 }
 
-// A new saying each day (the same on both phones and the widget): picked by the date.
-const SAME_SKY = [
-  "Same weather, same sky", "Same sky, miles apart", "Under the same clouds today", "Matching weather, matching hearts",
-  "The sky is on our side today", "Same forecast, same feelings", "Same sky, thinking of you", "Twin weather today",
-];
-const BOTH_RAIN = [
-  "Rain for both of you today. Cuddle weather", "Rainy day for two. Blanket weather", "Rain on both roofs. Movie and cuddle day",
-  "Same rain, same umbrella", "Rainy skies for both. Hoodie weather", "Rain for you both. Hot cocoa weather",
-  "Raindrops for two today", "Rain all around. Stay in and cuddle",
-];
-// n: your partner's name; d: how many degrees
-const RAIN_THEM = [
-  (n) => `Rain's headed ${n}'s way. Maybe send a cozy note`, (n) => `${n} has rain today. Send something sweet`,
-  (n) => `Rainy day for ${n}. A love note would help`, (n) => `${n}'s getting rain. Be their sunshine`,
-  (n) => `Gray skies for ${n} today. Send a smile`, (n) => `Rain for ${n}. Maybe a photo to brighten it`,
-];
-const RAIN_YOU = [
-  (n) => `Rain's on your side today, ${n} has it drier`, (n) => `You've got the rain today. ${n} stays dry`,
-  (n) => `Rainy for you, drier for ${n}`, (n) => `Rain on your side. ${n} can send the sunshine`,
-  (n) => `You get the rain, ${n} gets the sun`, (n) => `Umbrella day for you. ${n}'s staying dry`,
-];
-const WARMER = [
-  (n, d) => `It's ${d}° warmer where ${n} is`, (n, d) => `${n}'s ${d}° warmer today`, (n, d) => `${d}° warmer at ${n}'s`,
-  (n, d) => `${n} has it ${d}° warmer. Lucky`, (n, d) => `Warmer by ${d}° where ${n} is`, (n, d) => `${n} wins on warmth today: ${d}° warmer`,
-];
-const COOLER = [
-  (n, d) => `It's ${d}° cooler where ${n} is`, (n, d) => `${n}'s ${d}° cooler today`, (n, d) => `${d}° cooler at ${n}'s`,
-  (n, d) => `${n} has it ${d}° cooler. Send a warm hug`, (n, d) => `Cooler by ${d}° where ${n} is`, (n, d) => `${n} could use warming up: ${d}° cooler`,
-];
-const ofDay = (list) => list[[...today()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100003, 7) % list.length];
+// What the sky is doing on a side, by NOAA's words (the same words skyEmoji reads)
+const kindOf = (w) => {
+  const s = String(w?.sky || "").toLowerCase();
+  return /t-storm|thunder/.test(s) ? "storm" : /snow|sleet|ice|flurr|freez/.test(s) ? "snow" : /fog|haze|mist/.test(s) ? "fog"
+    : /wind|breez|blustery/.test(s) ? "wind" : /sunny|clear|fair/.test(s) && !/partly|mostly cloudy/.test(s) ? "sun" : "";
+};
+const EMOJI = { storm: "⛈️", snow: "🌨️", rain: "🌧️", hot: "🥵", cold: "❄️", fog: "🌫️", wind: "💨", sun: "☀️", night: "🌙", calm: "⛅" };
+const fill = (line, n, d) => line.replaceAll("{n}", n).replaceAll("{d}", String(d));
+/** One saying a day from a list (the same on both phones and the widget), with its season's sayings joining in. */
+function pick(list, kind, who) {
+  const season = SEASONS[seasonOf(today())];
+  const all = season && who && season.kinds.includes(kind) ? [...list, ...season[who]] : list;
+  return all[[...today()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100003, 7) % all.length];
+}
 
-/** What the weather line says, as plain words and the emoji at its end (the widget draws it too). */
+/** What the weather line says, as plain words and the emoji at its end (the widget draws it too).
+ *  Together (both in the same town): your reading, and a "together" saying. Apart: what you both have, or what one side has. */
 export function weatherWords(a, b) {
   const n = partnerName();
   if (!a || !b) return { text: "Today's weather", emoji: "⛅", lead: true };
-  const wetA = Number(a.rain) >= 50, wetB = Number(b.rain) >= 50;
-  const d = Math.round(Number(b.temp) - Number(a.temp));
-  if (wetA && wetB) return { text: ofDay(BOTH_RAIN), emoji: "🌧️" };
-  if (wetB) return { text: ofDay(RAIN_THEM)(n), emoji: "☔" };
-  if (wetA) return { text: ofDay(RAIN_YOU)(n), emoji: "☀️" };
-  if (Math.abs(d) >= 3) return { text: ofDay(d > 0 ? WARMER : COOLER)(n, Math.abs(d)), emoji: d > 0 ? "☀️" : "🌡️" };
-  if (Number.isFinite(d)) return { text: ofDay(SAME_SKY), emoji: "⛅" };
+  const together = !!a.town && a.town === b.town;
+  if (together) b = a;
+  const wet = (w) => Number(w.rain) >= 50, hot = (w) => Number(w.temp) >= 90, cold = (w) => Number(w.temp) <= 40;
+  const ka = kindOf(a), kb = kindOf(b), d = Math.round(Number(b.temp) - Number(a.temp));
+  const who = together ? "together" : "apart";
+  const say = (kind, part = who, emoji = EMOJI[kind]) => ({ text: fill(pick(SAYINGS[kind][part], kind, part === who ? who : null), n, Math.abs(d)), emoji });
+  const both = (k) => ka === k && kb === k;
+  if (both("storm")) return say("storm");
+  if (kb === "storm") return say("storm", "them");
+  if (ka === "storm" && !wet(b)) return say("storm", "you", "⚡");
+  if (both("snow")) return say("snow");
+  if (kb === "snow") return say("snow", "them");
+  if (ka === "snow" && !wet(b)) return say("snow", "you", "❄️");
+  if ((wet(a) || ka === "storm" || ka === "snow") && (wet(b) || kb === "storm" || kb === "snow")) return say("rain");
+  if (wet(b)) return say("rain", "them", "☔");
+  if (wet(a)) return say("rain", "you", "☔");
+  if (hot(a) && hot(b)) return say("hot");
+  if (cold(a) && cold(b)) return say("cold");
+  if (!together && Math.abs(d) >= 3) {
+    return { text: fill(pick(SAYINGS[d > 0 ? "warmer" : "cooler"]), n, Math.abs(d)), emoji: d > 0 ? "☀️" : "🌡️" };
+  }
+  if (both("fog")) return say("fog");
+  if (both("wind")) return say("wind");
+  if (both("sun")) return a.day === false ? say("night") : say("sun");
+  if (Number.isFinite(d)) return say("calm");
   return { text: "Today's weather", emoji: "⛅", lead: true };
 }
 

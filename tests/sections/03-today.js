@@ -183,14 +183,45 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); state.covers = { "demo-me": "key", "demo-partner": "steam" }; });
   // weather line → sheet → ping
   t("weather line", !!(await page.$(".wx-line")));
-  t("the same-sky and rainy-day lines change from day to day, the same all day", await page.evaluate(async () => {
-    const { weatherWords } = await import("/js/app/weather.js");
-    const a = { temp: 60, rain: 0 }, wet = { temp: 60, rain: 80 }, same = weatherWords(a, a).text;
-    const { partnerName } = await import("/js/app/helpers.js"), n = partnerName(), warm = { temp: 70, rain: 0 }, cold = { temp: 50, rain: 0 };
-    return same === weatherWords(a, a).text && /\w/.test(weatherWords(wet, wet).text) && /sky|weather|clouds|forecast/i.test(same)
-      && weatherWords(a, wet).text.includes(n) && weatherWords(wet, a).text.includes(n)
-      && /10°/.test(weatherWords(a, warm).text) && /warm/i.test(weatherWords(a, warm).text) && /10°/.test(weatherWords(a, cold).text) && /cool/i.test(weatherWords(a, cold).text);
-  }));
+  // the weather line's sayings: every weather, together and apart, day and night, every season
+  const wx = await page.evaluate(async () => {
+    const W = await import("/js/app/weather.js"), S = await import("/js/app/weather-sayings.js");
+    const n = (await import("/js/app/helpers.js")).partnerName();
+    const at = (town, sky, temp = 60, rain = 0, day = true) => ({ town, sky, temp, rain, day });
+    const here = (...x) => at("Maple Grove, FL", ...x), there = (...x) => at("Far Away, CA", ...x);
+    const say = (a, b) => W.weatherWords(a, b);
+    const fill = (l, d = 0) => l.replaceAll("{n}", n).replaceAll("{d}", String(d));
+    const { today } = await import("/js/app/helpers.js"), season = S.SEASONS[S.seasonOf(today())];
+    const from = (kind, side, w, d = 0) => [...(side === "together" || side === "apart" ? [...S.SAYINGS[kind][side], ...(season.kinds.includes(kind) ? season[side] : [])]
+      : kind === "warmer" || kind === "cooler" ? S.SAYINGS[kind] : S.SAYINGS[kind][side])].map((l) => fill(l, d)).includes(w.text);
+    const out = {};
+    const kinds = [["storm", "Thunderstorms"], ["snow", "Light Snow"], ["fog", "Patchy Fog"], ["wind", "Breezy"], ["sun", "Sunny"], ["calm", "Partly Cloudy"]];
+    out.together = kinds.every(([k, sky]) => from(k, "together", say(here(sky), here(sky))));
+    out.apart = kinds.every(([k, sky]) => from(k, "apart", say(here(sky), there(sky))));
+    out.rain = from("rain", "together", say(here("Rain", 60, 90), here("Rain", 60, 90))) && from("rain", "apart", say(here("Rain", 60, 90), there("Rain", 60, 90)));
+    out.oneSide = from("storm", "them", say(here("Sunny"), there("Thunderstorms"))) && from("storm", "you", say(here("Thunderstorms"), there("Sunny")))
+      && from("snow", "them", say(here("Sunny"), there("Snow"))) && from("snow", "you", say(here("Snow"), there("Sunny")))
+      && from("rain", "them", say(here("Sunny"), there("Rain", 60, 90))) && from("rain", "you", say(here("Rain", 60, 90), there("Sunny")))
+      && [say(here("Sunny"), there("Thunderstorms")), say(here("Sunny"), there("Rain", 60, 90))].every((w) => w.text.includes(n));
+    out.noDryWhenWet = from("rain", "apart", say(here("Thunderstorms", 60, 90), there("Rain", 60, 90)));
+    out.heat = from("hot", "together", say(here("Sunny", 95), here("Sunny", 95))) && from("hot", "apart", say(here("Sunny", 95), there("Sunny", 93)))
+      && from("cold", "together", say(here("Cloudy", 30), here("Cloudy", 30))) && from("cold", "apart", say(here("Cloudy", 30), there("Cloudy", 35)));
+    out.diff = from("warmer", null, say(here("Cloudy", 60), there("Cloudy", 70)), 10) && from("cooler", null, say(here("Cloudy", 60), there("Cloudy", 50)), 10);
+    out.togetherNoDiff = from("calm", "together", say(here("Cloudy", 60), here("Cloudy", 70)));
+    const night = here("Clear", 60, 0, false);
+    out.night = from("night", "together", say(night, night)) && say(night, night).emoji === "🌙"
+      && from("night", "apart", say(night, there("Clear", 60, 0, false))) && !/sun/i.test(say(night, there("Clear", 60, 0, false)).text);
+    out.pictures = say(here("Thunderstorms"), here("Thunderstorms")).emoji === "⛈️" && say(here("Sunny"), there("Snow")).emoji === "🌨️" && say(here("Sunny"), here("Sunny")).emoji === "☀️";
+    out.sameAllDay = say(here("Sunny"), there("Sunny")).text === say(here("Sunny"), there("Sunny")).text;
+    // every line in every list: no "'s" after the name, and no "apart" words in a together line
+    const lists = [...Object.values(S.SAYINGS).flatMap((v) => (Array.isArray(v) ? [v] : Object.values(v))), ...Object.values(S.SEASONS).flatMap((v) => [v.together, v.apart])];
+    out.noNameS = lists.flat().every((l) => !l.includes("{n}'s"));
+    const togetherLines = [...Object.values(S.SAYINGS).filter((v) => v.together).flatMap((v) => v.together), ...Object.values(S.SEASONS).flatMap((v) => v.together)];
+    out.togetherReadsTogether = togetherLines.every((l) => !/miles|both places|two places|both sides|missing|wish you were/i.test(l));
+    out.seasons = ["2027-01-10", "2027-04-10", "2027-07-10", "2027-10-10"].map((d) => S.seasonOf(d)).join() === "winter,spring,summer,fall";
+    return out;
+  });
+  for (const [k, v] of Object.entries(wx)) t(`weather line: ${k}`, v);
   t("the weather picture sits with its words, not off on its own", await page.$$eval(".wx-line > *", (els) => els.length === 2 && els[0].classList.contains("wx-words")));
   await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
   t("weather sheet shows both", (await page.$$("#overlay .wx-pair > *")).length === 2);
