@@ -293,10 +293,22 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.click("#checkin > summary");
   t("tapping it opens the 12 moods", await page.$$eval("#checkin[open] .mood-pop .mood", (b) => b.length === 12 && b.every((x) => x.getBoundingClientRect().width > 0)));
   t("the box fits on screen", await page.$eval("#checkin .mood-pop", (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
+  t("the box stays open when something else changes (Sam picks a mood, a background update)", await page.evaluate(async () => {
+    const { putRow } = await import("/js/app/store.js"); const { render } = await import("/js/app/views.js"); const { today } = await import("/js/app/helpers.js");
+    putRow("moods", { user_id: "demo-partner", day: today(), mood: "🥳", updated_at: new Date().toISOString() }, (x, y) => x.user_id === y.user_id && x.day === y.day);
+    render({ quiet: true }); await new Promise((r) => requestAnimationFrame(r));
+    return !!document.querySelector("#checkin[open]");
+  }));
+  await page.mouse.click(5, 300); // a tap elsewhere closes it
+  t("a tap outside closes the box", !(await page.$("#checkin[open]")));
+  await page.click("#checkin > summary");
   await page.click('#checkin [data-action=check-in][data-v="😴"]');
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem("daily-us-demo")).moods || []).some((m) => m.user_id === "demo-me" && m.mood === "😴"));
   t("checking in with no photo saves it, shows by your name, and closes the box", await page.$eval('#checkin [data-v="😴"]', (b) => b.classList.contains("on"))
     && !(await page.$("#checkin[open]")) && !!(await page.$("#checkin > summary.mood-now")));
+  await page.click("#checkin > summary");
+  t("with one picked, the box says how to clear it", /Tap it again to clear/.test(await page.textContent("#checkin .mood-pop")));
+  await page.click("#checkin > summary");
   await page.setInputFiles("input[data-pick]:not([capture])", img);
   await page.waitForSelector(".preview");
   t("no mood row when posting", !(await page.$("#overlay [data-action=set-mood]")));

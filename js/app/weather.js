@@ -11,8 +11,10 @@ import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
 import { reportError } from "./errors.js";
+import { saveLocal } from "../features/storage.js";
 
 const FRESH_MS = 10 * 60 * 1000;
+const WEATHER_LOGGED_KEY = "daily-us-weather-logged"; // the day a failed share was last put in the Problem log
 let updating = false;
 
 /** Rows from the database → state (null rows: weather isn't set up yet). */
@@ -45,7 +47,10 @@ export async function updateMyWeather(after) {
   } catch (e) {
     // the card keeps the last weather, but the Problem log gets why (location refused: code 1; no signal isn't logged)
     const how = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "home-screen app" : window.DailyUsApp ? "Android app" : "browser";
-    reportError("promise", e, `weather: couldn't share mine · code ${e?.code ?? "?"} · ${how}`);
+    if (localStorage.getItem(WEATHER_LOGGED_KEY) !== today()) { // once a day, or every opening would fill the log
+      saveLocal(WEATHER_LOGGED_KEY, today());
+      reportError("promise", e, `weather: couldn't share mine · code ${e?.code ?? "?"} · ${how}`);
+    }
   } finally {
     updating = false;
   }

@@ -95,6 +95,7 @@
   display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 18px;
   background: var(--card); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
 .mood-pop .mood { padding: 6px 0; }
+.mood-pop .mood-hint { grid-column: 1 / -1; text-align: center; }
 .place-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .place-form { display: flex; gap: 6px; flex: 1; min-width: 220px; }
 .place-form input { flex: 1; min-width: 0; padding: 9px 12px; }

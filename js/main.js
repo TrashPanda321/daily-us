@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Daily Us: where the app starts. Each part of the app lives in its own file in app/.
 import { watchArrangeHold } from "./app/arrange.js";
+import { closeBoxesOnTapOutside } from "./app/checkin.js";
 import "./app/guard.js"; // first, before anything else runs
 import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
 import { clearNotifications } from "./app/events.js"; // taps, typing and forms all over the app (wired up when it loads)
@@ -97,6 +98,7 @@ api.onAuthChange(async (event) => {
 applyTheme();
 applyLook();
 watchEmoji(); // any emoji that has a picture shows as the picture, wherever it appears
+closeBoxesOnTapOutside(); // your mood box and the menus close when you tap elsewhere
 watchArrangeHold(); // press and hold a small photo to arrange (when Settings says so)
 watchBack(); // the phone's back button closes what's open instead of leaving the app
 watchBackup(() => { if (state.tab === "settings" && state.userId) render({ quiet: true }); }); // Settings shows how far it's got

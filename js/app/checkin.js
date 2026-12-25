@@ -33,8 +33,17 @@ export function moodPicker() {
   return html`<details class="mood-pick" id="checkin"><summary class="${mine ? "mood-now" : "mood-add"}"
       aria-label="${mine ? "Your mood today: change it" : "Add your mood for today"}">${mine ? emojiArt(mine) : "+ mood"}</summary>
     <div class="mood-row mood-pop" role="group" aria-label="How are you feeling?">${MOODS.map((m) => html`<button
-      class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}</div>
+      class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}${mine
+      ? html`<span class="mood-hint muted small">Tap it again to clear</span>`
+      : ""}</div>
   </details>`;
+}
+
+/** A tap anywhere outside an open little box (your mood, the Add and Love notes menus) closes it. */
+export function closeBoxesOnTapOutside() {
+  document.addEventListener("pointerdown", (e) => {
+    for (const d of document.querySelectorAll("details.mood-pick[open], details.add-menu[open]")) if (!d.contains(e.target)) d.open = false;
+  }, true);
 }
 
 const sameMood = (a, b) => a.user_id === b.user_id && a.day === b.day;
