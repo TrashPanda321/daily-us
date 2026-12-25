@@ -287,8 +287,8 @@ section("today", async ({ page, t, go, db, img }) => {
     return tiles.length === 3 && new Set(tiles.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1
       && /Love notes/.test(tiles[0].textContent) && /Bucket list/.test(tiles[1].textContent) && /Games/.test(tiles[2].textContent);
   }), await page.evaluate(() => [...document.querySelectorAll(".today-tiles > *")].map((x) => `${x.className}@${Math.round(x.getBoundingClientRect().top)}`).join(" ")));
-  t("no check-in card on Today, just \"+ mood\" by your name", !(await page.$("section.checkin"))
-    && /\+ mood/.test(await page.textContent(".pair figure:first-child .fig-head #checkin summary")));
+  t("no check-in card on Today, just a faded face with a + by your name", !(await page.$("section.checkin"))
+    && !!(await page.$(".pair figure:first-child .fig-head #checkin summary.mood-add .mood-blank + .mood-plus")));
   const pick = async (m) => { await page.click("#checkin > summary"); await page.click(`#checkin [data-action=check-in][data-v="${m}"]`); };
   await page.click("#checkin > summary");
   t("tapping it opens the 12 moods", await page.$$eval("#checkin[open] .mood-pop .mood", (b) => b.length === 12 && b.every((x) => x.getBoundingClientRect().width > 0)));
@@ -321,7 +321,7 @@ section("today", async ({ page, t, go, db, img }) => {
   t("changing it later in the day", (await page.$$('#checkin .mood.on')).length === 1 && /🥰|mood/.test(await page.innerHTML(".pair figure:first-child .fig-head b")));
   await pick("🥰");
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).moods.some((x) => x.user_id === "demo-me" && x.day === new Date().toLocaleDateString("en-CA")));
-  t("tapping the same one again takes it off", !(await page.$('#checkin .mood.on')) && /\+ mood/.test(await page.textContent("#checkin summary")));
+  t("tapping the same one again takes it off", !(await page.$('#checkin .mood.on')) && !!(await page.$("#checkin summary.mood-add .mood-plus")));
   t("before the moods table is there: the mood row is on the photo, as before", await page.evaluate(async () => {
     const { setRows } = await import("/js/app/store.js"); const { moodsReady } = await import("/js/app/checkin.js");
     const { metaBox } = await import("/js/app/mood-place.js"); const { state } = await import("/js/app/state.js");

@@ -88,7 +88,9 @@
 .mood-pick { display: inline-block; position: relative; vertical-align: middle; font-weight: normal; }
 .mood-pick > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; border-radius: 999px; }
 .mood-pick > summary::-webkit-details-marker { display: none; }
-.mood-pick .mood-add { font-size: .8em; opacity: .6; border: 1px dashed currentColor; padding: 0 8px; }
+.mood-pick .mood-add { position: relative; padding: 0 2px; }
+.mood-pick .mood-blank { display: inline-flex; opacity: .55; filter: grayscale(.6); }
+.mood-pick .mood-plus { position: absolute; right: -4px; bottom: -6px; font: 700 15px system-ui, sans-serif; color: var(--accent); }
 .mood-pick .mood-now { padding: 0 2px; }
 .mood-pick[open] > summary { outline: 2px solid var(--accent); }
 .mood-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 40px));

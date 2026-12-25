@@ -25,13 +25,14 @@ export function moodsOf(uid) {
   return list.filter((m) => m.user_id === uid && m.mood && !(uid !== state.userId && dayLocked(m.day))).map((m) => ({ day: m.day, mood: m.mood }));
 }
 
-/** Your mood for today, by your name under your photo: tap it (or "+ mood") and a small box of the 12 moods opens under it.
+/** Your mood for today, by your name under your photo: tap it (or the faded face with a +) and a small box of the 12 moods opens under it.
  *  Picking one sets it and closes the box; picking another changes it; tapping the one you have takes it off. Until the moods table is there, just the photo's mood shows. */
 export function moodPicker() {
   const mine = moodOf(state.userId, today());
+  const blank = html`<span class="mood-blank">${emojiArt(MOODS[0])}</span><b class="mood-plus">+</b>`; // no mood yet: a faded face and a +
   if (!moodsReady()) return emojiArt(mine);
   return html`<details class="mood-pick" id="checkin"><summary class="${mine ? "mood-now" : "mood-add"}"
-      aria-label="${mine ? "Your mood today: change it" : "Add your mood for today"}">${mine ? emojiArt(mine) : "+ mood"}</summary>
+      aria-label="${mine ? "Your mood today: change it" : "Add your mood for today"}">${mine ? emojiArt(mine) : blank}</summary>
     <div class="mood-row mood-pop" role="group" aria-label="How are you feeling?">${MOODS.map((m) => html`<button
       class="mood ${mine === m ? "on" : ""}" data-action="check-in" data-v="${m}" aria-pressed="${mine === m}">${emojiArt(m)}</button>`).joinHtml("")}</div>
   </details>`;
