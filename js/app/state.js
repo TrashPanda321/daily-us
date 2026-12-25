@@ -58,6 +58,7 @@ export const state = {
   countdowns: [],
   trips: [],
   covers: {},          // user_id -> "key" | "steam" (supabase/done/covers.sql)
+  coverPicks: null,    // user_id -> the covers they picked (covers-pick.sql); null until it's loaded
 };
 export const imageUrls = new Map(); // path -> object URL
 

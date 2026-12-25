@@ -27,13 +27,14 @@ export async function loadAll() {
   const keep = (p) => p.catch(() => undefined);
   try {
     const lists = ["reactions", "notes", "countdowns", "trips", "messages", "day_notes"];
-    const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, replies, cycle, reactLooks, letters, bucket, pups, games, rounds, gifts, ...rows] = await Promise.all([
+    const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, replies, cycle, reactLooks, letters, bucket, pups, games, rounds, gifts,
+      coverPicks, ...rows] = await Promise.all([
       api.listMembers(), api.listPhotos(), api.listExtras(),
       api.listWeather ? api.listWeather().catch(() => null) : null, api.listCovers().catch(() => null),
       marksDone ? undefined : keep(api.listMarks()), // undefined: try again next time
       keep(api.getPrefs()), keep(api.listSecrets()), keep(api.surpriseOwners()), keep(api.listReplies()),
       keep(api.listCycle()), keep(api.listReactLooks()), keep(api.listLetters()), keep(api.listBucket()),
-      keep(api.listPups()), keep(api.listGames(today())), keep(api.listRounds()), keep(api.listGifts()),
+      keep(api.listPups()), keep(api.listGames(today())), keep(api.listRounds()), keep(api.listGifts()), keep(api.listCoverPicks()),
       ...lists.map((t) => keep(api.list(t)))]);
     if (prefs !== undefined) applyPrefs(prefs); // render() below shows any that changed on another phone
     if (marks !== undefined) { marksDone = true; syncMarks(marks); }
@@ -43,6 +44,7 @@ export async function loadAll() {
     setRows("extras", extras);
     setScreen({ loadError: null });
     setWeather(weather);
+    if (coverPicks) setRows("coverPicks", coverPicks); // missing (SQL not run yet): the one cover each, as before
     if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover]))); // a failed read keeps what's showing
     const [reactions, notes, countdowns, trips, messages, dayNotes] = rows;
     if (reactions) setRows("reactions", reactions);

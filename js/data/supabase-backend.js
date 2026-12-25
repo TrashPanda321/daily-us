@@ -413,6 +413,19 @@ export class SupabaseBackend {
     return data;
   }
 
+  /** The covers each of you picked for your hidden photos (covers-pick.sql): { user_id: ["key", "letter", …] }. */
+  async listCoverPicks() {
+    const { data, error } = await this.sb.from("members").select("user_id, covers");
+    if (error) throw error;
+    return Object.fromEntries(data.map((m) => [m.user_id, m.covers || []]));
+  }
+
+  async setCoverPicks(list) {
+    const userId = await this.getUserId();
+    const { error } = await this.sb.from("members").update({ covers: list }).eq("user_id", userId);
+    if (error) throw error;
+  }
+
   /** Sends the other person a notification asking for their weather. */
   async pingWeather() {
     const { data, error } = await this.sb.rpc("ping_weather");

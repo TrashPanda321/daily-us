@@ -54,6 +54,7 @@ import * as viewerActs from "./viewer.js";
 import * as collage from "./collage.js";
 import * as compose from "./compose.js";
 import * as settings from "./settings.js";
+import * as coverSettings from "./cover-settings.js";
 import * as savePhotos from "./save-photos.js";
 import * as restore from "./restore.js";
 import * as account from "./account.js";
@@ -160,6 +161,7 @@ const FEATURES = [
   collage,
   compose,
   settings,
+  coverSettings,
   savePhotos,
   restore,
   account,

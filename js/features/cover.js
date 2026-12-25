@@ -1,21 +1,93 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// The covers over a blurred photo in the viewer:
-//   steam: wipe the steamy glass off with your finger;
-//   key:   drag the key into the heart keyhole (then the unlock clip, made with ElevenLabs, plays).
+// The covers over a hidden photo (the viewer and Today's tiles):
+//   steam and the other wiped ones (scratch-off, frost, lipstick, petals): wipe it off with your finger;
+//   key:   drag the key into the heart keyhole (then the unlock clip, made with ElevenLabs, plays);
+//   curtains, gift, letter: two halves that part; polaroid: rub or shake it to develop.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const arts = {}; // the steam pictures, loaded once each
 const artFor = (src) => { if (!arts[src]) { arts[src] = new Image(); arts[src].src = src; } return arts[src]; };
 let clip = null; // the unlock clip, fetched once
 const clipUrl = () => (clip ||= fetch("art/key-turn.mp4").then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => (clip = null)));
 
-/** el: the .v-cover; open(): called once it's uncovered. Returns a cleanup. */
+/** el: the .v-cover; kind: key, a wiped one (steam, scratch, frost, lipstick, petals), a split one (curtains,
+ * letter, gift) or polaroid; open(): called once it's uncovered. Returns a cleanup. */
 export function mountCover(el, kind, open) {
-  return kind === "key" ? keyCover(el, open) : steamCover(el, open);
+  if (kind === "key") return keyCover(el, open);
+  if (kind === "curtains" || kind === "letter" || kind === "gift") return splitCover(el, kind, open);
+  if (kind === "polaroid") return polaroidCover(el, open);
+  return steamCover(el, open);
+}
+const photoOf = (el) => el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img");
+
+// Curtains (swipe sideways), the gift (pull the ribbon down) and the letter (tap the seal): the picture is two halves
+// that follow the finger, then part. Let go too soon and they close again.
+function splitCover(el, kind, open) {
+  const pad = el.querySelector(".cv-pad"), photo = photoOf(el);
+  let start = null, done = false, timer = 0;
+  photo?.classList.remove("blurred"); // the halves hide it
+  const set = (p) => el.style.setProperty("--p", String(Math.max(0, Math.min(1, p))));
+  const finish = () => {
+    if (done) return; done = true; navigator.vibrate?.(14);
+    el.classList.remove("held"); el.classList.add("open"); set(1);
+    timer = setTimeout(open, calm() ? 150 : 650);
+  };
+  const progress = (e) => {
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (kind === "curtains") return Math.abs(dx) / (el.clientWidth * 0.35);
+    if (kind === "gift") return dy / (el.clientHeight * 0.3);
+    return 0;
+  };
+  pad.addEventListener("pointerdown", (e) => { if (done) return; pad.setPointerCapture?.(e.pointerId); start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    el.classList.add("held"); });
+  pad.addEventListener("pointermove", (e) => {
+    if (!start || start.id !== e.pointerId || done) return;
+    const p = progress(e); set(p * 0.6);
+    if (p >= 1) finish();
+  });
+  const up = (e) => {
+    if (!start || start.id !== e.pointerId || done) return;
+    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    start = null; el.classList.remove("held");
+    if (kind === "letter" && moved < 12) { finish(); return; } // a tap on the seal
+    set(0); el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 500); // not far enough: closes, and shows which way
+  };
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
+  pad.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); finish(); } });
+  return () => clearTimeout(timer);
+}
+
+// The polaroid develops as you rub it (or shake the phone): the dark film fades, then the frame lifts away.
+function polaroidCover(el, open) {
+  const pad = el.querySelector(".cv-pad"), photo = photoOf(el);
+  let p = 0, last = null, done = false, timer = 0, asked = false;
+  photo?.classList.remove("blurred"); // the film hides it
+  const add = (n) => {
+    if (done) return;
+    p = Math.min(1, p + n); el.style.setProperty("--p", p.toFixed(3));
+    if (p >= 1) { done = true; navigator.vibrate?.(14); el.classList.add("open"); timer = setTimeout(open, calm() ? 150 : 700); }
+  };
+  const shake = (e) => { if (!el.isConnected) { removeEventListener("devicemotion", shake); return; }
+    const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+    const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); if (m > 18) add(0.06); };
+  addEventListener("devicemotion", shake);
+  pad.addEventListener("pointerdown", (e) => {
+    const ask = globalThis.DeviceMotionEvent?.requestPermission;
+    if (!asked && typeof ask === "function") { asked = true; ask.call(DeviceMotionEvent).catch(() => {}); } // iPhone asks once; rubbing works either way
+    pad.setPointerCapture?.(e.pointerId); last = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  pad.addEventListener("pointermove", (e) => {
+    if (!last || last.id !== e.pointerId) return;
+    add(Math.hypot(e.clientX - last.x, e.clientY - last.y) / (Math.max(el.clientWidth, 120) * 3)); last = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  const up = () => { last = null; };
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
+  pad.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); add(1); } });
+  return () => { clearTimeout(timer); removeEventListener("devicemotion", shake); };
 }
 
 function steamCover(el, open) {
   const steamArt = artFor(el.dataset.art || "art/lock-steam.webp"), at30 = el.dataset.art ? 0.5 : 0.3;
-  const canvas = el.querySelector(".steam-glass"), photo = el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img"); // on a Today tile the photo sits next to the cover
+  const canvas = el.querySelector(".steam-glass"), photo = photoOf(el); // on a Today tile the photo sits next to the cover
   const ctx = canvas.getContext("2d");
   const cols = 14, seen = new Set(), strokes = new Map();
   let W = 0, H = 0, dpr = 1, rows = 1, done = false, timer = 0;
@@ -62,7 +134,7 @@ function steamCover(el, open) {
 }
 
 function keyCover(el, open) {
-  const key = el.querySelector(".cover-key"), video = el.querySelector(".key-turn"), photo = el.querySelector(":scope > img") || el.parentElement.querySelector(":scope > img");
+  const key = el.querySelector(".cover-key"), video = el.querySelector(".key-turn"), photo = photoOf(el);
   const timers = [];
   let geo = null, pos = null, grab = null, done = false;
   // where the heart keyhole is: the art is 960x540, drawn center / cover; its slot ends at (480, 292)

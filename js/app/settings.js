@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings cards: app lock, privacy, sign out, themes and appearance.
 import { showWidgetPreview } from "./widget-settings.js";
+import { coverCard } from "./cover-settings.js";
 import {
   THEMES,
   activeHoliday,
@@ -114,6 +115,7 @@ export function lookCard() {
         ? html`<img src="${a.thumb}" alt="">`
         : html`<span class="lock-art-drawn">${emojiArt("💗")}${icon("lock", "🔒")}</span>`}<span>${esc(a.label)}</span></button>`).joinHtml("")}</div>
     <button class="btn small lock-preview" data-action="lock-preview">${icon("lock", "👀")} Preview</button></div>` : ""}
+    ${coverCard()}
     <div class="card"><h2>${icon("sparkles", "✨")} Backgrounds &amp; icons</h2>
     <p class="muted small">Pictures to match the lock screen. Buttons take the colour of the app background you pick.</p>
     <div class="look-rows"><div class="look-row look-row-all"><b>All</b><span class="look-opts">${LOOK_STYLES.map((s) =>

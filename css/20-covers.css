@@ -1,0 +1,61 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE. */
+/* The covers the app draws (js/features/cover-paint.js, js/app/cover-kinds.js): the picture of the day comes in as
+   --cv (or --steam for the wiped ones). */
+.lock.cv-pic, .blur-cover.cv-pic { background: #2a0c16 var(--cv, var(--steam)) center / cover no-repeat; }
+.lock.cv-pic { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+
+/* wiped: the same glass as the steam, with the day's drawn picture */
+.v-cover.cv-wipe:not(.ready) .steam-glass { background: #2a0c16 var(--steam) center / cover no-repeat; }
+.blur-cover.t-cover.cv-wipe { background: #2a0c16 var(--steam) center / cover no-repeat; }
+.blur-cover.t-cover.cv-wipe.ready { background: none; }
+
+/* split: two halves of the picture that follow the finger, then part */
+.v-cover.cv-split, .blur-cover.t-cover.cv-split { background: none; --p: 0; }
+.cv-half { position: absolute; inset: 0; background: #2a0c16 var(--cv) center / cover no-repeat; pointer-events: none;
+  transition: transform .45s cubic-bezier(.3,1.2,.5,1), opacity .5s; will-change: transform; }
+.cv-split .cv-half.a { clip-path: inset(0 50% 0 0); }
+.cv-split .cv-half.b { clip-path: inset(0 0 0 50%); }
+.cv-split.held .cv-half { transition: none; }
+.art-curtains .cv-half.a { transform: translateX(calc(var(--p) * -100%)) skewY(calc(var(--p) * 4deg)); transform-origin: top left; }
+.art-curtains .cv-half.b { transform: translateX(calc(var(--p) * 100%)) skewY(calc(var(--p) * -4deg)); transform-origin: top right; }
+.art-gift .cv-half.a { transform: translate(calc(var(--p) * -100%), calc(var(--p) * 20%)) rotate(calc(var(--p) * -14deg)); transform-origin: bottom left; }
+.art-gift .cv-half.b { transform: translate(calc(var(--p) * 100%), calc(var(--p) * 20%)) rotate(calc(var(--p) * 14deg)); transform-origin: bottom right; }
+.art-letter .cv-half.a { clip-path: inset(0 0 45% 0); transform: translateY(calc(var(--p) * -100%)); }
+.art-letter .cv-half.b { clip-path: inset(55% 0 0 0); transform: translateY(calc(var(--p) * 100%)); }
+.art-letter.held .cv-half { transform: scale(.985); transition: transform .12s; }
+.cv-split.open .cv-half { opacity: 0; transition: transform .6s cubic-bezier(.5,0,.6,1), opacity .5s .2s; }
+.cv-pad { position: absolute; inset: 0; z-index: 2; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.art-letter .cv-pad { cursor: pointer; }
+.cv-split.open .cv-pad, .cv-polaroid.open .cv-pad { pointer-events: none; }
+.art-curtains.nudge .cv-half.a { animation: cv-nudge-l .5s; }
+.art-curtains.nudge .cv-half.b { animation: cv-nudge-r .5s; }
+.art-gift.nudge .cv-half { animation: cv-nudge-d .5s; }
+@keyframes cv-nudge-l { 40% { transform: translateX(-6%); } }
+@keyframes cv-nudge-r { 40% { transform: translateX(6%); } }
+@keyframes cv-nudge-d { 40% { transform: translateY(4%); } }
+
+/* the polaroid: a white frame and dark film over the photo; rubbing it fades the film (--p 0…1) */
+.v-cover.cv-polaroid, .blur-cover.t-cover.cv-polaroid { background: none; --p: 0; }
+.cv-frame { position: absolute; inset: 0; pointer-events: none; border: solid #fbfaf7; border-width: 16px 16px 60px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+  transition: opacity .6s, transform .7s; }
+.cv-film { position: absolute; inset: 0; background: linear-gradient(170deg, #2b2420, #120e0c);
+  opacity: calc(1 - var(--p)); transition: opacity .2s; }
+.cv-cap { position: absolute; left: 0; right: 0; bottom: -54px; height: 48px; line-height: 48px; text-align: center; font: 400 32px / 48px "Great Vibes", cursive;
+  color: #5a4a52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.t-cover .cv-frame { border-width: 7px 7px 26px; }
+.t-cover .cv-cap { bottom: -24px; height: 22px; font-size: 16px; line-height: 22px; }
+.cv-polaroid.open .cv-frame { opacity: 0; transform: rotate(-4deg) scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .cv-half, .cv-frame { transition-duration: .15s; } .cv-split.nudge .cv-half { animation: none; } }
+
+/* Settings → Look → Covers on my photos */
+.cover-picks { display: grid; gap: 8px; }
+.cover-pick { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 10px; align-items: center; }
+.cover-pick .cp-pic { width: 64px; height: 48px; border-radius: 10px; background: #2a0c16 var(--cv) center / cover no-repeat; }
+.cover-pick b { display: block; }
+.cover-pick .cp-try { padding: 6px 10px; font-size: 13px; }
+/* Try it: a cover over a sample picture */
+.cover-try { position: relative; flex: none; width: min(100%, 50vh); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(160deg, var(--accent-soft), var(--accent)); }
+.cover-try .v-cover > img { object-fit: cover; }
+.cover-try .try-done { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 400 40px "Great Vibes", cursive;
+  text-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; }

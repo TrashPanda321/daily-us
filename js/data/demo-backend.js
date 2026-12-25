@@ -378,6 +378,8 @@ export class DemoBackend {
     return structuredClone(row);
   }
   async listCovers() { return [{ user_id: ME, cover: "key" }, { user_id: PARTNER, cover: "steam" }]; }
+  async listCoverPicks() { return Object.fromEntries(this.db.members.map((m) => [m.user_id, m.covers || []])); }
+  async setCoverPicks(list) { this.db.members[0].covers = list; this.save(); }
   async listWeather() {
     const at = new Date().toISOString();
     return [

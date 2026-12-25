@@ -3,7 +3,7 @@
 import { overlayEffect } from "../features/effects.js";
 import { imageUrls, state, api } from "./state.js";
 import { dayTitle, esc, partnerName, friendlyError, isHidden, itemsOf, toast } from "./helpers.js";
-import { blurCover, blurOn, canToggleBlur, keyFor, lockArt, peekedAt, revealed, steamFor, toggleBlur, artUrl } from "./blur.js";
+import { blurCover, blurOn, canToggleBlur, coverMarkup, lockArt, peekedAt, revealed, toggleBlur } from "./blur.js";
 import { mountCover } from "../features/cover.js";
 import { hydrateImages, hydrateVideos } from "./media.js";
 import { placeLine } from "./mood-place.js";
@@ -85,17 +85,8 @@ export function renderViewer() {
           : "Puzzle photo. Solve it to see it"}">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
              <span class="blur-cover puzzle-cover big"></span></button>`
-        : art === "art-steam"
-        ? html`<div class="v-cover art-steam" data-art="${steamFor(item.path)}"
-            style="--steam: ${artUrl(steamFor(item.path))}"><img
-            class="blurred" alt="" data-path="${esc(item.path)}"
-            ${src}>
-             <canvas class="steam-glass" tabindex="0" role="button" aria-label="Steamy photo. Wipe the steam off to see it"></canvas></div>`
-        : art === "art-key"
-        ? html`<div class="v-cover art-key" style="--key: ${artUrl(keyFor(item.path))}"><img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>
-             <span class="key-art"></span><video class="key-turn" muted playsinline preload="auto"></video><span class="key-glow"></span>
-             <button class="cover-key" aria-label="Locked photo. Drag the key into the keyhole to open it"><img
-                 src="art/key.webp" alt="" draggable="false"></button></div>`
+        : art
+        ? coverMarkup(art.replace(/^art-/, ""), { img: html`<img class="blurred" alt="" data-path="${esc(item.path)}" ${src}>` })
         : covered
         ? html`<button class="v-blurred" data-action="unblur" data-id="${item.id}" aria-label="Blurred photo. Tap to see it">
              <img class="blurred" alt="" data-path="${esc(item.path)}" ${imageUrls.get(item.path) ? html`src="${imageUrls.get(item.path)}"` : ""}>
@@ -149,7 +140,7 @@ export function renderViewer() {
     </div>`;
   hydrateImages($viewer);
   hydrateVideos($viewer);
-  if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), art === "art-key" ? "key" : "steam", () => { revealed.add(item.id); renderViewer(); });
+  if (art) removeCover = mountCover($viewer.querySelector(".v-cover"), art.replace(/^art-/, ""), () => { revealed.add(item.id); renderViewer(); });
   if (item.edit?.effect && !item.video_path && !covered) removeViewerEffect = overlayEffect($viewer.querySelector(".v-stage img"), item.edit.effect);
 }
 

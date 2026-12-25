@@ -19,7 +19,7 @@ import { giftCards } from "./xmas-tree.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
 import { dayNote } from "./day.js";
 import { exportCard } from "./download.js";
-import { applyBlur, lockArt } from "./blur.js";
+import { applyBlur, lockClass, lockStyle } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { weatherLine } from "./weather.js";
@@ -52,7 +52,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
   return html`<div class="tile ${locked ? "locked" : ""} ${big ? "big" : ""}">
       <img alt="" data-path="${esc(photo.path)}" ${src ? html`src="${src}"` : ""}>
       ${!locked && photo.edit?.effect ? effectHTML(photo.edit.effect) : ""}
-      ${locked ? html`<div class="lock ${lockArt(photo.user_id)}"><span>${icon("lock", "🔒")}</span><b>${tileLine("locked", partnerName())}</b></div>` : ""}
+      ${locked ? html`<div class="lock ${lockClass(photo.user_id)}"${lockStyle(photo.user_id)}><span>${icon("lock", "🔒")}</span><b>${tileLine("locked", partnerName())}</b></div>` : ""}
       ${photo.audio_path && !locked ? html`<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? html`<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? html`<span class="more-badge">+${more}</span>` : ""}

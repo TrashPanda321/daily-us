@@ -1,0 +1,103 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: the covers on hidden photos (js/app/cover-kinds.js, js/features/cover-paint.js, cover.js):
+// each opens by its gesture and by Enter, one a day from the owner's picks, the gift near a holiday, Settings picks.
+const { section } = require("../lib");
+
+section("covers", async ({ page, t, go, db }) => {
+  await go();
+  await page.click("[data-tab=settings]"); await page.waitForSelector("[data-action=cover-try]", { state: "attached" });
+  const tryIt = async (kind) => {
+    await page.evaluate((k) => document.querySelector(`[data-action=cover-try][data-v=${k}]`).click(), kind);
+    await page.waitForSelector(`#overlay .cover-try .art-${kind}`);
+    await page.waitForTimeout(150);
+    return page.$eval("#overlay .cover-try", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  };
+  const opened = () => page.waitForSelector("#overlay .try-done", { timeout: 6000 }).then(() => true, () => false);
+  const drag = async (a, b, steps = 14) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps }); await page.mouse.up(); };
+
+  // each opens by its own gesture
+  for (const kind of ["scratch", "frost", "lipstick", "petals"]) {
+    await tryIt(kind); await page.waitForSelector(`#overlay .art-${kind}.ready`);
+    const g = await page.$eval("#overlay .steam-glass", (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    for (let row = 0; row < 9 && !(await page.$("#overlay .try-done")); row++) {
+      const y = g.y + g.h * (row + 0.5) / 9; await drag({ x: g.x + 4, y }, { x: g.x + g.w - 4, y }, 10);
+    }
+    t(`${kind}: wiping it off opens it`, await opened());
+  }
+  let r = await tryIt("curtains");
+  await drag({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, { x: r.x + r.w / 2 + 20, y: r.y + r.h / 2 });
+  t("curtains: a little swipe isn't enough", !(await page.$("#overlay .try-done")) && !(await page.$("#overlay .cv-split.open")));
+  await drag({ x: r.x + r.w * 0.3, y: r.y + r.h / 2 }, { x: r.x + r.w * 0.95, y: r.y + r.h / 2 });
+  t("curtains: swiping them open", await opened());
+  r = await tryIt("gift");
+  await drag({ x: r.x + r.w / 2, y: r.y + r.h * 0.3 }, { x: r.x + r.w / 2, y: r.y + r.h * 0.9 });
+  t("gift: pulling the ribbon down", await opened());
+  r = await tryIt("letter");
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h * 0.55);
+  t("letter: tapping the seal", await opened());
+  r = await tryIt("polaroid");
+  t("polaroid: dark until it's rubbed", await page.$eval("#overlay .cv-film", (f) => getComputedStyle(f).opacity === "1"));
+  await page.mouse.move(r.x + r.w * 0.2, r.y + r.h / 2); await page.mouse.down();
+  for (let i = 0; i < 8 && !(await page.$("#overlay .try-done")); i++) {
+    await page.mouse.move(r.x + r.w * 0.8, r.y + r.h / 2, { steps: 6 }); await page.mouse.move(r.x + r.w * 0.2, r.y + r.h / 2, { steps: 6 });
+  }
+  await page.mouse.up();
+  t("polaroid: rubbing develops it", await opened());
+  // and every one by the keyboard
+  const keyed = [];
+  for (const kind of ["key", "steam", "scratch", "frost", "lipstick", "petals", "curtains", "letter", "gift", "polaroid"]) {
+    await tryIt(kind);
+    await page.focus("#overlay .cover-try [tabindex='0']"); await page.keyboard.press("Enter");
+    if (!(await opened())) keyed.push(kind);
+  }
+  t("every cover opens with Enter", !keyed.length, keyed.join(", "));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]");
+
+  // one a day from the owner's picks, the same all day; the gift near a holiday; nothing picked: as before
+  const daily = await page.evaluate(async () => {
+    const K = await import("/js/app/cover-kinds.js"), { setRows } = await import("/js/app/store.js");
+    const before = K.coverKind("demo-partner", "2027-03-04");
+    setRows("coverPicks", { "demo-partner": ["curtains", "letter", "polaroid"] });
+    const days = Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2027, 3, 1 + i)).toISOString().slice(0, 10)); // April 2027: no holiday
+    const kinds = days.map((d) => K.coverKind("demo-partner", d));
+    const sayings = days.map((d) => K.coverSaying("letter", d));
+    return {
+      asBefore: before === "steam" && K.coverKind("demo-me", "2027-12-25") === "key",
+      onlyPicks: kinds.every((k) => ["curtains", "letter", "polaroid"].includes(k)) && new Set(kinds).size === 3,
+      sameAllDay: K.coverKind("demo-partner", "2027-03-05") === K.coverKind("demo-partner", "2027-03-05")
+        && K.coverPicture("letter", "2027-03-05") === K.coverPicture("letter", "2027-03-05"),
+      sayingsChange: new Set(sayings).size >= 8 && K.COVER_SAYINGS.every((s) => !/'s\b/.test(s) || /^(It|That|Here)/.test(s)),
+      gift: K.coverKind("demo-partner", "2027-12-25") === "gift" && K.coverKind("demo-partner", "2027-02-14") === "gift"
+        && K.coverKind("demo-partner", "2027-12-10") !== "gift" && K.coverKind("demo-partner", "2027-10-31") === "gift",
+      giftWords: K.coverSaying("gift", "2027-12-25") === "Merry Christmas",
+      painted: ["scratch", "frost", "lipstick", "petals", "curtains", "letter", "polaroid", "gift"].every((k) => K.coverPicture(k, "2027-03-04").startsWith("data:image/jpeg")),
+    };
+  });
+  for (const [k, v] of Object.entries(daily)) t(`daily: ${k}`, v);
+
+  // Today: the partner's picks decide the cover on their hidden photo
+  await page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    const p = api.db.photos.find((x) => x.user_id === "demo-partner" && x.day === today()) || api.db.photos.find((x) => x.user_id === "demo-partner");
+    p.edit = { blur: true }; p.day = today();
+    api.db.members[1].covers = ["curtains"]; api.save();
+    (await import("/js/app/data.js")).refresh?.();
+  });
+  await page.click("[data-tab=today]");
+  const gift = await page.evaluate(async () => (await import("/js/app/cover-kinds.js")).giftHoliday());
+  const want = `.pair .art-${gift ? "gift" : "curtains"}`; // their lock (you haven't posted) or the cover on their blurred photo
+  await page.waitForSelector(want, { timeout: 8000 }).catch(() => {});
+  t("Today: the partner's pick covers their photo", !!(await page.$(want)), await page.$eval(".pair", (e) => e.innerHTML.slice(0, 300)).catch(() => ""));
+
+  // Settings: picks are saved, and at least one stays
+  await page.click("[data-tab=settings]");
+  await page.evaluate(() => document.querySelector("[data-action=cover-pick][data-v=letter]").click());
+  await page.waitForTimeout(200);
+  t("Settings: a pick is saved on the account", JSON.stringify((await db()).members[0].covers) === JSON.stringify(["key", "letter"]));
+  await page.evaluate(() => document.querySelector("[data-action=cover-pick][data-v=letter]").click());
+  await page.waitForTimeout(200);
+  await page.evaluate(() => document.querySelector("[data-action=cover-pick][data-v=key]").click());
+  await page.waitForTimeout(200);
+  t("Settings: the last one can't be unticked", JSON.stringify((await db()).members[0].covers) === JSON.stringify(["key"])
+    && await page.$eval("[data-action=cover-pick][data-v=key]", (e) => e.checked));
+});

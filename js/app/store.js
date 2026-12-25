@@ -6,7 +6,7 @@ import { state } from "./state.js";
 
 /** Every field of state that holds data from the account. */
 export const SHARED = ["photos", "extras", "members", "reactions", "notes", "countdowns", "trips", "cdSecrets", "cdSurprises", "cdReplies",
-  "rounds", "bucket", "letters", "reactLooks", "cycle", "messages", "dayNotes", "covers", "weather", "pupTags", "pupMoments",
+  "rounds", "bucket", "letters", "reactLooks", "cycle", "messages", "dayNotes", "covers", "coverPicks", "weather", "pupTags", "pupMoments",
   "gameAnswers", "gamesWaiting", "gameSets", "recapItems", "gifts"];
 
 const sameId = (a, b) => a.id === b.id;

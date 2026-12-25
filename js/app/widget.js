@@ -9,7 +9,8 @@ import { appVersion, inApp, toApp } from "./native.js";
 import { PAINTED, drawGlow, paintedSrc } from "./widget-art.js";
 import { api, state } from "./state.js";
 import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helpers.js";
-import { blurOn, keyFor, lockArt, steamFor } from "./blur.js";
+import { blurOn } from "./blur.js";
+import { coverKind, coverPicture } from "./cover-kinds.js";
 import { puzzleLocked } from "./puzzles.js";
 import { lockEnabled } from "../features/lock.js";
 import { partnerWeather, weatherWords } from "./weather.js";
@@ -136,8 +137,8 @@ async function tileFor(uid) {
   const hidden = theirs && isHidden(item);
   const covered = hidden || blurOn(item) || puzzleLocked(item) || lockEnabled();
   if (!covered) return { kind: "photo", img: await loadPhoto(item.path) };
-  const art = lockArt(uid);
-  if (art) return { kind: "cover", img: await loadArt(art === "art-key" ? keyFor(item.path) : steamFor(item.path)), hidden };
+  const kind = coverKind(uid);
+  if (kind) return { kind: "cover", img: await loadArt(coverPicture(kind)), hidden };
   return { kind: "blur", img: hidden ? null : await loadPhoto(item.path), hidden }; // no cover art yet: the photo, blurred
 }
 
@@ -475,7 +476,7 @@ function widgetSignature() {
   const day = today(), ids = [state.userId, partner()?.user_id];
   const items = ids.map((u) => { const it = u && itemsOf(day, u)[0]; return it ? [it.path, it.mood, blurOn(it), puzzleLocked(it), isHidden(it)] : null; });
   const n = noteToday();
-  return JSON.stringify([day, items, state.covers, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
+  return JSON.stringify([day, items, state.covers, state.coverPicks, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
     state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
     document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), boardStatus(), noteWaiting()]);
 }
