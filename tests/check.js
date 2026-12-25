@@ -55,7 +55,8 @@ async function run(browser, base, img, name) {
       try { return await nav(...a); } catch (e) { if (!/ERR_ABORTED|frame was detached|Timeout/.test(e.message)) throw e; return nav(...a); }
     };
   }
-  const go = async () => { await page.goto(`${base}/?demo`); await page.waitForSelector(".tabbar", { timeout: 15000 }); }; // each section has its own fresh phone
+  // each section has its own fresh phone; opening it gets 30 s (not the usual 8): the start is when the machine is busiest
+  const go = async () => { await page.goto(`${base}/?demo`, { timeout: 30000 }); await page.waitForSelector(".tabbar", { timeout: 15000 }); };
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
   const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
   const t0 = Date.now(); let crash = null;
