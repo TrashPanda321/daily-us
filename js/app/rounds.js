@@ -266,7 +266,7 @@ function ttResult(r, me, them) {
     const [a, b] = THISTHAT[q] || ["", ""];
     const m = me?.picks[i], t = them?.picks[i], same = m != null && m === t;
     const say = (v) => (v == null ? "…" : esc(v ? b : a));
-    return html`<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>${same ? emojiArt("💞") : "·"}</i><span>${say(t)}</span></div>`;
+    return html`<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>·</i><span>${say(t)}</span></div>`;
   }).joinHtml("");
   const same = me && them ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
   return html`${me && them ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>` : ""}
@@ -454,19 +454,20 @@ function qfScore(guess, truth) {
 /** Each statement with what you each said and guessed (theirs only once they've played). */
 function qfResult(r, me, them) {
   const name = esc(partnerName()), tf = (v) => (v == null ? "no answer" : v ? "True" : "False");
-  const mark = (g, truth) => (g == null ? emojiArt("❌") : g === truth ? emojiArt("✅") : emojiArt("❌"));
+  const mark = (g, truth) => (g != null && g === truth ? icon("check", "✓") : icon("close", "✗")); // painted, as in How well do you know me
   let top = "";
   if (me && them) {
     const a = qfScore(me.guess, them.mine), b = qfScore(them.guess, me.mine);
     top = html`<div class="gm-score"><span>You <b>${a.right}</b></span><span>${name} <b>${b.right}</b></span><small>right guesses of
       ${r.state.quick.length}</small></div><p class="gm-verdict">Best streak: you ${a.best}, ${name} ${b.best}</p>`;
   }
-  const rows = r.state.quick.map((q, i) => html`<div class="qf-row"><p>${esc(QUICK[q] || "")}</p>
-    <small>You: <b>${tf(me?.mine[i])}</b>${them ? html` · ${name} guessed ${tf(them.guess[i])} ${mark(them.guess[i], me?.mine[i])}` : ""}</small>
-    ${them
-      ? html`<small>${name}: <b>${tf(them.mine[i])}</b> · you guessed ${tf(me?.guess[i])} ${mark(me?.guess[i], them.mine[i])}</small>`
-      : html`<small>Your guess for ${name}: <b>${tf(me?.guess[i])}</b></small>`}</div>`).joinHtml("");
-  return html`${top}${rows}`;
+  // Side by side, like This or that: what each of you said, and under it whether the other guessed it.
+  const rows = r.state.quick.map((q, i) => {
+    return html`<div class="qf-row"><p>${esc(QUICK[q] || "")}</p><div class="tt-row qf-pair">
+      <span><b>${tf(me?.mine[i])}</b>${them ? html`<small>${name} guessed ${tf(them.guess[i])} ${mark(them.guess[i], me?.mine[i])}</small>` : ""}</span><i>·</i>
+      <span><b>${them ? tf(them.mine[i]) : "…"}</b><small>You guessed ${tf(me?.guess[i])}${them ? html` ${mark(me?.guess[i], them.mine[i])}` : ""}</small></span></div></div>`;
+  }).joinHtml("");
+  return html`${top}<div class="tt-head"><b>You</b><b>${name}</b></div>${rows}`;
 }
 
 function showQuick() {

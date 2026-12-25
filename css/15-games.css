@@ -127,3 +127,6 @@
 .qf-row { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
 .qf-row p { margin: 0; font-weight: 600; }
 .qf-row small { color: var(--muted); }
+.qf-pair { padding: 6px 4px; background: none; }
+.qf-pair span { display: grid; gap: 2px; }
+.qf-pair small { font-size: 13px; }

@@ -46,8 +46,15 @@ section("notes", async ({ page, t, go, db, img }) => {
   t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
   t("your partner's answer stays hidden until you answer", await page.evaluate(async () => !(await import("/js/app/state.js")).state.gameAnswers.some((a) => a.user_id === "demo-partner")));
   await page.click("[data-action=games]"); await page.click("#overlay [data-action=game-know]");
-  await page.click('#overlay [data-gm="answer"] .gm-opt[data-v="0"]'); await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="1"]');
+  // your answer can be more than one (tap again to take one off); the guess is one
+  for (const v of ["0", "2", "3", "3"]) await page.click(`#overlay [data-gm="answer"] .gm-opt[data-v="${v}"]`);
+  await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="2"]'); await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="1"]');
+  t("know-me: your answer takes several picks, the guess just one", await page.evaluate(() =>
+    document.querySelectorAll('#overlay [data-gm="answer"] .gm-opt.on').length === 2 && document.querySelectorAll('#overlay [data-gm="guess"] .gm-opt.on').length === 1));
   await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
+  t("know-me saves all your picks; their guess counts if it's one of them", await page.evaluate(async () =>
+    (await import("/js/app/state.js")).state.gameAnswers.find((a) => a.user_id !== "demo-partner" && a.game === "know")?.answer === "0,2")
+    && /,/.test(await page.textContent("#overlay .gm-about >> nth=0")));
   t("know-me puts each answer by the guess about it, and scores", (await page.$$("#overlay .gm-about")).length === 2 && /Sam guessed/.test(await page.textContent("#overlay .gm-about >> nth=0")) && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
   // the log: a past day's questions with what you each said and guessed
   await page.evaluate(async () => {
@@ -205,6 +212,9 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.waitForSelector("#overlay .gm-score");
   t("quick-fire: right guesses each, and best streaks", /You\s*7[\s\S]*Sam\s*10/.test(await page.textContent("#overlay .gm-score"))
     && /you 7, Sam 10/.test(await page.textContent("#overlay .gm-verdict")), await page.textContent("#overlay .rd"));
+  t("quick-fire: answers side by side like This or that, You and Sam, with painted marks", await page.evaluate(() =>
+    /You\s*Sam/.test(document.querySelector("#overlay .tt-head")?.textContent || "") && document.querySelectorAll("#overlay .qf-pair").length === 10
+    && document.querySelectorAll("#overlay .qf-pair span").length === 20 && !/[✅❌]/.test(document.querySelector("#overlay .rd").textContent)));
   await page.click("#overlay [data-action=round-new][data-kind=trivia]"); await page.waitForSelector('#overlay .rd-turn >> text="About you · 1 / 10"');
   t("quick-fire: a new round deals 10 statements the last one didn't have", await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), [a, b] = state.rounds.rounds.filter((r) => r.kind === "trivia").slice(-2).map((r) => r.state.quick);

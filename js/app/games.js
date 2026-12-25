@@ -157,14 +157,17 @@ function nextSet(game, what) {
 }
 
 // ---------- How well do you know me? ----------
+// Your answer can be more than one choice (every food you hate): saved as "0,3". A guess is one choice, right if it's among them.
+const picks = (v) => String(v ?? "").split(",").filter((x) => x !== "");
+const guessedRight = (guess, ans) => guess != null && picks(ans).includes(String(guess));
 function knowScore() {
   let me = 0, them = 0, qs = 0;
   for (const a of state.gameAnswers.filter((x) => x.game === "know" && x.user_id === state.userId)) {
     const b = theirs("know", a.day, a.n || 0);
     if (!b) continue;
     qs++;
-    if (a.guess === b.answer) me++;
-    if (b.guess === a.answer) them++;
+    if (guessedRight(a.guess, b.answer)) me++;
+    if (guessedRight(b.guess, a.answer)) them++;
   }
   return { me, them, qs };
 }
@@ -173,16 +176,16 @@ function knowScore() {
 function knowResult(n, d = gameDay("know")) {
   const [q, opts] = knowSet(d)[n];
   const m = mine("know", d, n), t = theirs("know", d, n), them = esc(partnerName());
-  const opt = (v) => esc(opts[v] ?? "");
+  const opt = (v) => picks(v).map((x) => opts[x] ?? "").filter(Boolean).join(", ");
   const mark = (right) => icon(right ? "check" : "close", right ? "✓" : "✗");
   const row = (who, what, right) => html`<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : html` ${mark(right)}`}</b></div>`;
   return html`<h2>${esc(q)}</h2>
     <div class="gm-about"><p class="gm-about-h">About you</p>
       ${row("You said", opt(m.answer))}
-      ${t ? row(html`${them} guessed`, opt(t.guess), t.guess === m.answer) : row(html`${them} guessed`, "…")}</div>
+      ${t ? row(html`${them} guessed`, opt(t.guess), guessedRight(t.guess, m.answer)) : row(html`${them} guessed`, "…")}</div>
     <div class="gm-about"><p class="gm-about-h">About ${them}</p>
       ${t ? row(html`${them} said`, opt(t.answer)) : row(html`${them} said`, "…")}
-      ${row("You guessed", opt(m.guess), t ? m.guess === t.answer : null)}</div>
+      ${row("You guessed", opt(m.guess), t ? guessedRight(m.guess, t.answer) : null)}</div>
     ${t ? "" : html`<p class="muted gm-wait">${d < gameDay("know") ? html`${them} didn't answer this one.` : html`Waiting for ${them} to answer this one.`}</p>`}`;
 }
 
@@ -198,7 +201,7 @@ export function showKnowLog() {
     for (const n of ns) {
       const m = mine("know", d, n), t = theirs("know", d, n);
       if (!t) continue;
-      both++; if (m.guess === t.answer) me++; if (t.guess === m.answer) they++;
+      both++; if (guessedRight(m.guess, t.answer)) me++; if (guessedRight(t.guess, m.answer)) they++;
     }
     return html`<details class="card gm-log-day"><summary><b>${esc(fmtDay(d))}</b><span class="muted">${both
       ? html`You ${me}/${both} · ${them} ${they}/${both}` : html`${ns.length} answered`}</span></summary>
@@ -223,10 +226,10 @@ export function showKnow(show) {
     const n = left[0], [q, opts] = set[n];
     showSheet(html`${head("How well do you know me?", true)}
       <div class="games gm-know">${step(n)}
-        <p class="gm-step">1. About you</p><h2>${esc(q)}</h2>
-        <div class="gm-opts" data-gm="answer">${showOrder(q, opts).map((i) => html`<button
+        <p class="gm-step">1. About you <small class="muted">(tap all that fit)</small></p><h2>${esc(q)}</h2>
+        <div class="gm-opts" data-gm="answer" data-multi>${showOrder(q, opts).map((i) => html`<button
             class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
-        <p class="gm-step">2. Guess ${esc(partnerName())}'s answer</p>
+        <p class="gm-step">2. Guess ${esc(partnerName())}'s answer <small class="muted">(one)</small></p>
         <div class="gm-opts" data-gm="guess">${showOrder(q, opts).map((i) => html`<button
             class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
@@ -250,11 +253,13 @@ export function showKnow(show) {
 }
 
 export function gmPick(el) {
-  el.closest(".gm-opts").querySelectorAll(".gm-opt").forEach((b) => b.classList.toggle("on", b === el));
+  const box = el.closest(".gm-opts");
+  if (box.hasAttribute("data-multi")) { el.classList.toggle("on"); return; } // your answer: as many as fit
+  box.querySelectorAll(".gm-opt").forEach((b) => b.classList.toggle("on", b === el));
 }
 
 export async function sendKnow(btn) {
-  const a = document.querySelector('[data-gm="answer"] .gm-opt.on')?.dataset.v;
+  const a = [...document.querySelectorAll('[data-gm="answer"] .gm-opt.on')].map((b) => b.dataset.v).sort((x, y) => x - y).join(",") || null;
   const g = document.querySelector('[data-gm="guess"] .gm-opt.on')?.dataset.v;
   if (a == null) { toast("Pick your answer first"); return; }
   if (g == null) { toast(`Guess ${partnerName()}'s answer`); return; }
