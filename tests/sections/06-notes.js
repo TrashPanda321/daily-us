@@ -155,20 +155,29 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=thisthat]");
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]");
-  for (let k = 0; k < 10; k++) { await page.waitForSelector(`#overlay .rd-turn >> text="${k + 1} / 10"`); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }
+  const ttAt = (k) => page.waitForFunction((n) => document.querySelector("#overlay .rd-turn")?.textContent.trim().endsWith(`${n} / 10`), k);
+  await ttAt(1);
+  t("this or that: no back arrow on the first one", !(await page.$("#overlay [data-action=tt-back]")));
+  await page.click("#overlay [data-action=tt-pick][data-v='0']"); await ttAt(2);
+  await page.click("#overlay [data-action=tt-pick][data-v='0']"); await ttAt(3); // the 2nd was a mistake
+  await page.click("#overlay [data-action=tt-back]"); await ttAt(2);
+  t("this or that: the painted arrow goes back a question, the pick you made marked", await page.evaluate(() =>
+    document.querySelector("#overlay [data-action=tt-pick][data-v='0']").classList.contains("on") && !!document.querySelector("#overlay .tt-back .icon, #overlay .tt-back img, #overlay .tt-back")));
+  await page.click("#overlay [data-action=tt-pick][data-v='1']"); // changed
+  for (let k = 3; k <= 10; k++) { await ttAt(k); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }
   await page.waitForSelector("#overlay .gm-wait");
   t("this or that: while waiting, your 10 picks show", await page.evaluate(() => document.querySelectorAll("#overlay .tt-row").length === 10
     && /…/.test(document.querySelector("#overlay .tt-row").textContent)));
   await sam("thisthat", { table: "round_answers", fields: { answer: { picks: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1] } } });
   await page.waitForSelector("#overlay .gm-verdict >> text=/matched/");
-  t("this or that counts your matches", /matched 7 of 10/.test(await page.textContent("#overlay .gm-verdict")));
+  t("this or that counts your matches (with the changed pick)", /matched 6 of 10/.test(await page.textContent("#overlay .gm-verdict")));
   // play again: the finished round moves to Past rounds, with both of your picks
-  await page.click("#overlay [data-action=round-new][data-kind=thisthat]"); await page.waitForSelector(`#overlay .rd-turn >> text="1 / 10"`);
+  await page.click("#overlay [data-action=round-new][data-kind=thisthat]"); await ttAt(1);
   await page.evaluate(async () => (await import("/js/app/rounds.js")).showThisThatLog());
   await page.waitForSelector("#overlay .gm-log-day");
   t("this or that: Past rounds keeps each round's picks and matches", await page.evaluate(() => {
     const d = document.querySelector("#overlay .gm-log-day"); d.open = true;
-    return /Matched 7 of 10/.test(d.querySelector("summary").textContent) && d.querySelectorAll(".tt-row").length === 10;
+    return /Matched 6 of 10/.test(d.querySelector("summary").textContent) && d.querySelectorAll(".tt-row").length === 10;
   }));
   await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=hunt]");

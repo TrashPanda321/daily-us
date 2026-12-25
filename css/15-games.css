@@ -105,6 +105,9 @@
 .rd .lt-big .em, .rd .lt-big .ic { width: 84px; height: 84px; }
 /* How well do you know me: past games */
 .gm-log-btn { display: block; margin: 14px auto 0; }
+/* This or that: the painted back arrow beside the count, to change the pick before */
+.tt-turn { position: relative; }
+.tt-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 6px 10px; font-size: 22px; line-height: 1; cursor: pointer; }
 .gm-log-day > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
 .gm-log-day > summary::-webkit-details-marker { display: none; }
 .gm-log-q { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }

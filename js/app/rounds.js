@@ -259,7 +259,7 @@ export async function sendSentence(btn) {
 }
 
 // ---------- This or that ----------
-let ttPicks = [];
+let ttPicks = []; // this round's picks so far (ttPicks.at: the one on screen; going back keeps the later ones to change)
 /** A round's picks side by side (theirs blank if they never finished it), and how many matched. */
 function ttResult(r, me, them) {
   const rows = r.state.qs.map((q, i) => {
@@ -338,26 +338,33 @@ function showThisThat() {
       ${ttResult(r, me, null)}${ttLogButton()}</div>`);
     return;
   }
-  if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; }
-  const i = ttPicks.length;
+  if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; ttPicks.at = 0; }
+  const i = ttPicks.at, was = ttPicks[i];
   const [a, b] = THISTHAT[r.state.qs[i]] || ["", ""];
   showSheet(html`${head(NAME.thisthat)}<div class="games rd">
-    <p class="rd-turn">${i + 1} / ${r.state.qs.length}</p>
-    <div class="gm-ab"><button class="gm-choice" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
-      <button class="gm-choice" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
+    <p class="rd-turn tt-turn">${i ? html`<button class="tt-back" data-action="tt-back" aria-label="Back a question">${icon("back", "‹")}</button>` : ""}${i + 1} / ${r.state.qs.length}</p>
+    <div class="gm-ab"><button class="gm-choice ${was === 0 ? "on" : ""}" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
+      <button class="gm-choice ${was === 1 ? "on" : ""}" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
 }
 
 export async function ttPick(el) {
   const r = latest("thisthat");
   if (!r || ttPicks.round !== r.id) return;
-  ttPicks.push(Number(el.dataset.v));
-  if (ttPicks.length < r.state.qs.length) { showThisThat(); return; }
-  const picks = [...ttPicks];
+  ttPicks[ttPicks.at] = Number(el.dataset.v);
+  if (ttPicks.at + 1 < r.state.qs.length) { ttPicks.at++; showThisThat(); return; }
+  const picks = ttPicks.slice(0, r.state.qs.length);
   if (await step(async () => {
     await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer: { picks } });
     if (answeredBy(r.id, other())) await api.finishRound(r.id);
   }, el)) showThisThat();
-  else ttPicks.pop(); // try the last one again
+  else showThisThat(); // not sent: the last one stays on screen (marked) to try again
+}
+/** Back a question, to change a pick you tapped by mistake (only while picking: the 10 go together at the end). */
+function ttBack() {
+  const r = latest("thisthat");
+  if (!r || ttPicks.round !== r.id || !ttPicks.at) return;
+  ttPicks.at--;
+  showThisThat();
 }
 
 // ---------- Photo hunt ----------
@@ -593,6 +600,7 @@ export const actions = {
   "board-move": (el) => { boardMove(el); },
   "sentence-send": (el) => { sendSentence(el); },
   "tt-pick": (el) => { ttPick(el); },
+  "tt-back": () => { ttBack(); },
   "tt-log": () => { showThisThatLog(); },
   "round-log": (el) => { showRoundLog(el.dataset.kind); },
   "hunt-ready": (el) => { huntReady(el); },
