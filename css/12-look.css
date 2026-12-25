@@ -64,6 +64,12 @@
 :root .rx.rx-satin { background-image: url(../art/reacts-satin.webp); }
 .em { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; background-repeat: no-repeat; }
 :root[data-look-badges="satin"] .mb, .badges-satin { background-image: url(../art/badges-satin.webp); }
+:root[data-look-badges="pink"] .mb.mb2 { background-image: url(../art/badges2-pink.webp); }
+:root[data-look-badges="pink"] .mb.mb3 { background-image: url(../art/badges3-pink.webp); }
+:root[data-look-badges="pink"] .mb.mb4 { background-image: url(../art/badges4-pink.webp); }
+:root[data-look-badges="satin"] .mb.mb2 { background-image: url(../art/badges2-satin.webp); }
+:root[data-look-badges="satin"] .mb.mb3 { background-image: url(../art/badges3-satin.webp); }
+:root[data-look-badges="satin"] .mb.mb4 { background-image: url(../art/badges4-satin.webp); }
 :root[data-look-badges] .badge span { background: none; }
 :root[data-look-badges] .badge.next span { border: 0; }
 

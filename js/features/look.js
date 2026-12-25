@@ -56,8 +56,6 @@ const EXTRAS3 = ["☃️", "⛄", "🎅", "🤶", "🦌", "🍪", "🥛", "🧦"
 const EXTRAS4 = ["💝", "🍫", "🍺", "💚", "🐥", "🍔", "🌭", "🍉", "🦅", "🇺🇸", "🕷️", "🕸️", "🧙", "🍭", "🌕", "💀"];
 // The rest: fall and spring bits, effects, the demo's photos, the empty favorite star and the editor's handles (art/extras5-*.webp).
 const EXTRAS5 = ["🧡", "🥧", "🌽", "🍎", "🕊️", "💒", "🌳", "🍃", "🐇", "🌇", "🍜", "🍦", "🇵🇹", "☆", "↻", "✕"];
-// The new milestones' medals: first step, medal, calendar, trophy, letter (art/extras6-*.webp; 5 of its 16 spots used).
-const EXTRAS6 = ["🌱", "🏅", "📆", "🏆", "✉️"];
 // Emoji that already have art in the icon and reaction sheets.
 const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "💌": "letter", "📍": "pin", "🎵": "music", "🎶": "music", "⭐": "star", "🌙": "moon",
   "☀️": "sun", "🔥": "fire", "🔒": "lock", "🔐": "key", "🔑": "key", "🔔": "bell", "✏️": "pencil", "🎬": "clapper", "🎙️": "mic", "🎤": "mic", "📝": "memo",
@@ -68,6 +66,12 @@ const EMOJI_ICONS = { "📸": "camera", "📷": "camera", "✨": "sparkles", "�
 // Milestone id -> its spot in the 4 x 4 badge sheets (art/badges-*.webp).
 const BADGES = ["first", "s3", "s7", "s14", "s30", "s100", "s365", "d10",
   "d50", "d100", "p100", "p500", "p1000", "voice", "trip", "react"];
+// More medals, same round style (art/badges2-4-*.webp, read across). The x-… ones are spares for milestones to come.
+const BADGES_MORE = [
+  ["d200", "d365", "m1", "m6", "y1", "p250", "p2000", "voice10", "voice50", "trip5", "react100", "react500", "note1", "note25", "note100", "did1"],
+  ["did30", "mood7", "mood100", "letter1", "bucket1", "bucket10", "game10", "game100", "hol1", "hol5", "pups10",
+    "x-snow", "x-home", "x-infinity", "x-shooting-star", "x-lock"],
+  ["x-coffee", "x-rainbow", "x-peak", "x-hourglass", "x-clover", "x-balloons", "x-cheers", "x-heart"]];
 
 // The quick reactions, in their spots in the 4 x 4 reaction sheets (art/reacts-*.webp), read across.
 const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -76,7 +80,7 @@ const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭"
 const sheet4 = (name, list) => ({ name, list, cols: 4, rows: 4 });
 const EMOJI_SHEETS = [{ name: "emoji", list: EMOJI, cols: 10, rows: 8 }, sheet4("bucket", BUCKET), "icons", sheet4("reacts", REACTS),
   sheet4("extras", EXTRAS), sheet4("extras2", EXTRAS2), sheet4("extras3", EXTRAS3), sheet4("extras4", EXTRAS4), sheet4("extras5", EXTRAS5),
-  sheet4("extras6", EXTRAS6), sheet4("weather", WEATHER)];
+  sheet4("weather", WEATHER)];
 const ART = new Map();
 for (const sh of EMOJI_SHEETS) {
   const spots = sh === "icons"
@@ -140,9 +144,12 @@ export function reactArt(emoji, style = null) {
 
 // A milestone badge's picture, or its emoji when badges are plain.
 export function badgeArt(id, emoji) {
+  if (look("badges") === "plain") return emoji;
   const i = BADGES.indexOf(id);
-  if (i < 0 || look("badges") === "plain") return emoji;
-  return html`<i class="mb sprite" data-i="${i}" aria-hidden="true"></i>`;
+  if (i >= 0) return html`<i class="mb sprite" data-i="${i}" aria-hidden="true"></i>`;
+  const more = BADGES_MORE.findIndex((l) => l.includes(id));
+  if (more < 0) return emoji;
+  return html`<i class="mb mb${more + 2} sprite" data-i="${BADGES_MORE[more].indexOf(id)}" aria-hidden="true"></i>`;
 }
 
 // Where an emoji's picture sits: which sheet, its column and row, and the sheet's size. Null when it has none or icons are plain.
