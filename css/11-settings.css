@@ -166,3 +166,4 @@ body.locked { overflow: hidden; }
 .lock-bio > span { display: grid; gap: 2px; }
 .lk-bio { display: grid; place-items: center; }
 .notif .lock-note { margin-top: 14px; } /* .notif .small pulls notes up under the line above; this one sits under a button */
+.themes-sub { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 1.1em; } /* Holidays, inside Colors & holidays */

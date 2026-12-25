@@ -164,9 +164,9 @@ export function themeParts() {
       : "Light all the time."}${alwaysDark
       ? html` ${esc(THEMES.find((t) => t.id === cur)?.label || "This theme")} is always dark.`
       : ""}</p></div>
-    <div class="card"><h2>${icon("marker", "🎨")} Colors</h2>
-    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div></div>
-    <div class="card"><h2>${icon("calendar", "🗓️")} Holidays</h2>
+    <div class="card"><h2>${icon("marker", "🎨")} Colors & holidays</h2>
+    <div class="themes">${THEMES.filter((t) => !t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div>
+    <h3 class="themes-sub">${icon("calendar", "🗓️")} Holidays</h3>
     <div class="themes">${THEMES.filter((t) => t.holiday).map((t) => themeSwatch(t, cur)).joinHtml("")}</div>
     <label class="switch-row holiday-auto"><span><b>Switch for holidays</b><span
         class="muted small">Changes to the holiday theme by itself, then back to ${esc(usual.label)}.</span></span>
