@@ -5,6 +5,7 @@ import { api, state } from "./state.js";
 import { setWeather, updateMyWeather } from "./weather.js";
 import { friendlyError, toast, today } from "./helpers.js";
 import { refreshOpenRound } from "./rounds.js";
+import { refreshNaughty } from "./naughty.js";
 import { celebrateMilestones } from "./cards.js";
 import { syncChatReads } from "./chat.js";
 import { refreshDayNote } from "./day.js";
@@ -51,7 +52,7 @@ export async function loadAll() {
     if (secrets) setRows("cdSecrets", secrets);
     if (surprises) setRows("cdSurprises", surprises);
     if (replies) setRows("cdReplies", replies); // missing (SQL not run yet): no answer box
-    if (rounds) { setRows("rounds", rounds); refreshOpenRound(); }
+    if (rounds) { setRows("rounds", rounds); refreshOpenRound(); refreshNaughty(); }
     if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); setRows("gameSets", games.sets || {}); }
     if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); }
     if (bucket) setRows("bucket", bucket);

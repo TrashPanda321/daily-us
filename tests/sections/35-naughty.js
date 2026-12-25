@@ -1,0 +1,171 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: naughty — the naughty games show only once you turn them on, open only with the passcode (again, every
+// time; leaving the app closes them), never count in "your turn" on Today, never mix with the plain games, and
+// their photos stay in the Naughty album: never in the backup.
+const { section } = require("../lib");
+
+section("naughty", async ({ page, t, go, img }) => {
+  await go();
+  const pin = async (s) => { for (const d of s) { await page.tap(`#lock .lk-key[data-lk-key='${d}']`); await page.waitForTimeout(60); } };
+  const games = () => page.evaluate(async () => (await import("/js/app/games.js")).showGames());
+  const close = () => page.evaluate(async () => (await import("/js/app/compose.js")).closeOverlay());
+  const sheet = () => page.textContent("#overlay");
+  const naughtyOpen = () => page.evaluate(() => !!document.querySelector("#overlay.open [data-naughty]"));
+  // the demo account's database: fn gets { api, state, them } (the page allows no code from strings)
+  const db = (fn, arg) => page.evaluate(async ([a]) => {
+    const { api, state } = await import("/js/app/state.js");
+    globalThis.__db = { api, state, them: state.members.find((m) => m.user_id !== state.userId).user_id, a };
+  }, [arg]).then(() => page.evaluate(fn)).then(async (out) => { await page.evaluate(() => globalThis.__db.api.save()); return out; });
+  const reload = () => page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js"); (await import("/js/app/store.js")).setRows("rounds", await api.listRounds());
+  });
+
+  // off: nothing shows
+  await games();
+  t("off: no Naughty row in Games", !(await page.$("#overlay .gm-naughty")));
+  await close();
+  await page.evaluate(async () => { const { setScreen } = await import("/js/app/store.js"); setScreen({ tab: "settings" }); (await import("/js/app/views.js")).render(); });
+  t("Settings has the switch, off", await page.evaluate(() => { const s = document.querySelector("[data-naughty-on]"); return !!s && !s.checked; }));
+  await page.evaluate(() => { const s = document.querySelector("[data-naughty-on]"); s.checked = true; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  t("the switch is kept (synced setting)", await page.evaluate(() => localStorage.getItem("daily-us-naughty") === "1"));
+  t("nothing naughty opens from outside without the lock", await page.evaluate(async () => {
+    const n = await import("/js/app/naughty.js"), r = await import("/js/app/rounds.js");
+    n.actions["nt-dice"](); n.actions["nt-album"](); r.showRound("n-thisthat");
+    return !document.querySelector("#overlay.open");
+  }));
+
+  // the lock: no passcode yet, so you choose one; then it asks every time
+  await games();
+  t("on: a Naughty row in Games", !!(await page.$("#overlay .gm-naughty")));
+  await page.click("#overlay .gm-naughty");
+  await page.waitForSelector("#lock .lk-key[data-lk-key='1']"); await page.waitForTimeout(300);
+  t("no passcode yet: asks you to choose one", /Choose a 4-digit passcode/.test(await page.textContent("#lock")));
+  t("not open behind the lock", !(await naughtyOpen()));
+  await pin("2468"); await page.waitForTimeout(400); await pin("2468");
+  await page.waitForSelector("#overlay.open [data-naughty]");
+  t("passcode chosen: the naughty games open", /Spin the dice/.test(await sheet()) && /Tease timer/.test(await sheet()));
+  await close(); await games();
+  await page.click("#overlay .gm-naughty");
+  await page.waitForSelector("#lock .lk-key[data-lk-key='1']"); await page.waitForTimeout(300);
+  t("again: asks for the passcode again", /Enter your passcode/.test(await page.textContent("#lock")));
+  await pin("1111"); await page.waitForTimeout(400);
+  t("a wrong passcode doesn't open it", !(await naughtyOpen()) && !!(await page.$("#lock")));
+  await page.click("#lock [data-lk=cancel]"); await page.waitForTimeout(200);
+  t("cancel: stays shut", !(await naughtyOpen()));
+  const enter = async () => {
+    await close(); await games(); await page.click("#overlay .gm-naughty");
+    await page.waitForSelector("#lock .lk-key[data-lk-key='1']"); await page.waitForTimeout(300);
+    await pin("2468"); await page.waitForSelector("#overlay.open [data-naughty]");
+  };
+  await enter();
+  t("the right passcode opens it", await naughtyOpen());
+  await page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  t("leaving the app closes it", !(await page.$("#overlay.open")));
+  await page.evaluate(() => { delete document.hidden; });
+
+  // Spin the dice
+  await enter();
+  await page.click("#overlay [data-action=nt-dice]");
+  t("dice: asks Flirty or Steamy", /Flirty/.test(await sheet()) && /Steamy/.test(await sheet()));
+  await page.click("#overlay [data-action=nt-heat][data-heat=steamy]");
+  await page.click("#overlay [data-action=nt-roll]");
+  await page.waitForTimeout(1200);
+  const faces = await page.$$eval("#overlay .nt-die", (els) => els.map((e) => e.textContent.trim()));
+  const decks = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).DICE);
+  t("dice land on a steamy move and a spot", decks.steamy.acts.includes(faces[0]) && decks.steamy.spots.includes(faces[1]));
+
+  // Tease timer
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  t("Back goes home with no lock", await naughtyOpen() && !(await page.$("#lock")));
+  await page.click("#overlay [data-action=nt-timer]");
+  await page.click("#overlay [data-action=nt-heat][data-heat=flirty]");
+  const timer = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).TIMER.flirty);
+  const what = (await page.textContent("#overlay .qf-q")).trim();
+  t("timer: a flirty challenge", timer.some(([w]) => w === what));
+  await page.click("#overlay [data-action=nt-go]");
+  const before = parseInt(await page.textContent("#overlay .nt-clock"), 10);
+  await page.waitForTimeout(2200);
+  t("the clock counts down", parseInt(await page.textContent("#overlay .nt-clock"), 10) <= before - 2);
+  await page.click("#overlay [data-action=nt-done]");
+  t("Done: the next one, counted", /1 done/.test(await sheet()) && !!(await page.$("#overlay [data-action=nt-go]")));
+
+  // Naughty This or that: its own rounds and cards
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  await page.click("#overlay [data-action=round-open][data-kind=n-thisthat]");
+  await page.click("#overlay [data-action=round-new][data-kind=n-thisthat][data-heat=steamy]");
+  await page.waitForSelector("#overlay [data-action=tt-pick]");
+  const pairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.steamy.flat());
+  t("This or that: steamy picks", pairs.includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
+  for (let i = 0; i < 10; i++) { await page.click("#overlay [data-action=tt-pick][data-v='1']"); await page.waitForTimeout(60); }
+  await page.waitForFunction(() => /Picked all 10/.test(document.querySelector("#overlay").textContent));
+  t("no notification promised for it", !/notification/.test(await sheet()));
+  t("kept as This or that with its heat", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat").map((r) => r.state.naughty).join()) === "steamy");
+  t("the plain This or that doesn't see it", await page.evaluate(async () => {
+    const r = await import("/js/app/rounds.js"); return r.roundStatus("thisthat") === "10 quick picks: do you match?";
+  }));
+
+  // Naughty Quick-fire
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  await page.click("#overlay [data-action=round-open][data-kind=n-trivia]");
+  await page.click("#overlay [data-action=round-new][data-kind=n-trivia][data-heat=flirty]");
+  await page.waitForSelector("#overlay [data-qf=mine]");
+  const says = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).STATEMENTS.flirty);
+  t("Quick-fire: flirty statements", says.includes((await page.textContent("#overlay .qf-q")).trim()));
+
+  // your turn in a naughty game never shows on Today
+  await db(() => {
+    const { api, them } = globalThis.__db, id = crypto.randomUUID();
+    api.db.game_rounds.push({ id, kind: "thisthat", started_by: them, state: { naughty: "flirty", qs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, finished_at: null,
+      created_at: new Date(Date.now() + 1000).toISOString() });
+    api.db.round_answers.push({ id: crypto.randomUUID(), round_id: id, user_id: them, answer: { picks: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, created_at: new Date().toISOString() });
+  });
+  await reload();
+  t("a naughty turn shows in the naughty games", await page.evaluate(async () => (await import("/js/app/rounds.js")).roundTurn("n-thisthat")));
+  t("but not on Today's Games button", await page.evaluate(async () => !/your turn/.test(String((await import("/js/app/games.js")).gamesButton()))));
+
+  // Photo dare: answered with a photo, kept in the album, out of the backup, deleted with its file
+  await db(() => { const { api, them } = globalThis.__db;
+    api.db.game_rounds.push({ id: crypto.randomUUID(), kind: "dare", started_by: them, state: { naughty: "flirty", d: 1 }, finished_at: null, created_at: new Date().toISOString() }); });
+  await reload();
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  t("a dare for you shows as your turn", /1 for you/.test(await sheet()));
+  await page.click("#overlay [data-action=nt-dares]");
+  t("the dare's words", /Your lips, up close/.test(await sheet()));
+  await page.setInputFiles("#overlay input[data-dare-pic]", img);
+  await page.waitForFunction(() => /Sent/.test(document.getElementById("toast")?.textContent || ""));
+  const path = await db(() => globalThis.__db.api.db.round_events.find((e) => e.kind === "found")?.data.path);
+  t("the photo is a naughty file", /naughty-/.test(path || ""));
+  await page.click("#overlay [data-action=nt-album]");
+  t("it's in the Naughty album", (await page.$$("#overlay .nt-pic img")).length === 1);
+  t("never in the backup", await page.evaluate(async (p) => {
+    const b = await import("/js/app/backup.js"); return !b.backupPaths().includes(p);
+  }, path));
+  t("never in your photos", await page.evaluate(async (p) => {
+    const { state } = await import("/js/app/state.js"); return ![...state.photos, ...state.extras].some((x) => x.path === p);
+  }, path));
+  await page.click("#overlay [data-action=nt-photo]");
+  t("tap: shown big, here (not the photo viewer)", !!(await page.$("#overlay .nt-big")) && !(await page.$("#viewer.open")));
+  await page.click("#overlay [data-action=nt-dare-delete]");
+  await page.waitForFunction(() => /only here/.test(document.querySelector("#overlay").textContent));
+  t("deleted: gone from the album and the account", (await page.$$("#overlay .nt-pic")).length === 0
+    && await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "dare").length) === 0);
+
+  // sending one
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  await page.click("#overlay [data-action=nt-dares]");
+  await page.click("#overlay [data-action=nt-dare-new]");
+  await page.click("#overlay [data-action=nt-heat][data-heat=steamy]");
+  await page.click("#overlay [data-action=nt-dare-send]");
+  await page.waitForFunction(() => /Waiting for/.test(document.querySelector("#overlay").textContent));
+  t("a dare sent waits for their photo", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "dare" && r.state.naughty === "steamy").length) === 1);
+  t("the backup leaves out every naughty round", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js");
+    const b = await import("/js/app/backup.js");
+    return state.rounds.rounds.some((r) => r.state?.naughty) && !b.backupPaths().some((p) => /naughty/.test(p));
+  }));
+  // before naughty.sql is run: only dice and timer
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); (await import("/js/app/store.js")).setRows("rounds", { ...state.rounds, naughty: false }); });
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  t("before the database update: dice and timer only", !(await page.$("#overlay [data-kind=n-thisthat]")) && !(await page.$("#overlay [data-action=nt-dares]"))
+    && !!(await page.$("#overlay [data-action=nt-dice]")));
+});

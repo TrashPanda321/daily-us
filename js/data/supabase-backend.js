@@ -592,14 +592,15 @@ export class SupabaseBackend {
   /** Games played in rounds (supabase/done/rounds.sql). */
   async listRounds() {
     const since = new Date(Date.now() - 120 * 864e5).toISOString(); // the last few months is plenty
-    const [rounds, events, answers, answered] = await Promise.all([
+    const [rounds, events, answers, answered, ready] = await Promise.all([
       this.sb.from("game_rounds").select("id,kind,started_by,state,finished_at,created_at").gte("created_at", since).order("created_at"),
       this.sb.from("round_events").select("id,round_id,user_id,kind,data,created_at").gte("created_at", since).order("created_at"),
       this.sb.from("round_answers").select("id,round_id,user_id,answer,created_at").gte("created_at", since),
-      this.sb.rpc("rounds_answered")]);
+      this.sb.rpc("rounds_answered"), this.sb.rpc("naughty_ready")]);
     const error = rounds.error || events.error || answers.error || answered.error;
     if (error) throw error;
-    return { rounds: rounds.data, events: events.data, answers: answers.data, answered: answered.data || [] };
+    // naughty: the naughty games wait for supabase/naughty.sql (no notifications for them, photo dares); until it's run, false
+    return { rounds: rounds.data, events: events.data, answers: answers.data, answered: answered.data || [], naughty: !ready.error && ready.data === true };
   }
   async startRound(row) {
     const { error } = await this.sb.from("game_rounds").insert(row);
@@ -619,6 +620,17 @@ export class SupabaseBackend {
   }
   async uploadGamePhoto(blob) {
     return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt");
+  }
+  /** A photo dare's answer (supabase/naughty.sql): either of you may delete it, the file too. */
+  async uploadNaughtyPhoto(blob) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "naughty");
+  }
+  /** Deletes a photo dare and its photo (the round's events go with it). */
+  async deleteDare(round, path) {
+    if (path) await this.removeFiles([path]);
+    const { data, error } = await this.sb.from("game_rounds").delete().eq("id", round.id).eq("kind", "dare").select("id");
+    if (error) throw error;
+    if (!data?.length) throw new Error("couldn't delete it");
   }
   /** Daily games (supabase/done/games.sql): the answers you may see, and which of today's your partner has done. */
   /** Your answers (and your partner's you may see), and each daily game's latest set of questions (supabase/game-sets.sql):

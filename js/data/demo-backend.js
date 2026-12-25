@@ -231,7 +231,7 @@ export class DemoBackend {
     const mine = (r) => answers.some((a) => a.round_id === r && a.user_id === ME);
     return { rounds: structuredClone(rounds), events: structuredClone(events),
       answers: structuredClone(answers.filter((a) => a.user_id === ME || mine(a.round_id))),
-      answered: answers.map((a) => ({ round_id: a.round_id, user_id: a.user_id })) };
+      answered: answers.map((a) => ({ round_id: a.round_id, user_id: a.user_id })), naughty: true };
   }
   async startRound(row) { (this.db.game_rounds ||= []).push({ state: {}, ...row, started_by: ME, finished_at: null, created_at: new Date().toISOString() });
     this.save(); }
@@ -241,6 +241,17 @@ export class DemoBackend {
   async answerRound(row) {
     const all = this.db.round_answers ||= [];
     if (!all.some((a) => a.round_id === row.round_id && a.user_id === ME)) all.push({ ...row, user_id: ME, created_at: new Date().toISOString() });
+    this.save();
+  }
+  async uploadNaughtyPhoto(blob) {
+    const path = `${ME}/naughty-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    await cachedBlob(path, async () => blob);
+    return path;
+  }
+  async deleteDare(round, path) {
+    if (path) forgetBlob(path);
+    this.db.game_rounds = (this.db.game_rounds || []).filter((r) => !(r.id === round.id && r.kind === "dare"));
+    this.db.round_events = (this.db.round_events || []).filter((e) => e.round_id !== round.id);
     this.save();
   }
   async uploadGamePhoto(blob) {

@@ -10,6 +10,7 @@ import { emojiArt, icon } from "../features/look.js";
 import { openViewer } from "./viewer.js";
 import { makeSortable } from "./arrange.js";
 import { ROUND_GAMES, roundStatus, roundTurn } from "./rounds.js";
+import { naughtyRow } from "./naughty.js";
 import { KNOW, KNOW_FIRST, KNOW_SHOW } from "./know-questions.js";
 import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
@@ -124,6 +125,7 @@ function renderGames() {
         : html`${raw(r.html.replace(/<b>([^<]*)<\/b>/, `<b>$1${r.fav ? html` <span
             class="gm-fav">${emojiArt("⭐")}</span>` : ""}</b>`))}<span
             class="chev">${icon("chev", "›")}</span></button>`).joinHtml("")}</div>
+      ${editing ? "" : naughtyRow()}
     </div>`);
   if (editing) makeSortable($overlay.querySelector(".gm-list"), ".gm-item", ".drag-handle", (ids) => { writeList(ORDER_KEY, ids); renderGames(); });
 }

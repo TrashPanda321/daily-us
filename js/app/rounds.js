@@ -11,6 +11,7 @@ import { html } from "../features/html.js";
 import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
 import { QUICK } from "./quick-statements.js";
+import { PAIRS, STATEMENTS, heatName } from "./naughty-decks.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
@@ -18,6 +19,14 @@ export const ROUND_GAMES = [
   ["ttt", "Tic-tac-toe", "⭐"], ["four", "Four in a row", "💗"], ["trivia", "Quick-fire", "⚡"],
 ];
 const NAME = Object.fromEntries(ROUND_GAMES.map(([k, n]) => [k, n]));
+// The naughty versions of This or that and Quick-fire (naughty.js) play as "n-thisthat" / "n-trivia": the same kind in
+// the database, with the heat in state.naughty, and the cards from naughty-decks.js. They never mix with the plain ones.
+const SPICY = "n-";
+const baseOf = (kind) => kind.replace(/^n-/, "");
+const spicy = (kind) => kind.startsWith(SPICY);
+const nameOf = (kind) => (spicy(kind) ? `Naughty ${NAME[baseOf(kind)]}` : NAME[kind]);
+const pairsOf = (r) => (r.state?.naughty ? PAIRS[r.state.naughty] || [] : THISTHAT);
+const statementsOf = (r) => (r.state?.naughty ? STATEMENTS[r.state.naughty] || [] : QUICK);
 
 const STARTERS = [
   "The best day we ever had was…", "I knew I loved you when…", "If we won the lottery, the first thing we'd do is…",
@@ -135,16 +144,16 @@ const HUNT = [
 // ---------- the data ----------
 const R = () => state.rounds;
 const other = () => partner()?.user_id;
-const roundsOf = (kind) => R().rounds.filter((r) => r.kind === kind).sort((a, b) => a.created_at.localeCompare(b.created_at));
+const roundsOf = (kind) => R().rounds.filter((r) => r.kind === baseOf(kind) && !!r.state?.naughty === spicy(kind)).sort((a, b) => a.created_at.localeCompare(b.created_at));
 const latest = (kind) => roundsOf(kind).at(-1) || null;
 const eventsOf = (id, kind) => R().events.filter((e) => e.round_id === id && (!kind || e.kind === kind)).sort((a, b) => a.created_at.localeCompare(b.created_at));
 const answeredBy = (id, uid) => R().answered.some((a) => a.round_id === id && a.user_id === uid) || R().answers.some((a) => a.round_id === id && a.user_id === uid);
 const answerOf = (id, uid) => R().answers.find((a) => a.round_id === id && a.user_id === uid)?.answer || null;
 /** n picks from a game's list that neither of you has had lately: the ones in earlier rounds come back only once all
  *  the others have. key is where a round keeps its picks (state.qs, state.quick). */
-function freshPicks(kind, key, list, n, skip = new Set()) {
+function freshPicks(kind, key, list, n, skip = new Set(), heat = null) {
   const used = [];
-  for (const r of roundsOf(kind).reverse()) for (const q of r.state?.[key] || []) if (!used.includes(q)) used.push(q); // newest first
+  for (const r of roundsOf(kind).filter((x) => (x.state?.naughty || null) === heat).reverse()) for (const q of r.state?.[key] || []) if (!used.includes(q)) used.push(q); // newest first
   const unused = pick(list, list.length).filter((q) => !used.includes(q) && !skip.has(q));
   return [...unused, ...used.reverse().filter((q) => !skip.has(q))].slice(0, n); // then the ones from longest ago
 }
@@ -162,7 +171,8 @@ async function step(fn, btn) {
   finally { if (btn) btn.disabled = false; } // the sheet now updates in place, so the button stays: it mustn't stay off
 }
 
-const head = (title) => html`<div class="sheet-head"><button class="link" data-action="games">${icon("back", "‹")} Back</button><b>${esc(title)}</b>
+const head = (title, kind = "") => html`<div class="sheet-head"${spicy(kind) ? html` data-naughty` : ""}><button class="link"
+    data-action="${spicy(kind) ? "naughty-home" : "games"}">${icon("back", "‹")} Back</button><b>${esc(title)}</b>
   <button class="link strong" data-action="close-overlay">Done</button></div>`;
 
 // ---------- board games (the rules are in boards.js) ----------
@@ -263,7 +273,7 @@ let ttPicks = []; // this round's picks so far (ttPicks.at: the one on screen; g
 /** A round's picks side by side (theirs blank if they never finished it), and how many matched. */
 function ttResult(r, me, them) {
   const rows = r.state.qs.map((q, i) => {
-    const [a, b] = THISTHAT[q] || ["", ""];
+    const [a, b] = pairsOf(r)[q] || ["", ""];
     const m = me?.picks[i], t = them?.picks[i], same = m != null && m === t;
     const say = (v) => (v == null ? "…" : esc(v ? b : a));
     return html`<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>·</i><span>${say(t)}</span></div>`;
@@ -273,16 +283,22 @@ function ttResult(r, me, them) {
     <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}`;
 }
 /** Earlier rounds of a game, newest first (the one on screen isn't repeated here). */
-const pastRounds = (kind) => { const now = kind === "trivia" ? latestQuick() : latest(kind); return roundsOf(kind).filter((r) => r !== now).reverse(); };
-const ttLogButton = () => logButton("thisthat");
+const pastRounds = (kind) => { const now = baseOf(kind) === "trivia" ? latestQuick(kind) : latest(kind); return roundsOf(kind).filter((r) => r !== now).reverse(); };
 /** "Past rounds" under a game, once there's an earlier round. */
 function logButton(kind) {
   return pastRounds(kind).length
     ? html`<button class="link gm-log-btn" data-action="round-log" data-kind="${kind}">${emojiArt("📅")} Past rounds</button>` : "";
 }
+/** Start (or Play again): for a naughty game, one button for each heat. */
+function startButtons(kind, again) {
+  if (!spicy(kind)) return html`<button class="btn primary" data-action="round-new" data-kind="${kind}">${again ? "Play again" : "Start"}</button>`;
+  return html`<div class="nt-heats">${[["flirty", "😘"], ["steamy", "🔥"]].map(([h, e]) => html`<button class="btn ${h === "steamy" ? "primary" : ""}"
+    data-action="round-new" data-kind="${kind}" data-heat="${h}">${emojiArt(e)} ${heatName(h)}</button>`).joinHtml("")}</div>`;
+}
 /** One earlier round: a line for the fold (how it went) and the round itself. */
 function pastRound(kind, r) {
   const them = esc(partnerName()), me = answerOf(r.id, state.userId), t = answerOf(r.id, other());
+  kind = baseOf(kind);
   if (kind === "thisthat") {
     const same = me && t ? r.state.qs.filter((_, i) => me.picks[i] === t.picks[i]).length : null;
     return [same != null ? html`Matched ${same} of ${r.state.qs.length}` : me ? html`${them} didn't finish` : "You didn't finish", ttResult(r, me, t)];
@@ -312,7 +328,8 @@ function pastRound(kind, r) {
   return [b.winner ? html`${whoName(b.winner)} won` : b.draw ? "A tie" : "Not finished", boardGrid(kind, b, false)];
 }
 export function showRoundLog(kind) {
-  showSheet(html`<div class="sheet-head"><button class="link" data-action="round-open" data-kind="${kind}">${icon("back", "‹")} Back</button><b>Past rounds</b>
+  showSheet(html`<div class="sheet-head"${spicy(kind) ? html` data-naughty` : ""}><button class="link" data-action="round-open"
+      data-kind="${kind}">${icon("back", "‹")} Back</button><b>Past rounds</b>
     <button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games rd gm-log">${pastRounds(kind).length ? "" : html`<p class="muted">Finished rounds will show here.</p>`}${pastRounds(kind).map((r) => {
       const [line, body] = pastRound(kind, r);
@@ -322,49 +339,50 @@ export function showRoundLog(kind) {
 }
 export const showThisThatLog = () => showRoundLog("thisthat");
 
-function showThisThat() {
-  const r = latest("thisthat");
+function showThisThat(kind = "thisthat") {
+  const r = latest(kind), title = nameOf(kind);
   const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
   if (!r || (me && them)) {
-    showSheet(html`${head(NAME.thisthat)}<div class="games rd">
+    showSheet(html`${head(title, kind)}<div class="games rd">
       ${r ? ttResult(r, me, them) : html`<p class="muted">10 quick picks each. See how many you match.</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="thisthat">${r ? "Play again" : "Start"}</button>
-      ${ttLogButton()}</div>`);
+      ${startButtons(kind, !!r)}
+      ${logButton(kind)}</div>`);
     return;
   }
   if (me) {
-    showSheet(html`${head(NAME.thisthat)}<div class="games rd" data-round-live="thisthat"><p class="gm-verdict">Picked all 10!</p>
-      <p class="muted gm-wait">Waiting for ${esc(partnerName())}. You'll get a notification.</p>
-      ${ttResult(r, me, null)}${ttLogButton()}</div>`);
+    showSheet(html`${head(title, kind)}<div class="games rd" data-round-live="${kind}"><p class="gm-verdict">Picked all 10!</p>
+      <p class="muted gm-wait">Waiting for ${esc(partnerName())}.${spicy(kind) ? "" : " You'll get a notification."}</p>
+      ${ttResult(r, me, null)}${logButton(kind)}</div>`);
     return;
   }
   if (ttPicks.round !== r.id) { ttPicks = []; ttPicks.round = r.id; ttPicks.at = 0; }
+  ttPicks.kind = kind;
   const i = ttPicks.at, was = ttPicks[i];
-  const [a, b] = THISTHAT[r.state.qs[i]] || ["", ""];
-  showSheet(html`${head(NAME.thisthat)}<div class="games rd">
+  const [a, b] = pairsOf(r)[r.state.qs[i]] || ["", ""];
+  showSheet(html`${head(title, kind)}<div class="games rd">
     <p class="rd-turn tt-turn">${i ? html`<button class="tt-back" data-action="tt-back" aria-label="Back a question">${icon("back", "‹")}</button>` : ""}${i + 1} / ${r.state.qs.length}</p>
     <div class="gm-ab"><button class="gm-choice ${was === 0 ? "on" : ""}" data-action="tt-pick" data-v="0"><b>${esc(a)}</b></button><span class="gm-or">or</span>
       <button class="gm-choice ${was === 1 ? "on" : ""}" data-action="tt-pick" data-v="1"><b>${esc(b)}</b></button></div></div>`);
 }
 
 export async function ttPick(el) {
-  const r = latest("thisthat");
+  const kind = ttPicks.kind || "thisthat", r = latest(kind);
   if (!r || ttPicks.round !== r.id) return;
   ttPicks[ttPicks.at] = Number(el.dataset.v);
-  if (ttPicks.at + 1 < r.state.qs.length) { ttPicks.at++; showThisThat(); return; }
+  if (ttPicks.at + 1 < r.state.qs.length) { ttPicks.at++; showThisThat(kind); return; }
   const picks = ttPicks.slice(0, r.state.qs.length);
-  if (await step(async () => {
+  await step(async () => {
     await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer: { picks } });
     if (answeredBy(r.id, other())) await api.finishRound(r.id);
-  }, el)) showThisThat();
-  else showThisThat(); // not sent: the last one stays on screen (marked) to try again
+  }, el);
+  showThisThat(kind); // sent: the results or the wait; not sent: the last one stays on screen (marked) to try again
 }
 /** Back a question, to change a pick you tapped by mistake (only while picking: the 10 go together at the end). */
 function ttBack() {
-  const r = latest("thisthat");
+  const kind = ttPicks.kind || "thisthat", r = latest(kind);
   if (!r || ttPicks.round !== r.id || !ttPicks.at) return;
   ttPicks.at--;
-  showThisThat();
+  showThisThat(kind);
 }
 
 // ---------- Photo hunt ----------
@@ -443,8 +461,8 @@ export async function huntPic(input) {
 // true / false for each, and null for a guess the clock ran out on.
 const QF_SECS = 5;
 const isQuick = (r) => Array.isArray(r?.state?.quick);
-const latestQuick = () => roundsOf("trivia").filter(isQuick).at(-1) || null;
-let qf = { round: null, mine: [], guess: [], go: false, timer: 0, sending: false };
+const latestQuick = (kind = "trivia") => roundsOf(kind).filter(isQuick).at(-1) || null;
+let qf = { kind: "trivia", round: null, mine: [], guess: [], go: false, timer: 0, sending: false };
 /** How many guesses were right, and the longest run of right ones. */
 function qfScore(guess, truth) {
   let right = 0, run = 0, best = 0;
@@ -463,48 +481,49 @@ function qfResult(r, me, them) {
   }
   // Side by side, like This or that: what each of you said, and under it whether the other guessed it.
   const rows = r.state.quick.map((q, i) => {
-    return html`<div class="qf-row"><p>${esc(QUICK[q] || "")}</p><div class="tt-row qf-pair">
+    return html`<div class="qf-row"><p>${esc(statementsOf(r)[q] || "")}</p><div class="tt-row qf-pair">
       <span><b>${tf(me?.mine[i])}</b>${them ? html`<small>${name} guessed ${tf(them.guess[i])} ${mark(them.guess[i], me?.mine[i])}</small>` : ""}</span><i>·</i>
       <span><b>${them ? tf(them.mine[i]) : "…"}</b><small>You guessed ${tf(me?.guess[i])}${them ? html` ${mark(me?.guess[i], them.mine[i])}` : ""}</small></span></div></div>`;
   }).joinHtml("");
   return html`${top}<div class="tt-head"><b>You</b><b>${name}</b></div>${rows}`;
 }
 
-function showQuick() {
-  const r = latestQuick(), name = esc(partnerName());
+function showQuick(kind = qf.kind) {
+  const r = latestQuick(kind), name = esc(partnerName()), title = nameOf(kind), says = r ? statementsOf(r) : [];
+  qf.kind = kind;
   const me = r && answerOf(r.id, state.userId), them = r && answerOf(r.id, other());
   clearTimeout(qf.timer);
   if (!r || (me && them)) {
-    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia">
+    showSheet(html`${head(title, kind)}<div class="games rd" data-round-live="${kind}">
       ${r ? qfResult(r, me, them) : html`<p class="muted">10 statements. Mark each true or false about you, then guess ${name}'s:
         ${QF_SECS} seconds each.</p>`}
-      <button class="btn primary" data-action="round-new" data-kind="trivia">${r ? "Play again" : "Start"}</button>${logButton("trivia")}</div>`);
+      ${startButtons(kind, !!r)}${logButton(kind)}</div>`);
     return;
   }
   if (me) {
-    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-round-live="trivia"><p class="gm-verdict">Done!</p>
-      <p class="muted gm-wait">Waiting for ${name}. You'll get a notification.</p>${qfResult(r, me, null)}${logButton("trivia")}</div>`);
+    showSheet(html`${head(title, kind)}<div class="games rd" data-round-live="${kind}"><p class="gm-verdict">Done!</p>
+      <p class="muted gm-wait">Waiting for ${name}.${spicy(kind) ? "" : " You'll get a notification."}</p>${qfResult(r, me, null)}${logButton(kind)}</div>`);
     return;
   }
-  if (qf.round !== r.id) qf = { round: r.id, mine: [], guess: [], go: false, timer: 0, sending: false };
+  if (qf.round !== r.id) qf = { kind, round: r.id, mine: [], guess: [], go: false, timer: 0, sending: false };
   const n = r.state.quick.length, tfButtons = (action) => html`<div class="qf-tf"><button class="gm-choice" data-action="${action}" data-v="1"><b>True</b></button>
     <button class="gm-choice" data-action="${action}" data-v="0"><b>False</b></button></div>`;
   if (qf.mine.length < n) {
     const i = qf.mine.length;
-    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="mine"><p class="rd-turn">About you · ${i + 1} / ${n}</p>
-      <h2 class="qf-q">${esc(QUICK[r.state.quick[i]] || "")}</h2>${tfButtons("qf-mine")}</div>`);
+    showSheet(html`${head(title, kind)}<div class="games rd" data-qf="mine"><p class="rd-turn">About you · ${i + 1} / ${n}</p>
+      <h2 class="qf-q">${esc(says[r.state.quick[i]] || "")}</h2>${tfButtons("qf-mine")}</div>`);
     return;
   }
   if (!qf.go) {
-    showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="ready"><p class="gm-verdict">${emojiArt("⚡")} Now guess ${name}'s</p>
+    showSheet(html`${head(title, kind)}<div class="games rd" data-qf="ready"><p class="gm-verdict">${emojiArt("⚡")} Now guess ${name}'s</p>
       <p class="muted">${QF_SECS} seconds each. Run out of time and it counts as wrong.</p>
       <button class="btn primary" data-action="qf-go">Go</button></div>`);
     return;
   }
   const i = qf.guess.length;
-  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="guess" data-i="${i}"><p class="rd-turn">Guess ${name} · ${i + 1} / ${n}</p>
+  showSheet(html`${head(title, kind)}<div class="games rd" data-qf="guess" data-i="${i}"><p class="rd-turn">Guess ${name} · ${i + 1} / ${n}</p>
     <div class="qf-clock"><i data-i="${i}"></i></div>
-    <h2 class="qf-q">${esc(QUICK[r.state.quick[i]] || "")}</h2>${tfButtons("qf-guess")}</div>`);
+    <h2 class="qf-q">${esc(says[r.state.quick[i]] || "")}</h2>${tfButtons("qf-guess")}</div>`);
   qf.timer = setTimeout(() => {
     // still on this statement (not closed, not already answered): time's up
     if (document.querySelector(`#overlay.open [data-qf=guess][data-i="${i}"]`) && qf.guess.length === i) qfGuess(null);
@@ -512,14 +531,14 @@ function showQuick() {
 }
 
 function qfMine(el) {
-  const r = latestQuick();
+  const r = latestQuick(qf.kind);
   if (!r || qf.round !== r.id) return;
   qf.mine.push(el.dataset.v === "1");
   showQuick();
 }
 
 async function qfGuess(el) {
-  const r = latestQuick();
+  const r = latestQuick(qf.kind);
   // one guess per statement: a tap as the clock runs out (or while the answers are sending) is ignored
   if (!r || qf.round !== r.id || !qf.go || qf.sending) return;
   clearTimeout(qf.timer);
@@ -527,7 +546,7 @@ async function qfGuess(el) {
   if (qf.guess.length < r.state.quick.length) { showQuick(); return; }
   const answer = { mine: [...qf.mine], guess: [...qf.guess] };
   qf.sending = true; // show it's on its way at once: saving and loading both of yours can take a few seconds
-  showSheet(html`${head(NAME.trivia)}<div class="games rd" data-qf="sending"><p class="gm-verdict">Sending your answers…</p></div>`);
+  showSheet(html`${head(nameOf(qf.kind), qf.kind)}<div class="games rd" data-qf="sending"><p class="gm-verdict">Sending your answers…</p></div>`);
   const sent = await step(async () => {
     await api.answerRound({ id: crypto.randomUUID(), round_id: r.id, answer });
     if (answeredBy(r.id, other())) await api.finishRound(r.id);
@@ -539,44 +558,48 @@ async function qfGuess(el) {
 
 // ---------- shared ----------
 export function showRound(kind) {
+  // a naughty one opens only from a naughty screen (naughty.js), so never without the lock
+  if (spicy(kind) && (!["thisthat", "trivia"].includes(baseOf(kind)) || !document.querySelector("#overlay.open [data-naughty]"))) return;
   ({
     sentence: showSentence,
-    thisthat: showThisThat,
+    thisthat: () => showThisThat(kind),
     hunt: showHunt,
     ttt: () => showBoard("ttt"),
     four: () => showBoard("four"),
-    trivia: showQuick
-  })[kind]?.();
+    trivia: () => showQuick(kind)
+  })[baseOf(kind)]?.();
 }
 
-export async function newRound(kind, btn) {
-  const st = kind === "sentence"
+/** heat: "flirty" or "steamy", for a naughty game. */
+export async function newRound(kind, btn, heat = null) {
+  const base = baseOf(kind), hot = spicy(kind) ? (heat === "steamy" ? "steamy" : "flirty") : null;
+  const st = base === "sentence"
     ? { s: pick(STARTERS, 1)[0] }
-    : kind === "thisthat"
-    ? { qs: freshPairs(10) }
-    : kind === "hunt" ? { items: pick(HUNT, 5) }
-    : kind === "trivia" ? { quick: freshPicks("trivia", "quick", QUICK, 10) } : {};
+    : base === "thisthat"
+    ? (hot ? { naughty: hot, qs: freshPicks(kind, "qs", PAIRS[hot], 10, new Set(), hot) } : { qs: freshPairs(10) })
+    : base === "hunt" ? { items: pick(HUNT, 5) }
+    : base === "trivia" ? { ...(hot ? { naughty: hot } : {}), quick: freshPicks(kind, "quick", hot ? STATEMENTS[hot] : QUICK, 10, new Set(), hot) } : {};
   // an unfinished one of the same game is closed first, so there's only ever one going
   const open = latest(kind);
   if (await step(async () => {
     if (open && !open.finished_at) await api.finishRound(open.id);
-    await api.startRound({ id: crypto.randomUUID(), kind, state: st });
+    await api.startRound({ id: crypto.randomUUID(), kind: base, state: st });
   }, btn)) showRound(kind);
 }
 
-/** What's waiting on you in each game: the Games button counts them. */
+/** What's waiting on you in each game: the Games button counts them (the plain games only: naughty ones never show there). */
 export function roundTurn(kind) {
   if (!other()) return false;
-  const r = kind === "trivia" ? latestQuick() : latest(kind);
+  const base = baseOf(kind), r = base === "trivia" ? latestQuick(kind) : latest(kind);
   if (!r || r.finished_at) return false;
-  if (kind === "sentence" || kind === "thisthat" || kind === "trivia") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
-  if (kind === "hunt") { const h = hunt(r); return !h.winner && h.themReady; }
+  if (base === "sentence" || base === "thisthat" || base === "trivia") return answeredBy(r.id, other()) && !answeredBy(r.id, state.userId);
+  if (base === "hunt") { const h = hunt(r); return !h.winner && h.themReady; }
   return boardTurn(kind);
 }
 
 export function roundStatus(kind) {
   if (roundTurn(kind)) return "Your turn";
-  const r = kind === "trivia" ? latestQuick() : latest(kind);
+  const r = baseOf(kind) === "trivia" ? latestQuick(kind) : latest(kind);
   if (!r) return {
     sentence: "Finish the same sentence",
     thisthat: "10 quick picks: do you match?",
@@ -584,7 +607,7 @@ export function roundStatus(kind) {
     ttt: "Three in a row",
     four: "Four in a row",
     trivia: "True or false, against the clock"
-  }[kind];
+  }[baseOf(kind)];
   return r.finished_at ? "Play again" : html`Waiting for ${esc(partnerName())}`;
 }
 
@@ -597,7 +620,7 @@ export function refreshOpenRound() {
 // ---------- taps (data-action) ----------
 export const actions = {
   "round-open": (el) => { showRound(el.dataset.kind); },
-  "round-new": (el) => { newRound(el.dataset.kind, el); },
+  "round-new": (el) => { newRound(el.dataset.kind, el, el.dataset.heat); },
   "board-move": (el) => { boardMove(el); },
   "sentence-send": (el) => { sendSentence(el); },
   "tt-pick": (el) => { ttPick(el); },

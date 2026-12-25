@@ -31,10 +31,12 @@ import { setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
 import { huntPic } from "./rounds.js";
+import { darePic, setNaughtyOn } from "./naughty.js";
 import { pupPicPicked } from "./pups.js";
 
 import * as games from "./games.js";
 import * as rounds from "./rounds.js";
+import * as naughty from "./naughty.js";
 import * as pups from "./pups.js";
 import * as bucket from "./bucket.js";
 import * as letters from "./letters.js";
@@ -140,6 +142,7 @@ const coreActions = {
 // once every file has loaded.
 const FEATURES = [
   games,
+  naughty,
   rounds,
   pups,
   bucket,
@@ -177,6 +180,7 @@ document.addEventListener("change", async (ev) => {
   if (ev.target.matches("[data-cd-pic]")) { cards.cdPicPicked(ev.target); return; }
   if (ev.target.matches("[data-gift-pic]")) { xmas.giftPicPicked(ev.target); return; }
   if (ev.target.matches("[data-hunt-pic]")) { huntPic(ev.target); return; }
+  if (ev.target.matches("[data-dare-pic]")) { darePic(ev.target); return; }
   if (ev.target.matches("[data-blur-for]")) {
     const on = ev.target.checked, t = ev.target.dataset.blurFor;
     if (t === "draft" && draft) draft.blur = on;
@@ -192,6 +196,7 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   if (ev.target.matches("[data-widget]")) { widgetChange(ev.target); render({ quiet: true }); return; }
+  if (ev.target.matches("[data-naughty-on]")) { setNaughtyOn(ev.target.checked); render(); return; }
   if (ev.target.matches("[data-cycle-show]")) {
     setCycleShown(ev.target.checked); render();
     return;

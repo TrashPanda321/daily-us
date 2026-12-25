@@ -8,6 +8,7 @@ import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
 import { gamesButton } from "./games.js";
 import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
+import { naughtyOn } from "./naughty.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
 import { $app, $overlay, APP_VERSION, api, imageUrls, state } from "./state.js";
@@ -381,6 +382,10 @@ export function viewSettings() {
     <div class="card notif group-card"><h2>${icon("box", "📦")} Backups</h2>${exportCard()}${backupCard()}</div>
     ${privacyCard()}
     ${cycleSettingsCard()}
+    <div class="card notif naughty-settings"><h2>${icon("fire", "🔥")} Naughty games</h2>
+      <label class="switch-row holiday-auto"><span><b>Show naughty games</b><span
+          class="muted small">A Naughty section in Games, opened only with your passcode. Only changes it for you.</span></span>
+        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>

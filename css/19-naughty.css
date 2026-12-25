@@ -1,0 +1,32 @@
+/* © 2026 The Daily Us Authors. All rights reserved. See LICENSE. */
+/* The naughty games (app/naughty.js): the row in Games, Flirty or Steamy, the dice, the tease timer, photo dares, the album. */
+.gm-naughty { margin-top: 10px; background: linear-gradient(150deg, var(--accent-soft), var(--bg)); }
+.nt-heats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nt-heats .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.nt-wait { text-align: center; }
+.nt-switch { align-self: center; color: var(--muted); }
+
+.nt-dice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.nt-die { aspect-ratio: 1; display: grid; place-items: center; padding: 10px; border-radius: 22px; text-align: center; font-size: 19px;
+  overflow-wrap: anywhere; color: var(--accent); background: linear-gradient(160deg, var(--card), var(--accent-soft));
+  box-shadow: inset 0 2px 6px rgba(120, 30, 60, .10), 0 6px 16px rgba(120, 30, 60, .12); }
+.nt-dice.rolling .nt-die { animation: nt-tumble .22s ease-in-out infinite alternate; }
+.nt-dice.rolling .nt-die + .nt-die { animation-delay: .11s; }
+@keyframes nt-tumble { from { transform: rotate(-8deg) scale(.96); } to { transform: rotate(8deg) scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .nt-dice.rolling .nt-die { animation: none; } }
+
+.nt-clock { text-align: center; font-size: 46px; font-weight: 700; color: var(--accent); }
+.nt-clock.over { font-family: "Great Vibes", cursive; font-weight: 400; }
+.nt-bar i { animation-name: qf-clock; }
+
+.nt-dare { display: grid; gap: 8px; padding: 14px; margin: 0; }
+.nt-dare small { color: var(--muted); }
+.nt-dare b { font-size: 18px; }
+.nt-snap { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
+.nt-snap input { position: absolute; inset: 0; opacity: 0; }
+
+.nt-album { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nt-pic { all: unset; cursor: pointer; display: grid; gap: 4px; }
+.nt-pic img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: var(--accent-soft); }
+.nt-pic small { color: var(--muted); font-size: 12px; }
+.nt-big { width: 100%; border-radius: 16px; background: var(--accent-soft); min-height: 200px; object-fit: contain; }

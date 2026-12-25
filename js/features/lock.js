@@ -96,7 +96,7 @@ function keypad(bio = false) {
  * "check" asks for the current one (to change or turn off the lock). Resolves true when done,
  * false when cancelled.
  */
-function showScreen(mode, { onForgot } = {}) {
+function showScreen(mode, { onForgot, bio = false } = {}) {
   return new Promise((resolve) => {
     root?.remove();
     root = document.createElement("div");
@@ -131,7 +131,7 @@ function showScreen(mode, { onForgot } = {}) {
           <p class="lk-title">${title()}</p>
           <div class="lk-dots">${dots(0)}</div>
           <p class="lk-msg" aria-live="polite"></p>
-          ${keypad(mode === "unlock" && bioOn())}
+          ${keypad((mode === "unlock" || bio) && bioOn())}
           <div class="lk-foot">
             ${mode === "unlock" && onForgot ? html`<button type="button" class="lk-link-btn" data-lk="forgot">Forgot passcode?</button>` : ""}
             ${mode !== "unlock" ? html`<button type="button" class="lk-link-btn" data-lk="cancel">Cancel</button>` : ""}
@@ -239,7 +239,7 @@ function showScreen(mode, { onForgot } = {}) {
     // fingerprint: asked only when she taps the fingerprint key on the keypad (no pop-up on opening); the passcode stays as the backup
     let bioBusy = false;
     const tryBio = async () => {
-      if (mode !== "unlock" || !bioOn() || bioBusy || busy) return;
+      if ((mode !== "unlock" && !bio) || !bioOn() || bioBusy || busy) return;
       bioBusy = true;
       const shown = root, r = await bioAsk();
       bioBusy = false;
@@ -384,6 +384,13 @@ export function lockIfDue() {
 export async function previewLock() {
   if (root) return false;
   return showScreen("preview");
+}
+/** The second lock (the naughty games): asks for the passcode again, or the fingerprint where it's on, even though
+ *  the app is open. With no passcode yet, you choose one first. Resolves true once it's given. */
+export async function confirmLock() {
+  if (root) return false;
+  if (!lockEnabled()) return showScreen("set");
+  return showScreen("check", { bio: true });
 }
 /** Settings: choose a passcode. */
 export async function setupLock() {
