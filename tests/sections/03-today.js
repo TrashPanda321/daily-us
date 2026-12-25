@@ -186,7 +186,10 @@ section("today", async ({ page, t, go, db, img }) => {
   t("the same-sky and rainy-day lines change from day to day, the same all day", await page.evaluate(async () => {
     const { weatherWords } = await import("/js/app/weather.js");
     const a = { temp: 60, rain: 0 }, wet = { temp: 60, rain: 80 }, same = weatherWords(a, a).text;
-    return same === weatherWords(a, a).text && /\w/.test(weatherWords(wet, wet).text) && /sky|weather|clouds|forecast/i.test(same);
+    const { partnerName } = await import("/js/app/helpers.js"), n = partnerName(), warm = { temp: 70, rain: 0 }, cold = { temp: 50, rain: 0 };
+    return same === weatherWords(a, a).text && /\w/.test(weatherWords(wet, wet).text) && /sky|weather|clouds|forecast/i.test(same)
+      && weatherWords(a, wet).text.includes(n) && weatherWords(wet, a).text.includes(n)
+      && /10°/.test(weatherWords(a, warm).text) && /warm/i.test(weatherWords(a, warm).text) && /10°/.test(weatherWords(a, cold).text) && /cool/i.test(weatherWords(a, cold).text);
   }));
   t("the weather picture sits with its words, not off on its own", await page.$$eval(".wx-line > *", (els) => els.length === 2 && els[0].classList.contains("wx-words")));
   await page.click(".wx-line"); await page.waitForSelector("#overlay.open .wx-src");
