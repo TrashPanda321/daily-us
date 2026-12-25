@@ -90,12 +90,14 @@ const heading = (g) => (g.title || "").trim() || "Merry Christmas";
 const message = (g) => (g.body || "").trim();
 
 let root = null;
+// While a gift (#xmas) is on screen nothing else pops up over or under it: a countdown's party, new photos, drawings.
 export function closeChristmas() {
   if (!root) return;
   removeEventListener("resize", root.fit);
   root.remove();
   root = null;
   if (!document.querySelector("#overlay.open, .editor, #review")) document.body.classList.remove("no-scroll");
+  document.dispatchEvent(new Event("daily-us-gift-closed")); // what waited for it comes now (main.js)
 }
 
 /** Plays it: present → unwrap → tree with ornaments → presents under it → the message → Today. */

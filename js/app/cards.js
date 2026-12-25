@@ -89,7 +89,7 @@ const hasSecret = (c) => surpriseFrom(c).length > 0;
 export const mySecret = (c) => state.cdSecrets.find((s) => s.countdown_id === c?.id && s.user_id === state.userId);
 const fromWho = (ids) => ids.length > 1 ? "you both" : ids[0] === state.userId ? "you" : partnerName();
 function celebrate() {
-  if (document.querySelector(".cd-party") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode
+  if (document.querySelector(".cd-party, #xmas") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode or a gift
   const t = today(), done = celebrated();
   const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(x.id));
   if (!c) return;

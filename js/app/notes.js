@@ -225,7 +225,7 @@ export let drawingShowing = false;
 export const drawingsSeen = new Set();
 /** Pops up (and plays) any new drawing from your partner when you open the app. */
 export async function showNewDrawings() {
-  if (drawingShowing || !state.userId || document.visibilityState !== "visible") return;
+  if (drawingShowing || !state.userId || document.visibilityState !== "visible" || document.querySelector("#xmas")) return; // a gift first: this runs again after it
   drawingShowing = true;
   try { await afterUpdateCheck(); } finally { drawingShowing = false; } // a newer version reloads first
   if (isReloading() || document.visibilityState !== "visible") return;

@@ -72,6 +72,9 @@ async function onSignedIn() {
   setTimeout(() => { backupOnOpen(); checkHandovers(); }, 15000); // the weekly backup on this phone, once the app has settled
 }
 
+// A gift on screen holds back the pop-ups that come on opening (drawings, then photos added to earlier days); they come once it's done.
+document.addEventListener("daily-us-gift-closed", () => { showNewDrawings(); });
+
 let signingIn = null; // avoid running the sign-in load twice at startup
 const ensureSignedIn = () => (signingIn ||= onSignedIn());
 document.addEventListener("daily-us-code-ok", () => { signingIn = null; ensureSignedIn(); });

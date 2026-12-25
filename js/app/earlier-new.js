@@ -34,7 +34,7 @@ export async function showEarlierNew() {
   if (!state.userId || document.visibilityState !== "visible") return;
   await afterUpdateCheck();
   if (isReloading() || document.visibilityState !== "visible") return;
-  if (document.querySelector(".editor") || $overlay.classList.contains("open")) return; // don't interrupt; next time
+  if (document.querySelector(".editor, #xmas") || $overlay.classList.contains("open")) return; // don't interrupt (a gift: right after it); next time
   const seen = shownIds();
   const items = earlierNew().filter((i) => !seen.has(i.id));
   if (!items.length) return;
