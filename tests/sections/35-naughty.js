@@ -97,12 +97,14 @@ section("naughty", async ({ page, t, go, img }) => {
   const pairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.steamy.flat());
   t("This or that: steamy picks", pairs.includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
   t("each pick asks its question above the two answers", !!(await page.textContent("#overlay .tt-q").catch(() => "")).trim());
-  t("cards: every one still picked has a question, no retired one is ever picked, old rounds keep their words", await page.evaluate(async () => {
+  t("cards: 100+ per game and heat, every one still picked has a question, no retired one is ever picked, old rounds keep their words", await page.evaluate(async () => {
     const { PAIRS, STATEMENTS, DARES, RETIRED, freshCard } = await import("/js/app/naughty-decks.js");
     const asks = ["flirty", "steamy"].every((h) => PAIRS[h].every((c, i) => RETIRED.pairs[h].has(i) || (c.length === 3 && c.every(Boolean))));
     const never = ["flirty", "steamy"].every((h) => [[PAIRS, "pairs"], [STATEMENTS, "statements"], [DARES, "dares"]]
       .every(([deck, k]) => Array.from({ length: 200 }, () => freshCard(deck[h], RETIRED[k][h])).every((i) => !RETIRED[k][h].has(i))));
-    return asks && never && PAIRS.steamy[0][0] === "Lights on";
+    const live = (deck, k, h) => deck[h].filter((_, i) => !RETIRED[k][h].has(i)).length;
+    const enough = ["flirty", "steamy"].every((h) => live(PAIRS, "pairs", h) >= 100 && live(STATEMENTS, "statements", h) >= 100 && live(DARES, "dares", h) >= 40);
+    return asks && never && enough && PAIRS.steamy[0][0] === "Lights on";
   }));
   t("a round's picks are all cards with questions", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat" && r.state.naughty)
     .every((r) => r.state.qs.every((q) => q >= 24))));
