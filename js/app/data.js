@@ -14,6 +14,7 @@ import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
 import { setExtrasRows, setRows, setScreen } from "./store.js";
+import { clearEventPupTags } from "./event-photos.js";
 import { checkAppUpdate } from "./update.js";
 import { keepTimeZone } from "./push.js";
 
@@ -59,7 +60,7 @@ export async function loadAll() {
     if (replies) setRows("cdReplies", replies); // missing (SQL not run yet): no answer box
     if (rounds) { setRows("rounds", rounds); refreshOpenRound(); refreshNaughty(); }
     if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); setRows("gameSets", games.sets || {}); }
-    if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); }
+    if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); clearEventPupTags(); }
     if (bucket) setRows("bucket", bucket);
     if (letters) setRows("letters", letters);
     if (gifts) setRows("gifts", gifts); // missing (SQL not run yet): no gift

@@ -22,7 +22,7 @@ import { viewer } from "./viewer.js";
 import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { addRow, allExtras, keepRows, setExtrasRows, setScreen } from "./store.js";
+import { addRow, allExtras, keepRows, resplitExtras, setExtrasRows, setScreen } from "./store.js";
 
 // ---------- overlays ----------
 
@@ -148,6 +148,7 @@ export async function post() {
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     keepRows("photos", (p) => !(p.user_id === photo.user_id && p.day === photo.day));
     addRow("photos", photo, { first: true });
+    resplitExtras(); // event photos picked for this day were waiting for it
     if (day === today()) closeReminders();
     if (previous) {
       setExtrasRows((await api.listExtras().catch(() => null)) || allExtras());

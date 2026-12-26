@@ -3,13 +3,13 @@
 // Memories → Events) and off the rest of the app, unless their owner taps "Save to day" (then they're on that day too,
 // the way a Pups photo is in its day and in Pups). Kept apart by setExtrasRows (store.js).
 import { api, state } from "./state.js";
-import { esc, fmtDay, friendlyError, itemsOf, toast } from "./helpers.js";
+import { esc, fmtDay, friendlyError, itemsOf, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { render, thumb } from "./views.js";
 import { openViewer, renderViewer, viewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { keepRows, putRow } from "./store.js";
+import { keepRows, putRow, resplitExtras, waitingForDay } from "./store.js";
 import { extraAccept } from "./media.js";
 import { logFailure } from "./errors.js";
 
@@ -31,10 +31,10 @@ const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
 // Same two ways in as Today: the album (photos or videos, several at once), or Take, which asks Photo or Video
 // (Android's camera only opens in photo mode otherwise). Each opens the camera once; after adding you're back here,
 // so the next shot is one tap away.
-const addButton = (c) => { const off = state.adding ? "disabled" : "";
+const addButton = (c) => { const off = state.adding ? "disabled" : "", day = today();
   return html`<label class="btn small add-more ${off}">${icon("library", "🖼️")} Add photos or videos<input class="file" type="file"
-      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"></label>
-    <button class="btn small add-more ${off}" data-action="take-choice" data-day="${esc(c.day)}" data-countdown="${esc(c.id)}">${icon("camera",
+      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>
+    <button class="btn small add-more ${off}" data-action="take-choice" data-day="${esc(day)}" data-countdown="${esc(c.id)}">${icon("camera",
       "📷")} Take a photo or video</button>`; };
 const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
@@ -77,11 +77,20 @@ export function viewEvents() {
       <span class="event-peek">${list.slice(0, 4).map((e) => html`<img alt="" data-path="${esc(e.path)}">`).joinHtml("")}</span></button>`; }).joinHtml("")}</section>`;
 }
 
+/** Event photos aren't for Pups: take off any of your Pups tags on one (the button wrongly showed on them before). */
+export function clearEventPupTags() {
+  const mine = new Set(state.eventPhotos.map((e) => e.id));
+  for (const t of state.pupTags.filter((x) => mine.has(x.item_id) && x.tagged_by === state.userId)) {
+    api.untagPup(t.item_id).then(() => keepRows("pupTags", (x) => x.item_id !== t.item_id)).catch(logFailure("event: clear a pups tag"));
+  }
+}
+
 /** The viewer's button on your own event photos: pin it to its day too, or take it back off. */
 export function dayButton(item) {
   if (!item?.countdown_id || item.user_id !== state.userId) return "";
+  const label = !item.on_home ? "Save to day" : waitingForDay(item) ? "Waiting for the day's photo" : "On the day";
   return html`<button class="va ${item.on_home ? "pup-on" : ""}" data-action="event-day" data-id="${esc(item.id)}"><b
-      class="va-ic">${icon("calendar", "📅")}</b><span class="va-tx">${item.on_home ? "On the day" : "Save to day"}</span></button>`;
+      class="va-ic">${icon("calendar", "📅")}</b><span class="va-tx">${label}</span></button>`;
 }
 
 async function toggleDay(id) {
@@ -91,9 +100,10 @@ async function toggleDay(id) {
     const row = { ...e, on_home: !e.on_home };
     await api.update("extras", id, { on_home: row.on_home });
     putRow("eventPhotos", row);
-    if (row.on_home) putRow("extras", row); else keepRows("extras", (x) => x.id !== id);
+    resplitExtras(); // on the day now, or waiting for that day's first photo
     for (const v of viewer?.items || []) if (v.id === id) v.on_home = row.on_home;
-    toast(row.on_home ? "Saved to the day 📅" : "Only in the event now");
+    toast(!row.on_home ? "Only in the event now" : waitingForDay(row) ? "Saved 📅 It goes on the day once that day's photo is taken"
+      : "Saved to the day 📅");
     render(); if (viewer) renderViewer();
   } catch (err) { logFailure("event: save to day")(err); toast(friendlyError(err)); }
 }

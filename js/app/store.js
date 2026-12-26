@@ -15,11 +15,16 @@ const sameId = (a, b) => a.id === b.id;
  *  off the rest of the app, unless saved to the day (on_home), when they're in both (supabase/done/countdown-photos.sql,
  *  event-home.sql). */
 export function setExtrasRows(rows) {
-  state.extras = rows.filter((e) => !e.countdown_id || e.on_home);
+  state.extras = rows.filter((e) => !e.countdown_id || (e.on_home && !waitingForDay(e)));
   state.eventPhotos = rows.filter((e) => e.countdown_id);
 }
+/** A picked event photo waits until its owner's daily photo for that day is up (an event that runs past midnight
+ *  starts the next day: its photos from then on go to that day once its first daily picture is taken). */
+export const waitingForDay = (e) => !state.photos.some((p) => p.user_id === e.user_id && p.day === e.day);
 /** All the extra photos, event ones included, once each. */
-export const allExtras = () => [...state.extras, ...state.eventPhotos.filter((e) => !e.on_home)];
+export const allExtras = () => [...state.extras.filter((e) => !e.countdown_id), ...state.eventPhotos]; // event photos: their own list is the latest
+/** Sorts the extras again after the daily photos change (a waiting event photo may be due now). */
+export const resplitExtras = () => setExtrasRows(allExtras());
 
 /** Replaces the whole value (a fresh load). */
 export function setRows(name, value) { state[name] = value; }

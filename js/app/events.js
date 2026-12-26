@@ -63,7 +63,7 @@ import * as eventPhotos from "./event-photos.js";
 import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure, note as noteStep } from "./errors.js";
-import { addRow, keepRows, putRow, setScreen } from "./store.js";
+import { addRow, keepRows, putRow, resplitExtras, setScreen } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
 
@@ -126,6 +126,7 @@ const coreActions = {
     try {
       await api.deletePhoto(photo);
       keepRows("photos", (p) => p.id !== photo.id);
+      resplitExtras();
       closeOverlay(); render(); toast("Deleted");
     } catch (e) { toast(friendlyError(e)); }
   },

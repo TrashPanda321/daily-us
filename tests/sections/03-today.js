@@ -151,9 +151,11 @@ section("today", async ({ page, t, go, db, img }) => {
   const ev = await page.evaluate(async () => {
     const { state, api } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), store = await import("/js/app/store.js");
     const views = await import("/js/app/views.js"), ep = await import("/js/app/event-photos.js");
-    const row = (id, cd, home = false) => ({ id, day: today(), user_id: state.userId, path: `${id}.jpg`, created_at: new Date().toISOString(),
+    const mine = state.photos.find((p) => p.user_id === state.userId), dayOf = mine?.day || today();
+    const row = (id, cd, home = false) => ({ id, day: dayOf, user_id: state.userId, path: `${id}.jpg`, created_at: new Date().toISOString(),
       countdown_id: cd, on_home: home });
-    const was = store.allExtras();
+    const was = store.allExtras(), photosWas = state.photos;
+    // on a day whose own photo is up, picked event photos go straight on (waiting is checked below)
     api.db.extras = [...(api.db.extras || []), row("ev-1", "now"), row("ev-2", "now", true)];
     store.setExtrasRows([...was, row("ev-1", "now"), row("ev-2", "now", true)]);
     const onDay = state.extras.map((e) => e.id), inEvent = state.eventPhotos.map((e) => e.id);
@@ -165,13 +167,29 @@ section("today", async ({ page, t, go, db, img }) => {
     await ep.actions["event-day"]({ dataset: { id: "ev-1" } });
     const offAgain = !state.extras.some((e) => e.id === "ev-1") && state.eventPhotos.some((e) => e.id === "ev-1");
     const tabs = String(views.memoriesSwitcher()), list = String(ep.viewEvents());
+    // after midnight the event's photos belong to the new day: a picked one waits for that day's first photo
+    state.photos = photosWas.filter((p) => !(p.user_id === state.userId && p.day === "2099-02-02"));
+    store.setExtrasRows([...was, { ...row("ev-3", "now", true), day: "2099-02-02" }]);
+    const waits = !state.extras.some((e) => e.id === "ev-3") && /Waiting for the day/.test(String(ep.dayButton(state.eventPhotos.find((e) => e.id === "ev-3"))));
+    state.photos = [...state.photos, { id: "main-2099", user_id: state.userId, day: "2099-02-02", path: "y.jpg" }];
+    store.resplitExtras();
+    const thenShows = state.extras.some((e) => e.id === "ev-3") && state.eventPhotos.some((e) => e.id === "ev-3");
+    const vw = await import("/js/app/viewer.js");
+    vw.openViewer([{ ...row("ev-1", "now"), path: photosWas[0]?.path, kind: "extra" }], 0);
+    await new Promise((r) => setTimeout(r, 300));
+    const acts = document.querySelector(".v-actions");
+    const noPups = !!acts && !acts.querySelector("[data-action=pup-tag]") && acts.querySelector(".va")?.dataset.action === "event-day";
+    vw.closeViewer();
+    state.photos = photosWas;
     store.setExtrasRows(was);
-    return { onDay, inEvent, part, btnMine, btnTheirs, btnNormal, savedNow, offAgain, tabs, list };
+    return { onDay, inEvent, part, btnMine, btnTheirs, btnNormal, savedNow, offAgain, tabs, list, waits, thenShows, noPups };
   });
   t("event photos stay off the day unless saved to it", !ev.onDay.includes("ev-1") && ev.onDay.includes("ev-2") && ev.inEvent.includes("ev-1") && ev.inEvent.includes("ev-2"));
   t("the countdown shows its event photos, Add and See all", /ev-1/.test(ev.part) && /ev-2/.test(ev.part) && /data-countdown="now"/.test(ev.part) && /event-open/.test(ev.part));
   t("Save to day: only on your own event photos", /Save to day/.test(ev.btnMine) && !ev.btnTheirs && !ev.btnNormal);
   t("Save to day puts it on the day (still in the event), and back off", ev.savedNow && ev.offAgain);
+  t("event photos have no Pups button, and Save to day comes first", ev.noPups);
+  t("a picked event photo from after midnight waits for that day's first photo, then shows as an extra", ev.waits && ev.thenShows);
   t("Memories has an Events tab listing the event", /data-view="events"/.test(ev.tabs) && /Christmas/.test(ev.list));
   t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
   // answering their surprise: a box under theirs, none under yours (which waits for their answer)

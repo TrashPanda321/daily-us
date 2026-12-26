@@ -117,6 +117,7 @@ export function renderViewer() {
       ${item.caption ? html`<p>${esc(item.caption)}</p>` : ""}
       ${placeLine(item)}
       <div class="v-actions">
+        ${item.countdown_id ? dayButton(item) : ""}
         ${item.audio_path ? html`<button class="va voice-play" data-action="play-voice" data-path="${esc(item.audio_path)}">${voiceLabel()}</button>` : ""}
         ${covered
           ? ""
@@ -125,8 +126,7 @@ export function renderViewer() {
           ? html`<b class="va-ic">${icon("check", "✓")}</b><span class="va-tx">Saved</span>`
           : html`<b class="va-ic">${icon("phone", "📲")}</b><span
             class="va-tx">Save</span>`}</button>`}
-        ${covered || puzzle ? "" : pupButton(item)}
-        ${dayButton(item)}
+        ${item.countdown_id || covered || puzzle ? "" : pupButton(item)}
         ${mineItem && !item.video_path
           ? html`<button class="va" data-action="edit-item"
             data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>`
