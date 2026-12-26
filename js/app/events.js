@@ -60,6 +60,7 @@ import * as savePhotos from "./save-photos.js";
 import * as restore from "./restore.js";
 import * as account from "./account.js";
 import * as eventPhotos from "./event-photos.js";
+import * as adventures from "./adventures.js";
 import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure, note as noteStep } from "./errors.js";
@@ -170,6 +171,7 @@ const FEATURES = [
   restore,
   account,
   eventPhotos,
+  adventures,
   widget
 ];
 let ACTIONS = null;

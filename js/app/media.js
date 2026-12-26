@@ -72,11 +72,10 @@ export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov
 export const isAndroid = /Android/i.test(navigator.userAgent);
 export function askPhotoOrVideo() { return isAndroid; }
 
-export function openTakeChoice(day, countdown = null) {
-  const tag = html`data-pick-extra data-day="${day}"${countdown ? html` data-countdown="${countdown}"` : ""}`;
-  const cancel = countdown ? html`data-action="event-back" data-id="${countdown}"` : html`data-action="close-overlay"`;
+export function openTakeChoice(day) {
+  const tag = html`data-pick-extra data-day="${day}"`;
   openOverlay(html`
-    <div class="sheet-head"><button class="link" ${cancel}>Cancel</button><b>${countdown ? "Take a photo or video" : "Take another"}</b><span></span></div>
+    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
     <div class="take-choice">
       <label class="btn primary">${icon("camera", "📷")} Photo
         <input class="file" type="file" accept="image/*" capture="environment" ${tag}></label>
@@ -84,6 +83,20 @@ export function openTakeChoice(day, countdown = null) {
         <input class="file" type="file" accept="video/*" capture="environment" ${tag}></label>
     </div>
     <p class="muted small take-hint">Videos can be up to 30 seconds.</p>`);
+}
+
+/** Android, adding to an event: Camera or Album for a photo or a video (the album alone is all Android offers otherwise). */
+export function openEventSource(kind, day, countdown) {
+  const accept = kind === "video" ? "video/*" : "image/*", tag = html`data-pick-extra data-day="${day}" data-countdown="${countdown}"`;
+  openOverlay(html`
+    <div class="sheet-head"><button class="link" data-action="event-back" data-id="${countdown}">Cancel</button><b>${kind === "video"
+      ? "Add video" : "Add photo"}</b><span></span></div>
+    <div class="take-choice">
+      <label class="btn primary">${icon(kind === "video" ? "video" : "camera", kind === "video" ? "🎥" : "📷")} Camera
+        <input class="file" type="file" accept="${accept}" capture="environment" ${tag}></label>
+      <label class="btn primary">${icon("library", "🖼️")} Album
+        <input class="file" type="file" accept="${accept}" ${kind === "video" ? "" : "multiple"} ${tag}></label>
+    </div>${kind === "video" ? html`<p class="muted small take-hint">Videos can be up to 30 seconds.</p>` : ""}`);
 }
 
 /** Photos go to the photo review; a video goes to the clip screen (one at a time). */

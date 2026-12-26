@@ -23,6 +23,12 @@ export function setExtrasRows(rows) {
 export const waitingForDay = (e) => !state.photos.some((p) => p.user_id === e.user_id && p.day === e.day);
 /** All the extra photos, event ones included, once each. */
 export const allExtras = () => [...state.extras.filter((e) => !e.countdown_id), ...state.eventPhotos]; // event photos: their own list is the latest
+/** An extra photo by id, from the home list or an event. */
+export const findExtra = (id) => state.extras.find((x) => x.id === id) || state.eventPhotos.find((x) => x.id === id);
+/** Puts back a changed extra: an event photo goes in its event's list (and on home again if saved there). */
+export function putExtra(row) {
+  if (row.countdown_id) { putRow("eventPhotos", row); resplitExtras(); } else putRow("extras", row);
+}
 /** Sorts the extras again after the daily photos change (a waiting event photo may be due now). */
 export const resplitExtras = () => setExtrasRows(allExtras());
 

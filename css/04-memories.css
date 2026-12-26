@@ -105,5 +105,5 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .event-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 14px; }
 .event-grid .thumb { width: 100%; height: auto; aspect-ratio: 1; }
 .cd-photos .link { margin-top: 8px; }
-.event-adds { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.event-adds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .event-adds .add-more { margin: 0; width: 100%; }

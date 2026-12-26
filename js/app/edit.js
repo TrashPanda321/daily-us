@@ -16,7 +16,7 @@ import { render } from "./views.js";
 import { voiceButton } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { setScreen } from "./store.js";
+import { findExtra, putExtra, putRow, setScreen } from "./store.js";
 
 // ---------- editing a photo you already shared ----------
 
@@ -126,9 +126,8 @@ export async function saveEdit() {
   try {
     const updated = await api.updateItem(e.kind, e.item, changes);
     if (e.blob) imageUrls.set(updated.path, e.url);
-    const list = e.kind === "main" ? state.photos : state.extras;
-    const i = list.findIndex((x) => x.id === updated.id);
-    if (i >= 0) list[i] = updated;
+    if (e.kind === "main") putRow("photos", updated);
+    else putExtra(updated); // an event photo stays in its event
     toast("Saved 💗");
   } catch (err) {
     toast(`Couldn't save: ${friendlyError(err)}. Your changes are still here, tap Save to try again.`, 6000);
@@ -145,8 +144,7 @@ export async function saveEdit() {
 // ---------- taps (data-action) ----------
 export const actions = {
   "edit-item": (el) => {
-    const list = el.dataset.kind === "main" ? state.photos : state.extras;
-    const found = list.find((x) => x.id === el.dataset.id);
+    const found = el.dataset.kind === "main" ? state.photos.find((x) => x.id === el.dataset.id) : findExtra(el.dataset.id);
     if (found) openEditItem({ ...found, kind: el.dataset.kind });
   },
   "edit-decorate": () => { editDecorate(); },

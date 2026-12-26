@@ -7,10 +7,13 @@ import { esc, fmtDay, friendlyError, itemsOf, toast, today } from "./helpers.js"
 import { openOverlay } from "./compose.js";
 import { render, thumb } from "./views.js";
 import { openViewer, renderViewer, viewer } from "./viewer.js";
-import { emojiArt, icon } from "../features/look.js";
+import { badgeArt, emojiArt, icon } from "../features/look.js";
+import { eventMilestones } from "../features/daily.js";
+import { MS_KEY } from "./cards.js";
+import { adventuresCard, setMedalList } from "./adventures.js";
 import { html } from "../features/html.js";
 import { keepRows, putRow, resplitExtras, waitingForDay } from "./store.js";
-import { extraAccept } from "./media.js";
+import { isAndroid, openEventSource } from "./media.js";
 import { logFailure } from "./errors.js";
 
 // Where adding should come back to: the countdown's own sheet or the event page in Memories.
@@ -28,14 +31,15 @@ const locked = (e) => e.user_id !== state.userId && !itemsOf(e.day, state.userId
 const ofEvent = (id) => state.eventPhotos.filter((e) => e.countdown_id === id).sort(byTime);
 const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
 
-// Same two ways in as Today: the album (photos or videos, several at once), or Take, which asks Photo or Video
-// (Android's camera only opens in photo mode otherwise). Each opens the camera once; after adding you're back here,
-// so the next shot is one tap away.
+// Add photo / Add video. The iPhone offers the camera or the library by itself; Android opens only the album unless
+// the camera is asked for, so there each button first asks Camera or Album (openEventSource, media.js).
 const addButton = (c) => { const off = state.adding ? "disabled" : "", day = today();
-  return html`<label class="btn small add-more ${off}">${icon("library", "🖼️")} Add photos or videos<input class="file" type="file"
-      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>
-    <button class="btn small add-more ${off}" data-action="take-choice" data-day="${esc(day)}" data-countdown="${esc(c.id)}">${icon("camera",
-      "📷")} Take a photo or video</button>`; };
+  const one = (kind, ic, emoji, label, accept) => isAndroid
+    ? html`<button class="btn small add-more ${off}" data-action="event-source" data-kind="${kind}" data-day="${esc(day)}"
+        data-countdown="${esc(c.id)}">${icon(ic, emoji)} ${label}</button>`
+    : html`<label class="btn small add-more ${off}">${icon(ic, emoji)} ${label}<input class="file" type="file" accept="${accept}"
+        ${kind === "photo" ? "multiple" : ""} data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>`;
+  return html`${one("photo", "camera", "📷", "Add photo", "image/*")}${one("video", "video", "🎥", "Add video", "video/*")}`; };
 const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
   return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };
@@ -66,12 +70,55 @@ export function openEvent(id) {
     </div>`);
 }
 
+// ---------- event milestones (events only) ----------
+/** What the event medals count, from event photos and their reactions only. */
+export function eventStats() {
+  const evs = state.countdowns.filter((c) => ofEvent(c.id).length), ids = new Set(state.eventPhotos.map((e) => e.id));
+  const hour = (e) => (e.created_at ? new Date(e.created_at).getHours() : 12);
+  return {
+    adventures: evs.length, photos: state.eventPhotos.length,
+    midnight: evs.filter((c) => ofEvent(c.id).some((e) => e.day > c.day)).length,
+    late: state.eventPhotos.filter((e) => hour(e) >= 2 && hour(e) < 6).length,
+    home: state.eventPhotos.filter((e) => e.on_home).length,
+    reactions: state.reactions.filter((r) => ids.has(r.item_id)).length,
+    winter: evs.filter((c) => [12, 1, 2].includes(Number(c.day.slice(5, 7)))).length,
+    both: evs.filter((c) => new Set(ofEvent(c.id).map((e) => e.user_id)).size >= 2).length,
+  };
+}
+/** Each event medal and whether you have it; once earned it stays (the same synced seen list as the other milestones). */
+export function eventMedals() {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(MS_KEY)) || []; } catch {} // unreadable: only what the counts say
+  return eventMilestones(eventStats()).map((m) => (m.got || !seen.includes(m.id) ? m : { ...m, got: true }));
+}
+setMedalList(eventMedals);
+function medalsRow() {
+  const ms = eventMedals(), got = ms.filter((m) => m.got), left = ms.filter((m) => !m.got);
+  const one = (m, next) => html`<button class="badge ${m.got ? "" : "next"}" data-action="event-medal" data-id="${m.id}"><span>${badgeArt(m.id,
+    m.icon)}</span><small>${next ? "Next: " : ""}${esc(m.title)}</small></button>`;
+  return html`<section class="card milestones"><div class="ms-head"><b>Adventure medals</b><span class="muted">${got.length} / ${ms.length}</span></div>
+    <div class="ms-row">${got.map((m) => one(m, false)).joinHtml("")}${left.map((m, i) => one(m, !i)).joinHtml("")}</div></section>`;
+}
+function openMedal(id) {
+  const m = eventMedals().find((x) => x.id === id);
+  if (!m) return;
+  const have = m.got ? m.goal : Math.min(m.have, m.goal), pct = Math.round((have / m.goal) * 100);
+  openOverlay(html`
+    <div class="sheet-head"><span></span><b>Adventure medal</b><button class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll"><div class="card ms-page ${m.got ? "got" : ""}">
+      <span class="ms-big">${badgeArt(m.id, m.icon)}</span><h2>${esc(m.title)}</h2>
+      <p class="ms-status">${m.got ? "Earned 🎉" : "Not yet"}</p>
+      <div class="ms-bar"><i style="width:${pct}%"></i></div>
+      <p class="muted">${esc(m.how)}: <b>${m.have.toLocaleString()}</b> of ${m.goal.toLocaleString()}</p>
+    </div></div>`);
+}
+
 /** Memories → Events: each event that has photos, newest first. */
 export function viewEvents() {
   const events = state.countdowns.filter((c) => ofEvent(c.id).length).sort((a, b) => b.day.localeCompare(a.day));
   if (!events.length) return html`<div class="card hint"><span>${icon("camera", "📷")} Photos you add on a countdown once it's here
     show up here, one album for each event.</span></div>`;
-  return html`<section class="events">${events.map((c) => { const list = shownOf(c.id);
+  return html`${adventuresCard()}${medalsRow()}<section class="events">${events.map((c) => { const list = shownOf(c.id);
     return html`<button class="card event-card" data-action="event-open" data-id="${esc(c.id)}">
       <b>${emojiArt(c.emoji)} ${esc(c.title)}</b><span class="muted small">${esc(fmtDay(c.day))} · ${ofEvent(c.id).length} photo${ofEvent(c.id).length === 1 ? "" : "s"}</span>
       <span class="event-peek">${list.slice(0, 4).map((e) => html`<img alt="" data-path="${esc(e.path)}">`).joinHtml("")}</span></button>`; }).joinHtml("")}</section>`;
@@ -88,9 +135,9 @@ export function clearEventPupTags() {
 /** The viewer's button on your own event photos: pin it to its day too, or take it back off. */
 export function dayButton(item) {
   if (!item?.countdown_id || item.user_id !== state.userId) return "";
-  const label = !item.on_home ? "Save to day" : waitingForDay(item) ? "Waiting for the day's photo" : "On the day";
+  const label = !item.on_home ? "Save to home" : waitingForDay(item) ? "Waiting for the day's photo" : "On home";
   return html`<button class="va ${item.on_home ? "pup-on" : ""}" data-action="event-day" data-id="${esc(item.id)}"><b
-      class="va-ic">${icon("calendar", "📅")}</b><span class="va-tx">${label}</span></button>`;
+      class="va-ic">${icon("home", "🏠")}</b><span class="va-tx">${label}</span></button>`;
 }
 
 async function toggleDay(id) {
@@ -102,8 +149,8 @@ async function toggleDay(id) {
     putRow("eventPhotos", row);
     resplitExtras(); // on the day now, or waiting for that day's first photo
     for (const v of viewer?.items || []) if (v.id === id) v.on_home = row.on_home;
-    toast(!row.on_home ? "Only in the event now" : waitingForDay(row) ? "Saved 📅 It goes on the day once that day's photo is taken"
-      : "Saved to the day 📅");
+    toast(!row.on_home ? "Only in the event now" : waitingForDay(row) ? "Saved 🏠 It goes on home once that day's photo is taken"
+      : "Saved to home 🏠");
     render(); if (viewer) renderViewer();
   } catch (err) { logFailure("event: save to day")(err); toast(friendlyError(err)); }
 }
@@ -113,4 +160,6 @@ export const actions = {
   "event-photo": (el) => { openViewer(shownOf(el.dataset.cd).map((e) => ({ ...e, kind: "extra" })), Number(el.dataset.i) || 0); },
   "event-day": (el) => { toggleDay(el.dataset.id); },
   "event-back": (el) => { backToEvent(el.dataset.id); },
+  "event-medal": (el) => { openMedal(el.dataset.id); },
+  "event-source": (el) => { openEventSource(el.dataset.kind, el.dataset.day, el.dataset.countdown); },
 };

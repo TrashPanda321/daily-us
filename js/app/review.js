@@ -30,7 +30,9 @@ function yearItems(y) {
 export const reviewYears = () => [...new Set(state.photos.map((p) => Number(p.day.slice(0, 4))))]
   .filter((y) => yearItems(y).length >= 3).sort((a, b) => b - a);
 
-const loves = (i) => reactionsFor(i.id).length;
+// Reactions on event photos stay with the event (they count in Our adventures, not here), even on one saved to home.
+const eventIds = () => new Set(state.eventPhotos.map((e) => e.id));
+const loves = (i) => (i.countdown_id ? 0 : reactionsFor(i.id).length);
 const byLove = (a, b) => loves(b) - loves(a) || (a.created_at || "").localeCompare(b.created_at || "");
 const byTime = (a, b) => a.day.localeCompare(b.day) || (a.created_at || "").localeCompare(b.created_at || "");
 const pic = (i, cls = "") => html`<img class="${cls}" alt="" data-path="${esc(i.path)}">`;
@@ -66,7 +68,7 @@ function awards(y) {
     : null;
   const list = [
     win("Early bird", "🌅", "posted first", count(first, (x) => x)),
-    win("Reaction royalty", "😍", "reactions given", count(state.reactions.filter((r) => inYear(y, r)), (r) => r.user_id)),
+    win("Reaction royalty", "😍", "reactions given", count(((ev) => state.reactions.filter((r) => inYear(y, r) && !ev.has(r.item_id)))(eventIds()), (r) => r.user_id)),
     win("Chatterbox", "💬", "messages sent", count(state.messages.filter((m) => inYear(y, m)), (m) => m.from_user)),
     win("Voice of the year", "🎙️", "voice notes", count(yearItems(y).filter((i) => i.audio_path), (i) => i.user_id)),
   ].filter(Boolean);
@@ -138,7 +140,7 @@ function slides(y) {
 // ---------- the collage: our year on one picture, a favorite from each month ----------
 let readyYear = null; // made, but the phone wanted another tap before it would share it
 async function saveYear(y, button) {
-  const name = `daily-us-${y}-in-review.jpg`;
+  const name = `daily-us-our-${y}.jpg`;
   if (readyYear?.name === name) {
     if (await saveBlob(readyYear.blob, name) !== "blocked") readyYear = null;
     return;
@@ -194,8 +196,11 @@ async function drawYear(y) {
 let root = null;
 /** Plays the year. Tap the right side for next, the left side for back. With the slideshow's music when it was opened by a tap. */
 export function playReview(y, { sound = true } = {}) {
+  playStory(slides(y), (button) => saveYear(y, button), { sound });
+}
+/** Plays a story of slides (the year, or Our adventures); the last slide's Save button calls onSave. */
+export function playStory(list, onSave, { sound = true } = {}) {
   closeReview();
-  const list = slides(y);
   root = document.createElement("div");
   root.id = "review";
   root.innerHTML = html`<div class="rv-bars">${list.map(() => html`<i><b></b></i>`).joinHtml("")}</div>
@@ -227,7 +232,7 @@ export function playReview(y, { sound = true } = {}) {
     const b = e.target.closest("[data-rv]")?.dataset.rv;
     if (b === "close") { closeReview(); return; }
     if (b === "sound") { setSound(!music); return; }
-    if (b === "save") { saveYear(y, e.target.closest("button")); return; }
+    if (b === "save") { onSave(e.target.closest("button")); return; }
     go(e.clientX < window.innerWidth / 3 ? at - 1 : at + 1);
   });
   root.stop = () => { clearTimeout(timer); setSound(false); };
@@ -247,7 +252,7 @@ export function reviewCard() {
   const ys = reviewYears();
   if (!ys.length) return "";
   return html`<section class="review-cards">${ys.map((y) => html`<button class="card review-card" data-action="play-review" data-year="${y}">
-    <span class="review-heart">${icon("hearts", "💞")}</span><b>${y} in review</b><span
+    <span class="review-heart">${icon("hearts", "💞")}</span><b>Our ${y}</b><span
         class="chev">${icon("chev", "›")}</span></button>`).joinHtml("")}</section>`;
 }
 

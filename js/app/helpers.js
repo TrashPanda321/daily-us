@@ -106,8 +106,8 @@ export const nameOf = (uid) => (uid === state.userId ? "You" : partnerName());
 export const kindOf = (item) => item.kind || (state.photos.some((p) => p.id === item.id) ? "main" : "extra");
 export const fmtDay = (day) => parseDay(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 export function findItem(id, kind) {
-  const list = kind === "main" ? state.photos : kind === "note" ? state.notes : state.extras;
-  const it = list.find((x) => x.id === id);
+  const it = kind === "main" ? state.photos.find((x) => x.id === id) : kind === "note" ? state.notes.find((x) => x.id === id)
+    : state.extras.find((x) => x.id === id) || state.eventPhotos.find((x) => x.id === id); // an event photo too
   return it ? { ...it, kind } : null;
 }
 export function refreshOpenViews() {

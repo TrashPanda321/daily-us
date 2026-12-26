@@ -122,15 +122,17 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
-  t("a finished countdown takes event photos or videos: album (several) or Take", await page.evaluate(async () => {
-    const i = document.querySelector(".cd-photos input[data-pick-extra][multiple]"), cam = document.querySelector(".cd-photos [data-action=take-choice]");
-    const { today } = await import("/js/app/helpers.js");
-    return !!i && i.dataset.day === today() && i.accept.includes("video/") && !!cam && cam.dataset.countdown === i.dataset.countdown; }));
-  t("Take on an event asks Photo or Video, both tagged to the event, and Cancel goes back to it", await page.evaluate(async () => {
-    document.querySelector(".cd-photos [data-action=take-choice]").click();
+  t("a finished countdown has Add photo (several) and Add video, tagged to the event", await page.evaluate(async () => {
+    const ins = [...document.querySelectorAll(".cd-photos input[data-pick-extra]")], { today } = await import("/js/app/helpers.js");
+    const [ph, vd] = [ins.find((x) => x.accept === "image/*"), ins.find((x) => x.accept === "video/*")];
+    const labels = [...document.querySelectorAll(".cd-photos .event-adds .add-more")].map((l) => l.textContent.trim());
+    return !!ph && ph.multiple && !!vd && ph.dataset.countdown === "now" && vd.dataset.countdown === "now" && ph.dataset.day === today()
+      && /Add photo/.test(labels[0]) && /Add video/.test(labels[1]); }));
+  t("on Android, Add photo asks Camera or Album (both tagged to the event), and Cancel goes back to it", await page.evaluate(async () => {
+    (await import("/js/app/media.js")).openEventSource("photo", "2026-01-01", "now");
     await new Promise((r) => setTimeout(r, 300));
-    const ins = [...document.querySelectorAll(".take-choice input[capture]")];
-    const ok = ins.length === 2 && ins.every((x) => x.dataset.countdown === "now");
+    const ins = [...document.querySelectorAll(".take-choice input")];
+    const ok = ins.length === 2 && ins.every((x) => x.dataset.countdown === "now" && x.accept === "image/*") && ins.some((x) => x.hasAttribute("capture"));
     document.querySelector("[data-action=event-back]").click();
     await new Promise((r) => setTimeout(r, 400));
     return ok && !!document.querySelector(".cd-photos"); }));
@@ -186,10 +188,36 @@ section("today", async ({ page, t, go, db, img }) => {
   });
   t("event photos stay off the day unless saved to it", !ev.onDay.includes("ev-1") && ev.onDay.includes("ev-2") && ev.inEvent.includes("ev-1") && ev.inEvent.includes("ev-2"));
   t("the countdown shows its event photos, Add and See all", /ev-1/.test(ev.part) && /ev-2/.test(ev.part) && /data-countdown="now"/.test(ev.part) && /event-open/.test(ev.part));
-  t("Save to day: only on your own event photos", /Save to day/.test(ev.btnMine) && !ev.btnTheirs && !ev.btnNormal);
-  t("Save to day puts it on the day (still in the event), and back off", ev.savedNow && ev.offAgain);
-  t("event photos have no Pups button, and Save to day comes first", ev.noPups);
+  t("Save to home: only on your own event photos", /Save to home/.test(ev.btnMine) && !ev.btnTheirs && !ev.btnNormal);
+  t("Save to home puts it on home (still in the event), and back off", ev.savedNow && ev.offAgain);
+  t("event photos have no Pups button, and Save to home comes first", ev.noPups);
   t("a picked event photo from after midnight waits for that day's first photo, then shows as an extra", ev.waits && ev.thenShows);
+  const adv = await page.evaluate(async () => {
+    const { state, api } = await import("/js/app/state.js"), store = await import("/js/app/store.js"), ep = await import("/js/app/event-photos.js");
+    const helpers = await import("/js/app/helpers.js"), cards = await import("/js/app/cards.js"), review = await import("/js/app/review.js");
+    const mine = state.photos.find((p) => p.user_id === state.userId);
+    const row = { id: "ev-r", day: mine.day, user_id: state.userId, path: mine.path, created_at: new Date().toISOString(), countdown_id: "now", on_home: false };
+    const was = store.allExtras(), rxWas = state.reactions;
+    api.db.extras = [...(api.db.extras || []), row]; store.setExtrasRows([...was, row]);
+    const found = !!helpers.findItem("ev-r", "extra") && !!store.findExtra("ev-r");
+    const before = cards.milestoneStats().reactions;
+    store.addRow("reactions", { id: "rx-ev", item_id: "ev-r", user_id: state.userId, emoji: "❤️", created_at: new Date().toISOString() });
+    const notCounted = cards.milestoneStats().reactions === before && ep.eventStats().reactions >= 1;
+    const medals = ep.eventMedals(), firstAdv = medals.find((m) => m.id === "x-balloons")?.got && medals.find((m) => m.id === "x-cheers")?.got;
+    const list = String(ep.viewEvents()), card = /Our adventures/.test(list) && /Adventure medals/.test(list);
+    (await import("/js/app/adventures.js")).playAdventures();
+    await new Promise((r) => setTimeout(r, 300));
+    const plays = !!document.querySelector("#review .rv-slide.on") && /Our adventures/.test(document.querySelector("#review").textContent);
+    review.closeReview();
+    const our = /Our \d{4}/.test(String(review.reviewCard())) && !/in review/.test(String(review.reviewCard()));
+    state.reactions = rxWas; store.setExtrasRows(was);
+    return { found, notCounted, firstAdv, card, plays, our };
+  });
+  t("hearts and comments find an event-only photo (they stay on it)", adv.found);
+  t("event reactions count in the event medals, not the regular milestones", adv.notCounted);
+  t("event medals are earned from event photos", adv.firstAdv);
+  t("Memories → Events has Our adventures and the Adventure medals", adv.card);
+  t("Our adventures plays like the year story", adv.plays);
   t("Memories has an Events tab listing the event", /data-view="events"/.test(ev.tabs) && /Christmas/.test(ev.list));
   t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
   // answering their surprise: a box under theirs, none under yours (which waits for their answer)

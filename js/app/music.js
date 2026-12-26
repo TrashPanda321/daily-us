@@ -13,7 +13,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { editing } from "./edit.js";
 import { html } from "../features/html.js";
-import { putRow, setScreen } from "./store.js";
+import { findExtra, putExtra, setScreen } from "./store.js";
 import { setHTML } from "./patch.js";
 
 // ---------- background music on clips ----------
@@ -130,7 +130,7 @@ export function finishClipSheet(save) {
 }
 
 export async function changeClipMusic(id) {
-  const item = state.extras.find((x) => x.id === id);
+  const item = findExtra(id);
   if (!item) return;
   const cur = clipMusicOf(item) || { music: null, sound: item.edit?.sound !== false };
   closeViewer();
@@ -145,7 +145,7 @@ export async function changeClipMusic(id) {
         toast("Saving…", 30000);
         try {
           const updated = await api.updateItem("extra", item, { edit });
-          putRow("extras", updated);
+          putExtra(updated); // an event video stays in its event
           toast("Saved 💗");
         } catch (e) { toast(`Couldn't save: ${friendlyError(e)}`, 6000); }
         render();

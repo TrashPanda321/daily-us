@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Today's cards: question of the day, on this day, countdowns and milestones.
-import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
+import { bestStreak, daysUntil, eventMilestones, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
@@ -10,7 +10,7 @@ import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 import { render } from "./views.js";
-import { eventPart } from "./event-photos.js";
+import { eventPart, eventStats } from "./event-photos.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
@@ -338,6 +338,8 @@ function bothDays() {
 const dayKeyOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 /** Of the days you both posted, the ones that were a holiday's main day (Christmas, Valentine's…). */
 const holidayDays = (both) => both.filter((d) => HOLIDAYS.some((h) => h.date && dayKeyOf(h.date(Number(d.slice(0, 4)))) === d));
+/** Reactions on the home side: those on event photos stay with the event (they count in its own medals). */
+const homeReactions = () => { const ev = new Set(state.eventPhotos.map((e) => e.id)); return state.reactions.filter((r) => !ev.has(r.item_id)); };
 /** Everything a milestone counts, each kind as a list (sorted by when), so a badge can say the day it was earned. */
 function milestoneLists() {
   const both = bothDays(), all = [...state.photos, ...state.extras];
@@ -346,7 +348,7 @@ function milestoneLists() {
   const moods = [state.userId, partner()?.user_id].filter(Boolean).flatMap((u) => moodsOf(u).map((m) => m.day));
   return {
     together: both, photos: sorted(all), voice: sorted(all.filter((x) => x.audio_path)), trips: sorted(state.trips),
-    reactions: sorted(state.reactions), notes: sorted(state.notes), dayNotes: sorted(state.dayNotes), moods: moods.sort(),
+    reactions: sorted(homeReactions()), notes: sorted(state.notes), dayNotes: sorted(state.dayNotes), moods: moods.sort(),
     letters: sorted(state.letters || []), bucket: sorted((state.bucket || []).filter((b) => b.done_on), (b) => b.done_on),
     games: sorted(state.gameAnswers || []), holidays: holidayDays(both), pups: sorted(state.pupTags || []),
   };
@@ -417,7 +419,7 @@ export function openMilestone(id) {
 export const MS_KEY = "daily-us-milestones-seen";
 export function celebrateMilestones() {
   if (!state.members.length) return;
-  const got = milestones(milestoneStats()).filter((m) => m.got);
+  const got = [...milestones(milestoneStats()), ...eventMilestones(eventStats())].filter((m) => m.got); // the events' own medals too
   const seenRaw = localStorage.getItem(MS_KEY);
   let seen = [];
   try { seen = JSON.parse(seenRaw) || []; } catch {} // unreadable: start fresh

@@ -204,6 +204,29 @@ export function milestones(counts) {
   ];
 }
 
+/** The events' own medals (the spare x-… ones), counted from event photos only. */
+export function eventMilestones(counts) {
+  const how = { adventures: "Events with photos", photos: "Photos and videos from events", midnight: "Events that went past midnight",
+    late: "Event photos taken after 2 am", home: "Event photos saved to home", reactions: "Reactions on event photos",
+    winter: "Events in December, January or February", both: "Events you both added photos to" };
+  const m = (id, icon, title, kind, goal) => ({ id, icon, title, kind, have: counts[kind] || 0, goal, got: (counts[kind] || 0) >= goal, how: how[kind] });
+  return [
+    m("x-balloons", "🎈", "Our first adventure", "adventures", 1),
+    m("x-shooting-star", "🌠", "5 adventures", "adventures", 5),
+    m("x-peak", "⛰️", "10 adventures", "adventures", 10),
+    m("x-infinity", "♾️", "25 adventures", "adventures", 25),
+    m("x-cheers", "🥂", "First event photo", "photos", 1),
+    m("x-rainbow", "🌈", "50 event photos", "photos", 50),
+    m("x-clover", "🍀", "100 event photos", "photos", 100),
+    m("x-hourglass", "⏳", "Out past midnight", "midnight", 1),
+    m("x-coffee", "☕", "The morning after", "late", 1),
+    m("x-home", "🏠", "First photo saved to home", "home", 1),
+    m("x-heart", "❤️", "25 reactions on event photos", "reactions", 25),
+    m("x-snow", "❄️", "A winter adventure", "winter", 1),
+    m("x-lock", "🔒", "Both of us there", "both", 1),
+  ];
+}
+
 export function bestStreak(bothDays) {
   const sorted = [...bothDays].map(dayNumber).sort((a, b) => a - b);
   let best = 0, run = 0, prev = null;

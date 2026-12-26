@@ -71,7 +71,7 @@ section("modules", async ({ page, t, go }) => {
   const bare = (e) => e.replace(/\uFE0F/g, "");
   const painted = new Set([...look.slice(sheetsAt, sheetsEnd).matchAll(EM)].map((m) => bare(m[0])));
   // an icon's or badge's plain fallback beside its painted name: icon("star", "⭐"), ic: ["marker", "🖍️"], m("s30", "🏅"…
-  const FALLBACK = /\b(?:icon|m)\("\w+", "[^"]+"|\["\w+", "[^"]+"\]/g;
+  const FALLBACK = /\b(?:icon|m)\("[\w-]+", "[^"]+"|\["\w+", "[^"]+"\]/g; // badge ids may have a hyphen (x-peak)
   const LEAVE = new Set(["⬆", "©", "®", "™", "▶", "⏸", "⏭", "⏮", "↕", "⠿"]); // text arrows and marks; buttons pass them to icon() as the plain fallback
   const plain = Object.entries(code).filter(([f]) => !/search\.js$|look\.js$/.test(f)).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => !/^\s*(\/\/|\*)/.test(l)).flatMap(([f, n, l]) => [...l.replace(/\s\/\/ .*$/, "").replace(FALLBACK, "").matchAll(EM)].map((m) => [f, n, m[0]]))

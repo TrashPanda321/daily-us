@@ -52,12 +52,14 @@ section("memories", async ({ page, t, go, db }) => {
   t("the last slide stays, with Save our year", await page.evaluate(() => { const r = document.getElementById("review"); const s = [...r.querySelectorAll(".rv-slide")];
     for (let i = 0; i < s.length - 1; i++) r.querySelector(".rv-stage").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: innerWidth - 5 }));
     return !!document.getElementById("review") && s.at(-1).classList.contains("on") && !!r.querySelector(".rv-end.on [data-rv=save]"); }));
+  t("the year story is called Our <year> (not \"in review\")", await page.evaluate(async () => { const c = String((await import("/js/app/review.js")).reviewCard());
+    return /Our \d{4}/.test(c) && !/in review/.test(c); }));
   t("Save our year makes the collage", await page.evaluate(async () => {
     window.__saved = null; const save = (await import("/js/app/save-photos.js")); // saveBlob downloads in a test browser: catch the link
     const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; };
     document.querySelector("#review [data-rv=save]").click();
     for (let i = 0; i < 60 && !window.__saved; i++) await new Promise((r) => setTimeout(r, 100));
-    HTMLAnchorElement.prototype.click = orig; return !!save && /in-review\.jpg$/.test(window.__saved || "");
+    HTMLAnchorElement.prototype.click = orig; return !!save && /our-\d{4}\.jpg$/.test(window.__saved || "");
   }));
   await page.click("#review [data-rv=close]");
   t("year in review closes", !(await page.$("#review")));
