@@ -84,11 +84,11 @@ export function openTakeChoice(day) {
 }
 
 /** Photos go to the photo review; a video goes to the clip screen (one at a time). */
-export function pickedExtras(files, day) {
+export function pickedExtras(files, day, countdown = null) {
   const videos = files.filter(isVideoFile);
   const photos = files.filter((f) => !videos.includes(f));
   if (photos.length) {
-    reviewExtras(photos, day);
+    reviewExtras(photos, day, countdown);
     if (videos.length) setTimeout(() => toast("Videos go one at a time. Add your video on its own.", 5000), 1500);
   } else if (videos.length) {
     if (videos.length > 1) toast("Videos go one at a time, starting with the first.", 4000);

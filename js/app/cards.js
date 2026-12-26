@@ -9,7 +9,6 @@ import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 import { extrasStrip, render } from "./views.js";
-import { extraAccept } from "./media.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
@@ -145,13 +144,14 @@ export async function openSurprise(id, fromList = false) {
     </div>`);
 }
 
-/** Photos from the event: added as that day's extra photos (so they're in Memories and backups too), both of yours shown here. */
+/** Photos from the event: added as that day's extra photos (so they're in Memories and backups too); here only the ones
+ *  added through this countdown, both of yours (supabase/countdown-photos.sql: extras.countdown_id). */
 function eventPhotos(c) {
   const them = partner()?.user_id, posted = itemsOf(c.day, state.userId).length > 0;
   return html`<div class="cd-surprise-one cd-photos"><span class="muted">${icon("camera", "📷")} Photos from the event</span>
-    ${extrasStrip(c.day, state.userId, false)}${them ? extrasStrip(c.day, them, !posted) : ""}
+    ${extrasStrip(c.day, state.userId, false, c.id)}${them ? extrasStrip(c.day, them, !posted, c.id) : ""}
     <label class="btn ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos from the event<input class="file" type="file"
-      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(c.day)}"></label></div>`;
+      accept="image/*" multiple data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"></label></div>`;
 }
 
 let surpriseFromList = false; // reopened the same way after an answer is sent

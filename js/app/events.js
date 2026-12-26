@@ -239,7 +239,7 @@ document.addEventListener("change", async (ev) => {
     const files = [...input.files];
     input.value = "";
     if (input.closest(".take-choice")) closeOverlay();
-    pickedExtras(files, input.dataset.day);
+    pickedExtras(files, input.dataset.day, input.dataset.countdown || null);
     return;
   }
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
