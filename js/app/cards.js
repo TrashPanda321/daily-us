@@ -2,13 +2,14 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
+import { entries, esc, fmtDay, itemsOf, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
 import { moodsOf } from "./checkin.js";
 import { HOLIDAYS } from "../features/frames.js";
 import { openOverlay } from "./compose.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
-import { render } from "./views.js";
+import { extrasStrip, render } from "./views.js";
+import { extraAccept } from "./media.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure } from "./errors.js";
@@ -131,6 +132,7 @@ export async function openSurprise(id, fromList = false) {
     ${head}
     <div class="sheet-scroll cd-surprise">
       ${fromList ? html`<p class="muted cd-when">${esc(fmtDay(c.day))}${c.at_time ? html` · ${esc(fmtTime(c.at_time))}` : ""}</p>` : ""}
+      ${eventPhotos(c)}
       ${rows.length ? rows.map((s) => html`<div class="cd-surprise-one">
         <span class="muted">${icon("letter", "💌")} ${s.user_id === state.userId ? "Your surprise" : html`A surprise from ${esc(partnerName())}`}</span>
         ${s.path
@@ -141,6 +143,15 @@ export async function openSurprise(id, fromList = false) {
         ${replyPart(c, s)}</div>`).joinHtml("") : html`<p
             class="muted">${fromList && !hasSecret(c) ? "No surprises were hidden in this one." : "Couldn't open it right now. Try again in a moment."}</p>`}
     </div>`);
+}
+
+/** Photos from the event: added as that day's extra photos (so they're in Memories and backups too), both of yours shown here. */
+function eventPhotos(c) {
+  const them = partner()?.user_id, posted = itemsOf(c.day, state.userId).length > 0;
+  return html`<div class="cd-surprise-one cd-photos"><span class="muted">${icon("camera", "📷")} Photos from the event</span>
+    ${extrasStrip(c.day, state.userId, false)}${them ? extrasStrip(c.day, them, !posted) : ""}
+    <label class="btn ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos from the event<input class="file" type="file"
+      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(c.day)}"></label></div>`;
 }
 
 let surpriseFromList = false; // reopened the same way after an answer is sent
