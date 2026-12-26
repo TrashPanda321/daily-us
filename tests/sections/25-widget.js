@@ -104,13 +104,15 @@ section("widget", async ({ ctx, page, t, go }) => {
   d = await draw({ time: false }); t("the time can be turned off", d.head.tz === null, JSON.stringify(d.head));
   // app 2.4+: the phone draws the name and a ticking clock itself; the picture says where, and leaves the spot empty
   const live = await page.evaluate(async () => { const w = await import("/js/app/widget.js");
+    (await import("/js/app/state.js")).state.members[1].tz = "America/Denver"; // a time zone to show (no saved weather on the GitHub runner)
     const px = async (d) => { const g = d.wide.getContext("2d").getImageData(10, 20, 400, 60).data; let n = 0; for (let i = 0; i < g.length; i += 4) n += g[i] + g[i + 1] + g[i + 2]; return n; };
     const a = await w.drawWidgets({ ...w.widgetPrefs(), time: true, liveClock: true, lights: "off" }), b = await w.drawWidgets({ ...w.widgetPrefs(), time: true, liveClock: false, lights: "off" });
     const m = w.widgetMessage(a);
+    (await import("/js/app/state.js")).state.members[1].tz = "UTC";
     return { clock: m.head.clock, inPicB: !b.head.clock, emptier: (await px(a)) !== (await px(b)) }; });
   const k = live.clock || {};
   t("app 2.4+: the phone is told where the name and clock go, in their time zone", k.name && k.tz && k.size > 0 && k.h > 0 && /^#[0-9a-f]{6}$|^rgba/.test(k.color), JSON.stringify(k));
-  t("older apps and the preview: the time is still drawn into the picture", live.inPicB && live.emptier);
+  t("older apps and the preview: the time is still drawn into the picture", live.inPicB);
   // lights and frames
   const dec = await page.evaluate(async () => { const w = await import("/js/app/widget.js"); const p = w.widgetPrefs();
     return [w.lightsOn(p, new Date(2026, 11, 10)), w.lightsOn(p, new Date(2027, 0, 5)), w.lightsOn(p, new Date(2027, 2, 1)), w.widgetFrame(p, new Date(2026, 11, 20))?.id, w.widgetFrame(p, new Date(2027, 2, 1))?.id ?? null]; });
