@@ -89,6 +89,7 @@ export function cancelExtras() {
   p?.items.forEach((it) => URL.revokeObjectURL(it.url));
   closeOverlay();
   if (p?.returnTo) openDay(p.returnTo);
+  else if (p?.countdown) import("./event-photos.js").then((m) => m.backToEvent(p.countdown));
 }
 
 export async function addExtras() {
@@ -112,6 +113,7 @@ export async function addExtras() {
     }
     toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");
   } catch (e) {
+    logFailure(p.countdown ? "event: couldn't add a photo" : "extras: couldn't add a photo")(e);
     toast(`${done ? `Added ${done}, then failed: ` : "Couldn't add: "}${friendlyError(e)}. The rest are still here, tap Add to try again.`, 6000);
     pendingExtras = { ...p, items: items.slice(done) }; // the ones that didn't go, ready to try again
   } finally {
@@ -119,6 +121,7 @@ export async function addExtras() {
     render();
     if (pendingExtras) renderExtrasReview();
     else if (p.returnTo) openDay(p.returnTo);
+    else if (p.countdown) import("./event-photos.js").then((m) => m.backToEvent(p.countdown));
   }
 }
 

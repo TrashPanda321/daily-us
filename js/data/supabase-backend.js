@@ -865,7 +865,7 @@ export class SupabaseBackend {
     } catch (e) { await this.removeFiles([audio_path]); throw e; }
   }
 
-  async uploadVideoExtra({ day, poster, video, place = null, edit = null }) {
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null }) {
     const userId = await this.getUserId();
     const path = await this.uploadJpeg(userId, day, poster, "clip");
     let video_path = null;
@@ -874,6 +874,7 @@ export class SupabaseBackend {
       const row = { user_id: userId, day, caption: "", path, video_path };
       if (place) row.place = place;
       if (edit) row.edit = edit;
+      if (countdown) row.countdown_id = countdown; // filmed at an event, added through its countdown
       return await this.insert("extras", row);
     } catch (e) { await this.removeFiles([path, video_path]); throw e; }
   }

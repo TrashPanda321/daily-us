@@ -3,6 +3,7 @@
 import { bestStreak, daysUntil, milestones, onThisDay, questionFor } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
+import { dayKey } from "../data/backend.js";
 import { moodsOf } from "./checkin.js";
 import { HOLIDAYS } from "../features/frames.js";
 import { openOverlay } from "./compose.js";
@@ -54,12 +55,15 @@ export function scrollBox(itemsHtml, count, kind) {
 /** When a countdown ends, on this phone's clock: its day at its time, or midnight with no time. */
 const cdTarget = (c) => new Date(`${c.day}T${(c.at_time || "00:00").slice(0, 5)}:00`).getTime();
 const cdKey = (c) => `${c.day} ${c.at_time || ""}`;
+/** The day for countdowns: an event runs on past midnight, so yesterday's stays up until 4 am. */
+const EVENT_DAY_HOURS = 4;
+export const eventToday = () => dayKey(new Date(Date.now() - EVENT_DAY_HOURS * 3600e3));
 const fmtTime = (at) => new Date(`2000-01-01T${at.slice(0, 5)}:00`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /** The days left, then hours, minutes and seconds, or "Today!" once it's reached. */
 function cdLeft(target) {
   const ms = target - Date.now();
-  if (ms <= 0) return html`<b>Today! 🎉</b>`;
+  if (ms <= 0) return html`<b>${new Date(target).toDateString() === new Date().toDateString() ? "Today! 🎉" : "Happening now 🎉"}</b>`;
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
   const pad = (n) => String(n).padStart(2, "0");
   const hms = `${h}h ${pad(m)}m ${pad(s % 60)}s`;
@@ -93,7 +97,7 @@ export const mySecret = (c) => state.cdSecrets.find((s) => s.countdown_id === c?
 const fromWho = (ids) => ids.length > 1 ? "you both" : ids[0] === state.userId ? "you" : partnerName();
 function celebrate() {
   if (document.querySelector(".cd-party, #xmas") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode or a gift
-  const t = today(), done = celebrated();
+  const t = eventToday(), done = celebrated();
   // remembered with its day and time: one moved to a new time goes off again then (and its surprise with it)
   const seen = (x) => `${x.id}@${cdKey(x)}`;
   const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(seen(x)));
@@ -212,7 +216,7 @@ function saveNextCountdown(up) {
 }
 
 export function countdownsCard() {
-  const t = today();
+  const t = eventToday();
   const up = state.countdowns.filter((c) => daysUntil(c.day, t) >= 0).sort((a, b) => cdKey(a).localeCompare(cdKey(b)));
   if (up.length && !ticking) nextTick();
   if (up.length) setTimeout(celebrate, 0);

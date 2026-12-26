@@ -32,6 +32,8 @@ export function startExport(files = exportEntries(), name = "daily-us") {
   runExport();
 }
 // ---------- download all our photos ----------
+/** A file's own extension, or d when it has none. */
+const ext = (p, d) => (p.match(/\.([a-z0-9]{2,4})$/i)?.[1] || d).toLowerCase();
 export function exportEntries() {
   const days = [...new Set([...state.photos, ...state.extras].map((x) => x.day))].sort();
   const files = [];
@@ -41,7 +43,6 @@ export function exportEntries() {
       const who = cleanName(it.user_id === state.userId ? (me()?.display_name || "You") : partnerName());
       const k = (n[who] = (n[who] || 0) + 1);
       const when = new Date(it.created_at || `${day}T12:00:00`);
-      const ext = (p, d) => (p.match(/\.([a-z0-9]{2,4})$/i)?.[1] || d).toLowerCase();
       const caption = [it.mood, it.caption, placeName(it.place)].filter(Boolean).joinHtml("  ");
       const line = caption ? `${day}  ${who} ${k}${it.kind === "main" ? " (main photo)" : it.video_path ? " (clip)" : ""}: ${caption}` : null;
       const base = { day, when, line };
@@ -54,7 +55,9 @@ export function exportEntries() {
   for (const e of state.eventPhotos.filter((x) => !x.on_home && x.path)) {
     const c = state.countdowns.find((x) => x.id === e.countdown_id), who = cleanName(e.user_id === state.userId ? (me()?.display_name || "You") : partnerName());
     const folder = `events/${e.day} ${cleanName(c?.title || "event")}`;
-    files.push({ day: e.day, when: new Date(e.created_at || `${e.day}T12:00:00`), line: null, path: e.path, name: `${folder}/${who} ${e.id.slice(0, 6)}.jpg` });
+    const base = { day: e.day, when: new Date(e.created_at || `${e.day}T12:00:00`), line: null };
+    files.push({ ...base, path: e.path, name: `${folder}/${who} ${e.id.slice(0, 6)}.jpg` });
+    if (e.video_path) files.push({ ...base, path: e.video_path, name: `${folder}/${who} ${e.id.slice(0, 6)} clip.${ext(e.video_path, "mp4")}` });
   }
   return files;
 }

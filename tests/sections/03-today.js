@@ -122,9 +122,32 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
-  t("a finished countdown takes event photos: camera or album", await page.evaluate(async () => {
-    const i = document.querySelector(".cd-photos input[data-pick-extra][multiple]"), cam = document.querySelector(".cd-photos input[data-pick-extra][capture]"), { today } = await import("/js/app/helpers.js");
-    return !!i && i.dataset.day === today() && !!cam && cam.dataset.countdown === i.dataset.countdown; }));
+  t("a finished countdown takes event photos or videos: album (several) or Take", await page.evaluate(async () => {
+    const i = document.querySelector(".cd-photos input[data-pick-extra][multiple]"), cam = document.querySelector(".cd-photos [data-action=take-choice]");
+    const { today } = await import("/js/app/helpers.js");
+    return !!i && i.dataset.day === today() && i.accept.includes("video/") && !!cam && cam.dataset.countdown === i.dataset.countdown; }));
+  t("Take on an event asks Photo or Video, both tagged to the event, and Cancel goes back to it", await page.evaluate(async () => {
+    document.querySelector(".cd-photos [data-action=take-choice]").click();
+    await new Promise((r) => setTimeout(r, 300));
+    const ins = [...document.querySelectorAll(".take-choice input[capture]")];
+    const ok = ins.length === 2 && ins.every((x) => x.dataset.countdown === "now");
+    document.querySelector("[data-action=event-back]").click();
+    await new Promise((r) => setTimeout(r, 400));
+    return ok && !!document.querySelector(".cd-photos"); }));
+  t("a video added through a countdown stays with the event", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), m = await import("/js/app/media.js");
+    const cv = document.createElement("canvas"); cv.width = cv.height = 8; const poster = await new Promise((r) => cv.toBlob(r, "image/jpeg"));
+    await m.addVideo({ poster, video: { blob: new Blob(["x"], { type: "video/mp4" }), type: "video/mp4", ext: "mp4" } }, (await import("/js/app/helpers.js")).today(), null, "now");
+    const v = state.eventPhotos.find((e) => e.video_path && e.countdown_id === "now");
+    return !!v && !state.extras.some((e) => e.id === v.id); }));
+  t("an event still shows until 4 am the next day", await page.evaluate(async () => {
+    const cards = await import("/js/app/cards.js"), real = Date.now;
+    const at = (h) => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, 0, 0, 0); return d.getTime(); };
+    Date.now = () => at(3) - 60000; const before = cards.eventToday();
+    Date.now = () => at(4); const after = cards.eventToday();
+    Date.now = real;
+    const { today } = await import("/js/app/helpers.js");
+    return before === today() && after !== today(); }));
   const ev = await page.evaluate(async () => {
     const { state, api } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), store = await import("/js/app/store.js");
     const views = await import("/js/app/views.js"), ep = await import("/js/app/event-photos.js");

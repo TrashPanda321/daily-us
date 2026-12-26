@@ -174,7 +174,7 @@ export const actions = {
     if (draft) recordFor(draft, refreshComposeVoice);
   },
   "compose-back": () => { composeBack(); },
-  "take-choice": (el) => { openTakeChoice(el.dataset.day); },
+  "take-choice": (el) => { openTakeChoice(el.dataset.day, el.dataset.countdown || null); },
   "set-mood": (el) => {
     const t = metaTarget();
     if (t) { t.mood = t.mood === el.dataset.v ? null : el.dataset.v; refreshMetaBox(); }

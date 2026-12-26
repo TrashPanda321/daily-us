@@ -81,6 +81,8 @@ export async function flushErrors() {
 /** For a step that may fail without stopping anything (it's retried or not needed): log it, show nothing.
  *  No signal is never logged (see ignore). Use: api.thing().catch(logFailure("what it was")). */
 export const logFailure = (place) => (err) => reportError("promise", err, place);
+/** A step worth seeing in the Problem log when something goes missing (picked a file, a sheet opened…). Real accounts only. */
+export const note = (place, what) => { if (api.mode !== "demo") reportError("step", new Error(String(what)), place); };
 setQuietLog((err, place) => reportError("promise", err, place));
 
 addEventListener("error", (e) => reportError("crash", e.error || e.message, e.filename

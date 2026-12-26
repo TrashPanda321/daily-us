@@ -11,6 +11,7 @@ import { render } from "./views.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { addRow, setScreen } from "./store.js";
+import { logFailure, note } from "./errors.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -71,14 +72,16 @@ export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov
 export const isAndroid = /Android/i.test(navigator.userAgent);
 export function askPhotoOrVideo() { return isAndroid; }
 
-export function openTakeChoice(day) {
+export function openTakeChoice(day, countdown = null) {
+  const tag = html`data-pick-extra data-day="${day}"${countdown ? html` data-countdown="${countdown}"` : ""}`;
+  const cancel = countdown ? html`data-action="event-back" data-id="${countdown}"` : html`data-action="close-overlay"`;
   openOverlay(html`
-    <div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>Take another</b><span></span></div>
+    <div class="sheet-head"><button class="link" ${cancel}>Cancel</button><b>${countdown ? "Take a photo or video" : "Take another"}</b><span></span></div>
     <div class="take-choice">
       <label class="btn primary">${icon("camera", "📷")} Photo
-        <input class="file" type="file" accept="image/*" capture="environment" data-pick-extra data-day="${day}"></label>
+        <input class="file" type="file" accept="image/*" capture="environment" ${tag}></label>
       <label class="btn primary">${icon("video", "🎥")} Video
-        <input class="file" type="file" accept="video/*" capture="environment" data-pick-extra data-day="${day}"></label>
+        <input class="file" type="file" accept="video/*" capture="environment" ${tag}></label>
     </div>
     <p class="muted small take-hint">Videos can be up to 30 seconds.</p>`);
 }
@@ -92,42 +95,46 @@ export function pickedExtras(files, day, countdown = null) {
     if (videos.length) setTimeout(() => toast("Videos go one at a time. Add your video on its own.", 5000), 1500);
   } else if (videos.length) {
     if (videos.length > 1) toast("Videos go one at a time, starting with the first.", 4000);
-    reviewClip(videos[0], day);
+    reviewClip(videos[0], day, countdown);
   }
 }
 
 /** Pick background music, then send. */
-export async function reviewClip(file, day) {
+export async function reviewClip(file, day, countdown = null) {
   if (state.adding) return;
   const returnTo = state.openDayKey;
+  const back = () => { if (countdown) import("./event-photos.js").then((m) => m.backToEvent(countdown)); };
+  note("clip: picked", `${file.type || "no type"} · ${Math.round((file.size || 0) / 1e6)} MB${countdown ? " · event" : ""}`);
   toast("Getting your clip ready…", 120000);
   let prepared;
   try { prepared = await prepareVideo(file); }
-  catch (e) { toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000); return; }
+  catch (e) { logFailure("clip: couldn't get it ready")(e); toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000); back(); return; }
   $toast.classList.remove("show");
   const url = URL.createObjectURL(file);
   openClipSheet({
     url, title: "New clip", saveLabel: "Send", returnTo,
-    onSave: (c) => { URL.revokeObjectURL(url); addVideo(prepared, day, clipEdit(c)); },
-    onCancel: () => URL.revokeObjectURL(url),
+    onSave: (c) => { URL.revokeObjectURL(url); addVideo(prepared, day, clipEdit(c), countdown); },
+    onCancel: () => { URL.revokeObjectURL(url); back(); },
   });
 }
 
-export async function addVideo(file, day, edit = null) {
+export async function addVideo(file, day, edit = null, countdown = null) {
   if (state.adding) return;
   setScreen({ adding: true }); render();
   toast("Getting your clip ready…", 120000);
   try {
     const { poster, video } = file instanceof Blob ? await prepareVideo(file) : file;
     toast("Uploading your clip… keep the app open", 300000);
-    const extra = await api.uploadVideoExtra({ day, poster, video, edit });
+    const extra = await api.uploadVideoExtra({ day, poster, video, edit, countdown });
     imageUrls.set(extra.path, URL.createObjectURL(poster));
-    addRow("extras", extra);
+    addRow(countdown ? "eventPhotos" : "extras", extra); // through a countdown: with its event only
     toast("Clip added 🎬");
   } catch (e) {
+    logFailure("clip: couldn't upload")(e);
     toast(`Couldn't add the clip: ${friendlyError(e)}`, 6000);
   } finally {
     setScreen({ adding: false }); render();
+    if (countdown) import("./event-photos.js").then((m) => m.backToEvent(countdown));
   }
 }
 

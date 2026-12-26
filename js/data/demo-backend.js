@@ -458,12 +458,12 @@ export class DemoBackend {
     const audio_path = await this.demoAudio(item.day, audio);
     return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) });
   }
-  async uploadVideoExtra({ day, poster, video, place = null, edit = null }) {
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null }) {
     const path = `${ME}/${day}-clip-${Date.now()}.jpg`;
     const video_path = `${ME}/${day}-video-${Date.now()}.${video.ext}`;
     await cachedBlob(path, async () => poster);
     await cachedBlob(video_path, async () => video.blob);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, created_at: new Date().toISOString() };
+    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, countdown_id: countdown, created_at: new Date().toISOString() };
     (this.db.extras ||= []).push(extra); this.save();
     return structuredClone(extra);
   }

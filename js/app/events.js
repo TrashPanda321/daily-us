@@ -62,7 +62,7 @@ import * as account from "./account.js";
 import * as eventPhotos from "./event-photos.js";
 import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
-import { logFailure } from "./errors.js";
+import { logFailure, note as noteStep } from "./errors.js";
 import { addRow, keepRows, putRow, setScreen } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
@@ -241,6 +241,7 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
+    if (input.dataset.countdown) noteStep("event: picked", files.map((f) => f.type || "no type").join(", "));
     if (input.closest(".take-choice")) closeOverlay();
     pickedExtras(files, input.dataset.day, input.dataset.countdown || null);
     return;

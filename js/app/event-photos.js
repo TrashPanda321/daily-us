@@ -10,6 +10,17 @@ import { openViewer, renderViewer, viewer } from "./viewer.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { keepRows, putRow } from "./store.js";
+import { extraAccept } from "./media.js";
+import { logFailure } from "./errors.js";
+
+// Where adding should come back to: the countdown's own sheet or the event page in Memories.
+let from = "surprise";
+/** After adding to an event (or backing out of it): reopen the sheet it was added from. */
+export async function backToEvent(id) {
+  if (!state.countdowns.some((c) => c.id === id)) return;
+  if (from === "event") openEvent(id);
+  else (await import("./cards.js")).openSurprise(id);
+}
 
 const byTime = (a, b) => (a.created_at || "").localeCompare(b.created_at || "");
 /** Your partner's stay shut until you've posted that day, as on Today. */
@@ -17,23 +28,27 @@ const locked = (e) => e.user_id !== state.userId && !itemsOf(e.day, state.userId
 const ofEvent = (id) => state.eventPhotos.filter((e) => e.countdown_id === id).sort(byTime);
 const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
 
-// two ways in: the camera (Android and browsers only offer it when asked for), or the album (several at once)
-const addButton = (c) => { const tag = html`data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"`, off = state.adding ? "disabled" : "";
-  return html`<div class="event-add"><label class="btn ${off}">${icon("camera", "📷")} Take a photo<input class="file" type="file" accept="image/*"
-      capture="environment" ${tag}></label><label class="btn ${off}">${icon("library", "🖼️")} From album<input class="file" type="file"
-      accept="image/*" multiple ${tag}></label></div>`; };
+// Same two ways in as Today: the album (photos or videos, several at once), or Take, which asks Photo or Video
+// (Android's camera only opens in photo mode otherwise). Each opens the camera once; after adding you're back here,
+// so the next shot is one tap away.
+const addButton = (c) => { const off = state.adding ? "disabled" : "";
+  return html`<label class="btn small add-more ${off}">${icon("library", "🖼️")} Add photos or videos<input class="file" type="file"
+      accept="${extraAccept()}" multiple data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"></label>
+    <button class="btn small add-more ${off}" data-action="take-choice" data-day="${esc(c.day)}" data-countdown="${esc(c.id)}">${icon("camera",
+      "📷")} Take a photo or video</button>`; };
 const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
   return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };
 
 /** On a countdown that has hit zero: a few of its photos, Add, and See all. */
 export function eventPart(c) {
+  from = "surprise";
   const list = shownOf(c.id);
   return html`<div class="cd-surprise-one cd-photos"><span class="muted">${icon("camera", "📷")} Photos from the event</span>
     ${list.length ? html`<div class="strip">${thumbs(c, list.slice(0, 4))}${list.length > 4
       ? html`<button class="thumb more" data-action="event-open" data-id="${esc(c.id)}">+${list.length - 4}</button>`
       : ""}</div>` : ""}${lockNote(c)}
-    ${addButton(c)}
+    <div class="event-adds">${addButton(c)}</div>
     ${ofEvent(c.id).length ? html`<button class="link" data-action="event-open" data-id="${esc(c.id)}">See all in Memories ›</button>` : ""}</div>`;
 }
 
@@ -41,12 +56,13 @@ export function eventPart(c) {
 export function openEvent(id) {
   const c = state.countdowns.find((x) => x.id === id);
   if (!c) return;
+  from = "event";
   openOverlay(html`<div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
       class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll event-page">
       <p class="muted cd-when">${esc(fmtDay(c.day))} · ${ofEvent(id).length} photo${ofEvent(id).length === 1 ? "" : "s"}</p>
       <div class="event-grid">${thumbs(c, shownOf(id))}</div>${lockNote(c)}
-      ${addButton(c)}
+      <div class="event-adds">${addButton(c)}</div>
     </div>`);
 }
 
@@ -79,11 +95,12 @@ async function toggleDay(id) {
     for (const v of viewer?.items || []) if (v.id === id) v.on_home = row.on_home;
     toast(row.on_home ? "Saved to the day 📅" : "Only in the event now");
     render(); if (viewer) renderViewer();
-  } catch (err) { toast(friendlyError(err)); }
+  } catch (err) { logFailure("event: save to day")(err); toast(friendlyError(err)); }
 }
 
 export const actions = {
   "event-open": (el) => { openEvent(el.dataset.id); },
   "event-photo": (el) => { openViewer(shownOf(el.dataset.cd).map((e) => ({ ...e, kind: "extra" })), Number(el.dataset.i) || 0); },
   "event-day": (el) => { toggleDay(el.dataset.id); },
+  "event-back": (el) => { backToEvent(el.dataset.id); },
 };
