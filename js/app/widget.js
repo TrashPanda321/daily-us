@@ -333,7 +333,7 @@ export async function drawWidgets(p = widgetPrefs()) {
   // wide: date, both photos, the weather line
   const wide = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = wide.getContext("2d");
   const { inW, bgArt, painted, paintedArt, look } = await backdrop(w, p, c, frame, lights);
-  const top = inW, headH = H * 0.11, gap = H * 0.035;
+  const top = inW, headH = H * 0.12, gap = H * 0.035; // the top line: a little taller so the clock reads easily
   w.textBaseline = "middle"; w.textAlign = "left";
   // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
   // part itself so the time stays live; the picture leaves it empty (the Settings preview fills it in).
@@ -342,18 +342,23 @@ export async function drawWidgets(p = widgetPrefs()) {
   const title = { them: theirName, us: `${myName} & ${theirName}`, app: "Daily Us", none: "" }[p.title] ?? theirName;
   const head = { name: String(title).slice(0, 60), tz: p.time ? tz : null, text: c.text, muted: c.muted, note: p.note && noteWaiting(), date: p.date };
   { // drawn into the picture (refreshed with the widget, about every half hour and on every change)
-    // name – time on one line, the same size and brightness; a long name shrinks (then shortens) so the time always fits
+    // name – time on one line, the same brightness, the time's numbers a little bigger; a long name shrinks (then shortens)
+    // so the time always fits
     const time = head.tz ? `${head.name ? " – " : ""}${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: head.tz })}` : "";
     w.font = `${headH * 0.5}px ${FONT}`; // what's to its right: the date, and a sealed note between (sizes as drawn below)
     const dateW = p.date ? w.measureText(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })).width : 0;
-    const noteW = head.note ? (H - top - headH - gap - inW) * 0.24 * 1.6 : 0;
-    const room = Math.min(W * 0.62, W - 2 * inW - dateW - noteW - headH * 0.6);
+    const noteW = head.note ? (H - top - headH - gap - inW) * 0.24 * 1.15 : 0;
+    const room = W - 2 * inW - dateW - noteW - headH * 0.25;
     let size = headH * 0.9, name = head.name;
-    const fit = () => { w.font = `${size}px ${FONT}`; return w.measureText(name + time).width <= room; };
-    while (!fit() && size > headH * 0.65) size -= 1;
+    const BIG = 1.25; // the time, next to the name
+    const widths = () => { w.font = `${size}px ${FONT}`; const n = w.measureText(name).width; w.font = `${size * BIG}px ${FONT}`; return [n, w.measureText(time).width]; };
+    const fit = () => { const [n, tw] = widths(); return n + tw <= room; };
+    while (!fit() && size > headH * 0.6) size -= 1;
     while (!fit() && name.length > 1) name = name.slice(0, -2) + "…";
-    w.fillStyle = c.text; w.fillText(name + time, inW, top + headH / 2);
-    const end = inW + w.measureText(name + time).width;
+    const [nameW, timeW] = widths();
+    w.fillStyle = c.text; w.font = `${size}px ${FONT}`; w.fillText(name, inW, top + headH / 2);
+    w.font = `${size * BIG}px ${FONT}`; w.fillText(time, inW + nameW, top + headH / 2);
+    const end = inW + nameW + timeW;
     head.end = end; // where the time ends; the note goes halfway between it and the date
   }
   w.fillStyle = c.muted; w.textAlign = "right"; w.font = `${headH * 0.5}px ${FONT}`;
