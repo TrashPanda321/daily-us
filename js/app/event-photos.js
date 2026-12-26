@@ -17,8 +17,11 @@ const locked = (e) => e.user_id !== state.userId && !itemsOf(e.day, state.userId
 const ofEvent = (id) => state.eventPhotos.filter((e) => e.countdown_id === id).sort(byTime);
 const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
 
-const addButton = (c) => html`<label class="btn ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos from the event<input
-    class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"></label>`;
+// two ways in: the camera (Android and browsers only offer it when asked for), or the album (several at once)
+const addButton = (c) => { const tag = html`data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"`, off = state.adding ? "disabled" : "";
+  return html`<div class="event-add"><label class="btn ${off}">${icon("camera", "📷")} Take a photo<input class="file" type="file" accept="image/*"
+      capture="environment" ${tag}></label><label class="btn ${off}">${icon("library", "🖼️")} From album<input class="file" type="file"
+      accept="image/*" multiple ${tag}></label></div>`; };
 const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
   return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };

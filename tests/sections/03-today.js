@@ -122,9 +122,9 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
-  t("a finished countdown can take photos from the event (that day's extra photos)", await page.evaluate(async () => {
-    const i = document.querySelector(".cd-photos input[data-pick-extra]"), { today } = await import("/js/app/helpers.js");
-    return !!i && i.dataset.day === today() && i.multiple; }));
+  t("a finished countdown takes event photos: camera or album", await page.evaluate(async () => {
+    const i = document.querySelector(".cd-photos input[data-pick-extra][multiple]"), cam = document.querySelector(".cd-photos input[data-pick-extra][capture]"), { today } = await import("/js/app/helpers.js");
+    return !!i && i.dataset.day === today() && !!cam && cam.dataset.countdown === i.dataset.countdown; }));
   const ev = await page.evaluate(async () => {
     const { state, api } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), store = await import("/js/app/store.js");
     const views = await import("/js/app/views.js"), ep = await import("/js/app/event-photos.js");
