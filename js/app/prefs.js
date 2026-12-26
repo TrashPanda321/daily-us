@@ -13,11 +13,12 @@ import { SAVED_KEY, reloadSaved } from "./save-photos.js";
 import { PAPER_KEY } from "../features/draw.js";
 import { CYCLE_KEY } from "./cycle.js";
 import { saveLocal } from "../features/storage.js";
+import { TZ_PICK_KEY, keepTimeZone } from "./push.js";
 import { logFailure } from "./errors.js";
 
 const KEYS = [THEME_KEY, "daily-us-holiday-auto", "daily-us-holiday-skip", "daily-us-holiday-paused", MODE_KEY, "daily-us-look",
   "daily-us-lock-art", "daily-us-lock", "daily-us-arrange", SLIDE_PREFS_KEY, MS_KEY, CELEBRATED_KEY, SAVED_KEY, PAPER_KEY, CYCLE_KEY,
-  "daily-us-games-order", "daily-us-games-fav", "daily-us-naughty"];
+  "daily-us-games-order", "daily-us-games-fav", "daily-us-naughty", TZ_PICK_KEY];
 const NICK = "daily-us-partner-nick-"; // + your partner's id
 const SNAP_KEY = "daily-us-prefs-synced"; // each setting as it last was on the account
 const synced = (k) => KEYS.includes(k) || k.startsWith(NICK);
@@ -55,7 +56,7 @@ export function applyPrefs(remote) {
     was[k] = v;
   }
   saveSnap(was);
-  if (changed) { applyTheme(); applyLook(); window.dailyUsApplyMode?.(); reloadSaved(); }
+  if (changed) { applyTheme(); applyLook(); window.dailyUsApplyMode?.(); reloadSaved(); keepTimeZone(); } // a time zone picked on another phone
   sendPrefs();
   return changed;
 }

@@ -52,4 +52,19 @@ section("settings", async ({ page, t, go }) => {
   await page.click("[data-action=problem-log-clear]"); // the runner says yes to "Clear the problem log?"
   await page.waitForSelector("#overlay .pl-empty:not(:empty)");
   t("the log can be cleared", /Nothing has gone wrong/.test(await page.textContent("#overlay")) && !(await page.$("#overlay .pl-row")));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]").catch(() => {});
+  // your time zone: Automatic follows the phone; one picked by hand is what the account (and your partner's widget) goes by
+  const tz = await page.evaluate(async () => {
+    const push = await import("/js/app/push.js"), { api, state } = await import("/js/app/state.js");
+    const auto = push.myTz() === Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const sel = document.querySelector("[data-tz-pick]");
+    sel.value = "Asia/Tokyo"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 300));
+    const picked = push.myTz() === "Asia/Tokyo" && api.db.members[0].tz === "Asia/Tokyo" && document.querySelector("[data-tz-pick]").value === "Asia/Tokyo";
+    const sel2 = document.querySelector("[data-tz-pick]"); sel2.value = ""; sel2.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 300));
+    const back = push.myTz() === Intl.DateTimeFormat().resolvedOptions().timeZone && state.members[0].tz === push.myTz();
+    return { auto, picked, back };
+  });
+  t("time zone: Automatic follows the phone, one picked by hand is saved to the account, and back", tz.auto && tz.picked && tz.back);
 });

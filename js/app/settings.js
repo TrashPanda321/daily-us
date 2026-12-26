@@ -197,6 +197,27 @@ export function foldCards(root) {
     h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", String(open));
   });
 }
+// For one release: on a real account, what the "Us" title's arrow looks like on this phone (it went missing on his
+// iPhone and the guest data couldn't show why), once a second and five seconds after Settings opens.
+let arrowChecked = false;
+export function checkUsArrow() {
+  if (arrowChecked || api.mode === "demo") return;
+  arrowChecked = true;
+  const what = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${[...el.classList].join(".")}` : "nothing";
+  const look1 = (h) => {
+    if (!h) return "no title";
+    const a = getComputedStyle(h, "::after"), r = h.getBoundingClientRect(), card = h.parentElement;
+    const at = document.elementFromPoint(Math.max(0, r.right - 10), r.top + r.height / 2);
+    return `card ${what(card)} first ${h === card.firstElementChild} | after content ${a.content} ${a.display} ${a.width}x${a.height} op ${a.opacity} ` +
+      `vis ${a.visibility} tf ${a.transform} img ${a.backgroundImage === "none" ? "none" : "yes"} | title ${Math.round(r.width)}x${Math.round(r.height)} ` +
+      `at arrow: ${what(at)} | kids ${[...h.childNodes].map((n) => n.nodeType === 1 ? n.tagName.toLowerCase() : "text").join(",")}`;
+  };
+  for (const ms of [1000, 5000]) setTimeout(() => {
+    if (state.tab !== "settings") return;
+    const title = (t) => [...document.querySelectorAll("[data-fold]")].find((h) => new RegExp(`(^|\\s)${t}$`).test(h.dataset.fold));
+    logFailure("settings arrow check")(new Error(`${ms / 1000}s · Us: ${look1(title("Us"))} || Look: ${look1(title("Look"))}`));
+  }, ms);
+}
 export function toggleFold(h) {
   const key = h.dataset.fold;
   if (openFolds.has(key)) openFolds.delete(key); else openFolds.add(key);

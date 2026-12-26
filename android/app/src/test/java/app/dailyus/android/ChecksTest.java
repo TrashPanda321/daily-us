@@ -230,6 +230,44 @@ public class ChecksTest {
     }
   }
 
+  private static JSONObject clock() throws Exception {
+    return new JSONObject().put("name", "Sam").put("sep", " – ").put("tz", "America/Denver").put("x", 24).put("top", 24).put("h", 57.6)
+        .put("size", 46).put("big", 1.25).put("color", "#fff7f8");
+  }
+
+  /** The live clock: only a checked spot is kept, and it lands over the picture's empty spot, scaled with the picture. */
+  @Test public void theLiveClockSitsOverItsSpot() throws Exception {
+    JSONObject head = new JSONObject().put("clock", clock());
+    assertNotNull(WidgetStore.clockFrom(head));
+    assertNull(WidgetStore.clockFrom(new JSONObject()));                                          // older pages: none
+    assertNull(WidgetStore.clockFrom(new JSONObject().put("clock", clock().put("tz", "Mars/Base")))); // not a real zone
+    assertNull(WidgetStore.clockFrom(new JSONObject().put("clock", clock().put("top", 470))));        // off the picture
+    assertNull(WidgetStore.clockFrom(new JSONObject().put("clock", clock().put("color", "red; x"))));
+    assertEquals(Integer.valueOf(0xfffff7f8), WidgetStore.colorOf("#fff7f8"));
+    assertEquals(Integer.valueOf(0x80102030), WidgetStore.colorOf("rgba(16, 32, 48, 0.5)"));
+    assertNull(WidgetStore.colorOf("rgb(300, 0, 0)"));
+
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("head", head)));
+    float d = c.getResources().getDisplayMetrics().density;
+    android.os.Bundle size = new android.os.Bundle();                                              // 400 x 250 dp: wider than the picture is tall,
+    size.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 400);               // so it's fitted to the width
+    size.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250);
+    android.view.View v = WidgetStore.views(c, size).apply(c, null);
+    android.view.View box = v.findViewById(R.id.clock_box);
+    assertEquals(android.view.View.VISIBLE, box.getVisibility());
+    float s = 400 * d / 960, offY = (250 * d - 480 * s) / 2;
+    assertEquals(Math.round(24 * s), box.getPaddingLeft());
+    assertEquals(Math.round(offY + 24 * s), box.getPaddingTop());
+    assertEquals(Math.round(250 * d - offY - 81.6f * s), box.getPaddingBottom());
+    assertEquals("Sam", ((android.widget.TextView) v.findViewById(R.id.clock_name)).getText().toString());
+    android.widget.TextClock t = v.findViewById(R.id.clock_time);
+    assertEquals("America/Denver", t.getTimeZone());
+    assertEquals(46 * 1.25f * s, t.getTextSize(), 0.5f);
+    assertEquals(android.view.View.GONE, WidgetStore.views(c).apply(c, null).findViewById(R.id.clock_box).getVisibility()); // no size known
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0)));                                    // pages that draw it in again
+    assertEquals(android.view.View.GONE, WidgetStore.views(c, size).apply(c, null).findViewById(R.id.clock_box).getVisibility());
+  }
+
   private android.content.SharedPreferences widgetPrefs() { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
 
   @Test public void theWeatherSideFlipsOnlyWithAForecast() throws Exception {

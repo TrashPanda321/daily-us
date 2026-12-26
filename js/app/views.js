@@ -26,10 +26,10 @@ import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
 import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } from "./new-hearts.js";
 import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
-import { notificationsCard } from "./push.js";
+import { notificationsCard, timeZoneCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { saveDayButton, saveSetButton } from "./save-photos.js";
-import { foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
+import { checkUsArrow, foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -382,7 +382,8 @@ export function viewSettings() {
     <div class="card notif naughty-settings"><h2>${icon("fire", "🔥")} Naughty games</h2>
       <label class="switch-row holiday-auto"><span><b>Show naughty games</b><span
           class="muted small">A Naughty section in Games, opened only with your passcode. Only changes it for you.</span></span>
-        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>`)}
+        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>
+    ${timeZoneCard()}`)}
     ${notificationsCard()}
     ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}${arrangeCard()}
       <p class="muted small group-note">Appearance, colors, backgrounds and the lock screen are just for this phone, so you can each pick your own.</p>`,
@@ -474,7 +475,7 @@ export function render({ quiet = false } = {}) {
     else if (newTab) $app.querySelector(":scope > .screen")?.classList.add("tab-in"); // another tab: it fades up
     document.body.classList.toggle("chat-mode", state.tab === "chat");
     if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input", { opened }); // put the cursor back only if it was lost
-    if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); }
+    if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); checkUsArrow(); }
     updateWidgets(); // the home-screen widgets keep up (Android app only; nothing if nothing changed)
   }
   hydrateImages($app);

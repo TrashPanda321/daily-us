@@ -28,6 +28,21 @@
     <ImageView android:id="@+id/light15" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
     <ImageView android:id="@+id/light16" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
   </ViewFlipper>
+  <!-- the name and a live clock in their time zone, drawn by the phone over the picture's empty spot (pages from v323,
+       app 2.4): placed and sized by WidgetStore from where the picture says it goes and the widget's size -->
+  <FrameLayout android:id="@+id/clock_box" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:visibility="gone" android:importantForAccessibility="no">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal"
+        android:gravity="center_vertical">
+      <TextView android:id="@+id/clock_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:singleLine="true" android:includeFontPadding="false" android:fontFamily="@font/great_vibes" />
+      <TextView android:id="@+id/clock_sep" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:singleLine="true" android:includeFontPadding="false" android:fontFamily="@font/great_vibes" />
+      <TextClock android:id="@+id/clock_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:singleLine="true" android:includeFontPadding="false" android:fontFamily="@font/great_vibes"
+          android:format12Hour="h:mm a" android:format24Hour="H:mm" />
+    </LinearLayout>
+  </FrameLayout>
   <!-- on top: the two halves, each opening its own side -->
   <LinearLayout android:id="@+id/taps" android:layout_width="match_parent" android:layout_height="match_parent"
       android:orientation="horizontal" android:baselineAligned="false" android:visibility="gone">

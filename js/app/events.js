@@ -19,7 +19,7 @@ import { refreshMetaBox, setPlaceNote } from "./mood-place.js";
 import { clipSheet, finishClipSheet, setClipSound } from "./music.js";
 import { markSeen, newItems } from "./new-hearts.js";
 import { hideShadows } from "./notes.js";
-import { savePrefs } from "./push.js";
+import { savePrefs, setTzPick } from "./push.js";
 import { addComment, commentsOpen } from "./reactions.js";
 import { toggleFold } from "./settings.js";
 import { dayItems, playSlideshow, stopPreview, togglePreview } from "./slideshow.js";
@@ -200,6 +200,7 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   if (ev.target.matches("[data-widget]")) { widgetChange(ev.target); render({ quiet: true }); return; }
+  if (ev.target.matches("[data-tz-pick]")) { setTzPick(ev.target.value); render({ quiet: true }); return; }
   if (ev.target.matches("[data-naughty-on]")) { setNaughtyOn(ev.target.checked); render(); return; }
   if (ev.target.matches("[data-cycle-show]")) {
     setCycleShown(ev.target.checked); render();

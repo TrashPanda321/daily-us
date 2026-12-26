@@ -22,7 +22,7 @@ final class WidgetStore {
   static final int WIDE_W = 960, WIDE_H = 480;
   static final String OPEN = "app.dailyus.android.OPEN"; // which half of the widget was tapped
   static final String FLIP = "app.dailyus.android.FLIP"; // the weather side was tapped: show the forecast, or back
-  private static final String PREFS = "widget", LEFT = "left", RIGHT = "right", FLIPPED = "flipped";
+  private static final String PREFS = "widget", LEFT = "left", RIGHT = "right", FLIPPED = "flipped", CLOCK = "clock";
   /** What a side can be (Settings → Widget); anything else is treated as "open the app". */
   private static final java.util.Set<String> SIDES = new java.util.HashSet<>(java.util.Arrays.asList(
       "weather", "games", "theirs", "mine", "note", "question", "memory", "bucket", "mood", "streak", "countdown", "none"));
@@ -49,8 +49,10 @@ final class WidgetStore {
       write(new File(d, "wide.png"), wide);
       writeOrDelete(new File(d, "forecast.png"), fc);
       String left = m.optString("left"), right = m.optString("right");
+      JSONObject clock = clockFrom(m.optJSONObject("head"));
       c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-          .putString(LEFT, SIDES.contains(left) ? left : "").putString(RIGHT, SIDES.contains(right) ? right : "").apply();
+          .putString(LEFT, SIDES.contains(left) ? left : "").putString(RIGHT, SIDES.contains(right) ? right : "")
+          .putString(CLOCK, clock == null ? "" : clock.toString()).apply();
       for (int i = 0; i < HALF_MAX; i++) {
         writeOrDelete(new File(d, "wide-light" + i + ".png"), i < wl.length ? wl[i] : null);
       }
@@ -59,6 +61,36 @@ final class WidgetStore {
     } catch (Exception e) {
       return false;
     }
+  }
+
+  /** The live clock's spot from the page (pages from v323): checked, and only what's needed kept. Null: none (the picture has the time). */
+  static JSONObject clockFrom(JSONObject head) {
+    JSONObject k = head == null ? null : head.optJSONObject("clock");
+    if (k == null) return null;
+    try {
+      String name = k.getString("name"), sep = k.optString("sep"), tz = k.getString("tz");
+      double x = k.getDouble("x"), top = k.getDouble("top"), h = k.getDouble("h"), size = k.getDouble("size"), big = k.getDouble("big");
+      boolean ok = name.length() <= 80 && (sep.isEmpty() || " – ".equals(sep)) && java.util.Arrays.asList(java.util.TimeZone.getAvailableIDs()).contains(tz)
+          && x >= 0 && x < WIDE_W && top >= 0 && h > 0 && top + h <= WIDE_H && size > 0 && size <= WIDE_H && big >= 1 && big <= 2;
+      Integer color = colorOf(k.optString("color"));
+      if (!ok || color == null) return null;
+      return new JSONObject().put("name", name).put("sep", sep).put("tz", tz).put("x", x).put("top", top).put("h", h)
+          .put("size", size).put("big", big).put("color", (int) color);
+    } catch (Exception e) {
+      return null;
+    }
+  }
+  /** "#rrggbb", or "rgba(r, g, b, a)" as a canvas gives it back. */
+  static Integer colorOf(String s) {
+    if (s == null) return null;
+    java.util.regex.Matcher hex = java.util.regex.Pattern.compile("#([0-9a-fA-F]{6})").matcher(s);
+    if (hex.matches()) return 0xff000000 | Integer.parseInt(hex.group(1), 16);
+    java.util.regex.Matcher rgba = java.util.regex.Pattern.compile("rgba?\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(?:, ?([01]?(?:\\.\\d+)?))?\\)").matcher(s);
+    if (!rgba.matches()) return null;
+    int r = Integer.parseInt(rgba.group(1)), g = Integer.parseInt(rgba.group(2)), b = Integer.parseInt(rgba.group(3));
+    double a = rgba.group(4) == null || rgba.group(4).isEmpty() ? 1 : Double.parseDouble(rgba.group(4));
+    if (r > 255 || g > 255 || b > 255 || a > 1) return null;
+    return ((int) Math.round(a * 255) << 24) | (r << 16) | (g << 8) | b;
   }
 
   private static byte[][] pngs(JSONArray a, int w, int h) throws Exception {
@@ -104,7 +136,7 @@ final class WidgetStore {
 
   static void showAll(Context c) {
     AppWidgetManager wm = AppWidgetManager.getInstance(c);
-    for (int id : wm.getAppWidgetIds(new ComponentName(c, UsWidget.class))) wm.updateAppWidget(id, views(c));
+    for (int id : wm.getAppWidgetIds(new ComponentName(c, UsWidget.class))) wm.updateAppWidget(id, views(c, wm.getAppWidgetOptions(id)));
   }
 
   /** The weather side was tapped (or the forecast, to go back): flip it. */
@@ -127,8 +159,10 @@ final class WidgetStore {
     return PendingIntent.getBroadcast(c, code, new Intent(c, UsWidget.class).setAction(FLIP), FLAGS);
   }
 
-  /** The widget: the picture, its lights, and what each side does when tapped. */
-  static RemoteViews views(Context c) {
+  static RemoteViews views(Context c) { return views(c, null); }
+
+  /** The widget: the picture, its lights, the live clock (placed for this widget's size), and what each side does when tapped. */
+  static RemoteViews views(Context c, android.os.Bundle size) {
     File d = dir(c);
     android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     boolean forecast = new File(d, "forecast.png").isFile(), flipped = forecast && sp.getBoolean(FLIPPED, false);
@@ -158,6 +192,7 @@ final class WidgetStore {
     v.setImageViewBitmap(R.id.base, base);
     int n = 0;
     while (!flipped && n < HALF_MAX && new File(d, "wide-light" + n + ".png").isFile()) n++; // the lights twinkle round the photos side
+    showClock(c, v, flipped ? null : sp.getString(CLOCK, ""), size);
     p = "wide";
     v.setViewVisibility(R.id.still, n == 1 ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.twinkle, n > 1 ? View.VISIBLE : View.GONE);
@@ -169,6 +204,38 @@ final class WidgetStore {
       v.setInt(R.id.twinkle, "setFlipInterval", n > FULL_MAX ? 120 : 650); // 16 soft steps quickly, or the old 3 slowly
     }
     return v;
+  }
+
+  /** The widget's size on screen, in pixels: the launcher gives a range; upright it's the narrowest width and the tallest height. */
+  static float[] sizePx(Context c, android.os.Bundle o) {
+    if (o == null) return null;
+    boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    int w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+    int h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+    float d = c.getResources().getDisplayMetrics().density;
+    return w > 0 && h > 0 ? new float[] {w * d, h * d} : null;
+  }
+
+  /** The name and a ticking clock over the spot the picture left for them: the picture is fitted in the middle of the
+   *  widget (fitCenter), so the spot is scaled and moved the same way. No size or no spot: hidden. */
+  static void showClock(Context c, RemoteViews v, String saved, android.os.Bundle size) {
+    float[] px = sizePx(c, size);
+    JSONObject k = null;
+    try { if (saved != null && !saved.isEmpty()) k = new JSONObject(saved); } catch (Exception ignored) { } // unreadable: no clock
+    if (k == null || px == null) { v.setViewVisibility(R.id.clock_box, View.GONE); return; }
+    float s = Math.min(px[0] / WIDE_W, px[1] / WIDE_H), offX = (px[0] - WIDE_W * s) / 2, offY = (px[1] - WIDE_H * s) / 2;
+    double top = k.optDouble("top"), h = k.optDouble("h"), size0 = k.optDouble("size"), big = k.optDouble("big");
+    int color = k.optInt("color");
+    v.setViewPadding(R.id.clock_box, Math.round(offX + (float) k.optDouble("x") * s), Math.round(offY + (float) top * s), 0,
+        Math.max(0, Math.round(px[1] - offY - (float) (top + h) * s)));
+    v.setTextViewText(R.id.clock_name, k.optString("name"));
+    v.setTextViewText(R.id.clock_sep, k.optString("sep"));
+    v.setTextViewTextSize(R.id.clock_name, android.util.TypedValue.COMPLEX_UNIT_PX, (float) size0 * s);
+    v.setTextViewTextSize(R.id.clock_sep, android.util.TypedValue.COMPLEX_UNIT_PX, (float) (size0 * big) * s);
+    v.setTextViewTextSize(R.id.clock_time, android.util.TypedValue.COMPLEX_UNIT_PX, (float) (size0 * big) * s);
+    for (int id : new int[] {R.id.clock_name, R.id.clock_sep, R.id.clock_time}) v.setTextColor(id, color);
+    v.setString(R.id.clock_time, "setTimeZone", k.optString("tz"));
+    v.setViewVisibility(R.id.clock_box, View.VISIBLE);
   }
 
   private WidgetStore() {}

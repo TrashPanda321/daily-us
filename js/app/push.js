@@ -98,17 +98,44 @@ export async function disablePush() {
   toast("Notifications off on this phone");
 }
 
+// ---------- your time zone: the phone's own (Automatic), or one picked by hand ----------
+export const TZ_PICK_KEY = "daily-us-tz-pick"; // "" or unset: Automatic; otherwise a zone name (kept with your settings, prefs.js)
+const phoneTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const validZone = (z) => { try { return typeof z === "string" && z.length < 64 && !!new Intl.DateTimeFormat("en", { timeZone: z }); } catch { return false; } };
+const tzPick = () => { try { const z = localStorage.getItem(TZ_PICK_KEY); return z && validZone(z) ? z : ""; } catch { return ""; } };
+/** The time zone your account goes by: the one you picked, or this phone's (it moves when you travel and open the app). */
+export const myTz = () => tzPick() || phoneTz();
+const zoneName = (z) => z.replace(/_/g, " ").replace(/\//g, " / ");
+const zoneTime = (z) => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: z });
+const ZONES = (() => { try { return Intl.supportedValuesOf("timeZone"); } catch { return []; } })();
+
+export function timeZoneCard() {
+  const pick = tzPick(), list = ZONES.includes(pick) || !pick ? ZONES : [pick, ...ZONES];
+  return html`<div class="card notif tz-settings"><h2>${icon("hourglass", "🕒")} Your time zone</h2>
+    <label>Time zone<select data-tz-pick>
+      <option value="" ${pick ? "" : "selected"}>Automatic: ${esc(zoneName(phoneTz()))} (${esc(zoneTime(phoneTz()))})</option>
+      ${list.map((z) => html`<option value="${esc(z)}" ${z === pick ? "selected" : ""}>${esc(zoneName(z))}</option>`).joinHtml("")}
+    </select></label>
+    <p class="muted small">The time ${esc(partnerName())} sees for you on the widget, and when your reminders and surprises come. Automatic follows this
+      phone: when you travel, it switches the first time you open Daily Us there.</p></div>`;
+}
+export function setTzPick(z) {
+  try { if (z && validZone(z)) localStorage.setItem(TZ_PICK_KEY, z); else localStorage.removeItem(TZ_PICK_KEY); } catch {} // storage off: stays Automatic
+  keepTimeZone();
+  toast(z ? `Time zone: ${zoneName(z)}` : "Time zone: automatic");
+}
+
 export async function savePrefs(prefs) {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const tz = myTz();
   const all = { ...prefs, tz };
   await api.updatePrefs(all);
   Object.assign(me() || {}, all);
 }
 
-/** Keeps the account's time zone the phone's own (it moves when you travel): reminders and "today" in notifications go by it,
+/** Keeps the account's time zone the phone's own (it moves when you travel), or the one picked in Settings: reminders and "today" in notifications go by it,
  * and so does when a countdown surprise opens for you (supabase/done/countdown-local.sql). */
 export function keepTimeZone() {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const tz = myTz();
   if (me() && me().tz !== tz) savePrefs({}).catch(logFailure("save the time zone"));
 }
 

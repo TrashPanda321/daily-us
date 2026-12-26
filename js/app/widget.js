@@ -81,6 +81,7 @@ const validTz = (tz) => { try { return typeof tz === "string" && tz.length < 64 
 // ---------- drawing ----------
 const W = 960, H = 480; // in pixels
 const FONT = '"Great Vibes", cursive';
+const SIZE_ADJUST = 1.35; // the font's size-adjust (css/01-base.css): the phone's own text is drawn this much bigger to match
 // Bulbs in the app's own colors (its accent, blush, warm gold, warm white), glossy like its painted icons.
 const bulbColors = (c, look) => look === "satin" ? [c.accent, "#f2c46d", "#fff4e2", "#8e0f24", "#e0a64a"] // red satin: deep red, gold, pearl
   : [c.accent, "#ffb3c7", "#f6c56b", "#fff1d6", "#e8829b"];
@@ -335,16 +336,23 @@ export async function drawWidgets(p = widgetPrefs()) {
   const { inW, bgArt, painted, paintedArt, look } = await backdrop(w, p, c, frame, lights);
   const top = inW, headH = H * 0.12, gap = H * 0.035; // the top line: a little taller so the clock reads easily
   w.textBaseline = "middle"; w.textAlign = "left";
-  // top left: your partner, by the name you gave them, and the time where they are. On the phone Android draws this
-  // part itself so the time stays live; the picture leaves it empty (the Settings preview fills it in).
-  const wx0 = state.weatherEnabled ? theirs : null, tz = validTz(wx0?.tz) ? wx0.tz : null;
+  // top left: your partner, by the name you gave them, and the time where they are. On the phone (app 2.4+) Android draws
+  // this part itself so the time stays live; the picture leaves it empty (the Settings preview and older apps fill it in).
+  // their time zone: the one their account goes by (their phone's, or picked in their Settings), else their weather's
+  const wx0 = state.weatherEnabled ? theirs : null, pm = state.members?.find((m) => m.user_id !== state.userId);
+  const tz = validTz(pm?.tz) && pm.tz !== "UTC" ? pm.tz : validTz(wx0?.tz) ? wx0.tz : null;
   const myName = state.members?.find((m) => m.user_id === state.userId)?.display_name || "Me";
   const title = { them: theirName, us: `${myName} & ${theirName}`, app: "Daily Us", none: "" }[p.title] ?? theirName;
   const head = { name: String(title).slice(0, 60), tz: p.time ? tz : null, text: c.text, muted: c.muted, note: p.note && noteWaiting(), date: p.date };
-  { // drawn into the picture (refreshed with the widget, about every half hour and on every change)
+  { // the name and time (laid out here even when the phone draws them)
     // name – time on one line, the same brightness, the time's numbers a little bigger; a long name shrinks (then shortens)
     // so the time always fits
-    const time = head.tz ? `${head.name ? " – " : ""}${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: head.tz })}` : "";
+    // App 2.4 and newer draw the name and time themselves, over the picture, so the clock stays live while the picture
+    // waits for its next redraw (Android can hold that back for hours). The picture leaves that spot empty and says where
+    // it is; the room is kept for the widest time ("12:58 PM"). The Settings preview and older apps: drawn in, as before.
+    const live = !!head.tz && (p.liveClock ?? (inApp && parseFloat(appVersion()) >= 2.4)) && !p.clockInPicture; // liveClock: the checks
+    const clockAt = live ? new Date(2000, 0, 1, 12, 58) : new Date();
+    const time = head.tz ? `${head.name ? " – " : ""}${clockAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", ...(live ? {} : { timeZone: head.tz }) })}` : "";
     w.font = `${headH * 0.5}px ${FONT}`; // what's to its right: the date, and a sealed note between (sizes as drawn below)
     const dateW = p.date ? w.measureText(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })).width : 0;
     const noteW = head.note ? (H - top - headH - gap - inW) * 0.24 * 1.15 : 0;
@@ -356,8 +364,12 @@ export async function drawWidgets(p = widgetPrefs()) {
     while (!fit() && size > headH * 0.6) size -= 1;
     while (!fit() && name.length > 1) name = name.slice(0, -2) + "…";
     const [nameW, timeW] = widths();
-    w.fillStyle = c.text; w.font = `${size}px ${FONT}`; w.fillText(name, inW, top + headH / 2);
-    w.font = `${size * BIG}px ${FONT}`; w.fillText(time, inW + nameW, top + headH / 2);
+    w.fillStyle = c.text;
+    if (live) head.clock = { name, sep: head.name ? " – " : "", tz: head.tz, x: inW, top, h: headH, size: size * SIZE_ADJUST, big: BIG, color: w.fillStyle };
+    else {
+      w.font = `${size}px ${FONT}`; w.fillText(name, inW, top + headH / 2);
+      w.font = `${size * BIG}px ${FONT}`; w.fillText(time, inW + nameW, top + headH / 2);
+    }
     const end = inW + nameW + timeW;
     head.end = end; // where the time ends; the note goes halfway between it and the date
   }
@@ -487,7 +499,7 @@ function widgetSignature() {
   const items = ids.map((u) => { const it = u && itemsOf(day, u)[0]; return it ? [it.path, it.mood, blurOn(it), puzzleLocked(it), isHidden(it)] : null; });
   const n = noteToday();
   return JSON.stringify([day, items, ids.map((u) => moodOf(u, day)), state.covers, state.coverPicks, lockEnabled(), n && [n.id, !!n.opened_at], (state.bucket || []).length,
-    state.weather, state.weatherEnabled, partnerName(), widgetPrefs(), streak(), state.countdowns,
+    state.weather, state.weatherEnabled, partnerName(), partner()?.tz, widgetPrefs(), streak(), state.countdowns,
     document.documentElement.dataset.theme, document.documentElement.className, localStorage.getItem("daily-us-look"), boardStatus(), noteWaiting()]);
 }
 
