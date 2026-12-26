@@ -22,7 +22,7 @@ import { addRow, setScreen } from "./store.js";
 // Picked extras wait in a review sheet, where each one can be decorated before adding.
 export let pendingExtras = null; // { day, returnTo, items: [{ original, blob, url, edit }] }
 
-export async function reviewExtras(files, day) {
+export async function reviewExtras(files, day, countdown = null) {
   if (!files.length || state.adding) return;
   const returnTo = $overlay.classList.contains("open") ? state.openDayKey : null;
   toast(files.length > 1 ? "Getting your photos ready…" : "Getting your photo ready…", 60000);
@@ -37,7 +37,7 @@ export async function reviewExtras(files, day) {
   $toast.classList.remove("show");
   if (!items.length) { toast("Couldn't read those photos."); return; }
   if (unread) toast(`${unread} of them couldn't be read, so ${unread === 1 ? "it's" : "they're"} left out.`);
-  pendingExtras = { day, returnTo, items };
+  pendingExtras = { day, returnTo, items, countdown };
   renderExtrasReview();
 }
 
@@ -105,7 +105,7 @@ export async function addExtras() {
       toast(items.length > 1 ? `Adding ${done + 1} of ${items.length}…` : "Adding photo…", 60000);
       const keep = it.edit && it.blob !== it.original;
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
-        original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null });
+        original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null, countdown: p.countdown || null });
       imageUrls.set(extra.path, it.url);
       addRow("extras", extra);
       done++;

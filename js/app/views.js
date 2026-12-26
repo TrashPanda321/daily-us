@@ -75,8 +75,9 @@ export function thumb(item, attrs = "") {
 }
 
 /** Small row of extra photos under a main tile on Today. */
-export function extrasStrip(day, userId, locked) {
-  const ex = extrasOf(day, userId);
+/** countdown: only the ones added through that countdown (its event photos). */
+export function extrasStrip(day, userId, locked, countdown = null) {
+  const ex = extrasOf(day, userId).filter((e) => !countdown || e.countdown_id === countdown);
   if (!ex.length) return "";
   if (locked) return html`<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
   const shown = ex.slice(0, 3);

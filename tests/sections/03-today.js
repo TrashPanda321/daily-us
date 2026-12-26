@@ -122,6 +122,16 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
+  t("a finished countdown can take photos from the event (that day's extra photos)", await page.evaluate(async () => {
+    const i = document.querySelector(".cd-photos input[data-pick-extra]"), { today } = await import("/js/app/helpers.js");
+    return !!i && i.dataset.day === today() && i.multiple; }));
+  t("only photos added through that countdown show there, not others from that day", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), { extrasStrip } = await import("/js/app/views.js");
+    const was = state.extras, row = (id, cd) => ({ id, day: today(), user_id: state.userId, path: `${id}.jpg`, created_at: new Date().toISOString(), countdown_id: cd });
+    state.extras = [row("morning", undefined), row("event", "now")];
+    const here = String(extrasStrip(today(), state.userId, false, "now")), all = String(extrasStrip(today(), state.userId, false));
+    state.extras = was; return here.includes("event") && !here.includes("morning") && all.includes("morning"); }));
+  t("the button tags them with the countdown", await page.evaluate(() => document.querySelector(".cd-photos input[data-pick-extra]")?.dataset.countdown === "now"));
   t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
   // answering their surprise: a box under theirs, none under yours (which waits for their answer)
   t("you can answer their surprise", (await page.$$(".cd-surprise form[data-cd-reply] textarea")).length === 1);

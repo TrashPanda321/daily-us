@@ -538,7 +538,7 @@ export class DemoBackend {
     return structuredClone(this.db.extras).sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null }) {
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null, countdown = null }) {
     const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     let original_path = null;
     if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
@@ -555,6 +555,7 @@ export class DemoBackend {
       original_path,
       edit: original_path ? edit : (edit || null),
       place,
+      ...(countdown ? { countdown_id: countdown } : {}),
       created_at: new Date().toISOString()
     };
     (this.db.extras ||= []).push(extra);

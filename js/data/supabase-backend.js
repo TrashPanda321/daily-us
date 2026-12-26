@@ -338,7 +338,7 @@ export class SupabaseBackend {
     return data;
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit, place }) {
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place, countdown = null }) {
     const userId = await this.getUserId();
     const path = await this.uploadJpeg(userId, day, blob, "extra");
     let audio_path = null;
@@ -347,6 +347,7 @@ export class SupabaseBackend {
     const row = { user_id: userId, day, caption, path };
     if (audio_path) row.audio_path = audio_path;
     if (place) row.place = place;
+    if (countdown) row.countdown_id = countdown; // added through a countdown (supabase/countdown-photos.sql)
     if (original && edit) {
       try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
