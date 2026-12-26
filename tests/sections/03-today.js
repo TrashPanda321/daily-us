@@ -139,6 +139,12 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   t("celebrates only once", await page.evaluate(async () => { (await import("/js/app/views.js")).render(); await new Promise((r) => setTimeout(r, 1200)); return !document.querySelector(".cd-party"); }));
   t("the surprise stays on the countdown", !!(await page.$(".cd [data-action=cd-surprise]")));
+  t("moved to a new time, it goes off again then", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), c = state.countdowns.find((x) => x.id === "now");
+    c.at_time = "00:01:00"; (await import("/js/app/views.js")).render();
+    for (let i = 0; i < 40 && !document.querySelector(".cd-party"); i++) await new Promise((r) => setTimeout(r, 100));
+    const ok = /Christmas/.test(document.querySelector(".cd-party")?.textContent || "");
+    document.querySelector(".cd-party [data-action=cd-party-close]")?.click(); return ok; }));
   await page.evaluate(() => document.querySelector(".countdowns .cd[data-id=theirs]").click());
   t("tapping a countdown on Today opens it to look at first, Edit on top", !(await page.$("[data-countdown-form]"))
     && await page.evaluate(() => !!document.querySelector(".cd-view .cd-n[data-at]") && /Trip/.test(document.querySelector(".sheet-head b").textContent)

@@ -93,9 +93,11 @@ const fromWho = (ids) => ids.length > 1 ? "you both" : ids[0] === state.userId ?
 function celebrate() {
   if (document.querySelector(".cd-party, #xmas") || document.body.classList.contains("locked")) return; // one at a time; not over the passcode or a gift
   const t = today(), done = celebrated();
-  const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(x.id));
+  // remembered with its day and time: one moved to a new time goes off again then (and its surprise with it)
+  const seen = (x) => `${x.id}@${cdKey(x)}`;
+  const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(seen(x)));
   if (!c) return;
-  saveLocal(CELEBRATED_KEY, JSON.stringify([...done, c.id].slice(-200)));
+  saveLocal(CELEBRATED_KEY, JSON.stringify([...done, seen(c)].slice(-200)));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bits = ["💖", "💕", "🎉", "✨", "💗", c.emoji];
   const el = document.createElement("div");
