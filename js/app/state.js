@@ -31,6 +31,7 @@ export const state = {
   loadError: null,
   push: "checking", // checking | unsupported | needs-install | denied | off | on | app-none (Android app without notifications set up)
   extras: [],
+  eventPhotos: [], // photos added through a countdown: with their event (Memories → Events), and on the day only if saved there
   memView: "days",     // days | weeks | months | trips | pups
   openDayKey: null,
   adding: false,

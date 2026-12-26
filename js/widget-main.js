@@ -5,7 +5,7 @@
 // The words of a notification come from here, never through Google: Firebase only wakes the phone.
 import { inApp, toApp } from "./app/native.js";
 import { api } from "./app/state.js";
-import { setRows, setScreen } from "./app/store.js";
+import { setExtrasRows, setRows, setScreen } from "./app/store.js";
 import { setWeather } from "./app/weather.js";
 import { today } from "./app/helpers.js";
 import { drawWidgets, widgetMessage } from "./app/widget.js";
@@ -33,7 +33,7 @@ async function redraw() {
     api.list("countdowns").catch(() => null), api.listBucket().catch(() => null), api.listRounds().catch(() => null)]); // any that fail just show nothing
   setRows("members", members);
   setRows("photos", photos);
-  setRows("extras", extras);
+  setExtrasRows(extras);
   setWeather(weather);
   if (notes) setRows("notes", notes);
   if (countdowns) setRows("countdowns", countdowns);

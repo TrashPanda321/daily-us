@@ -50,6 +50,12 @@ export function exportEntries() {
       if (it.audio_path) files.push({ ...base, line: null, path: it.audio_path, name: `${day}/${who} ${k} voice note.${ext(it.audio_path, "m4a")}` });
     }
   }
+  // photos from events that weren't saved to their day: a folder of their own per event
+  for (const e of state.eventPhotos.filter((x) => !x.on_home && x.path)) {
+    const c = state.countdowns.find((x) => x.id === e.countdown_id), who = cleanName(e.user_id === state.userId ? (me()?.display_name || "You") : partnerName());
+    const folder = `events/${e.day} ${cleanName(c?.title || "event")}`;
+    files.push({ day: e.day, when: new Date(e.created_at || `${e.day}T12:00:00`), line: null, path: e.path, name: `${folder}/${who} ${e.id.slice(0, 6)}.jpg` });
+  }
   return files;
 }
 

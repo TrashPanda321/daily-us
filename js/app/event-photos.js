@@ -1,0 +1,86 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Photos from an event: added through a countdown once it's here, they stay with that event (on the countdown and in
+// Memories → Events) and off the rest of the app, unless their owner taps "Save to day" (then they're on that day too,
+// the way a Pups photo is in its day and in Pups). Kept apart by setExtrasRows (store.js).
+import { api, state } from "./state.js";
+import { esc, fmtDay, friendlyError, itemsOf, toast } from "./helpers.js";
+import { openOverlay } from "./compose.js";
+import { render, thumb } from "./views.js";
+import { openViewer, renderViewer, viewer } from "./viewer.js";
+import { emojiArt, icon } from "../features/look.js";
+import { html } from "../features/html.js";
+import { keepRows, putRow } from "./store.js";
+
+const byTime = (a, b) => (a.created_at || "").localeCompare(b.created_at || "");
+/** Your partner's stay shut until you've posted that day, as on Today. */
+const locked = (e) => e.user_id !== state.userId && !itemsOf(e.day, state.userId).length;
+const ofEvent = (id) => state.eventPhotos.filter((e) => e.countdown_id === id).sort(byTime);
+const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
+
+const addButton = (c) => html`<label class="btn ${state.adding ? "disabled" : ""}">${icon("plus", "➕")} Add photos from the event<input
+    class="file" type="file" accept="image/*" multiple data-pick-extra data-day="${esc(c.day)}" data-countdown="${esc(c.id)}"></label>`;
+const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
+const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
+  return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };
+
+/** On a countdown that has hit zero: a few of its photos, Add, and See all. */
+export function eventPart(c) {
+  const list = shownOf(c.id);
+  return html`<div class="cd-surprise-one cd-photos"><span class="muted">${icon("camera", "📷")} Photos from the event</span>
+    ${list.length ? html`<div class="strip">${thumbs(c, list.slice(0, 4))}${list.length > 4
+      ? html`<button class="thumb more" data-action="event-open" data-id="${esc(c.id)}">+${list.length - 4}</button>`
+      : ""}</div>` : ""}${lockNote(c)}
+    ${addButton(c)}
+    ${ofEvent(c.id).length ? html`<button class="link" data-action="event-open" data-id="${esc(c.id)}">See all in Memories ›</button>` : ""}</div>`;
+}
+
+/** One event's own page: all its photos from both of you. */
+export function openEvent(id) {
+  const c = state.countdowns.find((x) => x.id === id);
+  if (!c) return;
+  openOverlay(html`<div class="sheet-head"><span></span><b>${emojiArt(c.emoji)} ${esc(c.title)}</b><button
+      class="link" data-action="close-overlay">Done</button></div>
+    <div class="sheet-scroll event-page">
+      <p class="muted cd-when">${esc(fmtDay(c.day))} · ${ofEvent(id).length} photo${ofEvent(id).length === 1 ? "" : "s"}</p>
+      <div class="event-grid">${thumbs(c, shownOf(id))}</div>${lockNote(c)}
+      ${addButton(c)}
+    </div>`);
+}
+
+/** Memories → Events: each event that has photos, newest first. */
+export function viewEvents() {
+  const events = state.countdowns.filter((c) => ofEvent(c.id).length).sort((a, b) => b.day.localeCompare(a.day));
+  if (!events.length) return html`<div class="card hint"><span>${icon("camera", "📷")} Photos you add on a countdown once it's here
+    show up here, one album for each event.</span></div>`;
+  return html`<section class="events">${events.map((c) => { const list = shownOf(c.id);
+    return html`<button class="card event-card" data-action="event-open" data-id="${esc(c.id)}">
+      <b>${emojiArt(c.emoji)} ${esc(c.title)}</b><span class="muted small">${esc(fmtDay(c.day))} · ${ofEvent(c.id).length} photo${ofEvent(c.id).length === 1 ? "" : "s"}</span>
+      <span class="event-peek">${list.slice(0, 4).map((e) => html`<img alt="" data-path="${esc(e.path)}">`).joinHtml("")}</span></button>`; }).joinHtml("")}</section>`;
+}
+
+/** The viewer's button on your own event photos: pin it to its day too, or take it back off. */
+export function dayButton(item) {
+  if (!item?.countdown_id || item.user_id !== state.userId) return "";
+  return html`<button class="va ${item.on_home ? "pup-on" : ""}" data-action="event-day" data-id="${esc(item.id)}"><b
+      class="va-ic">${icon("calendar", "📅")}</b><span class="va-tx">${item.on_home ? "On the day" : "Save to day"}</span></button>`;
+}
+
+async function toggleDay(id) {
+  const e = state.eventPhotos.find((x) => x.id === id);
+  if (!e) return;
+  try {
+    const row = { ...e, on_home: !e.on_home };
+    await api.update("extras", id, { on_home: row.on_home });
+    putRow("eventPhotos", row);
+    if (row.on_home) putRow("extras", row); else keepRows("extras", (x) => x.id !== id);
+    for (const v of viewer?.items || []) if (v.id === id) v.on_home = row.on_home;
+    toast(row.on_home ? "Saved to the day 📅" : "Only in the event now");
+    render(); if (viewer) renderViewer();
+  } catch (err) { toast(friendlyError(err)); }
+}
+
+export const actions = {
+  "event-open": (el) => { openEvent(el.dataset.id); },
+  "event-photo": (el) => { openViewer(shownOf(el.dataset.cd).map((e) => ({ ...e, kind: "extra" })), Number(el.dataset.i) || 0); },
+  "event-day": (el) => { toggleDay(el.dataset.id); },
+};

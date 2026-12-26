@@ -7,9 +7,19 @@ import { state } from "./state.js";
 /** Every field of state that holds data from the account. */
 export const SHARED = ["photos", "extras", "members", "reactions", "notes", "countdowns", "trips", "cdSecrets", "cdSurprises", "cdReplies",
   "rounds", "bucket", "letters", "reactLooks", "cycle", "messages", "dayNotes", "covers", "coverPicks", "coversHidden", "moods", "weather", "pupTags", "pupMoments",
-  "gameAnswers", "gamesWaiting", "gameSets", "recapItems", "gifts"];
+  "gameAnswers", "gamesWaiting", "gameSets", "recapItems", "gifts", "eventPhotos"];
 
 const sameId = (a, b) => a.id === b.id;
+
+/** Extra photos as they come from the account: the ones added through a countdown (its event) go to eventPhotos and stay
+ *  off the rest of the app, unless saved to the day (on_home), when they're in both (supabase/done/countdown-photos.sql,
+ *  event-home.sql). */
+export function setExtrasRows(rows) {
+  state.extras = rows.filter((e) => !e.countdown_id || e.on_home);
+  state.eventPhotos = rows.filter((e) => e.countdown_id);
+}
+/** All the extra photos, event ones included, once each. */
+export const allExtras = () => [...state.extras, ...state.eventPhotos.filter((e) => !e.on_home)];
 
 /** Replaces the whole value (a fresh load). */
 export function setRows(name, value) { state[name] = value; }

@@ -59,6 +59,7 @@ import * as coverSettings from "./cover-settings.js";
 import * as savePhotos from "./save-photos.js";
 import * as restore from "./restore.js";
 import * as account from "./account.js";
+import * as eventPhotos from "./event-photos.js";
 import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
 import { logFailure } from "./errors.js";
@@ -167,6 +168,7 @@ const FEATURES = [
   savePhotos,
   restore,
   account,
+  eventPhotos,
   widget
 ];
 let ACTIONS = null;

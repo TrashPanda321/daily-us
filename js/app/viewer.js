@@ -18,6 +18,7 @@ import { timeOf, render } from "./views.js";
 import { stopVoiceNote, voiceLabel } from "./voice.js";
 import { emojiArt, icon } from "../features/look.js";
 import { pupButton } from "./pups.js";
+import { dayButton } from "./event-photos.js";
 import { canTogglePuzzle, puzzleButton, puzzleLockButton, puzzleLocked, puzzleOn, startPuzzle, togglePuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { html } from "../features/html.js";
@@ -125,6 +126,7 @@ export function renderViewer() {
           : html`<b class="va-ic">${icon("phone", "📲")}</b><span
             class="va-tx">Save</span>`}</button>`}
         ${covered || puzzle ? "" : pupButton(item)}
+        ${dayButton(item)}
         ${mineItem && !item.video_path
           ? html`<button class="va" data-action="edit-item"
             data-id="${item.id}" data-kind="${item.kind}"><b class="va-ic">${icon("pencil", "✏️")}</b><span class="va-tx">Edit</span></button>`
@@ -198,11 +200,11 @@ export const actions = {
     startPuzzle(item, () => { revealed.add(item.id); render(); renderViewer(); });
   },
   "delete-extra": async (el) => {
-    const extra = state.extras.find((x) => x.id === el.dataset.id);
+    const extra = state.extras.find((x) => x.id === el.dataset.id) || state.eventPhotos.find((x) => x.id === el.dataset.id);
     if (!extra || !confirm("Delete this photo?")) return;
     try {
       await api.deleteExtra(extra);
-      keepRows("extras", (x) => x.id !== extra.id);
+      keepRows("extras", (x) => x.id !== extra.id); keepRows("eventPhotos", (x) => x.id !== extra.id);
       if (viewer) {
         viewer.items = viewer.items.filter((i) => i.id !== extra.id);
         viewer.index = Math.min(viewer.index, viewer.items.length - 1);

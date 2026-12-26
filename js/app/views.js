@@ -6,6 +6,7 @@ import { appVersion, inApp } from "./native.js";
 import { patchHTML, setHTML } from "./patch.js";
 import { bucketButton } from "./bucket.js";
 import { viewPups } from "./pups.js";
+import { viewEvents } from "./event-photos.js";
 import { gamesButton } from "./games.js";
 import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
 import { naughtyOn } from "./naughty.js";
@@ -75,9 +76,8 @@ export function thumb(item, attrs = "") {
 }
 
 /** Small row of extra photos under a main tile on Today. */
-/** countdown: only the ones added through that countdown (its event photos). */
-export function extrasStrip(day, userId, locked, countdown = null) {
-  const ex = extrasOf(day, userId).filter((e) => !countdown || e.countdown_id === countdown);
+export function extrasStrip(day, userId, locked) {
+  const ex = extrasOf(day, userId);
   if (!ex.length) return "";
   if (locked) return html`<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
   const shown = ex.slice(0, 3);
@@ -212,8 +212,8 @@ export function viewToday() {
 }
 
 export function memoriesSwitcher() {
-  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["trips", "Trips"], ["pups", "Pups"]];
-  return html`<div class="segmented ${["", "", "", "", "four", "five"][opts.length] || ""}" role="tablist">${opts.map(([id, label]) =>
+  const opts = [["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["trips", "Trips"], ["pups", "Pups"], ["events", "Events"]];
+  return html`<div class="segmented mem-tabs" role="tablist">${opts.map(([id, label]) =>
     html`<button role="tab" aria-selected="${state.memView === id}"
         class="${state.memView === id ? "on" : ""}" data-action="mem-view"
         data-view="${id}">${label}</button>`).joinHtml("")}</div>`;
@@ -322,6 +322,8 @@ export function viewMemories() {
     body = viewTrips();
   } else if (state.memView === "pups") {
     body = viewPups();
+  } else if (state.memView === "events") {
+    body = viewEvents();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
     body = html`<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {

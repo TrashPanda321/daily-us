@@ -13,7 +13,7 @@ import { showNewDrawings } from "./notes.js";
 import { render } from "./views.js";
 import { syncMarks } from "./marks.js";
 import { applyPrefs } from "./prefs.js";
-import { setRows, setScreen } from "./store.js";
+import { setExtrasRows, setRows, setScreen } from "./store.js";
 import { checkAppUpdate } from "./update.js";
 import { keepTimeZone } from "./push.js";
 
@@ -42,7 +42,7 @@ export async function loadAll() {
     setRows("members", members);
     keepTimeZone();
     setRows("photos", photos);
-    setRows("extras", extras);
+    setExtrasRows(extras);
     setScreen({ loadError: null });
     setWeather(weather);
     if (coverPicks) setRows("coverPicks", coverPicks); // missing (SQL not run yet): the one cover each, as before

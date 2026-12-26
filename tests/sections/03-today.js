@@ -125,13 +125,31 @@ section("today", async ({ page, t, go, db, img }) => {
   t("a finished countdown can take photos from the event (that day's extra photos)", await page.evaluate(async () => {
     const i = document.querySelector(".cd-photos input[data-pick-extra]"), { today } = await import("/js/app/helpers.js");
     return !!i && i.dataset.day === today() && i.multiple; }));
-  t("only photos added through that countdown show there, not others from that day", await page.evaluate(async () => {
-    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), { extrasStrip } = await import("/js/app/views.js");
-    const was = state.extras, row = (id, cd) => ({ id, day: today(), user_id: state.userId, path: `${id}.jpg`, created_at: new Date().toISOString(), countdown_id: cd });
-    state.extras = [row("morning", undefined), row("event", "now")];
-    const here = String(extrasStrip(today(), state.userId, false, "now")), all = String(extrasStrip(today(), state.userId, false));
-    state.extras = was; return here.includes("event") && !here.includes("morning") && all.includes("morning"); }));
-  t("the button tags them with the countdown", await page.evaluate(() => document.querySelector(".cd-photos input[data-pick-extra]")?.dataset.countdown === "now"));
+  const ev = await page.evaluate(async () => {
+    const { state, api } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js"), store = await import("/js/app/store.js");
+    const views = await import("/js/app/views.js"), ep = await import("/js/app/event-photos.js");
+    const row = (id, cd, home = false) => ({ id, day: today(), user_id: state.userId, path: `${id}.jpg`, created_at: new Date().toISOString(),
+      countdown_id: cd, on_home: home });
+    const was = store.allExtras();
+    api.db.extras = [...(api.db.extras || []), row("ev-1", "now"), row("ev-2", "now", true)];
+    store.setExtrasRows([...was, row("ev-1", "now"), row("ev-2", "now", true)]);
+    const onDay = state.extras.map((e) => e.id), inEvent = state.eventPhotos.map((e) => e.id);
+    const part = String(ep.eventPart(state.countdowns.find((c) => c.id === "now")));
+    const btnMine = String(ep.dayButton({ ...row("ev-1", "now") })), btnTheirs = String(ep.dayButton({ ...row("ev-1", "now"), user_id: "demo-partner" }));
+    const btnNormal = String(ep.dayButton({ ...row("n-1", null) }));
+    await ep.actions["event-day"]({ dataset: { id: "ev-1" } });
+    const savedNow = state.extras.some((e) => e.id === "ev-1") && state.eventPhotos.some((e) => e.id === "ev-1" && e.on_home);
+    await ep.actions["event-day"]({ dataset: { id: "ev-1" } });
+    const offAgain = !state.extras.some((e) => e.id === "ev-1") && state.eventPhotos.some((e) => e.id === "ev-1");
+    const tabs = String(views.memoriesSwitcher()), list = String(ep.viewEvents());
+    store.setExtrasRows(was);
+    return { onDay, inEvent, part, btnMine, btnTheirs, btnNormal, savedNow, offAgain, tabs, list };
+  });
+  t("event photos stay off the day unless saved to it", !ev.onDay.includes("ev-1") && ev.onDay.includes("ev-2") && ev.inEvent.includes("ev-1") && ev.inEvent.includes("ev-2"));
+  t("the countdown shows its event photos, Add and See all", /ev-1/.test(ev.part) && /ev-2/.test(ev.part) && /data-countdown="now"/.test(ev.part) && /event-open/.test(ev.part));
+  t("Save to day: only on your own event photos", /Save to day/.test(ev.btnMine) && !ev.btnTheirs && !ev.btnNormal);
+  t("Save to day puts it on the day (still in the event), and back off", ev.savedNow && ev.offAgain);
+  t("Memories has an Events tab listing the event", /data-view="events"/.test(ev.tabs) && /Christmas/.test(ev.list));
   t("both of your surprises open", /Merry Christmas my love[\s\S]*Love you more/.test(await page.textContent(".cd-surprise").catch(() => "")) && !(await page.$(".cd-party")));
   // answering their surprise: a box under theirs, none under yours (which waits for their answer)
   t("you can answer their surprise", (await page.$$(".cd-surprise form[data-cd-reply] textarea")).length === 1);

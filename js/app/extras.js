@@ -107,7 +107,7 @@ export async function addExtras() {
       const extra = await api.uploadExtra({ day, blob: it.blob, audio: it.audio,
         original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null, countdown: p.countdown || null });
       imageUrls.set(extra.path, it.url);
-      addRow("extras", extra);
+      addRow(p.countdown ? "eventPhotos" : "extras", extra); // through a countdown: with its event only
       done++;
     }
     toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");

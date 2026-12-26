@@ -92,3 +92,16 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .day-love-notes .day-note-head { margin-bottom: 0; }
 .note.mine { background: var(--empty); }
 .day-notes-chip { font-size: 13px; font-weight: 600; color: var(--accent); margin-left: 6px; white-space: nowrap; }
+
+/* Memories tabs: Days … Events no longer fit in one row, so for now it scrolls sideways (no bar showing) */
+.segmented.mem-tabs { display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.segmented.mem-tabs::-webkit-scrollbar { display: none; }
+.segmented.mem-tabs button { flex: none; padding: 9px 14px; }
+/* Events: one card per event; its page is a grid of its photos */
+.events { display: grid; gap: 12px; }
+.event-card { all: unset; box-sizing: border-box; display: grid; gap: 4px; cursor: pointer; }
+.event-peek { display: flex; gap: 6px; margin-top: 6px; }
+.event-peek img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--empty); }
+.event-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 14px; }
+.event-grid .thumb { width: 100%; height: auto; aspect-ratio: 1; }
+.cd-photos .link { margin-top: 8px; }

@@ -22,7 +22,7 @@ import { viewer } from "./viewer.js";
 import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
-import { addRow, keepRows, setRows, setScreen } from "./store.js";
+import { addRow, allExtras, keepRows, setExtrasRows, setScreen } from "./store.js";
 
 // ---------- overlays ----------
 
@@ -150,7 +150,7 @@ export async function post() {
     addRow("photos", photo, { first: true });
     if (day === today()) closeReminders();
     if (previous) {
-      setRows("extras", (await api.listExtras().catch(() => null)) || state.extras);
+      setExtrasRows((await api.listExtras().catch(() => null)) || allExtras());
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
     } else toast("Shared 💗");
   } catch (e) {
