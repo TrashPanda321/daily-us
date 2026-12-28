@@ -262,6 +262,8 @@ public class ChecksTest {
     assertEquals("Sam", ((android.widget.TextView) v.findViewById(R.id.clock_name)).getText().toString());
     android.widget.TextClock t = v.findViewById(R.id.clock_time);
     assertEquals("America/Denver", t.getTimeZone());
+    assertEquals("h:mm a", t.getFormat24Hour().toString());                                         // no 24-hour time, ever
+    assertEquals("h:mm a", t.getFormat12Hour().toString());
     assertEquals(46 * 1.25f * s, t.getTextSize(), 0.5f);
     assertEquals(android.view.View.GONE, WidgetStore.views(c).apply(c, null).findViewById(R.id.clock_box).getVisibility()); // no size known
     assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0)));                                    // pages that draw it in again

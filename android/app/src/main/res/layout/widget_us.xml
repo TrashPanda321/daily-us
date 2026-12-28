@@ -40,7 +40,7 @@
           android:singleLine="true" android:includeFontPadding="false" android:fontFamily="@font/great_vibes" />
       <TextClock android:id="@+id/clock_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
           android:singleLine="true" android:includeFontPadding="false" android:fontFamily="@font/great_vibes"
-          android:format12Hour="h:mm a" android:format24Hour="H:mm" />
+          android:format12Hour="h:mm a" android:format24Hour="h:mm a" />
     </LinearLayout>
   </FrameLayout>
   <!-- on top: the two halves, each opening its own side -->

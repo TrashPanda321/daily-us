@@ -23,7 +23,11 @@ import { daysUntil, holidayOn, onThisDay, questionFor } from "../features/daily.
 import { emojiArtReady, emojiImage } from "../features/look.js";
 import { saveLocal } from "../features/storage.js";
 
+/** The widget's time: always 12-hour ("9:05 PM"), even on a phone set to 24-hour. */
+export const clockText = (d, timeZone, locales = []) => d.toLocaleTimeString(locales, { hour: "numeric", minute: "2-digit", hour12: true, timeZone });
+
 // ---------- settings (Settings → Widget, just for this phone) ----------
+
 export const WIDGET_KEY = "daily-us-widget";
 export const DEFAULTS = { frame: "auto", lights: "auto", twinkle: true, weather: true, left: "weather", right: "games", title: "them", time: true, note: true, date: true };
 /** What each side of the widget can show (she picks in Settings → Look → Widget). */
@@ -311,7 +315,7 @@ async function drawForecast(p, c, frame, lights) {
     w.fillStyle = c.text; w.fillText(fitText(w, value(x), colW, h * 0.24, h * 0.14), cx, y + h * 0.85);
   });
   const deg = (n) => (n == null ? "" : `${Math.round(Number(n))}°`);
-  const hourOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", timeZone: tz });
+  const hourOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", hour12: true, timeZone: tz });
   // the hours on top, the days dropped to the bottom with room and a faint line between, each centered in its half
   const y0 = top + headH + H * 0.015, restH = H - inW - y0, gapH = restH * 0.17, rowH = (restH - gapH) / 2;
   row(hours, y0, rowH, (x, i) => (i ? hourOf(x.t) : "Now"), (x) => deg(x.temp));
@@ -352,7 +356,7 @@ export async function drawWidgets(p = widgetPrefs()) {
     // it is; the room is kept for the widest time ("12:58 PM"). The Settings preview and older apps: drawn in, as before.
     const live = !!head.tz && (p.liveClock ?? (inApp && parseFloat(appVersion()) >= 2.4)) && !p.clockInPicture; // liveClock: the checks
     const clockAt = live ? new Date(2000, 0, 1, 12, 58) : new Date();
-    const time = head.tz ? `${head.name ? " – " : ""}${clockAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", ...(live ? {} : { timeZone: head.tz }) })}` : "";
+    const time = head.tz ? `${head.name ? " – " : ""}${clockText(clockAt, live ? undefined : head.tz)}` : "";
     w.font = `${headH * 0.5}px ${FONT}`; // what's to its right: the date, and a sealed note between (sizes as drawn below)
     const dateW = p.date ? w.measureText(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })).width : 0;
     const noteW = head.note ? (H - top - headH - gap - inW) * 0.24 * 1.15 : 0;

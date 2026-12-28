@@ -101,6 +101,8 @@ section("widget", async ({ ctx, page, t, go }) => {
   d = await draw({ time: true }); t("the time is in their account's time zone (theirs, or picked in their Settings)", d.head.tz === "Asia/Tokyo", JSON.stringify(d.head));
   await page.evaluate(async () => { (await import("/js/app/state.js")).state.members[1].tz = "UTC"; });
   d = await draw({ time: true }); t("not set yet: their weather's time zone", d.head.tz === "America/New_York", JSON.stringify(d.head));
+  t("the time is 12-hour even where phones use 24-hour", await page.evaluate(async () => { const { clockText } = await import("/js/app/widget.js");
+    const at = new Date(Date.UTC(2026, 0, 1, 21, 5)); return ["en-GB", "de-DE", "fr-FR", "en-US"].every((l) => /^9:05\s?[ap]\.?\s?m\.?$/i.test(clockText(at, "UTC", l))); }));
   d = await draw({ time: false }); t("the time can be turned off", d.head.tz === null, JSON.stringify(d.head));
   // app 2.4+: the phone draws the name and a ticking clock itself; the picture says where, and leaves the spot empty
   const live = await page.evaluate(async () => { const w = await import("/js/app/widget.js");
