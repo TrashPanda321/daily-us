@@ -123,11 +123,17 @@ section("today", async ({ page, t, go, db, img }) => {
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
   t("a finished countdown has Add photo (several) and Add video, tagged to the event", await page.evaluate(async () => {
-    const ins = [...document.querySelectorAll(".cd-photos input[data-pick-extra]")], { today } = await import("/js/app/helpers.js");
-    const [ph, vd] = [ins.find((x) => x.accept === "image/*"), ins.find((x) => x.accept === "video/*")];
+    const { today } = await import("/js/app/helpers.js"), { isAndroid } = await import("/js/app/media.js");
     const labels = [...document.querySelectorAll(".cd-photos .event-adds .add-more")].map((l) => l.textContent.trim());
-    return !!ph && ph.multiple && !!vd && ph.dataset.countdown === "now" && vd.dataset.countdown === "now" && ph.dataset.day === today()
-      && /Add photo/.test(labels[0]) && /Add video/.test(labels[1]); }));
+    const named = /Add photo/.test(labels[0]) && /Add video/.test(labels[1]);
+    if (isAndroid) { // buttons that ask Camera or Album first
+      const bs = [...document.querySelectorAll(".cd-photos [data-action=event-source]")];
+      return named && bs.length === 2 && bs.every((x) => x.dataset.countdown === "now" && x.dataset.day === today())
+        && bs[0].dataset.kind === "photo" && bs[1].dataset.kind === "video";
+    }
+    const ins = [...document.querySelectorAll(".cd-photos input[data-pick-extra]")];
+    const [ph, vd] = [ins.find((x) => x.accept === "image/*"), ins.find((x) => x.accept === "video/*")];
+    return named && !!ph && ph.multiple && !!vd && ph.dataset.countdown === "now" && vd.dataset.countdown === "now" && ph.dataset.day === today(); }));
   t("on Android, Add photo asks Camera or Album (both tagged to the event), and Cancel goes back to it", await page.evaluate(async () => {
     (await import("/js/app/media.js")).openEventSource("photo", "2026-01-01", "now");
     await new Promise((r) => setTimeout(r, 300));
