@@ -25,6 +25,24 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(async () => { const v = document.querySelector("[data-action=viewer-close]"); if (v) v.click(); (await import("/js/app/compose.js")).closeOverlay(); });
   await page.click("[data-tab=memories]"); await page.waitForSelector("[data-action=open-day]");
   t("milestones", !!(await page.$(".ms-head")));
+  t("Days shows only the last 7 days, no Save lines, and a link to older days", await page.evaluate(async () => {
+    const { setScreen } = await import("/js/app/store.js"), views = await import("/js/app/views.js");
+    setScreen({ memView: "days" }); views.render(); await new Promise((r) => setTimeout(r, 200));
+    const rows = document.querySelectorAll(".days .day-row").length;
+    return rows > 0 && rows <= 7 && !document.querySelector(".days .save-day-btn") && (rows < 7 || !!document.querySelector(".older-days")); }));
+  t("Weeks: this week open, older weeks folded, no Save lines", await page.evaluate(async () => {
+    const { setScreen } = await import("/js/app/store.js"), views = await import("/js/app/views.js");
+    setScreen({ memView: "weeks" }); views.render(); await new Promise((r) => setTimeout(r, 200));
+    const cards = [...document.querySelectorAll(".recaps .recap-card")];
+    const ok = cards.length > 1 && !cards[0].classList.contains("folded") && cards.slice(1).every((c) => c.classList.contains("folded") && c.children.length === 2)
+      && !document.querySelector(".recaps .save-day-btn") && cards[1].getBoundingClientRect().width >= cards[0].getBoundingClientRect().width - 2;
+    setScreen({ memView: "days" }); views.render(); return ok; }));
+  t("a day has its Add button at the top", await page.evaluate(async () => {
+    const { today } = await import("/js/app/helpers.js"); (await import("/js/app/day.js")).openDay(today());
+    await new Promise((r) => setTimeout(r, 300));
+    const first = document.querySelector("#overlay .sheet-scroll")?.firstElementChild;
+    const ok = !!first && first.classList.contains("day-add") && document.querySelectorAll("#overlay .add-more").length === 1;
+    (await import("/js/app/compose.js")).closeOverlay(); return ok; }));
   await page.evaluate(async () => { // a few chat messages and a love note from earlier this year, for the review
     const { addRow } = await import("/js/app/store.js"); const { state } = await import("/js/app/state.js");
     const y = new Date().getFullYear(), them = state.members.find((m) => m.user_id !== state.userId).user_id;

@@ -244,7 +244,7 @@ document.addEventListener("change", async (ev) => {
   if (input.matches("[data-pick-extra]") && input.files?.length) {
     const files = [...input.files];
     input.value = "";
-    if (input.dataset.countdown) noteStep("event: picked", files.map((f) => f.type || "no type").join(", "));
+    noteStep(input.dataset.countdown ? "event: picked" : "add: picked", `${files.length} · ${files.map((f) => `${f.type || "no type"} ${Math.round((f.size || 0) / 1e5) / 10} MB`).join(", ")}`);
     if (input.closest(".take-choice")) closeOverlay();
     pickedExtras(files, input.dataset.day, input.dataset.countdown || null);
     return;

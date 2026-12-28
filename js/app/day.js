@@ -4,7 +4,7 @@ import { questionFor, questionOf } from "../features/daily.js";
 import { api, state } from "./state.js";
 import { dayLocked, dayTitle, entries, esc, extrasOf, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
-import { extraAccept } from "./media.js";
+import { extraAccept, pickSeveral } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { dayLoveNotes } from "./notes.js";
 import { reactionSummary } from "./reactions.js";
@@ -179,9 +179,6 @@ export function openDay(day, back, scroll = 0) {
           : ""}</div>
            <div class="extras-grid">${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}"
              data-user="${userId}" data-id="${e.id}"${isMine ? holdAttr(day) : ""}`)).joinHtml("")}</div>`) : ""}
-      ${isMine && (photo || day >= today()) ? html`<label class="btn small add-more ${state.adding ? "disabled" : ""}">${icon("plus", "➕")}
-        Add photos or videos to this day
-          <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${day}"></label>` : ""}
     </section>`;
   };
   openOverlay(html`
@@ -189,7 +186,9 @@ export function openDay(day, back, scroll = 0) {
       ? html`<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>`
       : html`<span></span>`}<b>${esc(dayTitle(day))}</b><button
         class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll"><p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
+    <div class="sheet-scroll">${mine || day >= today() ? html`<label class="btn small add-more day-add ${state.adding ? "disabled" : ""}">${icon("plus",
+      "➕")} Add photos or videos to this day<input class="file" type="file" accept="${extraAccept()}" ${pickSeveral() ? "multiple" : ""}
+        data-pick-extra data-day="${day}"></label>` : ""}<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
       slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
       dayItems(day).length ? saveDayButton(day) : ""}${
       dayNoteCard(day)}${

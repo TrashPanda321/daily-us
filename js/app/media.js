@@ -12,6 +12,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { addRow, setScreen } from "./store.js";
 import { logFailure, note } from "./errors.js";
+import { appVersion, inApp } from "./native.js";
 
 // Loads any <img data-path> that doesn't have its picture yet.
 export function hydrateImages(root = document) {
@@ -65,6 +66,8 @@ export async function prepareVideo(file) {
 
 /** Photo pickers also take videos once clips are turned on (mods.sql). */
 export function extraAccept() { return "image/*,video/*"; }
+/** Several at a time, except in the Android app before 2.5: it gets nothing back from a multi-pick, so there it's one at a time. */
+export const pickSeveral = () => !(inApp && isAndroid && !(parseFloat(appVersion()) >= 2.5));
 export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
 
 // Android's camera only opens in photo mode when one picker allows both, so there
@@ -95,7 +98,7 @@ export function openEventSource(kind, day, countdown) {
       <label class="btn primary">${icon(kind === "video" ? "video" : "camera", kind === "video" ? "🎥" : "📷")} Camera
         <input class="file" type="file" accept="${accept}" capture="environment" ${tag}></label>
       <label class="btn primary">${icon("library", "🖼️")} Album
-        <input class="file" type="file" accept="${accept}" ${kind === "video" ? "" : "multiple"} ${tag}></label>
+        <input class="file" type="file" accept="${accept}" ${kind === "video" || !pickSeveral() ? "" : "multiple"} ${tag}></label>
     </div>${kind === "video" ? html`<p class="muted small take-hint">Videos can be up to 30 seconds.</p>` : ""}`);
 }
 

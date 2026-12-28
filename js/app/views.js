@@ -21,7 +21,7 @@ import { afterChatRender, unreadChat, viewChat } from "./chat.js";
 import { dayNote, dayQuestion } from "./day.js";
 import { exportCard } from "./download.js";
 import { applyBlur, lockClass, lockStyle } from "./blur.js";
-import { askPhotoOrVideo, extraAccept, hydrateImages } from "./media.js";
+import { askPhotoOrVideo, extraAccept, hydrateImages, pickSeveral } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { weatherLine } from "./weather.js";
 import { photoMusicOf } from "./music.js";
@@ -29,7 +29,6 @@ import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } f
 import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
 import { notificationsCard, timeZoneCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
-import { saveDayButton, saveSetButton } from "./save-photos.js";
 import { checkUsArrow, foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
@@ -176,7 +175,7 @@ export function viewToday() {
         <summary class="btn primary ${state.adding || state.posting ? "disabled" : ""}">${icon("plus", "➕")} Add</summary>
         <div class="add-list">
           <label class="add-item ${state.adding ? "disabled" : ""}">${icon("library", "🖼️")} More photos or videos
-            <input class="file" type="file" accept="${extraAccept()}" multiple data-pick-extra data-day="${t}"></label>
+            <input class="file" type="file" accept="${extraAccept()}" ${pickSeveral() ? "multiple" : ""} data-pick-extra data-day="${t}"></label>
           ${askPhotoOrVideo()
             ? html`<button class="add-item ${state.adding ? "disabled" : ""}"
                 data-action="take-choice" data-day="${t}">${icon("camera", "📷")} Take another</button>`
@@ -326,17 +325,19 @@ export function viewMemories() {
     body = viewEvents();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
-    body = html`<section class="recaps">${periods(kind, state.photos, state.extras).map((key) => {
+    // the newest one open with its calendar; older ones fold to a short row (tap to open); saving is inside each one
+    body = html`<section class="recaps">${periods(kind, state.photos, state.extras).map((key, i) => {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
-      return html`<div class="day-row-wrap"><button class="recap-card card" data-action="open-recap" data-kind="${kind}" data-key="${key}">
+      return html`<div class="day-row-wrap"><button class="recap-card card ${i ? "folded" : ""}" data-action="open-recap" data-kind="${kind}" data-key="${key}">
         <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">${icon("chev", "›")}</span></div>
         <div class="muted recap-stats">${statsLine(st)}</div>
-        ${kind === "week" ? weekGrid(key) : monthCalendar(key)}
-      </button>${saveSetButton(`${kind}:${key}`, true)}</div>`;
+        ${i ? "" : kind === "week" ? weekGrid(key) : monthCalendar(key)}
+      </button></div>`;
     }).joinHtml("")}</section>`;
   } else {
+    // the last seven days; older ones are in Weeks and Months
     body = html`<section class="days">
-      ${ds.map((d) => {
+      ${ds.slice(0, 7).map((d) => {
         const { mine, theirs } = entries(d);
         const locked = dayLocked(d);
         const p = partner()?.user_id;
@@ -349,8 +350,9 @@ export function viewMemories() {
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}
           </div>
-        </button>${saveDayButton(d, true)}</div>`;
+        </button></div>`;
       }).joinHtml("")}
+      ${ds.length > 7 ? html`<button class="link older-days" data-action="mem-view" data-view="weeks">See older days in Weeks / Months ›</button>` : ""}
     </section>`;
   }
   return html`<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div>

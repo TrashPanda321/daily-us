@@ -107,3 +107,6 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .cd-photos .link { margin-top: 8px; }
 .event-adds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .event-adds .add-more { margin: 0; width: 100%; }
+.recap-card.folded { box-sizing: border-box; width: 100%; }
+.older-days { display: block; margin: 14px auto 4px; }
+.day-add { width: 100%; margin: 0 0 12px; }
