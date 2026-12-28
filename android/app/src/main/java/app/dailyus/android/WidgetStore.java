@@ -226,8 +226,11 @@ final class WidgetStore {
     float s = Math.min(px[0] / WIDE_W, px[1] / WIDE_H), offX = (px[0] - WIDE_W * s) / 2, offY = (px[1] - WIDE_H * s) / 2;
     double top = k.optDouble("top"), h = k.optDouble("h"), size0 = k.optDouble("size"), big = k.optDouble("big");
     int color = k.optInt("color");
-    v.setViewPadding(R.id.clock_box, Math.round(offX + (float) k.optDouble("x") * s), Math.round(offY + (float) top * s), 0,
-        Math.max(0, Math.round(px[1] - offY - (float) (top + h) * s)));
+    // the row is centered on the spot, with half the spot's height spare above and below, so a font that sits lower than
+    // the picture's (some phones draw it in their own font) isn't cut off at the bottom
+    float spare = (float) h * s / 2;
+    v.setViewPadding(R.id.clock_box, Math.round(offX + (float) k.optDouble("x") * s), Math.max(0, Math.round(offY + (float) top * s - spare)), 0,
+        Math.max(0, Math.round(px[1] - offY - (float) (top + h) * s - spare)));
     v.setTextViewText(R.id.clock_name, k.optString("name"));
     v.setTextViewText(R.id.clock_sep, k.optString("sep"));
     v.setTextViewTextSize(R.id.clock_name, android.util.TypedValue.COMPLEX_UNIT_PX, (float) size0 * s);

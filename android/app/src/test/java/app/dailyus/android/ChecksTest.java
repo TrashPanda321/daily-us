@@ -257,8 +257,9 @@ public class ChecksTest {
     assertEquals(android.view.View.VISIBLE, box.getVisibility());
     float s = 400 * d / 960, offY = (250 * d - 480 * s) / 2;
     assertEquals(Math.round(24 * s), box.getPaddingLeft());
-    assertEquals(Math.round(offY + 24 * s), box.getPaddingTop());
-    assertEquals(Math.round(250 * d - offY - 81.6f * s), box.getPaddingBottom());
+    float spare = 57.6f * s / 2;                                                                    // room above and below: never cut off
+    assertEquals(Math.max(0, Math.round(offY + 24 * s - spare)), box.getPaddingTop());
+    assertEquals(Math.max(0, Math.round(250 * d - offY - 81.6f * s - spare)), box.getPaddingBottom());
     assertEquals("Sam", ((android.widget.TextView) v.findViewById(R.id.clock_name)).getText().toString());
     android.widget.TextClock t = v.findViewById(R.id.clock_time);
     assertEquals("America/Denver", t.getTimeZone());
