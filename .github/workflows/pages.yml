@@ -22,6 +22,11 @@ jobs:
         with:
           node-version: 22
       # The test browser lives outside the site folder, so the code lock sees only the site's own files.
+      # the test browser is kept in GitHub's cache between runs, so it isn't downloaded every time
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.63.0-chromium
       - run: |
           npm i --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
@@ -42,5 +47,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - id: deploy
+      # GitHub sometimes hasn't finished storing the upload when the deploy asks for it ("No artifacts named
+      # github-pages"): wait a moment first, and try once more by itself if it still fails.
+      - run: sleep 10
+      - id: first
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deploy
+        run: echo "page_url=${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}" >> "$GITHUB_OUTPUT"

@@ -202,17 +202,17 @@ export function openDay(day, back, scroll = 0) {
 function backToSpot(box, scroll) {
   if (!box || !scroll) return;
   // The sheet comes back short and fills in as its parts and pictures load (on a busy phone that can take seconds),
-  // so the spot isn't reachable at first. Keep going back to it each time the sheet grows, until it's reached,
-  // you touch or scroll it yourself, or 10 seconds pass.
+  // so the spot isn't reachable at first, and pictures loading above it can push it down again after it's reached.
+  // Keep going back to it each time the sheet changes size, until you touch or scroll it yourself, or 10 seconds pass.
   const until = performance.now() + 10000;
   let stop = false, grow = null;
   const quit = () => { stop = true; grow?.disconnect(); };
   for (const ev of ["touchstart", "wheel", "keydown"]) box.addEventListener(ev, quit, { once: true, passive: true });
   const go = () => {
     if (stop || !box.isConnected || performance.now() > until) { quit(); return; }
-    box.scrollTop = scroll;
-    if (Math.abs(box.scrollTop - scroll) <= 2) quit();
+    if (Math.abs(box.scrollTop - scroll) > 2) box.scrollTop = scroll;
   };
+  setTimeout(quit, 10000);
   if (typeof ResizeObserver === "function") { grow = new ResizeObserver(go); for (const c of box.children) grow.observe(c); }
   go();
 }

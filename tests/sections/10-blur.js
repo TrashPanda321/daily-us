@@ -65,6 +65,8 @@ section("blur", async ({ page, t, go, db, img }) => {
   t("blur off from the viewer", true);
   // a puzzle from your partner: hidden until all 12 pieces are in
   await page.click("[data-action=viewer-close]");
+  await page.waitForLoadState("load"); // a busy machine can be mid-reload here (a new offline copy taking over): wait for it
+  await page.waitForFunction(() => !!document.querySelector(".pair .tile"));
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); const p = state.photos.find((x) => x.user_id === "demo-partner" && x.day === state.photos.find((y) => y.user_id === "demo-me").day); p.edit = { puzzle: true }; (await import("/js/app/views.js")).render(); });
   t("partner's puzzle covered on Today", !!(await page.$(".pair .tile .puzzle-cover")));
   await openTile(1); await page.waitForSelector("#viewer .v-puzzle");
