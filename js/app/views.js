@@ -29,7 +29,7 @@ import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } f
 import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
 import { notificationsCard, timeZoneCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
-import { checkUsArrow, foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
+import { foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -497,7 +497,7 @@ export function render({ quiet = false } = {}) {
     else if (newTab) $app.querySelector(":scope > .screen")?.classList.add("tab-in"); // another tab: it fades up
     document.body.classList.toggle("chat-mode", state.tab === "chat");
     if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input", { opened }); // put the cursor back only if it was lost
-    if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); checkUsArrow(); }
+    if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); }
     updateWidgets(); // the home-screen widgets keep up (Android app only; nothing if nothing changed)
   }
   hydrateImages($app);
