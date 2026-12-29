@@ -49,8 +49,9 @@ final class WidgetStore {
       write(new File(d, "wide.png"), wide);
       writeOrDelete(new File(d, "forecast.png"), fc);
       String left = m.optString("left"), right = m.optString("right");
-      JSONObject clock = clockFrom(m.optJSONObject("head"));
-      c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      JSONObject head = m.optJSONObject("head"), clock = clockFrom(head);
+      noteClock(c, head, clock);
+      c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SAVED_AT, System.currentTimeMillis()).putBoolean(STALE_NOTED, false)
           .putString(LEFT, SIDES.contains(left) ? left : "").putString(RIGHT, SIDES.contains(right) ? right : "")
           .putString(CLOCK, clock == null ? "" : clock.toString()).apply();
       for (int i = 0; i < HALF_MAX; i++) {
@@ -104,6 +105,46 @@ final class WidgetStore {
     p.setTypeface(SCRIPT);
     for (float z = size; z > 1; z -= 0.5f) { p.setTextSize(z); if (p.measureText("12:58 PM") <= room) return z; }
     return 1;
+  }
+  // ---------- the Problem log: what the widget did, so a stale picture, a fallback or a missing font can be seen ----------
+  static final String SAVED_AT = "savedAt", STALE_NOTED = "staleNoted";
+  static final long STALE_MS = 6 * 3600_000L;
+  /** Once a day per key, so the log doesn't fill up. */
+  static void noteOnce(Context c, String key, String kind, String what) {
+    android.content.SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    String day = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+    if (day.equals(p.getString("noted-" + key, ""))) return;
+    p.edit().putString("noted-" + key, day).apply();
+    AppLog.add(kind, what);
+  }
+  /** The clock: why the page's clock spot wasn't used, when it wasn't (the time is drawn in the picture instead). */
+  static void noteClock(Context c, JSONObject head, JSONObject clock) {
+    if (head == null || clock != null) return;
+    if (head.optJSONObject("clock") != null) noteOnce(c, "clock-refused", "widget clock", "the page's clock spot was refused (" + whyRefused(head.optJSONObject("clock")) + "), drew the time in the picture instead");
+    else if (!head.isNull("tz") && !head.optString("tz").isEmpty()) noteOnce(c, "clock-none", "widget clock", "no clock spot from the page (older page), drew the time in the picture instead");
+  }
+  /** A short reason for the log; never the name or anything shown. */
+  static String whyRefused(JSONObject k) {
+    if (!java.util.Arrays.asList(java.util.TimeZone.getAvailableIDs()).contains(k.optString("tz"))) return "unknown time zone";
+    if (colorOf(k.optString("color")) == null) return "unreadable color";
+    double x = k.optDouble("x", -1), top = k.optDouble("top", -1), h = k.optDouble("h", -1);
+    if (x < 0 || x >= WIDE_W || top < 0 || h <= 0 || top + h > WIDE_H || k.optDouble("x", 0) + k.optDouble("room", 0) > WIDE_W) return "off the picture";
+    return "missing or out-of-range values";
+  }
+  /** The picture: no new one for 6 hours or more (checked each half hour, logged once until a new one comes). */
+  static void noteStale(Context c) {
+    android.content.SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    long at = p.getLong(SAVED_AT, 0), now = System.currentTimeMillis();
+    if (at == 0 || now - at < STALE_MS || p.getBoolean(STALE_NOTED, false)) return;
+    p.edit().putBoolean(STALE_NOTED, true).apply();
+    String last = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new java.util.Date(at));
+    AppLog.add("widget", "no new picture for " + ((now - at) / 3600_000L) + " hours (last at " + last + ")");
+  }
+  /** Whether this phone has a script font at all: without one, "cursive" is just the plain font. */
+  static boolean hasScriptFont() {
+    android.graphics.Paint a = new android.graphics.Paint(), b = new android.graphics.Paint();
+    a.setTypeface(SCRIPT); b.setTypeface(android.graphics.Typeface.DEFAULT); a.setTextSize(100); b.setTextSize(100);
+    return SCRIPT != android.graphics.Typeface.DEFAULT && Math.abs(a.measureText("12:58 PM") - b.measureText("12:58 PM")) > 0.5f;
   }
   /** "#rrggbb", or "rgba(r, g, b, a)" as a canvas gives it back. */
   static Integer colorOf(String s) {
@@ -264,6 +305,7 @@ final class WidgetStore {
       v.setTextColor(R.id.clock_time, color);
       v.setString(R.id.clock_time, "setTimeZone", k.optString("tz"));
       v.setViewVisibility(R.id.clock_box, View.VISIBLE);
+      noteOnce(c, "font", "widget font", hasScriptFont() ? "time drawn in the phone's script font" : "no script font on this phone, time shows in plain letters");
       return;
     }
     v.setViewVisibility(R.id.clock_name, View.VISIBLE); v.setViewVisibility(R.id.clock_sep, View.VISIBLE);

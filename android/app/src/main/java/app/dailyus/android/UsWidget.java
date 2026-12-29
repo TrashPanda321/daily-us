@@ -11,6 +11,7 @@ public class UsWidget extends AppWidgetProvider {
   @Override public void onUpdate(Context c, AppWidgetManager wm, int[] ids) {
     for (int id : ids) wm.updateAppWidget(id, WidgetStore.views(c, wm.getAppWidgetOptions(id)));
     WidgetRefresh.soon(c, false); // every half hour or so, and when it's first added
+    WidgetStore.noteStale(c);
   }
 
   /** Resized: the live clock is placed again for the new size. */
