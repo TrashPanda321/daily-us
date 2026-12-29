@@ -354,7 +354,10 @@ export async function drawWidgets(p = widgetPrefs()) {
     // App 2.4 and newer draw the name and time themselves, over the picture, so the clock stays live while the picture
     // waits for its next redraw (Android can hold that back for hours). The picture leaves that spot empty and says where
     // it is; the room is kept for the widest time ("12:58 PM"). The Settings preview and older apps: drawn in, as before.
+    // App 2.6 and newer: only the time is the phone's; the name is drawn in here, in the app's script (phones draw a widget's
+    // text in their own fonts, never the app's), and the phone draws the ticking time in its own script font.
     const live = !!head.tz && (p.liveClock ?? (inApp && parseFloat(appVersion()) >= 2.4)) && !p.clockInPicture; // liveClock: the checks
+    const timeOnly = live && (p.liveTimeOnly ?? (inApp && parseFloat(appVersion()) >= 2.6));
     const clockAt = live ? new Date(2000, 0, 1, 12, 58) : new Date();
     const time = head.tz ? `${head.name ? " – " : ""}${clockText(clockAt, live ? undefined : head.tz)}` : "";
     w.font = `${headH * 0.5}px ${FONT}`; // what's to its right: the date, and a sealed note between (sizes as drawn below)
@@ -369,7 +372,13 @@ export async function drawWidgets(p = widgetPrefs()) {
     while (!fit() && name.length > 1) name = name.slice(0, -2) + "…";
     const [nameW, timeW] = widths();
     w.fillStyle = c.text;
-    if (live) head.clock = { name, sep: head.name ? " – " : "", tz: head.tz, x: inW, top, h: headH, size: size * SIZE_ADJUST, big: BIG, color: w.fillStyle };
+    if (timeOnly) { // the name (and the dash) in the picture; the spot after it, and the room to the date, for the phone's time
+      const sep = head.name ? " – " : "";
+      w.font = `${size}px ${FONT}`; w.fillText(name, inW, top + headH / 2);
+      w.font = `${size * BIG}px ${FONT}`; w.fillText(sep, inW + nameW, top + headH / 2);
+      const sepW = w.measureText(sep).width;
+      head.clock = { timeOnly: true, tz: head.tz, x: inW + nameW + sepW, room: Math.max(0, room - nameW - sepW), top, h: headH, size: size * BIG, color: w.fillStyle };
+    } else if (live) head.clock = { name, sep: head.name ? " – " : "", tz: head.tz, x: inW, top, h: headH, size: size * SIZE_ADJUST, big: BIG, color: w.fillStyle };
     else {
       w.font = `${size}px ${FONT}`; w.fillText(name, inW, top + headH / 2);
       w.font = `${size * BIG}px ${FONT}`; w.fillText(time, inW + nameW, top + headH / 2);

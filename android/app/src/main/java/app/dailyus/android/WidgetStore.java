@@ -67,6 +67,7 @@ final class WidgetStore {
   static JSONObject clockFrom(JSONObject head) {
     JSONObject k = head == null ? null : head.optJSONObject("clock");
     if (k == null) return null;
+    if (k.optBoolean("timeOnly")) return timeOnlyFrom(k);
     try {
       String name = k.getString("name"), sep = k.optString("sep"), tz = k.getString("tz");
       double x = k.getDouble("x"), top = k.getDouble("top"), h = k.getDouble("h"), size = k.getDouble("size"), big = k.getDouble("big");
@@ -79,6 +80,30 @@ final class WidgetStore {
     } catch (Exception e) {
       return null;
     }
+  }
+  /** Pages for app 2.6+: the name is in the picture; only the time is the phone's, after it, with the room up to the date. */
+  static JSONObject timeOnlyFrom(JSONObject k) {
+    try {
+      String tz = k.getString("tz");
+      double x = k.getDouble("x"), room = k.getDouble("room"), top = k.getDouble("top"), h = k.getDouble("h"), size = k.getDouble("size");
+      boolean ok = java.util.Arrays.asList(java.util.TimeZone.getAvailableIDs()).contains(tz) && x >= 0 && x < WIDE_W && room > 0
+          && x + room <= WIDE_W && top >= 0 && h > 0 && top + h <= WIDE_H && size > 0 && size <= WIDE_H;
+      Integer color = colorOf(k.optString("color"));
+      if (!ok || color == null) return null;
+      return new JSONObject().put("timeOnly", true).put("tz", tz).put("x", x).put("room", room).put("top", top).put("h", h)
+          .put("size", size).put("color", (int) color);
+    } catch (Exception e) {
+      return null;
+    }
+  }
+  /** The phone's own script font, which the home screen draws (it won't use the app's): the time is measured in it. */
+  static final android.graphics.Typeface SCRIPT = android.graphics.Typeface.create("cursive", android.graphics.Typeface.NORMAL);
+  /** The time's size: as big as the page asks, shrunk until the widest time ("12:58 PM") fits the room before the date. */
+  static float timeSize(float size, float room) {
+    android.graphics.Paint p = new android.graphics.Paint();
+    p.setTypeface(SCRIPT);
+    for (float z = size; z > 1; z -= 0.5f) { p.setTextSize(z); if (p.measureText("12:58 PM") <= room) return z; }
+    return 1;
   }
   /** "#rrggbb", or "rgba(r, g, b, a)" as a canvas gives it back. */
   static Integer colorOf(String s) {
@@ -231,6 +256,17 @@ final class WidgetStore {
     float spare = (float) h * s / 2;
     v.setViewPadding(R.id.clock_box, Math.round(offX + (float) k.optDouble("x") * s), Math.max(0, Math.round(offY + (float) top * s - spare)), 0,
         Math.max(0, Math.round(px[1] - offY - (float) (top + h) * s - spare)));
+    if (k.optBoolean("timeOnly")) { // the name is in the picture: just the time, in the phone's script font, fitted to the room
+      v.setTextViewText(R.id.clock_name, ""); v.setTextViewText(R.id.clock_sep, "");
+      v.setViewVisibility(R.id.clock_name, View.GONE); v.setViewVisibility(R.id.clock_sep, View.GONE);
+      v.setTextViewTextSize(R.id.clock_time, android.util.TypedValue.COMPLEX_UNIT_PX,
+          timeSize((float) size0 * s, (float) k.optDouble("room") * s));
+      v.setTextColor(R.id.clock_time, color);
+      v.setString(R.id.clock_time, "setTimeZone", k.optString("tz"));
+      v.setViewVisibility(R.id.clock_box, View.VISIBLE);
+      return;
+    }
+    v.setViewVisibility(R.id.clock_name, View.VISIBLE); v.setViewVisibility(R.id.clock_sep, View.VISIBLE);
     v.setTextViewText(R.id.clock_name, k.optString("name"));
     v.setTextViewText(R.id.clock_sep, k.optString("sep"));
     v.setTextViewTextSize(R.id.clock_name, android.util.TypedValue.COMPLEX_UNIT_PX, (float) size0 * s);

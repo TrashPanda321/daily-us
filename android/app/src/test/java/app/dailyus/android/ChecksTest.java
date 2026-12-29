@@ -271,6 +271,35 @@ public class ChecksTest {
     assertEquals(android.view.View.GONE, WidgetStore.views(c, size).apply(c, null).findViewById(R.id.clock_box).getVisibility());
   }
 
+  /** App 2.6: the name is in the picture; the phone draws only the time, in its script font, after it, fitted to the room. */
+  @Test public void theTimeAloneFitsBeforeTheDate() throws Exception {
+    JSONObject t = new JSONObject().put("timeOnly", true).put("tz", "America/New_York").put("x", 230).put("room", 200)
+        .put("top", 24).put("h", 57.6).put("size", 60).put("color", "#fff7f8");
+    assertNotNull(WidgetStore.clockFrom(new JSONObject().put("clock", t)));
+    assertNull(WidgetStore.clockFrom(new JSONObject().put("clock", new JSONObject(t.toString()).put("room", 900))));  // past the edge
+    assertNull(WidgetStore.clockFrom(new JSONObject().put("clock", new JSONObject(t.toString()).put("tz", "Mars/Base"))));
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("head", new JSONObject().put("clock", t))));
+    float d = c.getResources().getDisplayMetrics().density;
+    android.os.Bundle size = new android.os.Bundle();
+    size.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 400);
+    size.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250);
+    android.view.View v = WidgetStore.views(c, size).apply(c, null);
+    float s = 400 * d / 960;
+    assertEquals(android.view.View.VISIBLE, v.findViewById(R.id.clock_box).getVisibility());
+    assertEquals(android.view.View.GONE, v.findViewById(R.id.clock_name).getVisibility());       // the name is in the picture
+    assertEquals(android.view.View.GONE, v.findViewById(R.id.clock_sep).getVisibility());
+    assertEquals(Math.round(230 * s), v.findViewById(R.id.clock_box).getPaddingLeft());
+    android.widget.TextClock clock = v.findViewById(R.id.clock_time);
+    assertEquals("America/New_York", clock.getTimeZone());
+    assertEquals("h:mm a", clock.getFormat24Hour().toString());
+    android.graphics.Paint p = new android.graphics.Paint(); p.setTypeface(WidgetStore.SCRIPT); p.setTextSize(clock.getTextSize());
+    assertTrue(p.measureText("12:58 PM") <= 200 * s + 0.5f);                                         // never runs into the date
+    assertTrue(clock.getTextSize() <= 60 * s + 0.01f);
+    // the older kind (name and time both the phone's) still shows the name
+    assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("head", new JSONObject().put("clock", clock()))));
+    assertEquals(android.view.View.VISIBLE, WidgetStore.views(c, size).apply(c, null).findViewById(R.id.clock_name).getVisibility());
+  }
+
   private android.content.SharedPreferences widgetPrefs() { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
 
   @Test public void theWeatherSideFlipsOnlyWithAForecast() throws Exception {
