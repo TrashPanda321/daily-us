@@ -30,13 +30,29 @@ section("memories", async ({ page, t, go, db }) => {
     setScreen({ memView: "days" }); views.render(); await new Promise((r) => setTimeout(r, 200));
     const rows = document.querySelectorAll(".days .day-row").length;
     return rows > 0 && rows <= 7 && !document.querySelector(".days .save-day-btn") && (rows < 7 || !!document.querySelector(".older-days")); }));
-  t("Weeks: this week open, older weeks folded, no Save lines", await page.evaluate(async () => {
+  t("Weeks: the last 4 at most, the newest 2 open, the rest folded, no Save lines", await page.evaluate(async () => {
     const { setScreen } = await import("/js/app/store.js"), views = await import("/js/app/views.js");
     setScreen({ memView: "weeks" }); views.render(); await new Promise((r) => setTimeout(r, 200));
     const cards = [...document.querySelectorAll(".recaps .recap-card")];
-    const ok = cards.length > 1 && !cards[0].classList.contains("folded") && cards.slice(1).every((c) => c.classList.contains("folded") && c.children.length === 2)
-      && !document.querySelector(".recaps .save-day-btn") && cards[1].getBoundingClientRect().width >= cards[0].getBoundingClientRect().width - 2;
+    const ok = cards.length > 2 && cards.length <= 4 && cards.slice(0, 2).every((c) => !c.classList.contains("folded"))
+      && cards.slice(2).every((c) => c.classList.contains("folded") && c.children.length === 2)
+      && !document.querySelector(".recaps .save-day-btn") && cards[2].getBoundingClientRect().width >= cards[0].getBoundingClientRect().width - 2;
     setScreen({ memView: "days" }); views.render(); return ok; }));
+  t("Months: this year's listed (this one open), an earlier year is one line that opens its months", await page.evaluate(async () => {
+    const { setScreen } = await import("/js/app/store.js"), views = await import("/js/app/views.js"), { state } = await import("/js/app/state.js");
+    const y = new Date().getFullYear() - 1, old = { ...state.photos[0], id: "old-year", day: `${y}-05-04` };
+    state.photos.push(old); setScreen({ memView: "months", memYear: null }); views.render(); await new Promise((r) => setTimeout(r, 200));
+    const keyOf = (c) => c.dataset.key, cards = () => [...document.querySelectorAll(".recaps .recap-card")];
+    const line = document.querySelector(".recaps .older-year");
+    const shut = !!line && /\(1 month\)/.test(line.textContent) && !cards().some((c) => keyOf(c).startsWith(String(y)))
+      && !cards()[0].classList.contains("folded") && cards().slice(1).every((c) => c.classList.contains("folded"));
+    line.click(); await new Promise((r) => setTimeout(r, 200));
+    const opened = cards().some((c) => keyOf(c) === `${y}-05`);
+    state.photos.splice(state.photos.indexOf(old), 1); setScreen({ memView: "days", memYear: null }); views.render(); return shut && opened; }));
+  t("Days: each day a short row with both photos beside it; Our 2026 and Milestones below the days", await page.evaluate(async () => {
+    const r = document.querySelector(".days .day-row"), pr = r?.querySelector(".pair")?.getBoundingClientRect(), tr = r?.querySelector(".day-title")?.getBoundingClientRect();
+    const days = document.querySelector("section.days"), after = (sel) => { const e = document.querySelector(sel); return !e || !!(days.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING); };
+    return !!pr && pr.left > tr.left && r.getBoundingClientRect().height < 220 && after(".review-card") && after(".milestones"); }));
   t("a day has its Add button at the top", await page.evaluate(async () => {
     const { today } = await import("/js/app/helpers.js"); (await import("/js/app/day.js")).openDay(today());
     await new Promise((r) => setTimeout(r, 300));

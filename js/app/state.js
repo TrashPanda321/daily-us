@@ -32,7 +32,8 @@ export const state = {
   push: "checking", // checking | unsupported | needs-install | denied | off | on | app-none (Android app without notifications set up)
   extras: [],
   eventPhotos: [], // photos added through a countdown: with their event (Memories → Events), and on the day only if saved there
-  memView: "days",     // days | weeks | months | trips | pups
+  memView: "days",     // days | weeks | months | trips | pups | events
+  memYear: null,       // Months: an earlier year opened (its months listed under it)
   openDayKey: null,
   adding: false,
   letters: [], // open-when letters
@@ -73,4 +74,4 @@ export const afterUpdateCheck = () => Promise.race([updateCheck, new Promise((r)
 export const markReloading = () => { reloading = true; };
 export const isReloading = () => reloading;
 
-export const APP_VERSION = 332; // keep in step with VERSION in sw.js
+export const APP_VERSION = 333; // keep in step with VERSION in sw.js

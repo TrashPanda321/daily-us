@@ -85,7 +85,7 @@ section("widget", async ({ ctx, page, t, go }) => {
     st.setRows("rounds", { rounds: [{ id: "r1", kind: "four", started_by: other, state: {}, finished_at: null, created_at: "2026-12-22T10:00:00Z" }],
       events: [{ id: "e1", round_id: "r1", user_id: other, kind: "move", data: { col: 3 }, created_at: "2026-12-22T10:01:00Z" }], answers: [], answered: [] });
     const mine = w.boardStatus(); st.setRows("rounds", { rounds: [], events: [], answers: [], answered: [] }); return { none, mine }; });
-  t("games side: an invitation when nothing's going", game.none.name === "Games" && game.none.status === "Tap to play" && !game.none.turn, JSON.stringify(game.none));
+  t("games side: an invitation when nothing's going", game.none.name === "Games" && game.none.status === "" && !game.none.turn, JSON.stringify(game.none));
   t("games side: names the board game that's your move", game.mine.kind === "four" && game.mine.name === "Four in a row" && game.mine.turn, JSON.stringify(game.mine));
   // what goes to the phone: what each side is (so a tap knows what to do); the forecast flip only for app 2.3
   const msg = await page.evaluate(async () => { const w = await import("/js/app/widget.js"); const d = await w.drawWidgets({ ...w.widgetPrefs(), left: "games", right: "weather" });

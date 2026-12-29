@@ -60,7 +60,7 @@ export function setKey(name, key, value) { state[name] = { ...state[name], [key]
 export function updateRow(row, fields) { return Object.assign(row, fields); }
 
 /** Screen and session fields: which tab is open, "posting…", who's signed in. Not account data. */
-export const SCREEN = ["tab", "authMode", "posting", "adding", "installPrompt", "loadError", "push", "memView", "openDayKey", "dayBack",
+export const SCREEN = ["tab", "authMode", "posting", "adding", "installPrompt", "loadError", "push", "memView", "memYear", "openDayKey", "dayBack",
   "chatDraft", "pupView", "weatherEnabled", "marksSynced", "userId", "email", "codeNeeded"];
 
 /** Changes screen fields, e.g. setScreen({ tab: "chat" }). A name that isn't one of them is a mistake. */

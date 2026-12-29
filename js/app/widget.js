@@ -70,7 +70,7 @@ export function boardStatus() {
   if (turn) return { kind: turn[0], name: turn[1], status: "Your move", turn: true };
   const going = BOARD_GAMES.find(([k]) => { const r = latestRound(k); return r && !r.finished_at; });
   if (going) return { kind: going[0], name: going[1], status: `${partnerName()}'s move`, turn: false };
-  return { kind: null, name: "Games", status: "Tap to play", turn: false };
+  return { kind: null, name: "Games", status: "", turn: false }; // nothing going: just the name
 }
 /** Today's love note to you, if there is one. */
 export function noteToday() { const d = today(); return (state.notes || []).find((n) => n.to_user === state.userId && n.day === d) || null; }
@@ -425,6 +425,7 @@ export async function drawWidgets(p = widgetPrefs()) {
     if (kind === "games") { // Tic-tac-toe and Four in a row (played on the widget's game screen), with a heart when it's her move
       const g = boardStatus(), gs = ph * 0.3;
       drawEmoji(w, "🧩", mid - gs / 2, py + ph * 0.27, gs);
+      if (!g.status) return line(g.name, py + ph * 0.68, ph * 0.15, c.text); // nothing going: the name alone, lower
       line(g.name, py + ph * 0.6, ph * 0.15, c.text);
       w.font = `${ph * 0.12}px ${FONT}`; const sw = w.measureText(g.status).width, hs = g.turn ? ph * 0.13 : 0;
       w.textAlign = "center"; w.fillStyle = g.turn ? c.accent : sub; w.fillText(g.status, mid + hs * 0.6, py + ph * 0.82);

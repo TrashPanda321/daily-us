@@ -110,3 +110,16 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .recap-card.folded { box-sizing: border-box; width: 100%; }
 .older-days { display: block; margin: 14px auto 4px; }
 .day-add { width: 100%; margin: 0 0 12px; }
+/* Days: each day one short row: its title and question on the left, both photos small on the right */
+.days { gap: 12px; }
+.days .day-row { display: grid; grid-template-columns: 1fr 150px; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+  background: var(--card); border-radius: 16px; padding: 10px 12px; box-sizing: border-box; width: 100%; }
+.days .day-row .day-title { grid-column: 1; grid-row: 1; font-size: 18px; }
+.days .day-row .day-q { grid-column: 1; grid-row: 2; font-size: 13px; }
+.days .day-row .pair.small { grid-column: 2; grid-row: 1 / 3; gap: 6px; }
+.days .day-row .pair.small .tile { border-radius: 10px; }
+.days .day-row .tile .empty-inner b { font-size: 11px; }
+/* Pups and Events with nothing yet: one card with its picture */
+.empty-card { padding: 22px 18px; text-align: center; margin-top: 8px; }
+.empty-card .empty-pic { font-size: 54px; line-height: 1; }
+.empty-card b { display: block; font-size: 20px; margin-top: 8px; }

@@ -325,15 +325,32 @@ export function viewMemories() {
     body = viewEvents();
   } else if (state.memView === "weeks" || state.memView === "months") {
     const kind = state.memView === "weeks" ? "week" : "month";
-    // the newest one open with its calendar; older ones fold to a short row (tap to open); saving is inside each one
-    body = html`<section class="recaps">${periods(kind, state.photos, state.extras).map((key, i) => {
+    // Weeks: the last 4, the newest 2 open with their calendars, the 2 before folded (tap to open); older ones are in
+    // Months. Months: this year's, this month open and the rest folded; each earlier year is one line that opens its
+    // months under it. Saving is inside each one.
+    const all = periods(kind, state.photos, state.extras), year = String(new Date().getFullYear());
+    const card = (key, open) => {
       const st = periodStats(periodDays(kind, key), state.photos, state.extras, state.userId);
-      return html`<div class="day-row-wrap"><button class="recap-card card ${i ? "folded" : ""}" data-action="open-recap" data-kind="${kind}" data-key="${key}">
+      return html`<div class="day-row-wrap"><button class="recap-card card ${open ? "" : "folded"}" data-action="open-recap" data-kind="${kind}" data-key="${key}">
         <div class="recap-head"><b>${esc(periodTitle(kind, key))}</b><span class="chev">${icon("chev", "›")}</span></div>
         <div class="muted recap-stats">${statsLine(st)}</div>
-        ${i ? "" : kind === "week" ? weekGrid(key) : monthCalendar(key)}
+        ${!open ? "" : kind === "week" ? weekGrid(key) : monthCalendar(key)}
       </button></div>`;
-    }).joinHtml("")}</section>`;
+    };
+    if (kind === "week") {
+      body = html`<section class="recaps">${all.slice(0, 4).map((key, i) => card(key, i < 2)).joinHtml("")}
+        ${all.length > 4 ? html`<button class="link older-days" data-action="mem-view" data-view="months">See older weeks in Months ›</button>` : ""}</section>`;
+    } else {
+      const years = [...new Set(all.map((k) => k.slice(0, 4)))].filter((y) => y !== year);
+      const thisYear = all.filter((k) => k.slice(0, 4) === year);
+      body = html`<section class="recaps">${thisYear.map((key, i) => card(key, i === 0)).joinHtml("")}
+        ${years.map((y) => {
+          const ms = all.filter((k) => k.slice(0, 4) === y), open = state.memYear === y;
+          return html`<button class="link older-days older-year" data-action="mem-year" data-year="${y}" aria-expanded="${open}">${open
+            ? `${y} ⌄` : `${thisYear.length ? "Earlier: " : ""}${y} (${ms.length} month${ms.length === 1 ? "" : "s"}) ›`}</button>
+            ${open ? ms.map((key, i) => card(key, !thisYear.length && i === 0)).joinHtml("") : ""}`;
+        }).joinHtml("")}</section>`;
+    }
   } else {
     // the last seven days; older ones are in Weeks and Months
     body = html`<section class="days">
@@ -357,9 +374,9 @@ export function viewMemories() {
   }
   return html`<header class="top"><div><div class="eyebrow">${together} day${together === 1 ? "" : "s"} of photos</div><h1>Memories</h1></div>
     <button class="search-btn" data-action="search" aria-label="Search">${emojiArt("🔍")}</button></header>
-    ${state.memView === "days" ? html`${reviewCard()}${milestonesCard()}` : ""}
     ${memoriesSwitcher()}
     ${body}
+    ${state.memView === "days" ? html`${reviewCard()}${milestonesCard()}` : ""}
     ${state.memView === "days" ? giftCards() : ""}`;
 }
 

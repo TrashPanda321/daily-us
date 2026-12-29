@@ -112,6 +112,7 @@ const coreActions = {
   "seen-all": () => { markSeen(newItems().map((i) => i.id)); toast("All caught up 💗"); },
   "search": () => { openSearch(); },
   "mem-view": (el) => { setScreen({ memView: el.dataset.view }); render(); },
+  "mem-year": (el) => { setScreen({ memYear: state.memYear === el.dataset.year ? null : el.dataset.year }); render(); },
   "close-overlay": () => {
     // Done on a countdown you changed saves it, so a new time or message isn't lost
     const cd = document.querySelector("[data-countdown-form][data-dirty]");

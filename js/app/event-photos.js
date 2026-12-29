@@ -116,8 +116,7 @@ function openMedal(id) {
 /** Memories → Events: each event that has photos, newest first. */
 export function viewEvents() {
   const events = state.countdowns.filter((c) => ofEvent(c.id).length).sort((a, b) => b.day.localeCompare(a.day));
-  if (!events.length) return html`<div class="card hint"><span>${icon("camera", "📷")} Photos you add on a countdown once it's here
-    show up here, one album for each event.</span></div>`;
+  if (!events.length) return html`<div class="card empty-card events-none"><div class="empty-pic">${emojiArt("📸")}</div><b>Your event albums</b></div>`;
   return html`${adventuresCard()}${medalsRow()}<section class="events">${events.map((c) => { const list = shownOf(c.id);
     return html`<button class="card event-card" data-action="event-open" data-id="${esc(c.id)}">
       <b>${emojiArt(c.emoji)} ${esc(c.title)}</b><span class="muted small">${esc(fmtDay(c.day))} · ${ofEvent(c.id).length} photo${ofEvent(c.id).length === 1 ? "" : "s"}</span>

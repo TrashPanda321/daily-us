@@ -63,7 +63,7 @@ export function viewPups() {
     ${items.length ? html`<div class="pup-grid">${items.map((i, n) => html`<button
         class="pup-tile" data-action="pup-open" data-index="${n}"
         aria-label="${esc(fmtDay(i.day))}"><img alt="" data-path="${esc(i.path)}"></button>`).joinHtml("")}</div>`
-      : html`<p class="muted pup-none">No pup photos yet. Open any photo and tap ${emojiArt("🐶")} Pups to put it here.</p>`}
+      : html`<div class="card empty-card pup-none"><div class="empty-pic">${emojiArt("🐶")}</div><b>Your pups' album</b></div>`}
   </section>`;
 }
 
