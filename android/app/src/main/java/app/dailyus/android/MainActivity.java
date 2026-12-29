@@ -218,7 +218,9 @@ public class MainActivity extends ComponentActivity {
         takePhoto();
         return true;
       }
-      try { startActivityForResult(p.createIntent(), PICK); }
+      Intent pick = p.createIntent();
+      if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+      try { startActivityForResult(pick, PICK); }
       catch (ActivityNotFoundException e) { picking = null; return false; }
       return true;
     }
@@ -269,9 +271,22 @@ public class MainActivity extends ComponentActivity {
     super.onActivityResult(code, result, data);
     if (code != PICK || picking == null) return;
     Uri[] got = null;
-    if (result == RESULT_OK) got = cameraShot != null ? new Uri[]{cameraShot} : WebChromeClient.FileChooserParams.parseResult(result, data);
+    if (result == RESULT_OK) got = cameraShot != null ? new Uri[]{cameraShot} : picked(data);
     picking.onReceiveValue(got);
     picking = null;
+  }
+
+  /** What was picked: several (the photo picker hands those back as a list, ClipData, which parseResult ignores, so
+   *  picking several, or one from a box that allows several, used to come back empty), else the one. Null: nothing. */
+  static Uri[] picked(Intent data) {
+    if (data == null) return null;
+    android.content.ClipData clip = data.getClipData();
+    if (clip != null && clip.getItemCount() > 0) {
+      List<Uri> all = new ArrayList<>();
+      for (int i = 0; i < clip.getItemCount(); i++) { Uri u = clip.getItemAt(i).getUri(); if (u != null) all.add(u); }
+      if (!all.isEmpty()) return all.toArray(new Uri[0]);
+    }
+    return data.getData() != null ? new Uri[]{data.getData()} : null;
   }
 
   @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {

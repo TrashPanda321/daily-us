@@ -67,7 +67,7 @@ export async function prepareVideo(file) {
 /** Photo pickers also take videos once clips are turned on (mods.sql). */
 export function extraAccept() { return "image/*,video/*"; }
 /** Several at a time, except in the Android app before 2.5: it gets nothing back from a multi-pick, so there it's one at a time. */
-export const pickSeveral = () => !(inApp && isAndroid && !(parseFloat(appVersion()) >= 2.5));
+export const pickSeveral = () => !(inApp && isAndroid && !(parseFloat(appVersion()) >= 2.7));
 export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || "");
 
 // Android's camera only opens in photo mode when one picker allows both, so there

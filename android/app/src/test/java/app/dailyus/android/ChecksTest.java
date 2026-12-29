@@ -1,6 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 package app.dailyus.android;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -298,6 +299,20 @@ public class ChecksTest {
     // the older kind (name and time both the phone's) still shows the name
     assertTrue(WidgetStore.save(c, widgets(png(960, 480), 0).put("head", new JSONObject().put("clock", clock()))));
     assertEquals(android.view.View.VISIBLE, WidgetStore.views(c, size).apply(c, null).findViewById(R.id.clock_name).getVisibility());
+  }
+
+  /** Picking several photos or videos (or one from a box that allows several) hands them all to the page. */
+  @Test public void pickingSeveralGivesThemAll() {
+    android.net.Uri a = android.net.Uri.parse("content://media/1"), b = android.net.Uri.parse("content://media/2");
+    android.content.Intent several = new android.content.Intent();
+    android.content.ClipData clip = android.content.ClipData.newRawUri("", a); clip.addItem(new android.content.ClipData.Item(b));
+    several.setClipData(clip);
+    assertArrayEquals(new android.net.Uri[]{a, b}, MainActivity.picked(several));
+    android.content.Intent one = new android.content.Intent(); one.setClipData(android.content.ClipData.newRawUri("", a));
+    assertArrayEquals(new android.net.Uri[]{a}, MainActivity.picked(one));                         // one, handed back as a list
+    assertArrayEquals(new android.net.Uri[]{b}, MainActivity.picked(new android.content.Intent().setData(b)));
+    assertNull(MainActivity.picked(new android.content.Intent()));
+    assertNull(MainActivity.picked(null));
   }
 
   private android.content.SharedPreferences widgetPrefs() { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
