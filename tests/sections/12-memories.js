@@ -148,8 +148,10 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-action=mem-view][data-view=months]");
   await thisMonth();
   await page.waitForSelector(".sheet .mood-grid");
-  const tappedAt = await page.$eval(".sheet .mood-grid", (g) => { g.scrollIntoView(); return g.closest(".sheet-scroll").scrollTop; });
-  await page.click(".sheet button.mood-cell >> nth=0"); // the 1st: always a day that has come, even on the 1st or 2nd await page.waitForSelector("[data-action=day-note-edit]");
+  // the spot is read and the day tapped in one step: a click from outside can scroll the sheet again first on a slow
+  // machine, and then the app (rightly) comes back to where the tap really was, not to what was read
+  const tappedAt = await page.$eval(".sheet .mood-grid", (g) => { g.scrollIntoView(); const at = g.closest(".sheet-scroll").scrollTop;
+    g.querySelector("button.mood-cell").click(); return at; }); // the 1st: always a day that has come, even on the 1st or 2nd await page.waitForSelector("[data-action=day-note-edit]");
   await page.click("[data-action=day-note-edit]"); await page.fill("#day-note-text", "Ramen at our spot 🍜");
   await page.click("[data-action=day-note-draw]"); await page.waitForSelector(".draw-pad canvas");
   t("pad says Done", (await page.textContent("[data-dp=send]")).trim() === "Done");

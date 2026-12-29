@@ -201,19 +201,19 @@ export function openDay(day, back, scroll = 0) {
  *  reach the spot (a slow phone lands short of it): keep trying for a moment as it grows, unless a finger takes over. */
 function backToSpot(box, scroll) {
   if (!box || !scroll) return;
-  // The sheet comes back short and fills in as its parts and pictures load (on a busy phone that can take seconds), and
-  // the sheet itself can change height as it settles, so the spot isn't reachable at first, and can slip after it was.
-  // Keep going back to it whenever the sheet or anything in it changes size, until you touch or scroll it yourself, or
-  // 10 seconds pass. (The checks saw it land at 545 of a reachable 2081 on a busy machine: it had stopped too early.)
+  // The sheet comes back short and fills in as its parts and pictures load (on a busy phone that can take seconds),
+  // so the spot isn't reachable at first. Keep going back to it each time the sheet grows, until it's reached,
+  // you touch or scroll it yourself, or 10 seconds pass.
+  const until = performance.now() + 10000;
   let stop = false, grow = null;
   const quit = () => { stop = true; grow?.disconnect(); };
-  for (const ev of ["touchstart", "pointerdown", "wheel", "keydown"]) box.addEventListener(ev, quit, { once: true, passive: true });
-  setTimeout(quit, 10000);
+  for (const ev of ["touchstart", "wheel", "keydown"]) box.addEventListener(ev, quit, { once: true, passive: true });
   const go = () => {
-    if (stop || !box.isConnected) { quit(); return; }
-    if (Math.abs(box.scrollTop - scroll) > 2) box.scrollTop = scroll;
+    if (stop || !box.isConnected || performance.now() > until) { quit(); return; }
+    box.scrollTop = scroll;
+    if (Math.abs(box.scrollTop - scroll) <= 2) quit();
   };
-  if (typeof ResizeObserver === "function") { grow = new ResizeObserver(go); grow.observe(box); for (const c of box.children) grow.observe(c); }
+  if (typeof ResizeObserver === "function") { grow = new ResizeObserver(go); for (const c of box.children) grow.observe(c); }
   go();
 }
 

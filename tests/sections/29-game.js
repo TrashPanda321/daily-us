@@ -47,6 +47,7 @@ section("game", async ({ ctx, page, t, go, base }) => {
   t("no page errors", !errors.length, errors.join(" | "));
   // signed out: says so, plays nothing
   await g.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
-  await g.goto(`${base}/game.html?demo`); await g.waitForTimeout(1500);
+  await g.goto(`${base}/game.html?demo`);
+  await g.waitForFunction(() => /sign in first/.test(document.querySelector("#app")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   t("signed out: asks to sign in in the app first", /sign in first/.test(await g.textContent("#app")) && !(await g.$("[data-gp=move]")));
 });
