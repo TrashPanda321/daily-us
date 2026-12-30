@@ -390,6 +390,8 @@ export class DemoBackend {
     return (this.db.moods ||= this.db.photos.filter((p) => p.mood)
       .map((p) => ({ user_id: p.user_id, day: p.day, mood: p.mood, updated_at: p.created_at })));
   }
+  async getCoupleSettings() { return structuredClone(this.db.couple || { explicit: false, changed_by: null, changed_at: null }); }
+  async setExplicit(on) { this.db.couple = { explicit: !!on, changed_by: ME, changed_at: new Date().toISOString() }; this.save(); }
   async listMoods() { return structuredClone(this.demoMoods()).sort((a, b) => b.day.localeCompare(a.day)); }
   async setMood(day, mood) {
     const list = this.demoMoods(), at = list.findIndex((m) => m.user_id === ME && m.day === day);

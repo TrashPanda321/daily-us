@@ -9,7 +9,7 @@ import { viewPups } from "./pups.js";
 import { viewEvents } from "./event-photos.js";
 import { gamesButton } from "./games.js";
 import { cycleMarks, cycleStarts, cycleSettingsCard } from "./cycle.js";
-import { naughtyOn } from "./naughty.js";
+import { explicitSwitch, naughtyOn } from "./naughty.js";
 import { tileLine } from "./daily-lines.js";
 import { effectHTML } from "../features/effects.js";
 import { monthGrid, periodDays, periodStats, periodTitle, periods, weekdayLetters } from "../features/recaps.js";
@@ -404,7 +404,7 @@ export function viewSettings() {
     <div class="card notif naughty-settings"><h2>${icon("fire", "🔥")} Naughty games</h2>
       <label class="switch-row holiday-auto"><span><b>Show naughty games</b><span
           class="muted small">A Naughty section in Games, opened only with your passcode. Only changes it for you.</span></span>
-        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label></div>
+        <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label>${explicitSwitch()}</div>
     ${timeZoneCard()}`)}
     ${notificationsCard()}
     ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}${arrangeCard()}

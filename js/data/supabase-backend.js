@@ -443,6 +443,16 @@ export class SupabaseBackend {
   }
 
   /** The daily mood check-in, one per person per day (checkin-covers-question.sql). */
+  /** The setting the two of you share (supabase/explicit.sql): { explicit, changed_by, changed_at }; throws until it's run. */
+  async getCoupleSettings() {
+    const { data, error } = await this.sb.from("couple_settings").select("explicit, changed_by, changed_at").maybeSingle();
+    if (error) throw error;
+    return data || { explicit: false, changed_by: null, changed_at: null };
+  }
+  async setExplicit(on) {
+    const { error } = await this.sb.rpc("set_explicit", { turn_on: !!on });
+    if (error) throw error;
+  }
   async listMoods() {
     const { data, error } = await this.sb.from("moods").select("user_id, day, mood, updated_at").order("day", { ascending: false });
     if (error) throw error;

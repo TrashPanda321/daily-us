@@ -11,8 +11,8 @@ import { html } from "../features/html.js";
 import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
 import { QUICK } from "./quick-statements.js";
-import { PAIRS, RETIRED as NAUGHTY_RETIRED, STATEMENTS, heatName } from "./naughty-decks.js";
-import { logged } from "./errors.js";
+import { PAIRS, RETIRED as NAUGHTY_RETIRED, STATEMENTS, deckFor, heatName } from "./naughty-decks.js";
+import { logged, reportError } from "./errors.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
@@ -26,10 +26,16 @@ const SPICY = "n-";
 const baseOf = (kind) => kind.replace(/^n-/, "");
 const spicy = (kind) => kind.startsWith(SPICY);
 const nameOf = (kind) => (spicy(kind) ? `Naughty ${NAME[baseOf(kind)]}` : NAME[kind]);
-const pairsOf = (r) => (r.state?.naughty ? PAIRS[r.state.naughty] || [] : THISTHAT);
+/** A naughty round's deck; one this app doesn't know (a newer phone's) shows nothing, and says so in the Problem log. */
+function deckOf(lists, r) {
+  const list = lists[r.state.naughty];
+  if (!list) reportError("shown", `naughty round: no deck "${String(r.state.naughty).slice(0, 20)}" here`, "naughty deck");
+  return list || [];
+}
+const pairsOf = (r) => (r.state?.naughty ? deckOf(PAIRS, r) : THISTHAT);
 /** One This or that card: a question (newer naughty cards have one) and its two answers. */
 const pairOf = (r, q) => { const c = pairsOf(r)[q] || ["", ""]; return c.length === 3 ? { ask: c[0], a: c[1], b: c[2] } : { ask: "", a: c[0], b: c[1] }; };
-const statementsOf = (r) => (r.state?.naughty ? STATEMENTS[r.state.naughty] || [] : QUICK);
+const statementsOf = (r) => (r.state?.naughty ? deckOf(STATEMENTS, r) : QUICK);
 
 const STARTERS = [
   "The best day we ever had was…", "I knew I loved you when…", "If we won the lottery, the first thing we'd do is…",
@@ -327,7 +333,8 @@ function logButton(kind) {
 function startButtons(kind, again) {
   if (!spicy(kind)) return html`<button class="btn primary" data-action="round-new" data-kind="${kind}">${again ? "Play again" : "Start"}</button>`;
   return html`<div class="nt-heats">${[["flirty", "😘"], ["steamy", "🔥"]].map(([h, e]) => html`<button class="btn ${h === "steamy" ? "primary" : ""}"
-    data-action="round-new" data-kind="${kind}" data-heat="${h}">${emojiArt(e)} ${heatName(h)}</button>`).joinHtml("")}</div>`;
+    data-action="round-new" data-kind="${kind}" data-heat="${h}">${emojiArt(e)} ${heatName(h)}</button>`).joinHtml("")}</div>
+    <p class="muted small nt-18">Steamy is 18+${state.couple?.explicit ? ", in plain words" : ""}.</p>`;
 }
 /** One earlier round: a line for the fold (how it went) and the round itself. */
 function pastRound(kind, r) {
@@ -605,9 +612,10 @@ export function showRound(kind) {
   })[baseOf(kind)]?.();
 }
 
-/** heat: "flirty" or "steamy", for a naughty game. */
+/** heat: "flirty" or "steamy", for a naughty game (Steamy plays the plain-words deck while that's on for the two of you;
+ *  the round keeps the deck it started with, so a change mid-round doesn't change its cards). */
 export async function newRound(kind, btn, heat = null) {
-  const base = baseOf(kind), hot = spicy(kind) ? (heat === "steamy" ? "steamy" : "flirty") : null;
+  const base = baseOf(kind), hot = spicy(kind) ? deckFor(heat === "steamy" ? "steamy" : "flirty", !!state.couple?.explicit) : null;
   const st = base === "sentence"
     ? { s: pick(STARTERS, 1)[0] }
     : base === "thisthat"

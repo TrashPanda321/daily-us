@@ -99,15 +99,15 @@ section("naughty", async ({ page, t, go, img }) => {
   t("each pick asks its question above the two answers", !!(await page.textContent("#overlay .tt-q").catch(() => "")).trim());
   t("cards: 100+ per game and heat, every one still picked has a question, no retired one is ever picked, old rounds keep their words", await page.evaluate(async () => {
     const { PAIRS, STATEMENTS, DARES, RETIRED, freshCard } = await import("/js/app/naughty-decks.js");
-    const asks = ["flirty", "steamy"].every((h) => PAIRS[h].every((c, i) => RETIRED.pairs[h].has(i) || (c.length === 3 && c.every(Boolean))));
-    const never = ["flirty", "steamy"].every((h) => [[PAIRS, "pairs"], [STATEMENTS, "statements"], [DARES, "dares"]]
+    const asks = ["flirty", "steamy", "explicit"].every((h) => PAIRS[h].every((c, i) => RETIRED.pairs[h].has(i) || (c.length === 3 && c.every(Boolean))));
+    const never = ["flirty", "steamy", "explicit"].every((h) => [[PAIRS, "pairs"], [STATEMENTS, "statements"], [DARES, "dares"]]
       .every(([deck, k]) => Array.from({ length: 200 }, () => freshCard(deck[h], RETIRED[k][h])).every((i) => !RETIRED[k][h].has(i))));
     const live = (deck, k, h) => deck[h].filter((_, i) => !RETIRED[k][h].has(i)).length;
-    const enough = ["flirty", "steamy"].every((h) => live(PAIRS, "pairs", h) >= 100 && live(STATEMENTS, "statements", h) >= 100 && live(DARES, "dares", h) >= 40);
+    const enough = ["flirty", "steamy", "explicit"].every((h) => live(PAIRS, "pairs", h) >= 100 && live(STATEMENTS, "statements", h) >= 100 && live(DARES, "dares", h) >= 40);
     return asks && never && enough && PAIRS.steamy[0][0] === "Lights on";
   }));
   t("a round's picks are all cards with questions", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat" && r.state.naughty)
-    .every((r) => r.state.qs.every((q) => q >= 24))));
+    .every((r) => r.state.qs.every((q) => q >= 124)))); // Steamy's mild cards (before v337) are never picked
   for (let i = 0; i < 10; i++) { await page.click("#overlay [data-action=tt-pick][data-v='1']"); await page.waitForTimeout(60); }
   await page.waitForFunction(() => /Picked all 10/.test(document.querySelector("#overlay").textContent));
   t("no notification promised for it", !/notification/.test(await sheet()));
@@ -175,6 +175,44 @@ section("naughty", async ({ page, t, go, img }) => {
     const b = await import("/js/app/backup.js");
     return state.rounds.rounds.some((r) => r.state?.naughty) && !b.backupPaths().some((p) => /naughty/.test(p));
   }));
+  // Steamy in plain words: one switch in Settings, for both phones
+  await close(); await page.click("[data-tab=settings]"); await page.waitForSelector("[data-explicit-on]", { state: "attached" });
+  t("Settings: the plain-words switch, off, for both of you", await page.$eval("[data-explicit-on]", (i) => !i.checked && !i.disabled)
+    && /Changes it for\s+both of you/.test(await page.textContent(".naughty-settings")));
+  await page.$eval("[data-explicit-on]", (i) => i.click());
+  await page.waitForFunction(async () => (await import("/js/app/state.js")).state.couple?.explicit === true);
+  t("turned on: kept on the account, by you", await db(() => { const c = globalThis.__db.api.db.couple; return c.explicit && c.changed_by === globalThis.__db.state.userId; }));
+  await page.waitForFunction(() => /Turned on by you/.test(document.querySelector(".naughty-settings")?.textContent || ""));
+  t("and it says who turned it on", true);
+  let noted = false; // the Problem log line goes out a moment later
+  for (let i = 0; i < 12 && !noted; i++) {
+    noted = await page.evaluate(async () => [...((await import("/js/app/state.js")).api.db.app_errors || []), ...JSON.parse(localStorage.getItem("daily-us-errors") || "[]")]
+      .some((e) => e.place === "naughty setting" && /turned on/.test(e.message)));
+    if (!noted) await page.waitForTimeout(300);
+  }
+  t("the Problem log says so", noted);
+  await enter();
+  await page.click("#overlay [data-action=nt-dice]");
+  t("the heat picker says Steamy is 18+, in plain words", /Steamy is 18\+, in plain words/.test(await sheet()));
+  await page.click("#overlay [data-action=nt-heat][data-heat=steamy]");
+  await page.click("#overlay [data-action=nt-roll]"); await page.waitForTimeout(1200);
+  const plain = await page.$$eval("#overlay .nt-die", (els) => els.map((e) => e.textContent.trim()));
+  t("dice: Steamy rolls the plain-words deck, still called Steamy", decks.explicit.acts.includes(plain[0]) && decks.explicit.spots.includes(plain[1])
+    && /Steamy/.test(await page.textContent("#overlay .rd-turn")));
+  await page.evaluate(async () => { const b = document.createElement("button"); await (await import("/js/app/rounds.js")).newRound("n-thisthat", b, "steamy"); });
+  const started = await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat" && !r.finished_at).at(-1)?.state);
+  const plainPairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.explicit);
+  t("a round started now keeps the plain-words deck", started?.naughty === "explicit" && started.qs.every((q) => q < plainPairs.length), JSON.stringify(started));
+  await page.evaluate(async () => (await import("/js/app/store.js")).setRows("couple", { explicit: false, changed_by: null, changed_at: null }));
+  await page.evaluate(async () => (await import("/js/app/rounds.js")).showRound("n-thisthat"));
+  await page.waitForSelector("#overlay [data-action=tt-pick]");
+  t("turned off mid-round: that round's cards stay as they were",
+    plainPairs.flat().includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
+  await page.evaluate(async () => (await import("/js/app/store.js")).setRows("couple", null));
+  await close(); await page.click("[data-tab=today]"); await page.click("[data-tab=settings]");
+  t("before explicit.sql: the switch can't be changed and says why", await page.$eval("[data-explicit-on]", (i) => i.disabled)
+    && /explicit\.sql/.test(await page.textContent(".naughty-settings")));
+  await enter(); await page.click("#overlay [data-action=nt-dice]");
   // before naughty.sql is run: only dice and timer
   await page.evaluate(async () => { const { state } = await import("/js/app/state.js"); (await import("/js/app/store.js")).setRows("rounds", { ...state.rounds, naughty: false }); });
   await page.click("#overlay .sheet-head [data-action=naughty-home]");

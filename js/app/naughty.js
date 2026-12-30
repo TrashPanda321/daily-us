@@ -11,16 +11,18 @@ import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
-import { logFailure, logged } from "./errors.js";
+import { logFailure, logged, reportError } from "./errors.js";
 import { confirmLock } from "../features/lock.js";
 import { roundStatus, roundTurn } from "./rounds.js";
-import { DARES, DICE, HEATS, RETIRED, TIMER, freshCard, heatName } from "./naughty-decks.js";
+import { DARES, DICE, HEATS, RETIRED, TIMER, deckFor, freshCard, heatName } from "./naughty-decks.js";
 
 const NAUGHTY_KEY = "daily-us-naughty"; // "1": the naughty games show for you (kept on the account: prefs.js)
 export const naughtyOn = () => { try { return localStorage.getItem(NAUGHTY_KEY) === "1"; } catch { return false; } };
 export function setNaughtyOn(on) {
   try { if (on) localStorage.setItem(NAUGHTY_KEY, "1"); else localStorage.removeItem(NAUGHTY_KEY); } catch { /* private mode: stays as it was */ }
 }
+/** Steamy in plain words: one setting for both of you (supabase/explicit.sql, Settings → Naughty games). */
+export const explicitOn = () => !!state.couple?.explicit;
 /** The naughty games are ready once supabase/naughty.sql is run (it keeps them out of notifications). */
 const ready = () => !!state.rounds?.naughty;
 
@@ -40,6 +42,28 @@ function watchLeave() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && inside()) { stopTimer(); closeOverlay(); }
   });
+}
+
+/** Settings → Naughty games: the Steamy wording, one switch for both phones. Before explicit.sql: says so, can't change. */
+export function explicitSwitch() {
+  if (!naughtyOn()) return "";
+  const c = state.couple, who = c?.changed_by === state.userId ? "you" : esc(partnerName());
+  const note = !c ? "Needs one database update first (explicit.sql)."
+    : c.changed_at ? `Turned ${c.explicit ? "on" : "off"} by ${who}, ${fmtDay(new Date(c.changed_at).toLocaleDateString("en-CA"))}.`
+    : "Off: Steamy is hot but tasteful.";
+  return html`<label class="switch-row holiday-auto"><span><b>Steamy in plain words (18+)</b><span class="muted small">Changes it for
+    both of you: either of you can turn it on or off. ${note}</span></span>
+    <input type="checkbox" class="switch" data-explicit-on ${c?.explicit ? "checked" : ""} ${c ? "" : "disabled"}></label>`;
+}
+/** Either of you turns plain words on or off: for both phones, and a line in the Problem log. */
+export async function setExplicit(input) {
+  const on = input.checked;
+  input.disabled = true;
+  try {
+    await api.setExplicit(on);
+    setRows("couple", await api.getCoupleSettings());
+    reportError("ok", `naughty games: Steamy in plain words turned ${on ? "on" : "off"} (for both)`, "naughty setting");
+  } catch (e) { input.checked = !on; toast(friendlyError(e)); } finally { input.disabled = false; }
 }
 
 /** The Naughty row in Games. */
@@ -99,9 +123,12 @@ function askHeat(game, title) {
   showSheet(html`${head(title)}<div class="games rd nt" data-nt="heat">
     <p class="rd-turn">How hot?</p>
     <div class="nt-heats">${HEATS.map(([h, name, e]) => html`<button class="btn ${h === "steamy" ? "primary" : ""}" data-action="nt-heat"
-      data-game="${game}" data-heat="${h}">${emojiArt(e)} ${name}</button>`).joinHtml("")}</div></div>`);
+      data-game="${game}" data-heat="${h}">${emojiArt(e)} ${name}</button>`).joinHtml("")}</div>
+    <p class="muted small nt-18">Steamy is 18+${explicitOn() ? ", in plain words" : ""}.</p></div>`);
 }
-const heatOf = (el) => (el?.dataset.heat === "steamy" ? "steamy" : "flirty");
+// the heat picked (Flirty or Steamy), as the deck it plays from: Steamy is the plain-words deck while that's on
+const heatOf = (el) => deckFor(el?.dataset.heat === "steamy" ? "steamy" : "flirty", explicitOn());
+const other = (deck) => (deck === "flirty" ? "steamy" : "flirty"); // the Switch link
 
 // ---------- Spin the dice ----------
 let dice = { heat: "flirty", act: -1, spot: -1, rolling: false, timer: 0 };
@@ -113,7 +140,7 @@ function showDice() {
       class="nt-die">${esc(face(d.spots, dice.spot))}</b></div>
     <button class="btn primary" data-action="nt-roll" ${dice.rolling ? "disabled" : ""}>${dice.act < 0 ? "Roll" : "Roll again"}</button>
     <button class="link nt-switch" data-action="nt-heat" data-game="dice"
-      data-heat="${dice.heat === "steamy" ? "flirty" : "steamy"}">Switch to ${heatName(dice.heat === "steamy" ? "flirty" : "steamy")}</button>
+      data-heat="${other(dice.heat)}">Switch to ${heatName(other(dice.heat))}</button>
   </div>`);
 }
 function roll() {

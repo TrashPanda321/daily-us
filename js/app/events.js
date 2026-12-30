@@ -31,7 +31,7 @@ import { setCycleShown } from "./cycle.js";
 import { openNewOn, seeEarlier } from "./earlier-new.js";
 import { playReview } from "./review.js";
 import { huntPic } from "./rounds.js";
-import { darePic, setNaughtyOn } from "./naughty.js";
+import { darePic, setExplicit, setNaughtyOn } from "./naughty.js";
 import { pupPicPicked } from "./pups.js";
 
 import * as games from "./games.js";
@@ -208,6 +208,7 @@ document.addEventListener("change", async (ev) => {
   if (ev.target.matches("[data-widget]")) { widgetChange(ev.target); render({ quiet: true }); return; }
   if (ev.target.matches("[data-tz-pick]")) { setTzPick(ev.target.value); render({ quiet: true }); return; }
   if (ev.target.matches("[data-naughty-on]")) { setNaughtyOn(ev.target.checked); render(); return; }
+  if (ev.target.matches("[data-explicit-on]")) { setExplicit(ev.target).then(() => render()); return; }
   if (ev.target.matches("[data-cycle-show]")) {
     setCycleShown(ev.target.checked); render();
     return;

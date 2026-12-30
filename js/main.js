@@ -70,7 +70,8 @@ async function onSignedIn() {
     "game_rounds",
     "round_events",
     "round_answers",
-    "moods" // a mood check-in shows on the other phone at once
+    "moods", // a mood check-in shows on the other phone at once
+    "couple_settings" // the Steamy wording, changed on either phone
   ]);
   checkPush().then(render);
   setTimeout(() => { backupOnOpen(); checkHandovers(); }, 15000); // the weekly backup on this phone, once the app has settled

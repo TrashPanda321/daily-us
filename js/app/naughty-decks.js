@@ -1,9 +1,13 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
-// The naughty games' cards (naughty.js, rounds.js), in two heats: flirty and steamy. Suggestive, never graphic.
+// The naughty games' cards (naughty.js, rounds.js). Two heats to pick: Flirty, and Steamy (18+). Steamy comes in two
+// wordings, one setting for both phones (Settings → Naughty games): hot but tasteful ("steamy"), or plain words
+// ("explicit"). For the two of you only: consenting adults, nobody else, nothing against anyone's wishes.
 // Rounds keep the numbers of what they picked, so new cards only ever go at the end of a list.
 
 export const HEATS = [["flirty", "Flirty", "😘"], ["steamy", "Steamy", "🔥"]];
-export const heatName = (h) => HEATS.find(([k]) => k === h)?.[1] || "";
+export const heatName = (h) => HEATS.find(([k]) => k === (h === "explicit" ? "steamy" : h))?.[1] || ""; // both wordings are Steamy
+/** The deck a heat plays from: Steamy is the plain-words one when that's on for the two of you. */
+export const deckFor = (heat, explicit) => (heat === "steamy" ? (explicit ? "explicit" : "steamy") : "flirty");
 
 /** Spin the dice: an action and a spot. */
 export const DICE = {
@@ -14,11 +18,22 @@ export const DICE = {
       "their knee", "their back", "their fingers"],
   },
   steamy: {
-    acts: ["Kiss", "Lick", "Gently bite", "Massage", "Caress", "Breathe on", "Tease", "Kiss slowly", "Kiss hungrily", "Drag your lips across",
-      "Blow on", "Nibble"],
-    spots: ["their neck", "their collarbone", "their lower back", "their stomach", "their inner thigh", "their hip", "their earlobe",
-      "their inner wrist", "their ribs", "their shoulder blades", "their chest", "anywhere you like"],
-  },
+    acts: [
+      "Kiss", "Lick", "Suck gently on", "Nibble", "Tease with your tongue", "Kiss slowly", "Trail kisses down", "Breathe hot on", "Use only your lips on", "Press your hips against",
+      "Massage", "Bite softly"
+    ],
+    spots: [
+      "below the belt", "their chest", "their inner thighs", "their hips", "their lower stomach", "the small of their back", "their neck", "the backs of their knees", "wherever they point",
+      "the spot that makes them gasp", "their backside", "anywhere below the waist"
+    ],
+  }, // 18+, hot but tasteful (v337: the mild ones are gone; dice keep no rounds)
+  explicit: {
+    acts: ["Lick", "Suck on", "Kiss", "Bite", "Grind against", "Rub", "Use your tongue on", "Stroke", "Squeeze", "Kiss and lick", "Nibble", "Blow on"],
+    spots: [
+      "their nipples", "their inner thigh", "between their legs", "their ass", "their chest", "their hips", "their neck", "wherever they point", "their lower stomach",
+      "just above their waistband", "their lips", "their most sensitive spot"
+    ],
+  }, // 18+, plain words (Settings: Explicit wording, both phones)
 };
 
 /** Tease timer: [challenge, seconds]. */
@@ -39,20 +54,33 @@ export const TIMER = {
     ["Tell them your favorite memory of them", 45], ["Run your fingers through their hair", 45],
   ],
   steamy: [
-    ["Kiss their neck slowly", 30], ["Massage their back, shirt off", 90], ["Kiss everywhere except the lips", 45],
-    ["Whisper what you want to do later", 20], ["Sit on their lap: they can't touch you", 60], ["Make out like it's the first time", 60],
-    ["Take off one piece of their clothing", 30], ["Kiss along their collarbone", 30], ["Eyes closed: guess where they kiss you", 60],
-    ["Touch them anywhere but where they want it", 60], ["Full-body massage", 120], ["Tell them your favorite thing about their body", 20],
-    ["Kiss from the wrist up to the shoulder", 30], ["Hands behind your back while they kiss you", 45],
-    // more (Dec 26)
-    ["Kiss their stomach slowly", 30], ["Undo their buttons with one hand", 30], ["Kiss them without using your hands", 45], ["Trace a line down their back with your lips", 30],
-    ["Sit on their lap facing them", 60], ["Breathe on their neck: no kissing", 20], ["Massage their thighs", 60], ["Blindfold them and kiss somewhere new", 45],
-    ["Kiss them up against the wall", 30], ["Whisper exactly what you want tonight", 30], ["Take off one piece of your clothing, slowly", 30], ["Run an ice cube along their neck", 20],
-    ["Kiss their inner wrist, then their inner elbow", 20], ["Give them a slow lap dance", 90], ["Hands only: explore over the clothes", 60], ["Kiss behind their ear", 20],
-    ["Let them do whatever they want to you", 60], ["Lie still while they kiss you everywhere", 60], ["Nibble their earlobe", 15], ["Kiss down their spine", 30],
-    ["Pull them close by the waist and don't let go", 30], ["Unbutton and unzip, but don't take anything off", 30], ["Make out with no hands", 45],
-    ["Kiss their collarbone and shoulders", 30], ["Massage oil into their back", 90], ["Get as close as you can without kissing", 30],
-  ],
+    ["Use only your mouth, below the waist", 90], ["Undress them completely, no hands helping", 60], ["Show them how you like to be touched", 60], ["Kiss every inch above the waist", 60],
+    ["Kiss every inch below the waist", 60], ["Hands under their clothes, nowhere off-limits", 45], ["Straddle them and kiss them: they can't touch you", 60],
+    ["Tease them through their underwear", 45], ["Lie back: they use their mouth wherever they want", 90], ["Slow grind in their lap, clothes on", 60], ["Strip for them, slowly", 90],
+    ["Blindfold them and use your tongue somewhere new", 60], ["Kiss down their body and stop just short", 45], ["Touch them anywhere except where they're begging for it", 60],
+    ["Tease, stop, tease again: keep them on the edge", 90], ["Shower together: wash every part of them", 120], ["Undress each other, one piece at a time", 60],
+    ["Hold their wrists down and kiss them all over", 45], ["Warm oil, full-body massage, nothing on", 120], ["They watch while you take everything off", 60],
+    ["Whisper exactly what you'll do to them tonight", 30], ["Kiss up the inside of their thighs, slowly", 45], ["Run an ice cube down their body and follow it with your mouth", 60],
+    ["Hands only, under the sheets", 60], ["Get them as worked up as you can without undressing", 60], ["Take their hand and put it where you want it", 30],
+    ["Kiss them against the wall, hands everywhere", 45], ["Lap dance: they keep their hands down", 90], ["Mouth on their neck, hand below the belt", 45], ["A feather, everywhere", 60],
+    ["Nothing on but a blindfold: they explore", 90], ["Undress them with your teeth", 60], ["Lie on top of them, skin to skin, no moving", 30],
+    ["Make them moan without kissing their lips", 60], ["Trace your tongue along their waistband", 30], ["Kiss them breathless, then go lower", 60],
+    ["Tell them your fantasy while you touch them", 60], ["Both naked: only kissing allowed", 60], ["Guide their hand: show them the rhythm you like", 60],
+    ["Kiss them everywhere their clothes covered", 60],
+  ], // 18+, hot but tasteful (v337)
+  explicit: [
+    ["Go down on them until the timer stops", 90], ["Touch yourself while they watch", 60], ["They're naked, you stay dressed: hands only", 60], ["69 until the timer stops", 90],
+    ["Get on top and ride them, slowly", 90], ["From behind, slow and deep", 90], ["Use your hand on them: they set the pace", 60], ["Lick them everywhere but between their legs", 60],
+    ["Suck their nipples, one then the other", 45], ["Naked lap dance", 90], ["Edge them: stop right before they finish", 90], ["They touch themselves: you only watch", 60],
+    ["Fingers only, no mouth", 60], ["Grind on them naked, no going inside", 60], ["Tie their wrists and go down on them", 90],
+    ["Lick a line down their body, all the way between their legs", 60], ["Your mouth on them, their hands in your hair", 90], ["Talk dirty the whole time", 60],
+    ["Strip them and lick them from neck to thigh", 60], ["On your knees for them", 60], ["Spread them out and taste them", 90], ["Sex in a new room of the house", 120],
+    ["Missionary, eyes locked the whole time", 90], ["They're tied up: you do whatever you want", 90], ["Fast, then slow, then fast", 60], ["Use a toy on them", 90],
+    ["Sit on their face", 60], ["Bend them over the bed", 90], ["Hands and mouth at the same time", 60], ["Make them come without taking anything off", 120], ["Shower sex", 120],
+    ["Against the wall", 60], ["On the edge of the bed, you on your knees", 90], ["Tell them exactly what you want, then they do it", 60], ["Spoon and slide in, slowly", 90],
+    ["Kiss them deep while your hand works", 60], ["Ride them facing away", 90], ["Lick them slowly, then fast, then slowly", 60], ["No hands: mouths only", 60],
+    ["Stop and start: they're not allowed to finish yet", 90],
+  ], // 18+, plain words
 };
 
 /** Naughty This or that: [this, that]. */
@@ -150,6 +178,68 @@ export const PAIRS = {
     ["Honey or chocolate?", "Honey", "Chocolate"], ["Breathe on…", "My neck", "My ear"], ["Wake me with…", "Kisses down your body", "A whisper in your ear"],
     ["Leave a mark?", "Yes, somewhere hidden", "No marks"], ["Round two:", "Right away", "After a nap"], ["My best feature?", "My hands", "My mouth"],
     ["End the night…", "Tangled up", "Spooning"],
+  
+    // 18+ (v337), hot but tasteful: everything above in steamy is retired
+    ["Tonight?", "You on top", "Me on top"], ["Your mouth or your hands?", "Mouth", "Hands"], ["Start…", "In the shower", "In bed"], ["Clothes?", "Tear them off", "Peel them off slowly"],
+    ["Tease me…", "Until I beg", "Then give in fast"], ["Where do you want my mouth?", "Your neck", "Lower"], ["Tonight I want to be…", "Taken", "Teased"],
+    ["Under your clothes?", "Lace", "Nothing"], ["Wake me up…", "With your hands", "With your mouth"], ["Face to face or spooning?", "Face to face", "Spooning"],
+    ["Lights?", "On, I want to see you", "Off, just feel"], ["How long?", "Quick and urgent", "All night"], ["Kiss me…", "Down my stomach", "Up my thighs"],
+    ["Tie me up?", "Tie me up", "I tie you up"], ["Who undresses who?", "I undress you", "You undress me"], ["Hands where?", "In my hair", "On my hips"],
+    ["Mirror?", "Watch us in it", "Just look at me"], ["Make me…", "Beg", "Moan"], ["Tonight is…", "Slow and sensual", "Hot and rough"],
+    ["Tell me…", "What you want", "What you'll do to me"], ["Where?", "Bed", "The couch"], ["First…", "Your mouth on me", "Mine on you"],
+    ["I want you…", "Right now", "Later, after a long tease"], ["Ice cube or warm oil?", "Ice cube", "Warm oil"], ["Blindfold?", "On me", "On you"],
+    ["Your favorite place to be kissed?", "Neck", "Below the belt"], ["How do you want it?", "Gentle", "A little rough"], ["Hair?", "Pull it a little", "Hands off"],
+    ["Noise?", "Loud", "Quiet and breathless"], ["Hold me down?", "Yes", "Let me move"], ["Strip tease?", "You for me", "Me for you"], ["Tonight we try…", "Somewhere new", "Something new"],
+    ["Underwear on or off?", "Leave it on a while", "Off now"], ["After?", "Round two", "Cuddle up"], ["Start with…", "Kissing", "Straight to it"],
+    ["Shower together?", "Wash me", "Watch me"], ["Your best move?", "Your mouth", "Your hands"], ["What gets you there?", "Slow and steady", "Fast and hard"],
+    ["Tease me in public?", "Whisper something dirty", "A hand on my thigh"], ["Where do you want my hands?", "Everywhere", "Just one spot"],
+    ["Morning or night?", "Morning, half asleep", "Late at night"], ["Tonight's rule?", "No hands", "No talking"], ["Who's on top first?", "You", "Me"], ["Lingerie?", "Black", "Red"],
+    ["Bite or kiss?", "Bite", "Kiss"], ["Your fantasy tonight?", "Strangers at a hotel", "Just us, all night"], ["Edge of the bed or the middle?", "Edge", "Middle"],
+    ["Finish…", "Together", "You first"], ["Kitchen counter?", "Yes", "Wait for the bed"], ["Massage that leads to…", "More", "Even more"],
+    ["Kiss me first on…", "My lips", "My neck"], ["Tonight you…", "Undress me", "Watch me undress"], ["Where should I start?", "Your mouth", "Your thighs"],
+    ["Hands…", "Over the clothes", "Under them"], ["Make me wait?", "A little", "No waiting"], ["When I'm on top, you…", "Hold my hips", "Lie back and watch"],
+    ["Better tease?", "A slow strip", "A long kiss"], ["Bedroom mood?", "Candles", "Moonlight"], ["Sheets?", "Tangled", "Thrown off"], ["Send me…", "A dirty text", "A dirty voice note"],
+    ["What should I wear tonight?", "Your shirt", "Nothing"], ["Kiss lower?", "Slowly", "Right now"], ["Pin me against…", "The wall", "The bed"],
+    ["Undress me…", "With your hands", "With your teeth"], ["Your weak spot?", "Neck", "Inner thighs"], ["Wake me in the night?", "Yes, every time", "Only on weekends"],
+    ["Afterwards?", "Shower together", "Fall asleep tangled"], ["Our soundtrack?", "Slow songs", "Just us"], ["I want to hear you…", "Say my name", "Lose your breath"],
+    ["Lead me to bed by…", "My hand", "My belt"], ["Tonight's mood?", "Slow burn", "Can't wait"], ["Where do you want marks?", "Somewhere hidden", "No marks"], ["Hold my…", "Hips", "Hair"],
+    ["More?", "Kissing", "Touching"], ["Should I be…", "Gentle", "Hungry"], ["Couch or bed?", "Couch", "Bed"], ["Eyes?", "Open", "Closed"], ["Whisper it…", "Sweet", "Dirty"],
+    ["Tease me with…", "Your mouth", "Your fingertips"], ["Over the clothes first?", "Yes, make me want it", "Skip it"], ["Strip for me…", "Fast", "Slowly"],
+    ["Tonight it's about…", "Me", "You"], ["Show me…", "What you like", "What you want to try"], ["Lap dance?", "Give one", "Get one"], ["Kitchen or shower?", "Kitchen", "Shower"],
+    ["Weekend plan?", "Never get dressed", "One long night"], ["Teasing texts all day?", "Yes", "Just one"], ["Your favorite thing I do?", "With my mouth", "With my hands"],
+    ["Hotel room?", "Do not disturb, all day", "One night"], ["Dinner, then…", "Dessert in bed", "Skip to bed"], ["Massage oil?", "Warm", "Scented"],
+    ["Which part of me?", "My lips", "My hips"], ["Tonight we…", "Take our time", "Lose control"], ["How do I get you going?", "Kiss your neck", "Tell you what I'll do"],
+    ["Before bed?", "Shower together", "Straight to bed"], ["In the morning?", "Lazy and slow", "Quick before work"], ["Behind closed doors you're…", "Sweet", "Wild"],
+    ["Role play?", "Yes", "Just us"], ["You want me…", "On top of you", "Underneath you"], ["First thing off?", "Your shirt", "My shirt"],
+  ],
+  explicit: [ // 18+, plain words
+    ["Tonight?", "On top", "From behind"], ["Oral?", "Giving", "Getting"], ["Finish…", "Together", "You first"], ["Position?", "Missionary", "Doggy"],
+    ["Where do you want to finish?", "Inside", "Somewhere I can watch"], ["How?", "Slow and deep", "Fast and hard"], ["69?", "Yes", "Take turns"], ["Ride me…", "Facing me", "Facing away"],
+    ["Fingers or tongue?", "Fingers", "Tongue"], ["Toy?", "On me", "On you"], ["Tie up?", "Tie me up", "Let me tie you"], ["Dirty talk?", "Filthy", "Just moans"], ["Spank?", "Yes", "No"],
+    ["Hair pulling?", "Yes", "Not tonight"], ["Where?", "The bed", "Bent over something"], ["Shower sex?", "Yes", "Too slippery"], ["Watch?", "Watch me touch myself", "Let me watch you"],
+    ["How many rounds?", "One good one", "As many as we can"], ["Go down on me…", "Slowly", "Until I can't take it"], ["Wake me up…", "Going down on me", "Already inside"],
+    ["Lights?", "On, I want to see everything", "Off"], ["Quickie or all night?", "Quickie", "All night"], ["Edge me?", "Yes, make me wait", "No, let me finish"],
+    ["Mirror?", "Watch us", "Eyes on me"], ["Hands?", "On my hips", "In my hair"], ["Rough or gentle?", "Rough", "Gentle"], ["Noise?", "Loud", "Quiet"],
+    ["Naked…", "All day", "Just tonight"], ["You want to…", "Take control", "Be used"], ["Start with…", "My mouth on you", "Your mouth on me"], ["Grab my…", "Ass", "Hips"],
+    ["Hold me down?", "Wrists", "Hips"], ["Your hand…", "Between my legs", "On my ass"], ["Sex on…", "The couch", "The kitchen counter"], ["Morning sex?", "Yes", "Night only"],
+    ["Talk me through it?", "Tell me what you're doing", "Just do it"], ["Spooning…", "Slow sex", "Cuddles"], ["Sit on my face?", "Yes", "You sit on mine"],
+    ["Deep or teasing?", "Deep", "Teasing"], ["Finish me…", "With your mouth", "With your hand"], ["Tonight I want…", "To be on my knees", "You on yours"], ["Car sex?", "Yes", "No"],
+    ["Bite…", "My neck", "My nipples"], ["Lick…", "Slow", "Fast"], ["Restraints?", "Handcuffs", "A tie"], ["Blindfold during sex?", "Yes", "I want to see"],
+    ["Anal?", "Want to try", "Not for me"], ["Video for just us?", "Yes", "No"], ["Hotel?", "Book it", "Home is fine"], ["After you finish…", "Keep going", "Hold me"],
+    ["Go down on me…", "Now", "After a long tease"], ["Ride you…", "Slow", "Fast"], ["Doggy or reverse cowgirl?", "Doggy", "Reverse cowgirl"],
+    ["Your fingers…", "Inside me", "Teasing outside"], ["Who comes first?", "You", "Me"], ["Taste?", "Lick it off me", "Lick it off you"], ["Sex tonight?", "Twice", "Once, slowly"],
+    ["Talk dirty…", "During", "Before, all day"], ["Grind on me…", "Clothes on", "Naked"], ["Use your mouth on my…", "Nipples", "Between my legs"], ["Spank me…", "Lightly", "Harder"],
+    ["Tie me…", "To the bed", "Hands behind my back"], ["Where on the bed?", "Edge", "Headboard"], ["You on your knees…", "Yes", "Me on mine"], ["Toys?", "Vibrator", "Just us"],
+    ["Watch porn together?", "Yes", "No"], ["Sex in the…", "Shower", "Bath"], ["Morning sex…", "Before coffee", "After"], ["Hold my legs…", "Up", "Apart"],
+    ["Kiss me while you…", "Touch me", "Finish"], ["Make me come with…", "Your mouth", "Your fingers"], ["I want to hear…", "You moan", "Dirty talk"], ["Deepthroat?", "Yes", "Go slow"],
+    ["Lick me from…", "Behind", "The front"], ["Wrists…", "Pinned", "Free"], ["After sex?", "Again", "Shower"], ["Positions tonight?", "Just one", "Every one we know"],
+    ["Nipple play?", "Yes", "Gentle"], ["Sex outside?", "Yes, somewhere private", "Indoors only"], ["You want to…", "Be teased", "Be taken"], ["Slap my ass?", "Yes", "No"],
+    ["Ice cube…", "On my nipples", "Between my legs"], ["Strip…", "For me", "With me"], ["Finish on…", "My chest", "My back"], ["Kiss me…", "Everywhere", "Between my legs"],
+    ["Fast and hard or slow and deep?", "Fast and hard", "Slow and deep"], ["Lights on so you can…", "Watch me", "Watch us"],
+    ["Tell me…", "What you want me to do", "What you're about to do"], ["Cowgirl?", "Yes", "You on top instead"], ["Where's best?", "Kitchen table", "Shower wall"],
+    ["Nude photos?", "Send them", "Show me in person"], ["Edging?", "Me", "You"], ["Moan…", "Loud", "In my ear"], ["Lube?", "Yes", "Don't need it"],
+    ["Sex before bed?", "Every night", "When we feel it"], ["Hand around you while I…", "Kiss you", "Lick you"], ["Sit on my lap…", "Facing me", "Facing away"],
+    ["You want it…", "Now", "All night long"], ["Make me beg?", "Yes", "No"], ["Lick slowly from…", "My neck down", "My thighs up"],
   ],
 };
 
@@ -220,6 +310,58 @@ export const STATEMENTS = {
     "I'd play strip poker with you.", "I like when you surprise me at night.", "A quickie now and then is a yes.", "Taking our time is the best.",
     "I like when you tell me what you're going to do.", "I'd let you give me a lap dance.", "I'd give you a lap dance.", "Round two is always a good idea.",
     "Tonight sounds like a good idea.", "I like a little dirty talk.", "I'd try a feather and a blindfold.", "Your smell drives me crazy.", "I want you more than you know.",
+  
+    // 18+ (v337), hot but tasteful: everything above in steamy is retired
+    "I want your mouth on me tonight.", "I've thought about you when I was alone.", "I'd let you tie me up tonight.", "I've wanted you at a totally inappropriate moment.",
+    "I like it when you take control in bed.", "I want you to undress me slowly.", "I'd try something new in bed this week.", "Your hands drive me wild.",
+    "I've replayed one of our nights in my head today.", "I want to be woken up by you touching me.", "I like it when you're a little rough.", "I want to watch you undress.",
+    "I think about you naked more than you'd guess.", "I'd say yes to the shower right now.", "I like being teased until I'm shaking.", "I want you to tell me what to do tonight.",
+    "I've worn something under my clothes just for you.", "I want a whole night that's only about you.", "I like it when you're loud.", "I'd let you blindfold me and do anything.",
+    "I want your hands under my clothes right now.", "I've imagined us somewhere we could get caught.", "Kissing below the belt is my weakness.", "I want you more today than yesterday.",
+    "I like it when you pin me down.", "I'd let you do anything you want to me tonight.", "I want to try a position we've never done.", "Watching you get turned on turns me on.",
+    "I like slow and sensual best.", "I like hot and urgent best.", "I want to be on top tonight.", "I want you on top tonight.", "I've had a dream about us that I never told you.",
+    "I'd sneak away with you right now.", "I want you to whisper something dirty to me.", "I like it when you bite.", "I want a massage that turns into much more.",
+    "I like it with the lights on.", "My favorite part of you is under your clothes.", "I'd send you a photo right now if you asked.", "I like when you take your time with me.",
+    "Waiting for you all day turns me on.", "I want to finish together tonight.", "I think about last time a lot.", "I want to watch us in a mirror.",
+    "I want to be kissed everywhere tonight.", "I like being told exactly what you want.", "I'd let you choose everything tonight.", "I want round two tonight.",
+    "I like sleeping naked next to you.", "I get turned on just hearing your voice.", "I want you to show me how you like it.", "I've been thinking about your mouth all day.",
+    "I'd skip dinner for you.", "I want to try a toy together.", "I like a little pain with my pleasure.", "I want to make you lose control.", "I like when you grab my hips.",
+    "Tonight sounds like a very good idea.", "I want you right now.",
+    "I've thought about tonight more than once today.", "I like it when you kiss me below the belt.", "I want to be teased until I beg.", "I'd let you undress me anywhere.",
+    "I like hearing you breathe hard.", "I want to try role play with you.", "I like when you pull me onto your lap.", "I've been wearing something you'd like under this.",
+    "Your mouth on my neck makes me melt.", "I'd skip a party to stay in bed with you.", "I want to be pinned against the wall.", "I like waking up to your hands on me.",
+    "I've wanted to tear your clothes off in public.", "I want to watch you in the mirror.", "I like it when you whisper what you're going to do.", "I'd let you tie my hands above my head.",
+    "I want you to kiss me everywhere tonight.", "I want to take a bath together tonight.", "I want you to make the first move tonight.", "I want to take the lead tonight.",
+    "Slow mornings in bed are my favorite.", "Late nights with you are my favorite.", "I like when you grab me by the waist.", "I want more spontaneous nights.",
+    "I've thought about you in the shower today.", "I'd let you watch me shower.", "I want to try somewhere new in the house.", "I like it with candles.", "I want a whole weekend in bed.",
+    "I'd let you plan tonight, no questions asked.", "I like it when you kiss my inner thighs.", "I want you to boss me around in bed tonight.",
+    "I love the way you look at me when you want me.", "I'd give you a lap dance tonight.", "I want a lap dance from you.", "I like it when you're slow.", "I like it when you can't wait.",
+    "I want to hear you say my name tonight.", "I've wanted you since this morning.", "I'd let you leave a mark.",
+  ],
+  explicit: [ // 18+, plain words
+    "I want you to go down on me tonight.", "I've touched myself thinking about you.", "I want to be tied up and teased.", "I want to try 69 tonight.",
+    "I've thought about having sex with you at work.", "I want you to take me from behind tonight.", "I love the way you taste.", "I want to watch you touch yourself.",
+    "I've made myself come thinking about you this week.", "I want shower sex.", "I'd have sex with you right now.", "I want you to tell me exactly how to touch you.",
+    "I like it when you pull my hair during sex.", "I want to use a toy on you.", "I want you to use a toy on me.", "I love going down on you.", "I want you to finish inside me.",
+    "I want to ride you tonight.", "I like being spanked.", "I like spanking you.", "I want to try anal.", "I like it when you talk dirty to me.", "I want sex in a new room tonight.",
+    "I want you to edge me until I beg.", "I've watched porn and thought of us.", "I want to film us, just for us.", "I like it rough.", "I like it slow and deep.",
+    "I want to wake you up with my mouth.", "I want to be woken up with sex.", "I like when you hold me down.", "I want a quickie today.", "I want to have sex more often.",
+    "I've faked it before.", "I want you to sit on my face.", "I want to sit on your face.", "I like it when you finish on me.", "I want you to make me come with just your mouth.",
+    "I want car sex.", "I want sex in a hotel.", "I want you to hold my wrists down.", "I want you to tie me to the bed.", "I like being on my knees for you.",
+    "I love when you're on your knees for me.", "I want to try a new position tonight.", "I want you to be in charge tonight.", "I want to be in charge tonight.",
+    "I touch myself more than you know.", "I want to watch us in the mirror.", "I want to go down on you right now.", "Sex with you is the best I've had.", "I want round two tonight.",
+    "I want you to make me beg.", "I want to hear you come.", "I like it from behind best.", "I like being on top best.", "I want to try a sex swing or something wild.",
+    "I'd send you a nude right now.", "I've saved one of your nudes.", "I want you inside me tonight.",
+    "I want you to go down on me until I come.", "I think about your body when I touch myself.", "I want to try a vibrator together.", "I want sex on the kitchen counter.",
+    "I like it when you finish inside me.", "I want to swallow tonight.", "I want you to tie me up and go down on me.", "I want to be bent over the bed.", "I like being on my knees.",
+    "I want to try reverse cowgirl.", "I want to have sex in the car.", "I want to send you a nude today.", "I want to watch you come.", "I want you to watch me come.",
+    "I want sex in front of the mirror.", "I like it when you spank me.", "I want you to pull my hair while you're behind me.", "I want to go down on you in the shower.",
+    "I like dirty talk during sex.", "I want to edge you tonight.", "I've had sex dreams about you this week.", "I want to try sex outside, somewhere private.",
+    "I want you to wake me up with your mouth.", "I want to be your toy tonight.", "I want to use my tongue everywhere on you.", "I want you to sit on my lap and ride me.",
+    "I like it when you hold my wrists down during sex.", "I want three rounds tonight.", "I want you to finish on me.", "I want to try a blindfold during sex.",
+    "I like it best when you're loud.", "I want you to make me beg for it.", "I want to lick you from head to toe.", "I'd have sex in a hotel elevator if no one could see.",
+    "I want you to tell me exactly what to do in bed.", "I think about our sex life every day.", "I want to try a new toy this month.", "I want you to take control tonight.",
+    "I want to make you come twice tonight.", "I want sex right now.",
   ],
 };
 
@@ -249,15 +391,38 @@ export const DARES = {
     "You wrapped in just a sheet", "Your neck, head tilted back", "Your most seductive look", "What you want me to unwrap later", "Your lips, right after a kiss",
     "Your silhouette in low light", "Unbuttoned, nothing more", "You in my shirt", "Your favorite curve", "Your bare shoulders", "A peek of what's underneath", "Your skin by candlelight",
     "Your fingers on your lips", "Your back, arched", "The view from your side of the bed",
+  
+    // 18+ (v337), hot but tasteful: everything above in steamy is retired
+    "Nothing but a smile", "Under the sheets, nothing on", "The spot you want kissed most", "Just your underwear, in the mirror", "Your bare back, the sheet at your hips",
+    "A peek below the waistband", "Behind the steamy shower glass", "Your hand slipping under your waistband", "Lying back in just a sheet", "What I'd see if I walked in right now",
+    "Your underwear, on the floor", "Your lips and nothing else in the shot", "Your thighs, in the sheets", "Wearing only my shirt, unbuttoned",
+    "Your best \"get over here\" look, undressed", "Fresh out of the shower, no towel in sight", "Something lacy, from above", "Your curves, in low light",
+    "The view I'd have from on top of you", "Strap off your shoulder, a peek more", "Your lower back and a little more", "Hands covering just enough",
+    "Bent over the bed, dressed (for now)", "What you're wearing to bed: nothing", "Your skin, wet from the shower", "The part of you I'm thinking about", "Bitten lip, eyes half closed",
+    "Undressed from the waist up, back to the camera", "Where my hands should go first", "A tease you'll finish later",
+    "Your hips, and what's just below them", "Wearing only a blanket", "Your best bedroom eyes, nothing on", "The top button open, and the next", "Your back in the mirror, nothing on",
+    "Lying in bed, sheet barely on", "Your legs, as far up as you dare", "Your underwear and nothing else", "In the bath, bubbles hiding just enough",
+    "What you want me to take off you first",
+  ],
+  explicit: [ // 18+, plain words
+    "Topless, in the mirror", "Nothing on, under the sheets", "Where you want my mouth", "Fully naked, any angle you like", "Your hand between your legs", "Bent over the bed, nothing on",
+    "Naked in the shower", "Your nipples, up close", "Your ass, in the mirror", "Legs open, as much as you dare", "Your hand on yourself", "Naked, on your knees",
+    "From above, lying naked on the bed", "Your best naked pose", "Wet, in the shower", "The spot you want licked", "Naked from behind", "Touching yourself (a still, not a video)",
+    "Nothing on, legs crossed, smirking", "Your favorite naked part, up close", "On all fours on the bed", "Topless, lip bitten", "Naked, wrapped around a pillow",
+    "Just your underwear, pulled down", "Naked in front of the mirror, full length", "Your ass, up close", "Lying back, legs apart", "What I'd see going down on you",
+    "Naked selfie, eyes on the camera", "Your body after a hot shower",
+    "Naked, in the bath", "Nothing on, touching your chest", "Kneeling on the bed, naked", "Your hand inside your underwear", "Naked, sheets kicked off", "The view from between your legs",
+    "Topless, touching yourself", "Naked, back arched", "Wet from the shower, nothing hidden", "Naked, spread out on the bed",
   ],
 };
 
 /** Cards that are no longer picked (worded better at the end of their list); kept so old rounds still read right. */
 const upTo = (n) => [...Array(n).keys()];
 export const RETIRED = {
-  pairs: { flirty: new Set(upTo(24)), steamy: new Set(upTo(24)) },
-  statements: { flirty: new Set([3]), steamy: new Set([0, 3, 9, 15, 18, 22]) },
-  dares: { flirty: new Set([11]), steamy: new Set([9, 10]) },
+  // v337: Steamy became 18+, so all of its earlier (mild) cards are retired
+  pairs: { flirty: new Set(upTo(24)), steamy: new Set(upTo(124)), explicit: new Set() },
+  statements: { flirty: new Set([3]), steamy: new Set(upTo(106)), explicit: new Set() },
+  dares: { flirty: new Set([11]), steamy: new Set(upTo(42)), explicit: new Set() },
 };
 /** A random card number that isn't retired (and isn't `not`, the one just shown, when there's a choice). */
 export function freshCard(list, retired, not = -1) {
