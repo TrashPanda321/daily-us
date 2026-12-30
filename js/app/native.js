@@ -43,14 +43,35 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
 }
 
 // ---------- the Android app's own version (shown at the bottom of Settings) ----------
-let appVer = null;
+// Asked on every page, the unseen widget page too: without it the background redraw thought the app was old and left
+// out the forecast flip and the live clock (the weather tap then opened the app instead of flipping).
+let appVer = null, appFeatures = null;
 export const appVersion = () => appVer;
-if (inApp && !location.pathname.endsWith("widget.html")) {
-  toApp("app-version", {}, 5000).then((r) => {
-    appVer = r?.ok && typeof r.version === "string" && /^[\w.-]{1,20}$/.test(r.version) ? String(r.version) : "1.7 or older";
-    const el = document.getElementById("app-version");
-    if (el) el.textContent = appVer;
-  });
+const asked = inApp ? toApp("app-version", {}, 5000).then((r) => {
+  appVer = r?.ok && typeof r.version === "string" && /^[\w.-]{1,20}$/.test(r.version) ? String(r.version) : "1.7 or older";
+  appFeatures = Array.isArray(r?.features) ? r.features.filter((f) => typeof f === "string").slice(0, 50) : null; // app 2.8 on says itself
+  const el = document.getElementById("app-version");
+  if (el) el.textContent = appVer;
+  return appVer;
+}) : Promise.resolve(null);
+/** The app's version once it has answered (at most 5 s); null outside the app. Decide nothing by version before this. */
+export const appVersionReady = () => asked;
+
+/** What each Android app has, from the version it came in (for apps before 2.8, which don't list what they have).
+ *  The one place versions are compared: elsewhere ask appHas. */
+export const APP_FEATURES = { twinkle: "1.9", fingerprint: "2.1", flip: "2.3", liveClock: "2.4", timeOnly: "2.6", multiPick: "2.7" };
+const numbers = (v) => String(v).split(".").map((n) => (/^\d+$/.test(n) ? Number(n) : NaN));
+/** v is at least min, number by number ("2.10" is after "2.9"); false for an unreadable version. */
+export function versionAtLeast(v, min) {
+  const a = numbers(v), b = numbers(min);
+  if (a.some(Number.isNaN) || b.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return true;
+}
+/** Inside the Android app, and that app has this feature. An unknown feature name is a mistake: it throws. */
+export function appHas(feature) {
+  if (!(feature in APP_FEATURES)) throw new Error(`appHas: no feature "${feature}"`);
+  return inApp && !!appVer && (appFeatures ? appFeatures.includes(feature) : versionAtLeast(appVer, APP_FEATURES[feature]));
 }
 
 // ---------- saving files: the app's pages can't download or share files themselves ----------

@@ -5,6 +5,7 @@ import { html } from "./html.js";
 import { inApp, toApp } from "../app/native.js";
 import { saveLocal } from "./storage.js";
 import { ART, MINI, clipFor, lockArt, photoArt, rain } from "./lock-art.js";
+import { logged } from "../app/errors.js";
 
 const KEY = "daily-us-lock";        // { v, salt, hash, it }
 const TRIES_KEY = "daily-us-lock-tries"; // { n, until }
@@ -56,10 +57,10 @@ export function clearLock({ keepFingerprint = false } = {}) {
 /** On when she's turned it on, the lock is on, and this is the app. */
 export function bioOn() { return inApp && lockEnabled() && localStorage.getItem(BIO_KEY) === "1"; }
 /** Whether this phone has a fingerprint or face the app can use (an older app: no). */
-export async function bioReady() { const r = await toApp("bio-ready", {}, 3000).catch(() => null); return !!(r?.ok && r.ready); }
+export async function bioReady() { const r = await toApp("bio-ready", {}, 3000).catch(logged("lock: fingerprint ready")); return !!(r?.ok && r.ready); }
 /** Android's prompt: { passed, why }. "changed": a fingerprint was added to the phone since, so it's turned off. */
 async function bioAsk(setUp = false) {
-  const r = await toApp("bio-ask", { setUp }, 120000).catch(() => null);
+  const r = await toApp("bio-ask", { setUp }, 120000).catch(logged("lock: fingerprint ask"));
   return { passed: !!(r?.ok && r.passed === true), why: String(r?.why || "") };
 }
 /** Turns it on (only once her finger has passed) or off (the phone forgets its key too). */

@@ -30,6 +30,20 @@ section("modules", async ({ page, t, go }) => {
   const quiet = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /catch\s*(\(\w*\))?\s*\{\s*\}|\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(l) && !/\/\/|\/\*/.test(l.split(/catch/).pop()))
     .map(([f, n]) => `${f}:${n}`);
+  // a failure that carries on with a stand-in value is logged (logged("where", value)), never `.catch(() => null)`
+  const hidden = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /\.catch\(\(\w*\) => (null|undefined|false|true|0|""|''|\[\]|\(\{)/.test(l) && !/^\s*(\*|\/\/)/.test(l)).map(([f, n]) => `${f}:${n}`);
+  t("no failure carries on unlogged with a stand-in value (use logged)", !hidden.length, hidden.join(", "));
+  // what the Android app can do is asked with appHas (one table in native.js), never by comparing its version here and
+  // there: the guesses broke picking several (2.5) and the background widget (no version asked), and "2.10" reads as 2.1
+  const guessed = files.filter((f) => !f.endsWith("app/native.js"))
+    .flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /(parseFloat|parseInt|Number)\(\s*appVersion\(\)|appVersion\(\)\s*(\?\?[^)]*)?\)?\s*[<>]=?|appVer\s*[<>]/.test(l)).map(([f, n]) => `${f}:${n}`);
+  t("the app's version is compared only in native.js (elsewhere: appHas)", !guessed.length, guessed.join(", "));
+  const ver = await page.evaluate(async () => { const n = await import("/js/app/native.js");
+    return ["2.4", "2.6", "2.7", "2.10", "3", "1.7 or older", ""].map((v) => ["liveClock", "timeOnly", "multiPick"].map((k) => +n.versionAtLeast(v, n.APP_FEATURES[k])).join("")); });
+  t("versions compare number by number: 2.4, 2.6, 2.7, 2.10, 3, unknown", ver.join() === "100,110,111,111,111,000,000", ver.join());
+  t("asking for a feature that doesn't exist is a mistake", await page.evaluate(async () => { try { (await import("/js/app/native.js")).appHas("nope"); return false; } catch { return true; } }));
   // state (account data and screen fields) changes only through app/store.js
   const store = fs.readFileSync(path.join(ROOT, "js/app/store.js"), "utf8");
   const SHARED = store.match(/SHARED = \[([^\]]+)\]/)[1].match(/\w+/g), SCREEN = store.match(/SCREEN = \[([^\]]+)\]/)[1].match(/\w+/g);

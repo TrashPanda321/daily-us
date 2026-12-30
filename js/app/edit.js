@@ -17,6 +17,7 @@ import { voiceButton } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { findExtra, putExtra, putRow, setScreen } from "./store.js";
+import { logged } from "./errors.js";
 
 // ---------- editing a photo you already shared ----------
 
@@ -28,7 +29,7 @@ export async function openEditItem(item) {
   toast("Opening…", 15000);
   try {
     const current = await api.loadImage(item.path);
-    const original = item.original_path ? await api.loadImage(item.original_path).catch(() => null) : null;
+    const original = item.original_path ? await api.loadImage(item.original_path).catch(logged("edit: load original")) : null;
     let existingAudio = null;
     if (item.audio_path) existingAudio = { blob: await api.loadImage(item.audio_path), type: "", ext: "", seconds: 0 };
     editing = {

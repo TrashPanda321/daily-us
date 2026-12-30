@@ -9,6 +9,7 @@ import { emojiArt, icon, look, reactArt } from "../features/look.js";
 import { mountCover } from "../features/cover.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setKey } from "./store.js";
+import { logFailure } from "./errors.js";
 
 // ---------- reactions, comments, voice reactions ----------
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -50,7 +51,7 @@ export function shareReactLook() {
   const v = look("reacts");
   if (state.reactLooks[state.userId] === v) return;
   setKey("reactLooks", state.userId, v);
-  api.setReactLook(v).catch(() => { setKey("reactLooks", state.userId, undefined); }); // tried again next time
+  api.setReactLook(v).catch((e) => { logFailure("reactions: save look")(e); setKey("reactLooks", state.userId, undefined); }); // tried again next time
 }
 
 export function reactionsPanel(item, { voice = true, counts: showCounts = true } = {}) {

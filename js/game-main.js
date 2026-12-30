@@ -11,6 +11,7 @@ import { setHTML } from "./app/patch.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook, emojiArt, icon } from "./features/look.js";
 import { readJSON, saveLocal } from "./features/storage.js";
+import { logged } from "./app/errors.js";
 
 const PICK_KEY = "daily-us-widget-game"; // the game last played here
 const app = document.getElementById("app");
@@ -51,7 +52,7 @@ function draw() {
 }
 
 async function reload() {
-  const got = await api.listRounds().catch(() => null); // offline: the board stays as it was
+  const got = await api.listRounds().catch(logged("widget game: list rounds")); // offline: the board stays as it was
   if (got) { setRows("rounds", got); if (!busy) draw(); }
 }
 
@@ -85,14 +86,14 @@ app.addEventListener("click", (ev) => {
 
 async function start() {
   applyTheme(); applyLook(); // her colors and painted or plain icons, from this phone's settings
-  const userId = await api.getUserId().catch(() => null);
-  if (!userId || await api.needsCode?.().catch(() => true)) {
+  const userId = await api.getUserId().catch(logged("widget game: user"));
+  if (!userId || await api.needsCode?.().catch(logged("widget game: two-step check", true))) {
     setHTML(app, html`<main class="gp card"><div class="sheet-head gp-head"><button class="link" data-gp="home">${icon("back", "‹")} Back</button><b>Games</b><span></span></div>
       <p class="muted gp-how">Open Daily Us and sign in first.</p></main>`);
     return;
   }
   setScreen({ userId });
-  const members = await api.listMembers().catch(() => null);
+  const members = await api.listMembers().catch(logged("widget game: members"));
   if (members) setRows("members", members);
   await reload();
   setInterval(() => { if (document.visibilityState === "visible") reload(); }, 4000); // the other one's moves show within a few seconds

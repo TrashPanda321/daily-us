@@ -16,6 +16,7 @@ import { WYR, WYR_FIRST } from "./wyr-questions.js";
 import { html, raw } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { addRow, setRows } from "./store.js";
+import { logged } from "./errors.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 const MEMORY_KEY = "daily-us-memory-best"; // { moves, secs } on this phone
@@ -144,7 +145,7 @@ async function answer(row, btn) {
   try {
     await api.answerGame(row);
     // now your partner's answer may be handed over
-    const got = await api.listGames(today()).catch(() => null);
+    const got = await api.listGames(today()).catch(logged("games: list games"));
     if (got) { setRows("gameAnswers", got.answers); setRows("gamesWaiting", got.waiting); setRows("gameSets", got.sets || {}); }
     else addRow("gameAnswers", { ...row, user_id: state.userId, created_at: new Date().toISOString() });
     return true;

@@ -17,6 +17,7 @@ import { setExtrasRows, setRows, setScreen } from "./store.js";
 import { clearEventPupTags } from "./event-photos.js";
 import { checkAppUpdate } from "./update.js";
 import { keepTimeZone } from "./push.js";
+import { logged } from "./errors.js";
 
 let marksDone = false; // what you've opened and solved comes from your account once each time the app opens
 
@@ -25,13 +26,13 @@ let marksDone = false; // what you've opened and solved comes from your account 
 export async function loadAll() {
   // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
   // A list that fails to load keeps what's showing (undefined); the next refresh tries again.
-  const keep = (p) => p.catch(() => undefined);
+  const keep = (p) => p.catch(logged("load: a list", undefined)); // the error names which
   try {
     const lists = ["reactions", "notes", "countdowns", "trips", "messages", "day_notes"];
     const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, replies, cycle, reactLooks, letters, bucket, pups, games, rounds, gifts,
       coverPicks, coversHidden, moods, ...rows] = await Promise.all([
       api.listMembers(), api.listPhotos(), api.listExtras(),
-      api.listWeather ? api.listWeather().catch(() => null) : null, api.listCovers().catch(() => null),
+      api.listWeather ? api.listWeather().catch(logged("load: weather")) : null, api.listCovers().catch(logged("load: covers")),
       marksDone ? undefined : keep(api.listMarks()), // undefined: try again next time
       keep(api.getPrefs()), keep(api.listSecrets()), keep(api.surpriseOwners()), keep(api.listReplies()),
       keep(api.listCycle()), keep(api.listReactLooks()), keep(api.listLetters()), keep(api.listBucket()),

@@ -301,6 +301,18 @@ public class ChecksTest {
     assertEquals(android.view.View.VISIBLE, WidgetStore.views(c, size).apply(c, null).findViewById(R.id.clock_name).getVisibility());
   }
 
+  /** The app's list of what it can do has the same names as the page's table (js/app/native.js APP_FEATURES), so the
+   *  page never asks for one the app calls something else. */
+  @Test public void theFeatureListMatchesThePage() throws Exception {
+    String js = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("../../js/app/native.js")), "UTF-8");
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("APP_FEATURES = \\{([^}]*)\\}").matcher(js);
+    assertTrue("APP_FEATURES in native.js", m.find());
+    java.util.Set<String> page = new java.util.TreeSet<>();
+    java.util.regex.Matcher k = java.util.regex.Pattern.compile("(\\w+):").matcher(m.group(1));
+    while (k.find()) page.add(k.group(1));
+    assertEquals(page, new java.util.TreeSet<>(java.util.Arrays.asList(Bridge.FEATURES)));
+  }
+
   /** Picking several photos or videos (or one from a box that allows several) hands them all to the page. */
   @Test public void pickingSeveralGivesThemAll() {
     android.net.Uri a = android.net.Uri.parse("content://media/1"), b = android.net.Uri.parse("content://media/2");

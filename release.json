@@ -1,0 +1,5 @@
+{
+  "version": 336,
+  "changed": "Widget weather flips again and the clock stays live after background redraws (the background page now asks the app's version); Problem log says why the widget leaves anything out; quiet failures logged once a day; her app shows as Android app; checks: Back spot, game wait",
+  "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
+}

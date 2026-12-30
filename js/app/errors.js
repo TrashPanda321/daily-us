@@ -27,7 +27,8 @@ function device() {
     ? `Android ${android[1]}`
     : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Other";
   const kind = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Computer";
-  const app = matchMedia?.("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
+  const app = typeof window.DailyUsApp?.postMessage === "function" ? "Android app" // her app (it showed as "browser" before v336)
+    : matchMedia?.("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
   return `${kind} · ${os} · ${app}`.slice(0, 120);
 }
 
@@ -58,6 +59,24 @@ export function reportError(kind, err, place) {
     device: device()
   }]);
   flushSoon();
+}
+
+const LOGGED_KEY = "daily-us-logged"; // the places a quiet failure was logged today: once a day each
+/** For a step that may fail and carry on without its result: `.catch(logged("where", fallback))` gives the fallback and
+ *  puts why in the Problem log, once a day for each place (no signal isn't logged: see ignore). Used in place of
+ *  `.catch(() => null)`, which hid what went wrong. */
+export function logged(place, fallback = null) { // logFailure, with a fallback and once a day
+  return (e) => {
+    const day = new Date().toISOString().slice(0, 10);
+    let seenToday = [];
+    try { const s = JSON.parse(localStorage.getItem(LOGGED_KEY)); if (s?.day === day && Array.isArray(s.places)) seenToday = s.places; } catch {} // unreadable: start the day again
+    const key = `${place}|${String(e?.message || e).slice(0, 60)}`; // a different failure in the same place is logged too
+    if (!seenToday.includes(key)) {
+      saveLocal(LOGGED_KEY, JSON.stringify({ day, places: [...seenToday, key].slice(-50) }));
+      reportError("promise", e, place);
+    }
+    return fallback;
+  };
 }
 
 function flushSoon() {

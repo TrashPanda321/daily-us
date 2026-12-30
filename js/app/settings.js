@@ -18,7 +18,7 @@ import {
   toggleHolidaySkip
 } from "../features/daily.js";
 import { bioOn, bioReady, clearLock, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setBio, setupLock } from "../features/lock.js";
-import { appVersion, inApp } from "./native.js";
+import { appHas } from "./native.js";
 import { LOCK_ARTS, lockArt, setLockArt } from "../features/lock-art.js";
 import { LOOK_PARTS, LOOK_STYLES, emojiArt, icon, look, lookAll, setLook } from "../features/look.js";
 import { api, state } from "./state.js";
@@ -50,7 +50,7 @@ export function lockCard() {
       ? html`<button class="btn primary wide" data-action="lock-change">${icon("key", "🔑")} Change passcode</button>
          <button class="link danger lock-off" data-action="lock-off">Turn off app lock</button>`
       : html`<button class="btn primary" data-action="lock-on">Set a passcode</button>`}
-    ${on && inApp && parseFloat(appVersion()) >= 2.1 ? html`<label class="switch-row lock-bio"><span><b>Fingerprint unlock</b><span class="muted small">Opens with your
+    ${on && appHas("fingerprint") ? html`<label class="switch-row lock-bio"><span><b>Fingerprint unlock</b><span class="muted small">Opens with your
       fingerprint. The passcode still works, and adding a new fingerprint to the phone turns this off.</span></span>
       <input type="checkbox" class="switch" data-action="lock-bio" ${bioOn() ? "checked" : ""}></label>` : ""}
     <p class="muted small lock-note">Pick the lock screen picture under ${icon("sparkles", "✨")} Look.</p>

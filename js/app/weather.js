@@ -10,7 +10,7 @@ import { esc, friendlyError, partner, partnerName, toast, today } from "./helper
 import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
-import { reportError } from "./errors.js";
+import { logged, reportError } from "./errors.js";
 import { saveLocal } from "../features/storage.js";
 
 const FRESH_MS = 10 * 60 * 1000;
@@ -219,8 +219,8 @@ export async function openForecast(whose) {
   forecastShowing = whose;
   openOverlay(forecastHTML(who, w, null), { inPlace: true });
   let links = w?.fc && w?.hr ? w : null;
-  if (!links && !them) { const spot = lastSpot(); links = spot && await forecastLinks(spot.lat, spot.lng).catch(() => null); }
-  const f = links && await forecastFor(links.fc, links.hr).catch(() => null);
+  if (!links && !them) { const spot = lastSpot(); links = spot && await forecastLinks(spot.lat, spot.lng).catch(logged("weather: forecast links")); }
+  const f = links && await forecastFor(links.fc, links.hr).catch(logged("weather: forecast"));
   if (forecastShowing !== whose || !document.querySelector("#overlay.open")) return; // closed or switched while it loaded
   const note = them && !links ? `${partnerName()}'s forecast shows once their app has updated and they open it.` : "Couldn't get the forecast right now.";
   openOverlay(forecastHTML(who, { tz: links?.tz || w?.tz, town: w?.town }, f, note), { inPlace: true });

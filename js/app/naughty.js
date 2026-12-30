@@ -11,7 +11,7 @@ import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { setRows } from "./store.js";
-import { logFailure } from "./errors.js";
+import { logFailure, logged } from "./errors.js";
 import { confirmLock } from "../features/lock.js";
 import { roundStatus, roundTurn } from "./rounds.js";
 import { DARES, DICE, HEATS, RETIRED, TIMER, freshCard, heatName } from "./naughty-decks.js";
@@ -168,7 +168,7 @@ function goTimer() {
 // ---------- Photo dare ----------
 let dareDraft = { heat: "flirty", d: -1 };
 async function reload() {
-  const got = await api.listRounds().catch(() => null);
+  const got = await api.listRounds().catch(logged("naughty: list rounds"));
   if (got) setRows("rounds", got);
 }
 function showDares() {

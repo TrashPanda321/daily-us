@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Checks: the home-screen widgets of the Android app (the app itself is stood in for by a fake channel)
 const fs = require("fs"), path = require("path");
-const { section, SHOTS } = require("../lib");
+const { section, SHOTS, VERSION } = require("../lib");
 
 // What the Android app gives the page: one channel; every message gets an "ok" back.
 const fakeApp = () => {
@@ -9,7 +9,8 @@ const fakeApp = () => {
   window.DailyUsApp = { onmessage: null, postMessage(s) {
     const m = JSON.parse(s); globalThis.__toApp.push(m);
     const list = m.type === "app-log" ? [{ at: 1, kind: "code lock", what: "js/x.js: doesn't match the signed list", app: "1.5" }] : undefined;
-    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1", top: 24, bottom: 48, list }) }), 5);
+    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, file: "f1", top: 24, bottom: 48, list,
+      version: m.type === "app-version" ? globalThis.__appVer : undefined }) }), 5); // the app's version: only where a check sets it
   } };
 };
 
@@ -164,15 +165,41 @@ section("widget", async ({ ctx, page, t, go }) => {
 
 section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   await go(); // signs the demo in
+  // each release's note (release.json) goes into the Problem log once, on each phone
+  let note = "";
+  for (let i = 0; i < 24 && !note; i++) { // written about 6 s after opening
+    note = await page.evaluate(async () => ((await import("/js/app/state.js")).api.db.app_errors || []).find((e) => e.place === "release note")?.message || "");
+    if (!note) await page.waitForTimeout(500);
+  }
+  t("the release note is in the Problem log", note.startsWith(`release v${VERSION}: `) && note.includes(" · last release: "), note);
   await ctx.addInitScript(fakeApp);
-  const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "du-tab").sort()));
+  await ctx.addInitScript(() => { globalThis.__appVer = "2.7"; });
+  const skip = ["du-tab", "daily-us-errors", "daily-us-widget-noted"]; // the Problem log may change (here and on the account): nothing else
+  const before = await page.evaluate((s) => JSON.stringify(Object.entries(localStorage).filter(([k]) => !s.includes(k)).sort().map(([k, v]) => k !== "daily-us-demo" ? [k, v] : [k, JSON.stringify({ ...JSON.parse(v), app_errors: null })])), skip);
   const hidden = await ctx.newPage();
   await hidden.goto(`${base}/widget.html?demo`);
   await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
-  const msgs = await hidden.evaluate(() => globalThis.__toApp.map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type));
+  const msgs = await hidden.evaluate(() => globalThis.__toApp.filter((m) => m.type !== "app-version").map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type));
   t("the unseen page draws the widgets and says it's done", msgs.join() === "widgets,done:ok", msgs.join());
-  const after = await hidden.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "du-tab").sort()));
-  t("it changes nothing on the phone or the account", before === after);
+  // the unseen page asks the app's version first, and draws for that app: the forecast flip and the live clock, as the open app does
+  const sent = await hidden.evaluate(() => { const l = globalThis.__toApp, v = l.findIndex((m) => m.type === "app-version"), w = l.findIndex((m) => m.type === "widgets");
+    return { asked: v >= 0 && v < w, forecast: !!l[w]?.forecast, clock: l[w]?.head?.clock || null }; });
+  t("the unseen page asks the app's version before drawing", sent.asked, JSON.stringify(sent));
+  const logged = await hidden.evaluate(async () => ((await import("/js/app/state.js")).api.db.app_errors || []).map((e) => `${e.message} · ${e.device}`));
+  t("no forecast: the Problem log says why, where, which app, and calls it the Android app",
+    logged.some((m) => m.startsWith("widget: no forecast: their weather has no forecast links (background redraw, android app 2.7)") && m.endsWith("Android app")), logged.join(" | "));
+  t("the unseen page leaves the live clock to the phone (app 2.6+: the time alone)", sent.clock?.timeOnly === true, JSON.stringify(sent));
+  const after = await hidden.evaluate((s) => JSON.stringify(Object.entries(localStorage).filter(([k]) => !s.includes(k)).sort().map(([k, v]) => k !== "daily-us-demo" ? [k, v] : [k, JSON.stringify({ ...JSON.parse(v), app_errors: null })])), skip);
+  t("it changes nothing on the phone or the account", before === after, before === after ? "" : `${before.slice(0, 300)} ≠ ${after.slice(0, 300)}`);
+  // their weather with NOAA's forecast links (as a real phone shares it): the unseen page sends the flip side too
+  await ctx.route("**/js/data/demo-backend.js", async (route) => { const r = await route.fetch(), body = await r.text();
+    route.fulfill({ response: r, body: body.replace('town: "Tampa, FL",', 'town: "Tampa, FL", fc: "https://api.weather.gov/gridpoints/TST/1,1/forecast", hr: "https://api.weather.gov/gridpoints/TST/1,1/forecast/hourly",') }); });
+  await hidden.evaluate(() => navigator.serviceWorker?.getRegistrations().then((l) => Promise.all(l.map((x) => x.unregister()))));
+  await hidden.reload();
+  await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
+  const flip = await hidden.evaluate(() => !!globalThis.__toApp.find((m) => m.type === "widgets")?.forecast);
+  t("the unseen page sends the forecast flip (app 2.3+)", flip);
+  await ctx.unroute("**/js/data/demo-backend.js");
   t("nothing shows on it", await hidden.evaluate(() => !document.querySelector("#app").children.length && !document.querySelector("#lock, .lock-screen")));
   // a notification waiting on the server: handed to the app to show, then cleared
   await hidden.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo"));
@@ -187,5 +214,5 @@ section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   await hidden.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
   await hidden.reload();
   await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
-  t("signed out: no widgets, just 'signed out'", (await hidden.evaluate(() => globalThis.__toApp.map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type).join())) === "done:signed-out");
+  t("signed out: no widgets, just 'signed out'", (await hidden.evaluate(() => globalThis.__toApp.filter((m) => m.type !== "app-version").map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type).join())) === "done:signed-out");
 });

@@ -37,6 +37,10 @@ import org.json.JSONObject;
  *  app-log      what went wrong inside the app since last time, for the Problem log (the app's own page only)
  */
 final class Bridge implements WebViewCompat.WebMessageListener {
+  /** What this app can do, by name (app 2.8 on): the page asks for these instead of guessing from the version. The same
+   *  names as APP_FEATURES in js/app/native.js (a phone test keeps the two in step). */
+  static final String[] FEATURES = {"twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick"};
+
   interface Done { void done(String result); }
 
   private static final Pattern MIME = Pattern.compile("^(image/(jpeg|png|webp|gif|heic)|video/(mp4|webm|quicktime)|audio/(mp4|mpeg|webm|ogg|aac)|application/zip)$");
@@ -100,7 +104,8 @@ final class Bridge implements WebViewCompat.WebMessageListener {
             } catch (Exception e) { /* the page has gone */ }
           });
           return;
-        case "app-version": r.put("version", BuildConfig.VERSION_NAME); ok = true; break;
+        case "app-version": r.put("version", BuildConfig.VERSION_NAME).put("features", new org.json.JSONArray(java.util.Arrays.asList(FEATURES)));
+          ok = true; break;
         case "app-open": ok = mainPage(view); if (ok) { String o = MainActivity.takeOpened(); if (o != null) r.put("open", o); } break; // which half of the widget opened the app
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));
           if (ok) r.put("list", AppLog.take()); break;

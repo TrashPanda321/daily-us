@@ -6,7 +6,8 @@
 // puzzle-locked ones under their cover. With the app lock on, both stay covered.
 // Christmas lights can go round the edge; they twinkle (a few pictures the widget flips between).
 import { moodOf } from "./checkin.js";
-import { appVersion, inApp, toApp } from "./native.js";
+import { appHas, appVersion, appVersionReady, inApp, toApp } from "./native.js";
+import { logged, reportError } from "./errors.js";
 import { PAINTED, drawGlow, paintedSrc } from "./widget-art.js";
 import { api, state } from "./state.js";
 import { isHidden, itemsOf, partner, partnerName, streak, today } from "./helpers.js";
@@ -295,11 +296,14 @@ async function backdrop(w, p, c, frame, lights) {
 
 /** The flip side of the widget (app 2.3): their forecast, the next hours and the coming days, in place of the photos
  *  side. Null when there's no forecast to draw (no weather shared, or NOAA didn't answer). */
-async function drawForecast(p, c, frame, lights) {
+async function drawForecast(p, c, frame, lights, why) {
   const wx = state.weatherEnabled ? partnerWeather() : null;
-  if (!wx?.fc || !wx?.hr) return null;
-  const f = await forecastFor(wx.fc, wx.hr).catch(() => null);
-  if (!f?.hours?.length) return null;
+  if (!wx?.fc || !wx?.hr) {
+    why.push(`no forecast: ${!state.weatherEnabled ? "weather is off on this phone" : !wx ? "no weather shared from them" : "their weather has no forecast links"}`);
+    return null;
+  }
+  const f = await forecastFor(wx.fc, wx.hr).catch(logged("widget: forecast"));
+  if (!f?.hours?.length) { why.push(`no forecast: NOAA ${f ? "sent no hours" : "didn't answer"}`); return null; }
   const tz = validTz(wx.tz) ? wx.tz : undefined, hours = f.hours.slice(0, 6), days = f.days.slice(0, 6); // six and six, so each day sits under an hour
   await emojiArtReady([...hours, ...days].map((x) => skyEmoji(x.sky, x.day)), true);
   const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), w = cv.getContext("2d");
@@ -326,6 +330,9 @@ async function drawForecast(p, c, frame, lights) {
 }
 
 export async function drawWidgets(p = widgetPrefs()) {
+  if (inApp) await appVersionReady(); // what the phone can show depends on its app: never decide before it has answered
+  const why = []; // what this picture leaves out, and why: to the Problem log
+  if (inApp && !appHas("twinkle")) why.push(`app version ${appVersion() || "unknown"}: drawn for an old app`);
   await document.fonts?.load?.(`40px ${FONT}`).catch(() => {}); // no font yet: the phone uses its own for now
   const c = colors(), frame = widgetFrame(p), lights = lightsOn(p);
   const mine = state.weather?.[state.userId], theirs = partnerWeather();
@@ -356,8 +363,9 @@ export async function drawWidgets(p = widgetPrefs()) {
     // it is; the room is kept for the widest time ("12:58 PM"). The Settings preview and older apps: drawn in, as before.
     // App 2.6 and newer: only the time is the phone's; the name is drawn in here, in the app's script (phones draw a widget's
     // text in their own fonts, never the app's), and the phone draws the ticking time in its own script font.
-    const live = !!head.tz && (p.liveClock ?? (inApp && parseFloat(appVersion()) >= 2.4)) && !p.clockInPicture; // liveClock: the checks
-    const timeOnly = live && (p.liveTimeOnly ?? (inApp && parseFloat(appVersion()) >= 2.6));
+    const live = !!head.tz && (p.liveClock ?? appHas("liveClock")) && !p.clockInPicture; // liveClock: the checks
+    const timeOnly = live && (p.liveTimeOnly ?? appHas("timeOnly"));
+    if (inApp && p.time && !live && !p.clockInPicture) why.push(`time drawn into the picture: ${!head.tz ? "their time zone isn't known" : `app ${appVersion()} has no live clock`}`);
     const clockAt = live ? new Date(2000, 0, 1, 12, 58) : new Date();
     const time = head.tz ? `${head.name ? " – " : ""}${clockText(clockAt, live ? undefined : head.tz)}` : "";
     w.font = `${headH * 0.5}px ${FONT}`; // what's to its right: the date, and a sealed note between (sizes as drawn below)
@@ -491,18 +499,34 @@ export async function drawWidgets(p = widgetPrefs()) {
 
   const phases = lights ? (p.twinkle ? [0, 1, 2] : [0]) : [];
   // the painted bulbs: 16 pictures flipped quickly for a smooth twinkle; app 1.8 and older can hold only 3
-  const n = !p.twinkle ? 1 : inApp && !(parseFloat(appVersion()) >= 1.9) ? 3 : GLOW_STEPS;
+  const n = !p.twinkle ? 1 : inApp && !appHas("twinkle") ? 3 : GLOW_STEPS;
   // app 1.8 and older take full-size pictures only; 1.9 takes the 16 at half size, so they fit in the widget's memory
   const wideLights = paintedArt && p.lights !== "off" ? Array.from({ length: n }, (_, k) => drawGlow(W, H, n === 1 ? 4 : k, n === 1 ? 16 : n, painted.bulbs, n === GLOW_STEPS ? 0.5 : 1))
     : phases.map((k) => drawLights(W, H, k, c, look));
   // app 2.3: the forecast picture for the weather side's flip, and what each side is, so the phone knows what a tap does
-  const flip = inApp && parseFloat(appVersion()) >= 2.3 && [p.left, p.right].includes("weather") ? await drawForecast(p, c, frame, lights) : null;
+  const flipWanted = [p.left, p.right].includes("weather");
+  if (inApp && flipWanted && !appHas("flip")) why.push(`no forecast: app ${appVersion()} can't flip`);
+  const flip = inApp && flipWanted && appHas("flip") ? await drawForecast(p, c, frame, lights, why) : null;
+  if (inApp) noteLeftOut(why);
   return { wide, wideLights, forecast: flip, sides: [p.left, p.right],
     frame: frame?.id || null, head, game: boardStatus(), note: noteWaiting(),
     tiles: { me: tiles.mine?.kind || null, them: tiles.theirs?.kind || null, hidden: !!tiles.theirs?.hidden } };
 }
 
 const png = (cv) => cv.toDataURL("image/png").split(",")[1];
+
+const NOTED_KEY = "daily-us-widget-noted"; // what was already put in the Problem log today, so a redraw every half hour doesn't fill it
+/** Each thing the widget picture had to leave out goes into the Problem log once a day, with where it was drawn. */
+function noteLeftOut(why) {
+  const day = today(), seen = readNoted(day), where = location.pathname.endsWith("widget.html") ? "background redraw" : "open app";
+  const fresh = why.filter((w) => !seen.includes(w));
+  if (!fresh.length) return;
+  saveLocal(NOTED_KEY, JSON.stringify({ day, seen: [...seen, ...fresh].slice(-20) }));
+  for (const w of fresh) reportError("shown", `widget: ${w} (${where}, android app ${appVersion() || "?"})`, "widget draw");
+}
+function readNoted(day) {
+  try { const n = JSON.parse(localStorage.getItem(NOTED_KEY)); return n?.day === day && Array.isArray(n.seen) ? n.seen : []; } catch { return []; }
+}
 /** What goes to the phone: the pictures, and (app 2.3) the forecast flip side and what each side is. */
 export const widgetMessage = (d) => ({ wide: png(d.wide), wideLights: d.wideLights.map(png), head: d.head,
   ...(d.forecast ? { forecast: png(d.forecast) } : {}), left: d.sides[0], right: d.sides[1] });

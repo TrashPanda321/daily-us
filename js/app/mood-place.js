@@ -54,7 +54,7 @@ export async function locate(button) {
   catch (e) {
     button.classList.remove("finding"); button.disabled = false; toast(e.message, 5000);
     // into the Problem log too, with the phone's own reason and how the app was opened (home screen or browser)
-    const how = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "home-screen app" : "browser";
+    const how = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "home-screen app" : window.DailyUsApp ? "Android app" : "browser";
     reportError("shown", e, `location: code ${e.code ?? "?"} · phone said "${e.said || "nothing"}" · ${how}`);
   }
 }

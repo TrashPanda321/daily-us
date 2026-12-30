@@ -3,8 +3,8 @@
 // versions running, whether fingerprint unlock is ready, and how the lock last opened (for the passcode: touches on
 // the keypad vs keys that counted). So a release can be confirmed from either phone without asking. Never content.
 import { APP_VERSION } from "./state.js";
-import { appVersion, inApp } from "./native.js";
-import { reportError } from "./errors.js";
+import { appHas, appVersion, appVersionReady, inApp } from "./native.js";
+import { logged, reportError } from "./errors.js";
 import { bioOn, bioReady, lastUnlock, lockEnabled, whenUnlocked } from "../features/lock.js";
 import { readJSON, saveLocal } from "../features/storage.js";
 
@@ -13,7 +13,7 @@ const SENT_KEY = "daily-us-health"; // the "web|app" versions this phone has rep
 /** The line itself, from what this phone knows now. */
 export async function healthLine() {
   const app = appVersion() || "?";
-  const bio = parseFloat(app) >= 2.1 ? (await bioReady() ? (bioOn() ? "on" : "ready, off") : "no fingerprint set up") : "needs app 2.1";
+  const bio = appHas("fingerprint") ? (await bioReady() ? (bioOn() ? "on" : "ready, off") : "no fingerprint set up") : "needs app 2.1";
   const u = lastUnlock();
   const lock = !lockEnabled() ? "lock off" : !u ? "not opened yet"
     : u.how === "fingerprint" ? "opened by fingerprint" : `opened by passcode, ${u.keys} of ${u.touches} keypad touches counted`;
@@ -23,10 +23,22 @@ export async function healthLine() {
 if (inApp && !location.pathname.endsWith("widget.html")) {
   (async () => {
     if (!(await whenUnlocked(600000))) return; // after the lock, so it can say how it opened
-    await new Promise((r) => setTimeout(r, 4000)); // the app's version has answered by now
+    await appVersionReady();
     const key = `${APP_VERSION}|${appVersion() || "?"}`;
     if (readJSON(SENT_KEY, "") === key) return;
     reportError("ok", await healthLine(), "health check");
     saveLocal(SENT_KEY, JSON.stringify(key));
   })().catch(() => {}); // a health line that can't be written is simply missing next time
+}
+
+// Each release's own note (release.json, written with the release): what changed, and how the last release's checks
+// went. Once per version on each phone, so the Problem log shows the code side too, and which phones got it.
+const NOTE_KEY = "daily-us-release-noted";
+if (!location.pathname.endsWith("widget.html") && readJSON(NOTE_KEY, 0) !== APP_VERSION) {
+  setTimeout(async () => {
+    const r = await fetch(`./release.json?v=${APP_VERSION}`, { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(logged("release note: read"));
+    if (r?.version !== APP_VERSION) return; // not this version's note (or offline): next time
+    reportError("ok", `release v${r.version}: ${String(r.changed).slice(0, 300)} · last release: ${String(r.lastRelease).slice(0, 150)}`, "release note");
+    saveLocal(NOTE_KEY, JSON.stringify(APP_VERSION));
+  }, 6000);
 }

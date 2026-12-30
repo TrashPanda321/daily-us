@@ -23,6 +23,7 @@ import { voiceButton, recordFor, refreshComposeVoice } from "./voice.js";
 import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { addRow, allExtras, keepRows, resplitExtras, setExtrasRows, setScreen } from "./store.js";
+import { logged } from "./errors.js";
 
 // ---------- overlays ----------
 
@@ -151,7 +152,7 @@ export async function post() {
     resplitExtras(); // event photos picked for this day were waiting for it
     if (day === today()) closeReminders();
     if (previous) {
-      setExtrasRows((await api.listExtras().catch(() => null)) || allExtras());
+      setExtrasRows((await api.listExtras().catch(logged("compose: list extras"))) || allExtras());
       toast("Shared 💗 Your earlier photo moved to your extras.", 3500);
     } else toast("Shared 💗");
   } catch (e) {

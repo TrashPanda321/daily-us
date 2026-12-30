@@ -12,6 +12,7 @@ import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
 import { QUICK } from "./quick-statements.js";
 import { PAIRS, RETIRED as NAUGHTY_RETIRED, STATEMENTS, heatName } from "./naughty-decks.js";
+import { logged } from "./errors.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
 
 export const ROUND_GAMES = [
@@ -194,7 +195,7 @@ const freshPairs = (n) => freshPicks("thisthat", "qs", THISTHAT, n, RETIRED);
 const pick = (list, n) => [...list.keys()].sort(() => Math.random() - 0.5).slice(0, n);
 
 async function reload() {
-  const got = await api.listRounds().catch(() => null);
+  const got = await api.listRounds().catch(logged("rounds: list rounds"));
   if (got) setRows("rounds", got);
 }
 

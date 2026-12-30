@@ -11,11 +11,12 @@ import { today } from "./app/helpers.js";
 import { drawWidgets, widgetMessage } from "./app/widget.js";
 import { applyTheme } from "./features/daily.js";
 import { applyLook } from "./features/look.js";
+import { flushErrors, logged, reportError } from "./app/errors.js";
 
 
 /** Hands waiting notifications to the app to show, then clears them. */
 async function notices() {
-  const list = await api.listAppNotices().catch(() => []); // none to show: the widget still redraws
+  const list = await api.listAppNotices().catch(logged("widget redraw: notices", [])); // none to show: the widget still redraws
   if (!list.length) return;
   const r = await toApp("notices", { list: list.map((n) => ({ title: n.title, body: n.body, tag: n.tag || "", at: Date.parse(n.created_at) })) }, 5000);
   if (r?.ok) await api.clearAppNotices(list.map((n) => n.id)).catch(() => {}); // not cleared: the server drops them after 2 days
@@ -28,9 +29,10 @@ async function redraw() {
   setScreen({ userId });
   await notices();
   const [members, photos, extras, weather, covers, notes, games, countdowns, bucket, rounds] = await Promise.all([
-    api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(() => null), api.listCovers().catch(() => null),
-    api.list("notes").catch(() => null), api.listGames(today()).catch(() => null),
-    api.list("countdowns").catch(() => null), api.listBucket().catch(() => null), api.listRounds().catch(() => null)]); // any that fail just show nothing
+    api.listMembers(), api.listPhotos(), api.listExtras(), api.listWeather().catch(logged("widget redraw: weather")), api.listCovers().catch(logged("widget redraw: covers")),
+    api.list("notes").catch(logged("widget redraw: notes")), api.listGames(today()).catch(logged("widget redraw: games")),
+    api.list("countdowns").catch(logged("widget redraw: countdowns")),
+    api.listBucket().catch(logged("widget redraw: bucket")), api.listRounds().catch(logged("widget redraw: rounds"))]); // any that fail just show nothing
   setRows("members", members);
   setRows("photos", photos);
   setExtrasRows(extras);
@@ -44,9 +46,11 @@ async function redraw() {
   applyTheme(); applyLook(); // her colors, light or dark, and painted or plain emoji, from this phone's settings
   const d = await drawWidgets();
   const r = await toApp("widgets", widgetMessage(d), 30000);
+  if (!r?.ok) reportError("shown", `widget: the phone didn't take the new picture (${r ? "refused" : "no answer"})`, "widget background redraw");
   return r?.ok ? "ok" : "not-taken";
 }
 
 if (inApp) {
-  redraw().catch(() => "failed").then((result) => toApp("widget-done", { result }, 2000));
+  redraw().catch((e) => { reportError("promise", e, "widget background redraw"); return "failed"; })
+    .then(async (result) => { await flushErrors(); return toApp("widget-done", { result }, 2000); }); // the log goes before the page is closed
 }

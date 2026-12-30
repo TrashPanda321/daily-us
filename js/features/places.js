@@ -3,6 +3,7 @@
 import { coarsen } from "./privacy.js";
 import { pointAt } from "./weather.js";
 import { saveLocal } from "./storage.js";
+import { logged } from "../app/errors.js";
 
 /** Asks the phone for its location, then looks up a readable place name. */
 export async function currentPlace() {
@@ -34,7 +35,7 @@ const towns = (() => { try { return JSON.parse(localStorage.getItem(CITY_KEY) ||
 export async function townAt(lat, lng) {
   const k = `${coarsen(lat)},${coarsen(lng)}`;
   if (towns[k]) return towns[k];
-  const town = (await pointAt(lat, lng).catch(() => null))?.town || null;
+  const town = (await pointAt(lat, lng).catch(logged("places: town")))?.town || null;
   if (town) { towns[k] = town; saveLocal(CITY_KEY, JSON.stringify(towns)); }
   return town;
 }

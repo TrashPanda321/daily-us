@@ -6,7 +6,7 @@ import { render } from "./views.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
-import { logFailure } from "./errors.js";
+import { logFailure, logged } from "./errors.js";
 import { addRow, keepRows, setScreen, updateRow } from "./store.js";
 
 // ---------- vanishing chat ----------
@@ -65,7 +65,7 @@ export function sendRead(m) {
       readPending.delete(m.id); saveReadPending();
       return true;
     })
-    .catch(() => false)
+    .catch(logged("chat: mark read", false))
     .finally(() => sendingRead.delete(m.id));
   sendingRead.set(m.id, p);
   return p;

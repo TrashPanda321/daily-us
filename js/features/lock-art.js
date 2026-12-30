@@ -2,6 +2,7 @@
 // Daily Us — the lock screen's pictures: the drawn heart with an arrow and a padlock, the falling
 // chained hearts, and the painted pictures with their unlocking clips. The lock itself is lock.js.
 import { html } from "./html.js";
+import { logFailure } from "../app/errors.js";
 
 // ---------- the picture: a heart with an arrow through it, chained up with a padlock ----------
 function chainLinks(x1, y1, x2, y2, n) {
@@ -176,6 +177,6 @@ export const photoArt = (a) => html`<div class="lk-photo" data-lk="open" role="b
 // The unlocking clip (ElevenLabs): the padlock opens and the chains fall. Loaded whole, as the key clip is,
 // so it plays from memory; until it's there the picture opens the old way.
 const clips = {};
-export const clipFor = (a) => (clips[a.id] ||= fetch(a.clip).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch(() => { delete clips[a.id];
-  return null; }));
+export const clipFor = (a) => (clips[a.id] ||= fetch(a.clip).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => URL.createObjectURL(b)).catch((e) => { delete clips[a.id];
+  logFailure("lock art: load clip")(e); return null; }));
 

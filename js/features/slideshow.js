@@ -5,6 +5,7 @@ import { overlayEffect } from "./effects.js";
 import { icon } from "./look.js";
 import { esc, html } from "./html.js";
 import { audioContext, createMusic, isMusic } from "./slide-music.js";
+import { logged } from "../app/errors.js";
 
 export const SLIDE_PREFS_KEY = "daily-us-slideshow";
 export const MUSIC_STYLES = [
@@ -70,7 +71,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
   const urls = new Map();
   const get = (i) => {
     const it = items[(i + items.length) % items.length];
-    if (!urls.has(it.path)) urls.set(it.path, loadUrl(it.path).catch(() => null));
+    if (!urls.has(it.path)) urls.set(it.path, loadUrl(it.path).catch(logged("slideshow: load photo")));
     return urls.get(it.path);
   };
 
@@ -92,7 +93,7 @@ export function startSlideshow({ items, loadUrl, title = "", delay, music }) {
   }
   async function playVoice(it, my, slideEl) {
     const path = it.video || it.audio;
-    if (!audioUrls.has(path)) audioUrls.set(path, loadUrl(path).catch(() => null));
+    if (!audioUrls.has(path)) audioUrls.set(path, loadUrl(path).catch(logged("slideshow: load voice")));
     const url = await audioUrls.get(path);
     if (closed || my !== index) return;
     if (!url) { arm(delay); return; }
