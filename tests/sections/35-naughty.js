@@ -94,7 +94,8 @@ section("naughty", async ({ page, t, go, img }) => {
   await page.click("#overlay [data-action=round-open][data-kind=n-thisthat]");
   await page.click("#overlay [data-action=round-new][data-kind=n-thisthat][data-heat=steamy]");
   await page.waitForSelector("#overlay [data-action=tt-pick]");
-  const pairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.steamy.flat());
+  const pairs = await page.evaluate(async () => { const { whoText } = await import("/js/app/helpers.js"); // who-of-you cards show your names
+    return (await import("/js/app/naughty-decks.js")).PAIRS.steamy.flat().map((x) => whoText(x)); });
   t("This or that: steamy picks", pairs.includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
   t("each pick asks its question above the two answers", !!(await page.textContent("#overlay .tt-q").catch(() => "")).trim());
   t("cards: 100+ per game and heat, every one still picked has a question, no retired one is ever picked, old rounds keep their words", await page.evaluate(async () => {
@@ -220,13 +221,15 @@ section("naughty", async ({ page, t, go, img }) => {
     && /Steamy/.test(await page.textContent("#overlay .rd-turn")));
   await page.evaluate(async () => { const b = document.createElement("button"); await (await import("/js/app/rounds.js")).newRound("n-thisthat", b, "steamy"); });
   const started = await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "thisthat" && !r.finished_at).at(-1)?.state);
-  const plainPairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.explicit);
-  t("a round started now keeps the plain-words deck", started?.naughty === "explicit" && started.qs.every((q) => q < plainPairs.length), JSON.stringify(started));
+  const plainPairs = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).PAIRS.explicit.length);
+  t("a round started now keeps the plain-words deck", started?.naughty === "explicit" && started.qs.every((q) => q < plainPairs), JSON.stringify(started));
   await page.evaluate(async () => (await import("/js/app/store.js")).setRows("couple", { explicit: false, changed_by: null, changed_at: null }));
   await page.evaluate(async () => (await import("/js/app/rounds.js")).showRound("n-thisthat"));
   await page.waitForSelector("#overlay [data-action=tt-pick]");
   t("turned off mid-round: that round's cards stay as they were",
-    plainPairs.flat().includes((await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
+    await page.evaluate(async (shown) => { const { whoText } = await import("/js/app/helpers.js"); // a who-of-you card shows your names
+      return (await import("/js/app/naughty-decks.js")).PAIRS.explicit.flat().some((x) => whoText(x) === shown); },
+    (await page.textContent("#overlay [data-action=tt-pick][data-v='0'] b")).trim()));
   await page.evaluate(async () => (await import("/js/app/store.js")).setRows("couple", null));
   await close(); await page.click("[data-tab=today]"); await page.click("[data-tab=settings]");
   t("before explicit.sql: the switch can't be changed and says why", await page.$eval("[data-explicit-on]", (i) => i.disabled)
