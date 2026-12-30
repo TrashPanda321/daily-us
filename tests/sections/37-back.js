@@ -33,5 +33,21 @@ section("back", async ({ page, t, go }) => {
   await page.click("[data-tab=today]"); await page.click("[data-action=bucket]"); await page.waitForSelector("#overlay.open"); await page.waitForTimeout(100);
   await page.click("#overlay .sheet-head [data-action=close-overlay]"); await page.waitForTimeout(400);
   t("closing a sheet its own way leaves no extra step behind", await page.evaluate(() => !history.state?.dailyUsLayer));
+  // A busy phone: a sheet closes (its back() is on its way) and the next opens before the browser has gone back. The browser
+  // picks where that back goes when it's called, so the new sheet's step is jumped over and the app is left on its own
+  // page thinking it has a step. Closing it then went back out of the app (the draw check landed on a blank page).
+  // Here the step is taken away the same way, and closing the sheet must not go back.
+  const gone = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), { closeOverlay } = await import("/js/app/compose.js");
+    document.querySelector("[data-action=bucket]").click(); await wait(400);
+    history.replaceState(null, ""); // its step is gone: this is the app's own page now
+    let backs = 0; const real = history.back.bind(history); history.back = () => { backs++; real(); };
+    closeOverlay(); await wait(600); history.back = real;
+    const { api } = await import("/js/app/state.js");
+    return { backs, app: !!document.querySelector(".tabbar"), path: location.pathname,
+      logged: (api.db.app_errors || []).some((e) => e.place === "back button") || JSON.parse(localStorage.getItem("daily-us-errors") || "[]").some((e) => e.place === "back button") };
+  });
+  t("a sheet whose Back step is gone closes without going back out of the app", gone.backs === 0 && gone.app && gone.path === "/", JSON.stringify(gone));
+  t("and the Problem log says so", gone.logged, JSON.stringify(gone));
   t("the app is still there after all that", !!(await page.$(".tabbar")) && (await depth()) >= start);
 });

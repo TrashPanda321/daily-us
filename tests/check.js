@@ -39,6 +39,16 @@ async function run(browser, base, img, name) {
   if (process.env.ICONS) await ctx.addInitScript((s) => { try { if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify({ icons: s })); } catch {} }, process.env.ICONS); // ICONS=satin: run with painted icons
   if (process.env.TODAY && !opts.clock) await ctx.clock.setSystemTime(new Date(`${process.env.TODAY}T12:00:00`)); // TODAY=2027-01-02: run as on that day
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  // HISTORY=1: every history step the page takes is printed (to find a Back that goes one step too far)
+  if (process.env.HISTORY) {
+    await ctx.addInitScript(() => { const H = history, log = (w) => console.log(`[history] ${performance.now() | 0} ${w} len=${H.length} state=${JSON.stringify(H.state)}`);
+      const push = H.pushState.bind(H), back = H.back.bind(H);
+      H.pushState = (...a) => { push(...a); log("push"); }; H.back = () => { log("back"); back(); };
+      addEventListener("popstate", () => log("popstate")); addEventListener("pagehide", () => log("pagehide")); log("load"); });
+    page.on("console", (m) => { if (m.text().startsWith("[history]")) console.log(`    ${m.text()}`); });
+  }
+  // THROTTLE=6: the page runs 6 times slower, like a busy machine or an old phone (to find why a check fails only sometimes)
+  if (process.env.THROTTLE) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.THROTTLE) });
   const errors = [], checks = [];
   const noise = opts.sw ? null : /reading 'update'/; // Playwright's blocked service worker has no update(); phones do
   const watch = (p) => { p.on("pageerror", (e) => errors.push(`${e.message} @ ${(e.stack || "").split("\n").find((l) => /\.js/.test(l))?.trim().replace(base, "") || "?"}`)); p.on("console", (m) => m.type() === "error" && errors.push(/Failed to load resource/.test(m.text()) ? `${m.text()} @ ${String(m.location()?.url || "?").replace(base, "")}` : m.text()));
@@ -63,7 +73,7 @@ async function run(browser, base, img, name) {
   const expected = []; // errors a section causes on purpose (expectErrors(/…/))
   const expectErrors = (re) => expected.push(re);
   try { await fn({ ctx, page, t, go, db, put, img, base, expectErrors }); }
-  catch (e) { crash = process.env.FULL ? e.message : e.message.split("\n")[0]; }
+  catch (e) { crash = (process.env.FULL ? e.message : e.message.split("\n")[0]) + (page.isClosed() ? "" : ` (page: ${page.url().replace(base, "") || "?"})`); }
   if ((flag("shots") || crash) && !page.isClosed()) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}); }
   const slips = [];
   for (const p of ctx.pages()) slips.push(...(await p.evaluate(() => globalThis.__htmlSlips || []).catch(() => [])));

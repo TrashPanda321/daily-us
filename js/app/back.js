@@ -6,6 +6,7 @@ import { closeOverlay } from "./compose.js";
 import { closeViewer } from "./viewer.js";
 import { closeReview } from "./review.js";
 import { closeChristmas } from "./xmas-tree.js";
+import { reportError } from "./errors.js";
 
 const OPEN = "#overlay.open, #viewer.open, #review, #xmas, .editor";
 let pushed = false, ours = 0; // ours: history.back() calls of our own, whose popstate is ignored
@@ -17,8 +18,15 @@ const tap = (sel) => { const b = document.querySelector(sel); if (b) b.click(); 
 
 /** One history entry while something's open, none when nothing is. */
 function sync() {
+  // Our own back() hasn't landed yet: wait for it. The browser picks where a back goes when it's called, so a step added
+  // now is jumped over, and the app thought it had a step it didn't: the next close went back out of the app (v336 fix).
+  if (ours) return;
   if (anyOpen() && !pushed) { history.pushState({ dailyUsLayer: true }, ""); pushed = true; }
-  else if (!anyOpen() && pushed && !leaving) { pushed = false; ours++; history.back(); }
+  else if (!anyOpen() && pushed && !leaving) {
+    pushed = false;
+    if (history.state?.dailyUsLayer) { ours++; history.back(); } // only ever off our own step, never out of the app
+    else reportError("shown", "back button: the sheet's history step was already gone; nothing taken off", "back button");
+  }
 }
 
 /** Closes the top thing, the way its own Close / Cancel / Back would. */
@@ -42,7 +50,7 @@ export function watchBack() {
   addEventListener("pagehide", () => { leaving = true; });
   addEventListener("pageshow", () => { leaving = false; });
   addEventListener("popstate", () => {
-    if (ours) { ours--; return; }
+    if (ours) { ours--; requestAnimationFrame(sync); return; } // anything opened meanwhile gets its step now
     pushed = false;
     if (!locked()) closeTop(); // under the passcode screen nothing closes; the entry comes back below
     requestAnimationFrame(sync); // still something open (a sheet under the viewer): a new entry for it
