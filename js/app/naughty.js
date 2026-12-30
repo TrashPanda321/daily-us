@@ -3,7 +3,7 @@
 // behind the second lock (the passcode again, or the fingerprint), every time. Spin the dice and Tease timer are
 // played together on one phone; Naughty This or that and Quick-fire are rounds (rounds.js, "n-…"); a photo dare
 // is answered with a photo, kept only in the Naughty album here. None of it shows on the widget, in a notification
-// (supabase/naughty.sql), in Memories, search, the year in review or the backup (backup.js).
+// (supabase/naughty.sql), in Memories, search or the year in review. They are in the backup (backup.js, v337).
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { closeOverlay, openOverlay } from "./compose.js";
@@ -253,7 +253,7 @@ function showAlbum() {
     ${pics.length ? html`<div class="nt-album">${pics.map((r) => html`<button class="nt-pic" data-action="nt-photo" data-id="${r.id}"><img
       alt="" data-path="${esc(photoOf(r).path)}"><small>${esc(dareText(r))}</small></button>`).joinHtml("")}</div>`
       : html`<p class="muted">Photos from your dares show here, only here.</p>`}
-    <p class="muted small">From ${name}'s dares and yours. Only in this album: never in your photos, Memories or backups.</p></div>`);
+    <p class="muted small">Dares from both of you, kept only here and in the backup: never in your photos or Memories.</p></div>`);
 }
 function showPhoto(id) {
   const r = album().find((x) => x.id === id);

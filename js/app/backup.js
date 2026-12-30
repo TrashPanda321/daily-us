@@ -59,17 +59,8 @@ export function pathsIn(value, out = new Set()) {
   walk(value, "");
   return out;
 }
-/** Everything on the account that's backed up: all of it but the naughty games (naughty.js), which stay out, photos too. */
-function backupRows() {
-  const rows = Object.fromEntries(SHARED.map((k) => [k, state[k]]));
-  const r = rows.rounds;
-  if (r && Array.isArray(r.rounds)) {
-    const out = new Set(r.rounds.filter((x) => x.kind === "dare" || x.state?.naughty).map((x) => x.id));
-    const keep = (list) => (Array.isArray(list) ? list.filter((x) => !out.has(x.round_id)) : list);
-    rows.rounds = { ...r, rounds: r.rounds.filter((x) => !out.has(x.id)), events: keep(r.events), answers: keep(r.answers), answered: keep(r.answered) };
-  }
-  return rows;
-}
+/** Everything on the account that's backed up: all of it, the naughty games and their dare photos too (v337). */
+const backupRows = () => Object.fromEntries(SHARED.map((k) => [k, state[k]]));
 /** Every stored file the account points to (photos, originals, clips, voice notes…). */
 export const backupPaths = () => [...pathsIn(backupRows())];
 

@@ -1,7 +1,7 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Checks: naughty — the naughty games show only once you turn them on, open only with the passcode (again, every
 // time; leaving the app closes them), never count in "your turn" on Today, never mix with the plain games, and
-// their photos stay in the Naughty album: never in the backup.
+// their photos stay in the Naughty album (and the backup).
 const { section } = require("../lib");
 
 section("naughty", async ({ page, t, go, img }) => {
@@ -149,8 +149,8 @@ section("naughty", async ({ page, t, go, img }) => {
   t("the photo is a naughty file", /naughty-/.test(path || ""));
   await page.click("#overlay [data-action=nt-album]");
   t("it's in the Naughty album", (await page.$$("#overlay .nt-pic img")).length === 1);
-  t("never in the backup", await page.evaluate(async (p) => {
-    const b = await import("/js/app/backup.js"); return !b.backupPaths().includes(p);
+  t("in the backup (v337)", await page.evaluate(async (p) => {
+    const b = await import("/js/app/backup.js"); return b.backupPaths().includes(p);
   }, path));
   t("never in your photos", await page.evaluate(async (p) => {
     const { state } = await import("/js/app/state.js"); return ![...state.photos, ...state.extras].some((x) => x.path === p);
@@ -170,11 +170,7 @@ section("naughty", async ({ page, t, go, img }) => {
   await page.click("#overlay [data-action=nt-dare-send]");
   await page.waitForFunction(() => /Waiting for/.test(document.querySelector("#overlay").textContent));
   t("a dare sent waits for their photo", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "dare" && r.state.naughty === "steamy").length) === 1);
-  t("the backup leaves out every naughty round", await page.evaluate(async () => {
-    const { state } = await import("/js/app/state.js");
-    const b = await import("/js/app/backup.js");
-    return state.rounds.rounds.some((r) => r.state?.naughty) && !b.backupPaths().some((p) => /naughty/.test(p));
-  }));
+  // (the naughty games are backed up like everything else: the dare photo's check is above)
   // Steamy in plain words: one switch in Settings, for both phones
   await close(); await page.click("[data-tab=settings]"); await page.waitForSelector("[data-explicit-on]", { state: "attached" });
   t("Settings: the plain-words switch, off, for both of you", await page.$eval("[data-explicit-on]", (i) => !i.checked && !i.disabled)
