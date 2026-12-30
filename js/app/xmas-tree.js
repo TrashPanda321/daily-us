@@ -192,7 +192,7 @@ export function openGiftSetup() {
   const g = state.gifts.find(mine);
   openOverlay(html`<div class="sheet-head"><button class="link" data-action="close-overlay">Cancel</button><b>${emojiArt("🎁")} Your gift</b><span></span></div>
     <form class="form sheet-scroll gift-form" data-gift-form data-id="${g ? g.id : ""}">
-      <p class="muted">Only you can see this. It reaches ${esc(partnerName())}'s phone on its day, and plays when they open the app.</p>
+      <p class="muted">Only you can see this. It reaches ${esc(partnerName())} on its day, and plays when they open the app.</p>
       <label>Day<input name="day" type="date" required value="${esc(g?.day || nextChristmas())}"></label>
       <label>Heading<input name="title" maxlength="120" placeholder="Merry Christmas" value="${esc(g?.title || "")}"></label>
       <label>Your message<textarea name="body" rows="7" maxlength="4000" placeholder="What you want to say…">${esc(g?.body || "")}</textarea></label>

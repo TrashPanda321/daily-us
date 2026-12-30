@@ -31,7 +31,7 @@ export function widgetCard() {
       ${chips("left", "Left side", SLOTS)}
       ${chips("right", "Right side", SLOTS)}
       ${chips("title", "Top left", TITLES)}
-      ${sw("time", `${partnerName()}'s time`)}
+      ${sw("time", `Time where ${partnerName()} is`)}
       ${sw("note", "Love note")}
       ${sw("date", "Date")}
       </div>

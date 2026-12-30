@@ -23,6 +23,10 @@ section("modules", async ({ page, t, go }) => {
   // no line runs past 200 characters
   const long = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l])).filter(([, , l]) => l.length > 200).map(([f, n]) => `${f}:${n}`);
   t("no line over 200 characters", !long.length, long.join(", "));
+  // a name is never followed by 's ("Guess what Sam picked", not "Guess Sam's answer"): no filled-in value then 's
+  const nameS = files.filter((f) => f.startsWith("js/")).flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /\}['’]s\b/.test(l)).map(([f, n]) => `${f}:${n}`);
+  t("no name followed by 's", !nameS.length, nameS.join(", "));
   // every file carries the copyright line
   const unmarked = files.filter((f) => !fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").slice(0, 2).some((l) => l.includes("All rights reserved")));
   t("every file has the copyright line", !unmarked.length, unmarked.join(", "));

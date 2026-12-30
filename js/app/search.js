@@ -55,7 +55,7 @@ function index() {
     if (p.place?.name) { const town = townText(p.place); add(p.day, `${town} ${p.place.name}`, { pre: icon("pin", "📍"), text: town }); }
     add(p.day, " ", null); // every day with a photo can be found by its date
     const reacts = [...new Set(state.reactions.filter((r) => r.item_id === p.id && r.emoji).map((r) => r.emoji))];
-    if (reacts.length) add(p.day, reacts.join(" "), { art: reacts, text: `Reactions on ${p.user_id === state.userId ? "your" : `${pName}’s`} photo` });
+    if (reacts.length) add(p.day, reacts.join(" "), { art: reacts, text: p.user_id === state.userId ? "Reactions on your photo" : `Reactions on the photo from ${pName}` });
   }
   for (const uid of [state.userId, partner()?.user_id].filter(Boolean)) {
     for (const m of moodsOf(uid)) add(m.day, `${m.mood} ${MOOD_WORDS[m.mood] || ""}`, null);

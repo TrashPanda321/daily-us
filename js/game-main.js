@@ -42,7 +42,7 @@ function draw() {
       : html`<div class="rd-four${over}">${b.cells.map((c, i) => html`<button class="rd-slot${win(i)}" data-gp="move"
         data-at="${i % 7}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`;
     body = html`<div class="rd-legend"><span>${piece(b, b.firstP)} ${whoName(b.firstP)}</span><span>${piece(b, b.secondP)} ${whoName(b.secondP)}</span></div>
-      <p class="rd-turn">${b.over ? (b.winner ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}` : "A tie!") : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
+      <p class="rd-turn">${b.over ? (b.winner ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}` : "A tie!") : mine ? "Your move" : html`Waiting for ${esc(partnerName())}`}</p>
       ${grid}
       ${b.over ? html`<button class="btn primary gp-new" data-gp="new">Rematch</button>` : ""}`;
   }

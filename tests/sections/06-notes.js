@@ -136,7 +136,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=ttt]");
   await page.click("#overlay [data-action=round-new][data-kind=ttt]"); await page.waitForSelector("#overlay .rd-ttt");
   for (const [mine, theirs] of [[0, 3], [1, 4]]) {
-    await page.click(`#overlay .rd-cell >> nth=${mine}`); await page.waitForSelector("#overlay .rd-turn >> text=/Sam's move/");
+    await page.click(`#overlay .rd-cell >> nth=${mine}`); await page.waitForSelector("#overlay .rd-turn >> text=/Waiting for Sam/");
     await sam("ttt", { table: "round_events", fields: { kind: "move", data: { i: theirs } } });
   }
   await page.click("#overlay .rd-cell >> nth=2"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");
@@ -148,7 +148,7 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=four]");
   await page.click("#overlay [data-action=round-new][data-kind=four]"); await page.waitForSelector("#overlay .rd-four");
   for (let k = 0; k < 3; k++) {
-    await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd-turn >> text=/Sam's move/");
+    await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd-turn >> text=/Waiting for Sam/");
     await sam("four", { table: "round_events", fields: { kind: "move", data: { col: 1 } } });
   }
   await page.click("#overlay .rd-slot[data-col='0'] >> nth=0"); await page.waitForSelector("#overlay .rd .btn[data-action=round-new]");

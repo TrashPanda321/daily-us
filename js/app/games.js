@@ -233,7 +233,7 @@ export function showKnow(show) {
         <p class="gm-step">1. About you <small class="muted">(tap all that fit)</small></p><h2>${esc(q)}</h2>
         <div class="gm-opts" data-gm="answer" data-multi>${showOrder(q, opts).map((i) => html`<button
             class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(whoText(opts[i]))}</button>`).joinHtml("")}</div>
-        <p class="gm-step">2. Guess ${esc(partnerName())}'s answer <small class="muted">(one)</small></p>
+        <p class="gm-step">2. Guess what ${esc(partnerName())} picked <small class="muted">(one)</small></p>
         <div class="gm-opts" data-gm="guess">${showOrder(q, opts).map((i) => html`<button
             class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(whoText(opts[i], partner()?.user_id))}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
@@ -266,7 +266,7 @@ export async function sendKnow(btn) {
   const a = [...document.querySelectorAll('[data-gm="answer"] .gm-opt.on')].map((b) => b.dataset.v).sort((x, y) => x - y).join(",") || null;
   const g = document.querySelector('[data-gm="guess"] .gm-opt.on')?.dataset.v;
   if (a == null) { toast("Pick your answer first"); return; }
-  if (g == null) { toast(`Guess ${partnerName()}'s answer`); return; }
+  if (g == null) { toast(`Guess what ${partnerName()} picked`); return; }
   const n = Number(btn.dataset.n) || 0;
   if (await answer({ id: crypto.randomUUID(), game: "know", day: gameDay("know"), ...(n ? { n } : {}), answer: a, guess: g }, btn)) showKnow(n);
 }

@@ -249,7 +249,7 @@ function showBoard(kind) {
       ? (b.winner
       ? html`${whoName(b.winner)} won! ${emojiArt("🎉")}`
       : "A tie!")
-      : mine ? "Your move" : html`${esc(partnerName())}'s move`}</p>
+      : mine ? "Your move" : html`Waiting for ${esc(partnerName())}`}</p>
     ${grid}
     ${b.over ? html`<button class="btn primary" data-action="round-new" data-kind="${kind}">Rematch</button>` : ""}
     ${logButton(kind)}
@@ -546,7 +546,7 @@ function showQuick(kind = qf.kind) {
   clearTimeout(qf.timer);
   if (!r || (me && them)) {
     showSheet(html`${head(title, kind)}<div class="games rd" data-round-live="${kind}">
-      ${r ? qfResult(r, me, them) : html`<p class="muted">10 statements. Mark each true or false about you, then guess ${name}'s:
+      ${r ? qfResult(r, me, them) : html`<p class="muted">10 statements. Mark each true or false about you, then guess how ${name} answered:
         ${QF_SECS} seconds each.</p>`}
       ${startButtons(kind, !!r)}${logButton(kind)}</div>`);
     return;
@@ -566,7 +566,7 @@ function showQuick(kind = qf.kind) {
     return;
   }
   if (!qf.go) {
-    showSheet(html`${head(title, kind)}<div class="games rd" data-qf="ready"><p class="gm-verdict">${emojiArt("⚡")} Now guess ${name}'s</p>
+    showSheet(html`${head(title, kind)}<div class="games rd" data-qf="ready"><p class="gm-verdict">${emojiArt("⚡")} Now guess how ${name} answered</p>
       <p class="muted">${QF_SECS} seconds each. Run out of time and it counts as wrong.</p>
       <button class="btn primary" data-action="qf-go">Go</button></div>`);
     return;

@@ -70,7 +70,7 @@ export function boardStatus() {
   const turn = BOARD_GAMES.find(([k]) => boardTurn(k));
   if (turn) return { kind: turn[0], name: turn[1], status: "Your move", turn: true };
   const going = BOARD_GAMES.find(([k]) => { const r = latestRound(k); return r && !r.finished_at; });
-  if (going) return { kind: going[0], name: going[1], status: `${partnerName()}'s move`, turn: false };
+  if (going) return { kind: going[0], name: going[1], status: `Waiting for ${partnerName()}`, turn: false };
   return { kind: null, name: "Games", status: "", turn: false }; // nothing going: just the name
 }
 /** Today's love note to you, if there is one. */
@@ -310,7 +310,7 @@ async function drawForecast(p, c, frame, lights, why) {
   const { inW } = await backdrop(w, p, c, frame, lights);
   const headH = H * 0.11, top = inW, x0 = inW, x1 = W - inW, span = x1 - x0;
   w.textBaseline = "middle"; w.textAlign = "left"; w.fillStyle = c.text; w.font = `${headH * 0.9}px ${FONT}`;
-  w.fillText(fitText(w, `${partnerName()}'s weather`, span * 0.6, headH * 0.9), x0, top + headH / 2);
+  w.fillText(fitText(w, `Weather where ${partnerName()} is`, span * 0.6, headH * 0.9), x0, top + headH / 2);
   if (wx.town) { w.textAlign = "right"; w.fillStyle = c.muted; w.font = `${headH * 0.5}px ${FONT}`; w.fillText(fitText(w, String(wx.town), span * 0.38, headH * 0.5), x1, top + headH / 2); }
   const row = (list, y, h, label, value) => list.forEach((x, i) => { // one column each: the label, the painted sky, the temperature
     const cx = x0 + span * (i + 0.5) / list.length, ic = h * 0.42, colW = span / list.length * 0.92; // text shrinks to fit its column (100° 99°, -2° -10°)

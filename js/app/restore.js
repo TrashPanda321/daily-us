@@ -53,7 +53,7 @@ export async function openRestore() {
       <p>From your backup of ${when}, these are missing and can go back:</p>
       <p><b>${listOf(plan.counts)}</b></p>
       <p class="muted small">Anything deleted on purpose stays deleted.${plan.theirCount
-        ? ` ${plan.theirCount} of these are ${partnerName()}'s: they'll be asked to put them back on their phone.`
+        ? ` ${plan.theirCount} of these belong to ${partnerName()}: they'll be asked to put them back on their phone.`
         : ""}</p>
       <button class="btn primary wide" data-action="restore-go">Put them back</button>
     </div></div>`);
@@ -119,7 +119,7 @@ export async function checkHandovers() {
   openOverlay(html`<div id="handover-sheet"><div class="sheet-head"><button class="link"
       data-action="handover-later">Not now</button><b>Put back?</b><span></span></div>
     <div class="sheet-scroll exp-body">
-      <p>${partnerName()}'s backup has things of yours that went missing:</p>
+      <p>The backup from ${partnerName()} has things of yours that went missing:</p>
       <p><b>${listOf(counts)}</b></p>
       <button class="btn primary wide" data-action="handover-take">Put them back</button>
       <button class="link" data-action="handover-no">No thanks</button>

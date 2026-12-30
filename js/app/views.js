@@ -160,7 +160,7 @@ export function viewToday() {
         ${theirs && mine
           ? html`<button class="tile-btn" data-action="open-viewer"
             data-day="${t}" data-user="${theirs.user_id}" data-id="${theirs.id}"
-            aria-label="Open ${esc(partnerName())}'s photo">${tile(theirs)}</button>`
+            aria-label="Open the photo from ${esc(partnerName())}">${tile(theirs)}</button>`
           : tile(theirs, { locked: !mine, empty: tileLine("waiting", partnerName()), emptyIcon: icon("hourglass", "⏳") })}
         <figcaption><b>${esc(partnerName())} ${emojiArt(moodOf(partner()?.user_id, t))}</b>${mine && theirs?.caption
           ? html`<span>${esc(theirs.caption)}</span>`
@@ -394,7 +394,7 @@ export function viewSettings() {
       <h2>${icon("pencil", "✏️")} Names</h2>
       <label>Your name<input name="name" maxlength="40" required value="${esc(me()?.display_name || "")}"></label>
       ${partner() ? html`<p class="muted small">${esc(partnerOwnName())} sees this unless they give you a different name on their phone.</p>
-      <label>${esc(partnerOwnName())}'s name on this phone<input
+      <label>What you call ${esc(partnerOwnName())} on this phone<input
           name="nick" maxlength="40" placeholder="${esc(partnerOwnName())}"
           value="${esc(partnerNick())}"></label>
       <p class="muted small">Only changes it here. Leave it empty to use the name ${esc(partnerOwnName())} picked.</p>` : ""}

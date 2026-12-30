@@ -222,6 +222,6 @@ export async function openForecast(whose) {
   if (!links && !them) { const spot = lastSpot(); links = spot && await forecastLinks(spot.lat, spot.lng).catch(logged("weather: forecast links")); }
   const f = links && await forecastFor(links.fc, links.hr).catch(logged("weather: forecast"));
   if (forecastShowing !== whose || !document.querySelector("#overlay.open")) return; // closed or switched while it loaded
-  const note = them && !links ? `${partnerName()}'s forecast shows once their app has updated and they open it.` : "Couldn't get the forecast right now.";
+  const note = them && !links ? `The forecast for ${partnerName()} shows once their app has updated and they open it.` : "Couldn't get the forecast right now.";
   openOverlay(forecastHTML(who, { tz: links?.tz || w?.tz, town: w?.town }, f, note), { inPlace: true });
 }
