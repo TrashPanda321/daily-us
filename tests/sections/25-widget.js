@@ -192,8 +192,11 @@ section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   const after = await hidden.evaluate((s) => JSON.stringify(Object.entries(localStorage).filter(([k]) => !s.includes(k)).sort().map(([k, v]) => k !== "daily-us-demo" ? [k, v] : [k, JSON.stringify({ ...JSON.parse(v), app_errors: null })])), skip);
   t("it changes nothing on the phone or the account", before === after, before === after ? "" : `${before.slice(0, 300)} ≠ ${after.slice(0, 300)}`);
   // their weather with NOAA's forecast links (as a real phone shares it): the unseen page sends the flip side too
+  let fc = "https://api.weather.gov/gridpoints/TST/1,1/forecast", hr = `${fc}/hourly`; // the saved answers' links; live NOAA: the test spot's real ones
+  if (process.argv.includes("--live")) ({ forecast: fc, forecastHourly: hr } = (await (await fetch("https://api.weather.gov/points/30.4383,-84.2807",
+    { headers: { "user-agent": "daily-us-checks" } })).json()).properties);
   await ctx.route("**/js/data/demo-backend.js", async (route) => { const r = await route.fetch(), body = await r.text();
-    route.fulfill({ response: r, body: body.replace('town: "Tampa, FL",', 'town: "Tampa, FL", fc: "https://api.weather.gov/gridpoints/TST/1,1/forecast", hr: "https://api.weather.gov/gridpoints/TST/1,1/forecast/hourly",') }); });
+    route.fulfill({ response: r, body: body.replace('town: "Tampa, FL",', `town: "Tampa, FL", fc: "${fc}", hr: "${hr}",`) }); });
   await hidden.evaluate(() => navigator.serviceWorker?.getRegistrations().then((l) => Promise.all(l.map((x) => x.unregister()))));
   await hidden.reload();
   await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
