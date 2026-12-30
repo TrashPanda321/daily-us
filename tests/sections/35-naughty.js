@@ -171,6 +171,29 @@ section("naughty", async ({ page, t, go, img }) => {
   await page.waitForFunction(() => /Waiting for/.test(document.querySelector("#overlay").textContent));
   t("a dare sent waits for their photo", await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "dare" && r.state.naughty === "steamy").length) === 1);
   // (the naughty games are backed up like everything else: the dare photo's check is above)
+  // Cards whose answers are the two of you show your names, and a match is picking the same person (v337: "I am" on one
+  // phone and "You are" on the other used to count as different)
+  t("cards naming one of you always name you both, the other way round", await page.evaluate(async () => {
+    const { PAIRS } = await import("/js/app/naughty-decks.js"), { namesBoth } = await import("/js/app/helpers.js");
+    const cards = ["flirty", "steamy", "explicit"].flatMap((h) => PAIRS[h]).filter((c) => /\{(me|them)\}/.test(c.join()));
+    return cards.length >= 50 && cards.every((c) => namesBoth(c.at(-2), c.at(-1)));
+  }));
+  const named = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), st = await import("/js/app/store.js"), d = await import("/js/app/naughty-decks.js");
+    const q = d.PAIRS.steamy.findIndex((c) => c[0] === "Who's in charge tonight?"), me = state.userId, them = state.members.find((m) => m.user_id !== me).user_id;
+    const r = { id: "who-1", kind: "thisthat", started_by: me, created_at: new Date().toISOString(), finished_at: null, state: { naughty: "steamy", qs: [q] } };
+    st.setRows("rounds", { ...state.rounds, rounds: [...state.rounds.rounds.filter((x) => x.kind !== "thisthat"), r],
+      answers: [...state.rounds.answers, { round_id: r.id, user_id: me, answer: { picks: [0] } }, { round_id: r.id, user_id: them, answer: { picks: [1] } }] });
+    (await import("/js/app/rounds.js")).showRound("n-thisthat");
+    await new Promise((res) => setTimeout(res, 300));
+    const myName = state.members.find((m) => m.user_id === me).display_name;
+    return { verdict: document.querySelector("#overlay .gm-verdict")?.textContent || "", row: [...document.querySelectorAll("#overlay .tt-row span")].map((s) => s.textContent),
+      myName, same: !!document.querySelector("#overlay .tt-row.same") };
+  });
+  t("you picking yourself and them picking you is a match, shown with your name both sides", /matched 1 of 1/.test(named.verdict) && named.same
+    && named.row.length === 2 && named.row.every((x) => x === named.myName), JSON.stringify(named));
+  await page.evaluate(async () => { const { state } = await import("/js/app/state.js");
+    (await import("/js/app/store.js")).setRows("rounds", { ...state.rounds, rounds: state.rounds.rounds.filter((x) => x.id !== "who-1") }); });
   // Steamy in plain words: one switch in Settings, for both phones
   await close(); await page.click("[data-tab=settings]"); await page.waitForSelector("[data-explicit-on]", { state: "attached" });
   t("Settings: the plain-words switch, off, for both of you", await page.$eval("[data-explicit-on]", (i) => !i.checked && !i.disabled)

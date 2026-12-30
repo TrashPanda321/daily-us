@@ -248,7 +248,7 @@ export async function darePic(input) {
 
 // ---------- the Naughty album ----------
 function showAlbum() {
-  const pics = album(), name = esc(partnerName());
+  const pics = album();
   showSheet(html`${head("Naughty album")}<div class="games rd nt" data-nt="album" data-naughty-live="album">
     ${pics.length ? html`<div class="nt-album">${pics.map((r) => html`<button class="nt-pic" data-action="nt-photo" data-id="${r.id}"><img
       alt="" data-path="${esc(photoOf(r).path)}"><small>${esc(dareText(r))}</small></button>`).joinHtml("")}</div>`

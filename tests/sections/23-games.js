@@ -43,6 +43,14 @@ section("games", async ({ page, t, go }) => {
     return { sizes: qs.map((q) => q.length), all: qs.flat().length, distinct: new Set(qs.flat()).size, picked: qs.flat() };
   });
   t("This or that: 4 rounds in a row, 40 picks, no pair twice", tt.sizes.every((n) => n === 10) && tt.all === 40 && tt.distinct === 40, JSON.stringify(tt));
+  // know-me: "Who's the better cook?" names you both: about you it's your name first, guessing theirs it's theirs first
+  t("know-me: who-of-you questions show your names, the right way round for answering and guessing", await page.evaluate(async () => {
+    const { KNOW } = await import("/js/app/know-questions.js"), h = await import("/js/app/helpers.js"), { state } = await import("/js/app/state.js");
+    const who = KNOW.filter(([, o]) => o.includes("{me}")), them = h.partner().user_id, mine = h.me().display_name;
+    return who.length >= 8 && who.every(([, o]) => o[0] === "{me}" && o[1] === "{them}")
+      && h.whoText("{me}") === mine && h.whoText("{them}") === h.partnerName() && h.whoText("{me}", them) === h.partnerName() && h.whoText("{them}", them) === mine
+      && !!state.userId;
+  }));
   // know-me: each question shows real choices, none twice; a choice is left out only for one that means the same
   t("know-me: each question's shown choices are real ones, none twice", await page.evaluate(async () => {
     const { KNOW, KNOW_SHOW } = await import("/js/app/know-questions.js");

@@ -53,6 +53,20 @@ export const partnerNick = () => { try { return partner() ? (localStorage.getIte
 export const partnerOwnName = () => partner()?.display_name || "Your partner";
 export const partnerName = () => (partner() && partnerNick()) || partnerOwnName();
 export const isMember = () => !!me();
+/** Card text naming one of you: {me} is `about` (the one answering, or whose answer is being guessed), {them} the other.
+ *  Each phone shows your names, so "Me / You" is never read the wrong way round (v337). */
+export function whoText(text, about = state.userId) {
+  const name = (id) => (id === state.userId ? me()?.display_name || "Me" : partnerName());
+  const other = about === state.userId ? partner()?.user_id : state.userId;
+  return String(text).replaceAll("{me}", name(about)).replaceAll("{them}", name(other));
+}
+/** Two answers that are the two of you the other way round ({me} where the other has {them}, and back): on those the same
+ *  answer is the opposite button. */
+export function namesBoth(a, b) {
+  const who = (t) => [...String(t).matchAll(/\{(me|them)\}/g)].map((m) => m[1]);
+  const x = who(a), y = who(b);
+  return x.length > 0 && x.length === y.length && x.every((w, i) => (w === "me" ? "them" : "me") === y[i]);
+}
 
 export function entries(day) {
   const ps = state.photos.filter((p) => p.day === day);

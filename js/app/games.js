@@ -2,7 +2,7 @@
 // Games: "How well do you know me?" and "Would you rather" (five a day each), the same
 // for both of you; your partner's answer shows once you've answered too), and Memory match with your photos.
 import { $overlay, api, state } from "./state.js";
-import { esc, fmtDay, friendlyError, isHidden, partnerName, toast, today } from "./helpers.js";
+import { esc, fmtDay, friendlyError, isHidden, partner, partnerName, toast, today, whoText } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { blurOn } from "./blur.js";
 import { puzzleLocked } from "./puzzles.js";
@@ -179,7 +179,8 @@ function knowScore() {
 function knowResult(n, d = gameDay("know")) {
   const [q, opts] = knowSet(d)[n];
   const m = mine("know", d, n), t = theirs("know", d, n), them = esc(partnerName());
-  const opt = (v) => picks(v).map((x) => opts[x] ?? "").filter(Boolean).join(", ");
+  // an answer naming one of you ({me}/{them}) is in the words of the one it's about: you, or them
+  const opt = (v, about = state.userId) => picks(v).map((x) => whoText(opts[x] ?? "", about)).filter(Boolean).join(", ");
   const mark = (right) => icon(right ? "check" : "close", right ? "✓" : "✗");
   const row = (who, what, right) => html`<div class="gm-kv"><span>${who}</span><b>${what}${right == null ? "" : html` ${mark(right)}`}</b></div>`;
   return html`<h2>${esc(q)}</h2>
@@ -187,8 +188,8 @@ function knowResult(n, d = gameDay("know")) {
       ${row("You said", opt(m.answer))}
       ${t ? row(html`${them} guessed`, opt(t.guess), guessedRight(t.guess, m.answer)) : row(html`${them} guessed`, "…")}</div>
     <div class="gm-about"><p class="gm-about-h">About ${them}</p>
-      ${t ? row(html`${them} said`, opt(t.answer)) : row(html`${them} said`, "…")}
-      ${row("You guessed", opt(m.guess), t ? guessedRight(m.guess, t.answer) : null)}</div>
+      ${t ? row(html`${them} said`, opt(t.answer, partner()?.user_id)) : row(html`${them} said`, "…")}
+      ${row("You guessed", opt(m.guess, partner()?.user_id), t ? guessedRight(m.guess, t.answer) : null)}</div>
     ${t ? "" : html`<p class="muted gm-wait">${d < gameDay("know") ? html`${them} didn't answer this one.` : html`Waiting for ${them} to answer this one.`}</p>`}`;
 }
 
@@ -231,10 +232,10 @@ export function showKnow(show) {
       <div class="games gm-know">${step(n)}
         <p class="gm-step">1. About you <small class="muted">(tap all that fit)</small></p><h2>${esc(q)}</h2>
         <div class="gm-opts" data-gm="answer" data-multi>${showOrder(q, opts).map((i) => html`<button
-            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
+            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(whoText(opts[i]))}</button>`).joinHtml("")}</div>
         <p class="gm-step">2. Guess ${esc(partnerName())}'s answer <small class="muted">(one)</small></p>
         <div class="gm-opts" data-gm="guess">${showOrder(q, opts).map((i) => html`<button
-            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(opts[i])}</button>`).joinHtml("")}</div>
+            class="gm-opt" data-action="gm-pick" data-v="${i}">${esc(whoText(opts[i], partner()?.user_id))}</button>`).joinHtml("")}</div>
         <button class="btn primary" data-action="gm-know-send" data-n="${n}">Lock it in</button>
         ${logButton()}
       </div>`);

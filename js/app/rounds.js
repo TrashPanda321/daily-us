@@ -3,7 +3,7 @@
 // Photo hunt (starts once you're both ready), Tic-tac-toe, Four in a row and Quick-fire (true or false, against the clock).
 // Hidden answers come from round_answers: your partner's only once you've answered that round too.
 import { api, state } from "./state.js";
-import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
+import { esc, fmtDay, friendlyError, namesBoth, partner, partnerName, toast, whoText } from "./helpers.js";
 import { openOverlay } from "./compose.js";
 import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -33,8 +33,17 @@ function deckOf(lists, r) {
   return list || [];
 }
 const pairsOf = (r) => (r.state?.naughty ? deckOf(PAIRS, r) : THISTHAT);
-/** One This or that card: a question (newer naughty cards have one) and its two answers. */
-const pairOf = (r, q) => { const c = pairsOf(r)[q] || ["", ""]; return c.length === 3 ? { ask: c[0], a: c[1], b: c[2] } : { ask: "", a: c[0], b: c[1] }; };
+// One This or that card: a question (newer naughty cards have one) and its two answers. Cards whose answers name one of
+// you write {me} (whoever is answering) and {them} (the other one); each phone shows your names. On those, the same
+// answer is the opposite button on each phone, so a match is two different buttons (v337).
+/** One card as `who` (the one answering; you by default) sees it, and whether its answers are the two of you. */
+const pairOf = (r, q, who = state.userId) => {
+  const c = pairsOf(r)[q] || ["", ""], [ask, a, b] = c.length === 3 ? c : ["", c[0], c[1]];
+  return { ask: whoText(ask, who), a: whoText(a, who), b: whoText(b, who), mirror: namesBoth(a, b) };
+};
+/** Whether two picks of a card agree: the same button, or on a card naming you two, the same person. */
+const agree = (r, q, m, t) => m != null && t != null && (pairOf(r, q).mirror ? m !== t : m === t);
+const matches = (r, me, t) => r.state.qs.filter((q, i) => agree(r, q, me.picks[i], t.picks[i])).length;
 const statementsOf = (r) => (r.state?.naughty ? deckOf(STATEMENTS, r) : QUICK);
 
 const STARTERS = [
@@ -123,7 +132,7 @@ const THISTHAT = [
   ["Video game", "Board game night"],   ["Cards", "Dice"],   ["Win", "Play for fun"],   ["Teammates", "Rivals"],   ["Jigsaw", "Crossword"],
   ["Garden", "Pool"],   ["Big backyard", "Big kitchen"],   ["Fireplace", "Porch swing"],   ["Hammock", "Rocking chair"],   ["Lake house", "Ski lodge"],
   ["Dog walk", "Car ride"],   ["Bird watching", "Fishing"],   ["Paint together", "Bake together"],   ["Photo booth", "Polaroid"],   ["Scrapbook", "Photo album"],
-  ["Love notes", "Voice notes"],   ["Good morning text", "Good night text"],   ["Surprise visit", "Planned date"],   ["You first", "Me first"],   ["Tacos", "Enchiladas"],
+  ["Love notes", "Voice notes"],   ["Good morning text", "Good night text"],   ["Surprise visit", "Planned date"],   ["{them} first", "{me} first"],   ["Tacos", "Enchiladas"],
   ["Chocolate chip", "Oatmeal raisin"],   ["Mashed potatoes", "Baked potato"],   ["Ice skating", "Roller skating"],   ["Hot sauce", "No sauce"],   ["Water park", "Beach"],
   ["Cotton candy", "Caramel apple"],   ["Long drive", "Long walk"],   ["Candlelit dinner", "Breakfast for dinner"],   ["Corny jokes", "Sarcasm"],   ["Sleep in", "Sunrise together"],
   ["Chapstick", "Lip gloss"],   ["Front seat", "Back seat"],   ["Drive", "Ride along"],   ["Vacation photos", "Vacation souvenirs"],   ["Ocean", "Pool party"],
@@ -148,7 +157,7 @@ const THISTHAT = [
   ["Mountain view", "Ocean view"],   ["Florida", "California"],   ["Paris", "London"],
   ["Mexico", "Caribbean"],   ["Disneyland", "Disney World"],   ["Cabin trip", "Beach trip"],
   ["Train", "Plane"],   ["Window down", "AC on"],   ["Gas station snacks", "Drive-thru"],
-  ["Loud music", "Quiet drive"],   ["You drive", "I drive"],   ["Kittens", "Bunnies"],
+  ["Loud music", "Quiet drive"],   ["{them} drives", "{me} drives"],   ["Kittens", "Bunnies"],
   ["Big dog", "Little dog"],   ["Golden retriever", "Husky"],   ["Parrot", "Fish tank"],
   ["Horse riding", "Pony ride"],   ["Love letter", "Love song"],   ["First date", "First kiss"],
   ["Saying it first", "Hearing it first"],   ["Morning texts", "Night calls"],   ["Inside jokes", "Pet names"],
@@ -313,12 +322,12 @@ let ttPicks = []; // this round's picks so far (ttPicks.at: the one on screen; g
 /** A round's picks side by side (theirs blank if they never finished it), and how many matched. */
 function ttResult(r, me, them) {
   const rows = r.state.qs.map((q, i) => {
-    const { ask, a, b } = pairOf(r, q);
-    const m = me?.picks[i], t = them?.picks[i], same = m != null && m === t;
-    const say = (v) => (v == null ? "…" : esc(v ? b : a));
-    return html`${ask ? html`<p class="tt-ask">${esc(ask)}</p>` : ""}<div class="tt-row ${same ? "same" : ""}"><span>${say(m)}</span><i>·</i><span>${say(t)}</span></div>`;
+    const { ask } = pairOf(r, q), mine = pairOf(r, q, state.userId), theirs = pairOf(r, q, other()); // each pick in its picker's words
+    const m = me?.picks[i], t = them?.picks[i], same = agree(r, q, m, t);
+    const say = (v, p) => (v == null ? "…" : esc(v ? p.b : p.a));
+    return html`${ask ? html`<p class="tt-ask">${esc(ask)}</p>` : ""}<div class="tt-row ${same ? "same" : ""}"><span>${say(m, mine)}</span><i>·</i><span>${say(t, theirs)}</span></div>`;
   }).joinHtml("");
-  const same = me && them ? r.state.qs.filter((_, i) => me.picks[i] === them.picks[i]).length : 0;
+  const same = me && them ? matches(r, me, them) : 0;
   return html`${me && them ? html`<p class="gm-verdict">You matched ${same} of ${r.state.qs.length}</p>` : ""}
     <div class="tt-head"><b>You</b><b>${esc(partnerName())}</b></div>${rows}`;
 }
@@ -341,7 +350,7 @@ function pastRound(kind, r) {
   const them = esc(partnerName()), me = answerOf(r.id, state.userId), t = answerOf(r.id, other());
   kind = baseOf(kind);
   if (kind === "thisthat") {
-    const same = me && t ? r.state.qs.filter((_, i) => me.picks[i] === t.picks[i]).length : null;
+    const same = me && t ? matches(r, me, t) : null;
     return [same != null ? html`Matched ${same} of ${r.state.qs.length}` : me ? html`${them} didn't finish` : "You didn't finish", ttResult(r, me, t)];
   }
   if (kind === "sentence") {
