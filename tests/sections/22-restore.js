@@ -38,7 +38,7 @@ section("restore", async ({ page, t, go, db }) => {
   await page.waitForSelector("#restore-sheet", { timeout: 15000 });
   const sheet = await page.textContent("#restore-sheet");
   t("shows what's missing first", /3 photos/.test(sheet), sheet);
-  t("says whose wait for the other person", /1 of these are/.test(sheet), sheet);
+  t("says whose wait for the other person", /1 of these belong to/.test(sheet), sheet);
   await page.click("[data-action=restore-go]");
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).handovers?.length, null, { timeout: 15000 });
   const after = await db();

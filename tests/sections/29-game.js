@@ -22,7 +22,7 @@ section("game", async ({ ctx, page, t, go, base }) => {
   await g.click("[data-gp=move][data-at='4']"); await g.waitForTimeout(500);
   const after = await g.evaluate(() => ({ filled: [...document.querySelectorAll("[data-gp=move]")].filter((b) => b.textContent.trim() || b.querySelector("i,img")).length,
     turn: document.querySelector(".rd-turn")?.textContent }));
-  t("a move goes in, and it's their move", after.filled === 1 && /move/.test(after.turn) && !/Your/.test(after.turn), JSON.stringify(after));
+  t("a move goes in, and it's their move", after.filled === 1 && /^Waiting for/.test(after.turn), JSON.stringify(after));
   await g.click("[data-gp=move][data-at='0']"); await g.waitForTimeout(500);
   t("no second move out of turn", (await g.evaluate(() => [...document.querySelectorAll("[data-gp=move]")].filter((b) => b.textContent.trim() || b.querySelector("i,img")).length)) === 1);
   // their move arrives (the screen checks every few seconds)
