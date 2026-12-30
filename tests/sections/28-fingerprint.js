@@ -81,7 +81,7 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   // her app's health line: once per version, marked Working (not an error), saying how it opened
   const logged = () => page.evaluate(async () => {
     const { api } = await import("/js/app/state.js");
-    return [...JSON.parse(localStorage.getItem("daily-us-errors") || "[]"), ...(api.db?.app_errors || [])].filter((e) => e.kind === "ok").map((e) => e.message);
+    return [...JSON.parse(localStorage.getItem("daily-us-errors") || "[]"), ...(api.db?.app_errors || [])].filter((e) => e.kind === "ok" && e.place === "health check").map((e) => e.message);
   });
   const health = await logged();
   const now = await page.evaluate(async () => (await import("/js/app/health.js")).healthLine());
