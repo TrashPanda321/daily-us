@@ -264,7 +264,7 @@ function showBoard(kind) {
 
 /** The board's squares; `live` ones take taps. A finished one lights the winning row. */
 function boardGrid(kind, b, live) {
-  const win = (i) => (b.line.includes(i) ? " rd-win" : ""), over = b.winner ? " rd-over" : "";
+  const win = (i) => (b.line.includes(i) ? " rd-win" : "") + (i === b.last ? " rd-last" : ""), over = b.winner ? " rd-over" : "";
   const tap = (attrs) => (live ? attrs : html`disabled`);
   return kind === "ttt"
     ? html`<div class="rd-ttt${over}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" ${tap(html`data-action="board-move"

@@ -54,6 +54,8 @@ const theirs = (game, d = gameDay(game), n = 0) => state.gameAnswers.find((a) =>
 const leftToday = (g) => Array.from({ length: perDay(gameDay(g)) }, (_, n) => n).filter((n) => !mine(g, gameDay(g), n));
 const knowLeft = () => leftToday("know");
 const done = (g) => !leftToday(g).length;
+const turnDot = (on) => (on ? html`<i class="gm-dot" aria-label="your turn"></i>` : ""); // v346: which game is waiting on you
+const askTurn = (g) => state.gamesWaiting.includes(g) && !done(g);
 const yourTurn = () => ["know", "wyr"].filter((g) => state.gamesWaiting.includes(g) && !done(g)).length
   + ROUND_GAMES.filter(([k]) => roundTurn(k)).length;
 
@@ -96,13 +98,13 @@ function gameRows() {
   const best = memoryBest();
   const rows = [
     ["know", html`<button class="gm-row" data-action="game-know"><span class="gm-ic">${emojiArt("💑")}</span>
-      <span><b>How well do you know me?</b><small>${status("know")}</small></span>`],
+      <span><b>How well do you know me?${turnDot(askTurn("know"))}</b><small>${status("know")}</small></span>`],
     ["wyr", html`<button class="gm-row" data-action="game-wyr"><span class="gm-ic">${emojiArt("💭")}</span>
-      <span><b>Would you rather</b><small>${status("wyr")}</small></span>`],
+      <span><b>Would you rather${turnDot(askTurn("wyr"))}</b><small>${status("wyr")}</small></span>`],
     ["memory", html`<button class="gm-row" data-action="game-memory"><span class="gm-ic">${icon("hearts", "💞")}</span>
       <span><b>Memory match</b><small>${best ? `Best: ${best.moves} moves · ${best.secs}s` : "Match pairs of your photos"}</small></span>`],
     ...ROUND_GAMES.map(([k, name, e]) => [k, html`<button class="gm-row" data-action="round-open" data-kind="${k}"><span class="gm-ic">${emojiArt(e)}</span>
-      <span><b>${name}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]),
+      <span><b>${name}${turnDot(roundTurn(k))}</b><small class="${roundTurn(k) ? "gm-turn" : ""}">${roundStatus(k)}</small></span>`]),
   ];
   // your order, then any game you haven't placed yet; favorites go first
   const order = readList(ORDER_KEY), favs = readList(FAV_KEY);

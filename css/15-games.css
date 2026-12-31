@@ -116,6 +116,10 @@
 /* A finished board stays up: the winning row glows, the rest dims */
 .rd-over .rd-cell, .rd-over .rd-slot { cursor: default; }
 .rd-over .rd-cell:not(.rd-win), .rd-over .rd-slot:not(.rd-win) { opacity: .45; }
+/* The last move played: a ring and a soft pulse (v346) */
+.rd-cell.rd-last:not(.rd-win), .rd-slot.rd-last:not(.rd-win) { box-shadow: 0 0 0 2px var(--accent); animation: rd-last 1.6s ease-in-out 3; }
+@keyframes rd-last { 50% { box-shadow: 0 0 0 4px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); } }
+.rd-over .rd-last:not(.rd-win) { opacity: .8; }
 .rd-cell.rd-win, .rd-slot.rd-win { box-shadow: 0 0 0 3px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent); }
 /* Quick-fire: a statement, True / False, and a bar that empties over the 5 seconds */
 .qf-q { margin: 6px 0; text-align: center; font-size: 22px; line-height: 1.25; }
@@ -131,3 +135,5 @@
 .qf-pair { padding: 6px 4px; background: none; }
 .qf-pair span { display: grid; gap: 2px; }
 .qf-pair small { font-size: 13px; }
+/* The red dot beside a game's name when it's your turn there (v346) */
+.gm-dot { display: inline-block; width: 9px; height: 9px; margin-left: 8px; border-radius: 50%; background: #e0334d; vertical-align: middle; box-shadow: 0 0 6px #e0334d99; }

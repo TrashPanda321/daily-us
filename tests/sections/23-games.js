@@ -32,6 +32,24 @@ section("games", async ({ page, t, go }) => {
   });
   t("Four in a row: a move keeps the sheet", four.sheet);
   t("and the board (no redraw)", four.kept >= 40 && four.placed === 1, JSON.stringify(four));
+  // his ask: "make it show the last move that was made"
+  t("Four in a row: the last move is marked (the piece that just dropped, bottom of column 4)", await page.evaluate(() => {
+    const last = [...document.querySelectorAll("#overlay .rd-slot.rd-last")], all = [...document.querySelectorAll("#overlay .rd-slot")];
+    return last.length === 1 && all.indexOf(last[0]) === 38 && !!last[0].innerHTML.trim(); }));
+  t("Tic-tac-toe: the last move is marked too", await page.evaluate(async () => {
+    const { board } = await import("/js/app/boards.js"), { state } = await import("/js/app/state.js");
+    const r = { id: "t-last", kind: "ttt", started_by: state.userId }, ev = (i, n) => ({ round_id: "t-last", kind: "move", data: { i }, created_at: `2027-01-01T00:00:0${n}Z` });
+    return board(r, [ev(4, 1), ev(0, 2), ev(8, 3)]).last === 8 && board(r, []).last === -1; }));
+  // his ask: "The game title doesn't have a dot so you have to figure out which game"
+  const dots = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), g = await import("/js/app/games.js");
+    const was = state.gamesWaiting; state.gamesWaiting = [...(was || []), "wyr"];
+    g.showGames(); await new Promise((r) => setTimeout(r, 300));
+    const rows = [...document.querySelectorAll("#overlay .gm-row")].map((b) => ({ name: b.querySelector("b")?.textContent.trim(), dot: !!b.querySelector(".gm-dot") }));
+    state.gamesWaiting = was; return rows;
+  });
+  t("Games list: a red dot on the game that's your turn (Would you rather), none on the others", dots.find((r) => /Would you rather/.test(r.name))?.dot
+    && dots.filter((r) => r.dot).length === 1, JSON.stringify(dots));
   // going to another game starts it from the top, still without a new sheet
   await page.click("#overlay .sheet-head [data-action=games]").catch(() => {});
   t("still one sheet open", (await page.$$("#overlay .sheet")).length === 1);

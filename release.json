@@ -1,5 +1,5 @@
 {
   "version": 345,
-  "changed": "Today's question: rain, snow and sun questions only come up when the weather matches for both of you (no umbrella on a dry day), and stay the same all day. On this day: 'A month ago' now means 4 weeks back.",
+  "changed": "Today's question: rain, snow and sun questions only when the weather matches for both of you. On this day: 'A month ago' means 4 weeks back. Tic-tac-toe and Four in a row: the last move glows. Games list: a red dot on the game that's your turn.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

@@ -64,16 +64,18 @@ section("fresh", async ({ ctx, page, t, go, base }) => {
     await p2.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
     await p2.waitForTimeout(800);
   };
+  // a reload can take a few seconds on a busy computer: wait for it (up to 10 s), not a fixed 0.8 s (v345: failed twice that way)
+  const loadsBy = async (n) => { for (let i = 0; i < 50 && appLoads < n; i++) await p2.waitForTimeout(200); return appLoads; };
   await away(60e3);
   t("her app: back after a minute, no reload", appLoads === 1, `loads ${appLoads}`);
   // the page gets old with its timers running (steps under 5 minutes, so no gap)
   const age = async () => { for (let i = 0; i < 8; i++) await p2.clock.fastForward(4 * 60e3); };
   await age(); await away(6 * 60e3);
-  t("her app: back after a while, reloads for the newest version", appLoads === 2, `loads ${appLoads}`);
+  t("her app: back after a while, reloads for the newest version", await loadsBy(2) === 2, `loads ${appLoads}`);
   // and if the page never hears it was hidden: a gap in its 30-second tick means it was away
   const before = appLoads;
   await p2.waitForSelector(".tabbar", { timeout: 15000 }); await age();
   await p2.clock.fastForward(6 * 60e3); await p2.waitForTimeout(800);
-  t("her app: away without the page being told, still reloads (the tick sees the gap)", appLoads === before + 1, `loads ${appLoads - before}`);
+  t("her app: away without the page being told, still reloads (the tick sees the gap)", await loadsBy(before + 1) === before + 1, `loads ${appLoads - before}`);
   await app.close();
 });

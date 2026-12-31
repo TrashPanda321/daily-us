@@ -29,7 +29,11 @@ export function board(r, extra = []) {
   const full = cells.every(Boolean);
   const next = moves.length % 2 ? secondP : firstP;
   // line: the squares of the winning row, so the finished board can show how it was won
-  return { cells, moves, winner, line: won?.line || [], draw: !winner && full, next, firstP, secondP, over: !!winner || full };
+  // last: the square the newest move landed in, so the board can show it (v346, his ask: "show the last move that was made")
+  let last = -1;
+  const lm = moves.at(-1);
+  if (lm) last = r.kind === "ttt" ? lm.data.i : (() => { for (let row = 0; row < 6; row++) if (cells[row * 7 + lm.data.col]) return row * 7 + lm.data.col; return -1; })();
+  return { cells, moves, winner, line: won?.line || [], draw: !winner && full, next, firstP, secondP, over: !!winner || full, last };
 }
 function win3(c) { for (const [a, b, d] of LINES3) if (c[a] && c[a] === c[b] && c[a] === c[d]) return { p: c[a], line: [a, b, d] }; return null; }
 function win4(c) {

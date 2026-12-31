@@ -35,7 +35,7 @@ function draw() {
       <button class="btn primary gp-new" data-gp="new">${b ? "Rematch" : "Start a game"}</button>`;
   } else {
     const mine = b.next === state.userId && !b.over;
-    const win = (i) => (b.line.includes(i) ? " rd-win" : ""), over = b.winner ? " rd-over" : "";
+    const win = (i) => (b.line.includes(i) ? " rd-win" : "") + (i === b.last ? " rd-last" : ""), over = b.winner ? " rd-over" : "";
     const grid = kind === "ttt"
       ? html`<div class="rd-ttt${over}">${b.cells.map((c, i) => html`<button class="rd-cell${win(i)}" data-gp="move"
         data-at="${i}">${c ? piece(b, c) : ""}</button>`).joinHtml("")}</div>`
