@@ -23,6 +23,20 @@ section("modules", async ({ page, t, go }) => {
   // no line runs past 200 characters
   const long = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l])).filter(([, , l]) => l.length > 200).map(([f, n]) => `${f}:${n}`);
   t("no line over 200 characters", !long.length, long.join(", "));
+  // Nothing that runs before the Supabase library may load the data layer: it would pick Demo mode on your real login
+  // (v338: the app lock, first on the page, pulled in state.js through errors.js). Order: plain scripts as the page is
+  // read, then defer and module scripts in page order.
+  const early = [];
+  for (const pageFile of ["index.html", "widget.html", "game.html"]) {
+    const tags = [...fs.readFileSync(path.join(ROOT, pageFile), "utf8").matchAll(/<script([^>]*)src="([^"]+)"/g)].map(([, a, src]) => ({ src, late: /defer|type="module"/.test(a), mod: /type="module"/.test(a) }));
+    const order = [...tags.filter((x) => !x.late), ...tags.filter((x) => x.late)], at = order.findIndex((x) => /vendor\/supabase\.js/.test(x.src));
+    const imports = (file, seen = new Set()) => { if (seen.has(file)) return seen; seen.add(file);
+      for (const m of fs.readFileSync(path.join(ROOT, file), "utf8").matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"|^\s*import\s+"([^"]+)"/gm)) imports(path.join(path.dirname(file), m[1] || m[2]), seen);
+      return seen; };
+    for (const x of order.slice(0, at)) if (x.mod) for (const dep of imports(x.src)) if (/js\/(app\/state|data\/backend)\.js$/.test(dep)) early.push(`${pageFile}: ${x.src} loads ${dep}`);
+    if (at < 0) early.push(`${pageFile}: no Supabase library`);
+  }
+  t("nothing that runs before the Supabase library loads the data layer", !early.length, early.join(", "));
   // a name is never followed by 's ("Guess what Sam picked", not "Guess Sam's answer"): no filled-in value then 's
   const nameS = files.filter((f) => f.startsWith("js/")).flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /\}['’]s\b/.test(l)).map(([f, n]) => `${f}:${n}`);

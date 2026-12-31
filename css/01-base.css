@@ -69,3 +69,6 @@ button, input, textarea { font: inherit; color: inherit; }
 @keyframes boot-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 #app.app-in { animation: fade .35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .boot > div, .boot-photo, .boot-tabs i { animation: none !important; } }
+/* the Supabase library didn't load (js/boot-check.js): a plain message over the loading screen */
+.boot-failed { position: fixed; left: 16px; right: 16px; top: calc(var(--safe-top) + 40px); z-index: 99; padding: 18px; border-radius: 18px;
+  background: var(--card, #222); color: var(--text, #fff); text-align: center; font-size: 17px; box-shadow: 0 6px 24px rgb(0 0 0 / 40%); }
