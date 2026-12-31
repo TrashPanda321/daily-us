@@ -92,7 +92,7 @@ section("memories", async ({ page, t, go, db }) => {
     const { QUESTIONS } = await import("/js/features/daily.js"); return QUESTIONS[((Math.floor(Date.UTC(2026, 11, 30) / 864e5) * 7) % QUESTIONS.length)]; })));
   t("no rain, snow or sun question without the weather to match, over 400 days", wq.noneWithout);
   t("a rain question comes up when it's raining for both, not when it's only sunny", wq.rainy && wq.sunnyOnly);
-  t("On this day: \"4 weeks ago\" (his ask, instead of a month)", wq.weeks === "4 weeks ago", wq.weeks);
+  t("On this day: \"A month ago\" means 4 weeks back (his ask)", wq.weeks === "A month ago", wq.weeks);
   t("year in review plays: the year, then vs now, our questions, months, awards, love notes", await page.evaluate(() => ["rv-intro", "rv-then", "rv-questions",
     "rv-months", "rv-awards", "rv-notes"].every((c) => document.querySelector(`#review .${c}`))), await page.evaluate(() => [...document.querySelectorAll("#review .rv-slide")].map((s) => s.className).join(" | ")));
   t("the year's questions show both photos", await page.evaluate(() => document.querySelectorAll("#review .rv-q .rv-two img").length >= 2));

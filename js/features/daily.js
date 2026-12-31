@@ -144,7 +144,7 @@ export function onThisDay(today, hasPhotos) {
   for (const [label, delta] of [
     ["A year ago", { years: -1 }],
     ["6 months ago", { months: -6 }],
-    ["4 weeks ago", { days: -28 }], // v345, his ask: "four weeks ago instead of a month" (was a month)
+    ["A month ago", { days: -28 }], // v345, his ask: "make it say a month ago just use the 4weeks as the guide for it"
     ["A week ago", { days: -7 }]
   ]) {
     const day = shift(today, delta);
