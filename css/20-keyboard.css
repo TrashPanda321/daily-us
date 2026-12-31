@@ -18,11 +18,11 @@
   font: 30px/1 "Great Vibes", cursive; cursor: pointer; overflow: hidden; white-space: nowrap;
 }
 /* script capitals are much wider than their keys: smaller, and kept inside (his photos, v349) */
-.ukb.up .ukb-k:not(.w):not(.sp) { font-size: 18px; padding: 6px 4px 0 0; }
+.ukb.up .ukb-k:not(.w):not(.sp) { font-size: 18px; }
+/* each letter is centered by measuring it on the phone (centerLetters in keyboard.js, v352) */
+.ukb-l { display: inline-block; line-height: 1; }
 /* Great Vibes has one weight: the smaller capitals get a thicker line so they match the lowercase (his ask "make them all bold like the lower case", v352) */
 .ukb.up .ukb-k:not(.w):not(.sp) { -webkit-text-stroke: .9px currentColor; paint-order: stroke fill; }
-/* script letters sit a little right of their middle: nudged to look centered (measured, v350; his photo "still not centered right") */
-.ukb:not(.up) .ukb-k:not(.w):not(.sp) { padding-right: 2px; }
 /* the painted keys: shift, delete, enter, globe, mic */
 .ukb-k .ic { font-size: 26px; }
 .ukb-k.w .ic.ic6, .ukb-k .ic.sprite { width: 1em; height: 1em; }

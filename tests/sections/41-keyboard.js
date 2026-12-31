@@ -42,20 +42,34 @@ section("keyboard", async ({ ctx, t, base }) => {
   await tab("chat");
   await page.tap("#chat-input"); await page.waitForTimeout(300);
   const fit = await page.$$eval(".ukb .ukb-k:not(.w):not(.sp)", (ks) => ks.filter((k) => k.scrollWidth > k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1).map((k) => k.dataset.k));
-  // his photo: "They're still not centered right" (script capitals sat 3px high, 2px right); measured from each letter's ink
-  const off = await page.evaluate(() => {
-    const ds = [...document.querySelectorAll(".ukb .ukb-k:not(.w):not(.sp)")].map((k) => {
-      const cs = getComputedStyle(k), rc = k.getBoundingClientRect(), g = document.createElement("canvas").getContext("2d");
-      g.font = `${cs.fontSize} ${cs.fontFamily}`;
-      const range = document.createRange(); range.selectNodeContents(k); const tr = range.getBoundingClientRect(), m = g.measureText(k.textContent);
-      const x = tr.left - rc.left + (tr.width - m.width) / 2 + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 - rc.width / 2;
-      const base = tr.top - rc.top + (tr.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
-      const y = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2 - rc.height / 2;
-      return [x, y];
-    });
-    return [ds.reduce((s, d) => s + d[0], 0) / ds.length, ds.reduce((s, d) => s + d[1], 0) / ds.length].map((v) => Math.round(v * 10) / 10);
-  });
-  t("capitals sit in the middle of their keys (within 1.5px on average)", Math.abs(off[0]) <= 1.5 && Math.abs(off[1]) <= 1.5, JSON.stringify(off));
+  // his photos: "They're still not centered right" / "There still not centered right" (his iPhone put the capitals low,
+  // the test browser high, so a fixed nudge can't fit both). Each letter is measured where it is drawn; checked per key,
+  // here and with the letters pushed off on purpose the way his phone does
+  const offsets = () => page.evaluate(() => [...document.querySelectorAll(".ukb .ukb-k:not(.w):not(.sp)")].map((k) => {
+    const cs = getComputedStyle(k), rc = k.getBoundingClientRect(), g = document.createElement("canvas").getContext("2d");
+    g.font = `${cs.fontSize} ${cs.fontFamily}`;
+    const range = document.createRange(); range.selectNodeContents(k.querySelector(".ukb-l") || k);
+    const tr = range.getBoundingClientRect(), m = g.measureText(k.textContent);
+    const l = k.querySelector(".ukb-l"), sc = l ? new DOMMatrix(getComputedStyle(l).transform).a || 1 : 1; // a wide letter is drawn smaller
+    const x = tr.left + sc * (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 - (rc.left + rc.width / 2);
+    const base = tr.top + (tr.height + sc * (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)) / 2;
+    const y = base + sc * (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2 - (rc.top + rc.height / 2);
+    return [k.textContent, Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  }));
+  t("no capital runs past the edge of its key", await page.evaluate(() => [...document.querySelectorAll(".ukb .ukb-k:not(.w):not(.sp) .ukb-l")].every((l) => {
+    const k = l.parentElement.getBoundingClientRect(), g = document.createElement("canvas").getContext("2d"), cs = getComputedStyle(l);
+    g.font = `${cs.fontSize} ${cs.fontFamily}`; const m = g.measureText(l.textContent), sc = new DOMMatrix(cs.transform).a || 1;
+    return (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * sc <= k.width - 4; })));
+  const off = (list) => list.filter(([, x, y]) => Math.abs(x) > 1.5 || Math.abs(y) > 1.5);
+  const caps = await offsets();
+  t("capitals: every one sits in the middle of its key (within 1.5px)", caps.length >= 26 && off(caps).length === 0, JSON.stringify(off(caps)));
+  await page.addStyleTag({ content: ".ukb-k { padding: 9px 0 0 5px !important; }" });
+  await page.evaluate(async () => { document.querySelector("#chat-input").dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForTimeout(100);
+  const pushed = await offsets();
+  t("and still in the middle when the phone draws the font lower and to one side", pushed.length >= 26 && off(pushed).length === 0, JSON.stringify(off(pushed)));
+  await page.evaluate(() => document.querySelectorAll("style").forEach((el) => { if (el.textContent.includes("9px 0 0 5px")) el.remove(); }));
+  await page.evaluate(async () => { document.querySelector("#chat-input").dispatchEvent(new Event("input", { bubbles: true })); });
   // his video: "You got two different font styles one's bold one's not make them all bold like the lower case"
   t("capitals are drawn as bold as the lowercase (a thicker line, since the script font has one weight)", await page.evaluate(() => {
     const k = document.querySelector(".ukb.up [data-k=q]"); return !!k && parseFloat(getComputedStyle(k).webkitTextStrokeWidth) >= 0.8; }));

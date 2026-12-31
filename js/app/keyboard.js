@@ -108,7 +108,7 @@ function rowsFor() {
   }
   const set = layer === "123" ? NUMS : layer === "sym" ? SYMS : ROWS;
   const up = shift || caps;
-  const letters = (s) => [...s].map((c) => keyBtn(c, layer === "abc" && up ? c.toUpperCase() : c)).joinHtml("");
+  const letters = (s) => [...s].map((c) => keyBtn(c, html`<span class="ukb-l">${layer === "abc" && up ? c.toUpperCase() : c}</span>`)).joinHtml("");
   const left = layer === "abc"
     ? keyBtn("shift", icon("shift", caps ? "⇪" : "⇧"), `w${up ? " on" : ""}${caps ? " caps" : ""}`)
     : keyBtn(layer === "123" ? "sym" : "123", layer === "123" ? "#+=" : "123", "w");
@@ -127,7 +127,46 @@ function draw() {
   if (!panel) return;
   setHTML(panel, html`<div class="ukb-bar">${bar()}</div>${rowsFor()}`);
   panel.classList.toggle("up", layer === "abc" && (shift || caps));
+  centerLetters();
 }
+
+// ---------- centering (his words: "There still not centered right") ----------
+// Each phone places the script font a little differently (his iPhone put the capitals low, the test browser high), so
+// no fixed nudge fits both. Instead each letter is measured on the phone itself, with the font it is really drawn in,
+// and moved so its ink sits in the middle of its key.
+const inkCache = new Map();
+function inkOf(ch, font) {
+  const id = `${font}|${ch}`;
+  if (!inkCache.has(id)) {
+    const g = document.createElement("canvas").getContext("2d");
+    g.font = font;
+    const m = g.measureText(ch);
+    inkCache.set(id, { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, up: m.actualBoundingBoxAscent,
+      down: m.actualBoundingBoxDescent, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent });
+  }
+  return inkCache.get(id);
+}
+function centerLetters() {
+  if (!panel) return;
+  const spans = [...panel.querySelectorAll(".ukb-l")];
+  for (const s of spans) s.style.transform = "";
+  for (const s of spans) {
+    const key = s.parentElement, cs = getComputedStyle(s), ink = inkOf(s.textContent, `${cs.fontSize} ${cs.fontFamily}`);
+    if (!Number.isFinite(ink.ascent) || !Number.isFinite(ink.up)) continue;
+    const k = key.getBoundingClientRect(), b = s.getBoundingClientRect();
+    if (!k.width || !b.height) continue;
+    // the baseline sits in the middle of the line box, between the font's ascent and descent
+    const base = b.top + (b.height + ink.ascent - ink.descent) / 2;
+    const x = b.left + (ink.right - ink.left) / 2, y = base + (ink.down - ink.up) / 2;
+    const dx = k.left + k.width / 2 - x, dy = k.top + k.height / 2 - y;
+    // a letter wider than its key (script W, M, H) is drawn a little smaller, keeping 3px clear each side
+    const wide = ink.right + ink.left, fit = Math.min(1, (k.width - 6) / wide);
+    s.style.transformOrigin = `${(x - b.left).toFixed(1)}px ${(y - b.top).toFixed(1)}px`;
+    s.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)${fit < 1 ? ` scale(${fit.toFixed(3)})` : ""}`;
+  }
+}
+// the script font can arrive after the keyboard is first drawn: measure again once it's in
+document.fonts?.addEventListener?.("loadingdone", () => { inkCache.clear(); centerLetters(); });
 function show(el) {
   clearTimeout(hideTimer);
   field = el;

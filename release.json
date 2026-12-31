@@ -1,5 +1,5 @@
 {
-  "version": 352,
-  "changed": "Games: the last move in Four in a row and Tic-tac-toe shows as a soft, still glow. Keyboard: capitals drawn as bold as the lowercase.",
+  "version": 353,
+  "changed": "Keyboard: every letter is measured on the phone and centered in its key (the iPhone drew capitals low); wide capitals fit inside.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }
