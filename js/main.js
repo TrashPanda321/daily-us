@@ -4,6 +4,7 @@ import { watchArrangeHold } from "./app/arrange.js";
 import { closeBoxesOnTapOutside } from "./app/checkin.js";
 import "./app/guard.js"; // first, before anything else runs
 import { setBusyCheck, watchForNewVersion } from "./app/fresh.js";
+import { isPicking } from "./app/photo-source.js";
 import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
 import { clearNotifications } from "./app/events.js"; // taps, typing and forms all over the app (wired up when it loads)
 import "./app/widget-open.js"; // a tap on a half of the Android widget opens that thing, after the lock
@@ -116,7 +117,7 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
   if (inApp) {
     navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
     // no service worker in the app: it reloads for the newest version when it comes back after a while (fresh.js)
-    setBusyCheck(() => !!(document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob));
+    setBusyCheck(() => !!(document.querySelector(".editor:not(.draw-view), .slideshow, .pick-src") || draft || pendingExtras || exportJob || isPicking()));
     watchForNewVersion();
   }
   else if ("serviceWorker" in navigator && location.protocol !== "file:") {

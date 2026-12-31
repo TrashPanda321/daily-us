@@ -4,6 +4,7 @@
 // played together on one phone; Naughty This or that and Quick-fire are rounds (rounds.js, "n-…"); a photo dare
 // is answered with a photo, kept only in the Naughty album here. None of it shows on the widget, in a notification
 // (supabase/naughty.sql), in Memories, search or the year in review. They are in the backup (backup.js, v337).
+import { isPicking } from "./photo-source.js";
 import { NEWER_CARDS, needNewerCards } from "./fresh.js";
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
@@ -41,7 +42,7 @@ function watchLeave() {
   if (watching) return;
   watching = true;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && inside()) { stopTimer(); closeOverlay(); }
+    if (document.hidden && inside() && !isPicking()) { stopTimer(); closeOverlay(); } // not for the camera/album (v341)
   });
 }
 

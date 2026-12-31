@@ -183,6 +183,7 @@ function showScreen(mode, { onForgot, bio = false } = {}) {
     if (mode !== "set" && waitLeft() > 0) showWait();
 
     const finish = (ok, how = "passcode") => {
+      if (!root) return; // already finished (fingerprint and passcode both landing): once only (v341, crash at line 193)
       if (ok && mode === "unlock") unlockedBy = { how, touches: padTouches, keys: padKeys };
       clearInterval(waitTimer); clearInterval(clockTimer); clearInterval(cdTimer);
       document.removeEventListener("keydown", onKey, true);
