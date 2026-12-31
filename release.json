@@ -1,5 +1,5 @@
 {
-  "version": 343,
-  "changed": "Photo dare: an answered dare now stays on the Photo dare page with its photo (and counts as '1 for you') until the one who sent the dare opens it; after that it's in the Naughty album only.",
+  "version": 344,
+  "changed": "Spin the dice: never lands on a move or spot from the last 8 rolls (the same spot came up twice in a row), 8 more moves and 8 more spots on each level, and 'over their underwear' (was 'the underwear').",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

@@ -39,10 +39,25 @@ export const DICE = {
       "their nipples", "their inner thigh", "between their legs", "their ass", "their chest", "their hips", "their neck", "wherever they point", "their lower stomach",
       "just above their waistband", "their lips", "their most sensitive spot",
       "their nipples, then lower", "their ass cheek", "their clit or cock", "the inside of their thighs", "their balls or lips", "their neck while you touch them",
-      "between their legs, over the underwear", "their whole body", "their taint", "their hardest or wettest spot", "the base of their spine", "every spot they moan at",
+      "between their legs, over their underwear", "their whole body", "their taint", "their hardest or wettest spot", "the base of their spine", "every spot they moan at",
     ],
   }, // 18+, plain words (Settings: Explicit wording, both phones)
 };
+// More faces (v344, his ask: "add some more"), 8 more moves and 8 more spots on each die.
+DICE.flirty.acts.push("Leave a soft kiss on", "Run your fingers over", "Gently squeeze", "Tickle", "Kiss and hold",
+  "Draw a heart on", "Press your cheek to", "Whisper something sweet against");
+DICE.flirty.spots.push("their jaw", "their eyelids", "their palm", "their temple", "their chin", "their arm",
+  "the top of their head", "their ankle");
+DICE.steamy.acts.push("Kiss your way along", "Run your hands over", "Tease with your fingertips", "Press slow kisses on",
+  "Nip at", "Trace your tongue along", "Kiss deeply along", "Hover your lips over");
+DICE.steamy.spots.push("their ribs", "their lower back", "the inside of their knee", "their jawline", "their bare shoulder",
+  "their thigh, inching higher", "just above their knee", "the edge of their underwear");
+DICE.explicit.acts.push("Slowly lick", "Tease with your fingers", "Kiss your way down to", "Massage with oil",
+  "Grind slowly on", "Suck and tease", "Lick in circles around", "Kiss hard on");
+DICE.explicit.spots.push("their thighs, all the way up", "the curve of their ass", "their nipples, slowly",
+  "the spot right above their underwear", "their hips while you grind", "their bare chest", "their lower back",
+  "their inner thigh, inching higher");
+
 
 /** Tease timer: [challenge, seconds]. */
 export const TIMER = {

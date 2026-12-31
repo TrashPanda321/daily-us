@@ -147,6 +147,9 @@ const other = (deck) => (deck === "flirty" ? "steamy" : "flirty"); // the Switch
 
 // ---------- Spin the dice ----------
 let dice = { heat: "flirty", act: -1, spot: -1, rolling: false, timer: 0 };
+const recent = { acts: [], spots: [] }; // the last 8 landed faces (cleared when the heat changes: another deck)
+const fresh = (n, last) => { const keep = last.slice(-Math.min(8, n - 1)); let i; do i = Math.floor(Math.random() * n); while (keep.includes(i)); return i; };
+const remember = (list, i) => { list.push(i); if (list.length > 8) list.shift(); };
 function showDice() {
   const d = DICE[dice.heat], face = (list, i) => (i < 0 ? "?" : list[i]);
   showSheet(html`${head("Spin the dice")}<div class="games rd nt" data-nt="dice">
@@ -166,7 +169,11 @@ function roll() {
   clearInterval(dice.timer);
   dice.timer = setInterval(() => { // tumbles through a few faces, then lands
     dice.act = rand(d.acts.length, dice.act); dice.spot = rand(d.spots.length, dice.spot);
-    if (++n >= 7) { clearInterval(dice.timer); dice.rolling = false; }
+    if (++n >= 7) { // lands: never on a move or spot from the last 8 rolls (v344: the same spot came up twice in a row)
+      dice.act = fresh(d.acts.length, recent.acts); dice.spot = fresh(d.spots.length, recent.spots);
+      remember(recent.acts, dice.act); remember(recent.spots, dice.spot);
+      clearInterval(dice.timer); dice.rolling = false;
+    }
     if (document.querySelector("#overlay.open [data-nt=dice]")) showDice(); else clearInterval(dice.timer);
   }, 110);
 }
@@ -313,7 +320,7 @@ export const actions = {
   "nt-timer": only(() => askHeat("timer", "Tease timer")),
   "nt-heat": only((el) => {
     const h = heatOf(el);
-    if (el.dataset.game === "dice") { dice = { heat: h, act: -1, spot: -1, rolling: false, timer: 0 }; showDice(); }
+    if (el.dataset.game === "dice") { dice = { heat: h, act: -1, spot: -1, rolling: false, timer: 0 }; recent.acts = []; recent.spots = []; showDice(); }
     else if (el.dataset.game === "timer") { tease = { heat: h, i: -1, left: 0, phase: "ready", timer: 0, done: 0 }; nextTease(); }
     else if (el.dataset.game === "dare") { dareDraft = { heat: h, d: freshCard(DARES[h], RETIRED.dares[h]) }; showDareDraft(); }
   }),

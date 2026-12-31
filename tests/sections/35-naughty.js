@@ -73,6 +73,12 @@ section("naughty", async ({ page, t, go, img }) => {
   const faces = await page.$$eval("#overlay .nt-die", (els) => els.map((e) => e.textContent.trim()));
   const decks = await page.evaluate(async () => (await import("/js/app/naughty-decks.js")).DICE);
   t("dice land on a steamy move and a spot", decks.steamy.acts.includes(faces[0]) && decks.steamy.spots.includes(faces[1]));
+  const landed = [faces];
+  for (let i = 0; i < 9; i++) { await page.click("#overlay [data-action=nt-roll]"); await page.waitForTimeout(950);
+    landed.push(await page.$$eval("#overlay .nt-die", (els) => els.map((e) => e.textContent.trim()))); }
+  const repeats = landed.filter((f, i) => landed.slice(Math.max(0, i - 8), i).some((p) => p[0] === f[0] || p[1] === f[1])).length;
+  t("10 rolls: no move or spot repeats within 8 rolls (v344)", repeats === 0, JSON.stringify(landed));
+  t("the dice say \"their underwear\", never \"the underwear\"", !JSON.stringify(decks).includes("the underwear"));
 
   // Tease timer
   await page.click("#overlay .sheet-head [data-action=naughty-home]");
