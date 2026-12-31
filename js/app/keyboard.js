@@ -122,6 +122,7 @@ function bar() {
 function draw() {
   if (!panel) return;
   setHTML(panel, html`<div class="ukb-bar">${bar()}</div>${rowsFor()}`);
+  panel.classList.toggle("up", layer === "abc" && (shift || caps));
 }
 function show(el) {
   clearTimeout(hideTimer);

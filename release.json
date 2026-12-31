@@ -1,5 +1,5 @@
 {
-  "version": 348,
-  "changed": "The app's own keyboard: Satin gold, Rose or Glass, all in script, picked in Settings → Look → Keyboard. Suggestions that learn your words, autocorrect you can undo from the bar, emoji, and 🌐 to switch to the phone's keyboard for one box.",
+  "version": 349,
+  "changed": "Keyboard: script capitals fit inside their keys, and a Preview button in Settings → Look → Keyboard to try it.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

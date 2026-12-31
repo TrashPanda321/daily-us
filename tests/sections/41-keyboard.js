@@ -32,8 +32,17 @@ section("keyboard", async ({ ctx, t, base }) => {
   if (!(await page.isVisible("[data-action=kb-style][data-v=satin]"))) await page.click("[data-fold$='Keyboard']");
   await page.click("[data-action=kb-style][data-v=satin]");
   t("tapping Satin gold picks it", await page.$eval("[data-action=kb-style][data-v=satin]", (b) => b.classList.contains("on")));
+  // his ask: "there should be a preview button in settings"
+  await page.click("[data-action=kb-preview]"); await page.waitForTimeout(400);
+  t("Preview opens a box to try it, with the keyboard up", !!(await page.$("#overlay .kb-try")) && await shown()
+    && await page.evaluate(() => document.activeElement?.classList.contains("kb-try")));
+  await page.click("#overlay .sheet-head [data-action=close-overlay]"); await page.waitForTimeout(300);
+  // his photos: script capitals spilled out of their keys
+  await page.tap("[data-fold$='Keyboard']").catch(() => {});
   await tab("chat");
   await page.tap("#chat-input"); await page.waitForTimeout(300);
+  const fit = await page.$$eval(".ukb .ukb-k:not(.w):not(.sp)", (ks) => ks.filter((k) => k.scrollWidth > k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1).map((k) => k.dataset.k));
+  t("capitals (a new message starts with one) fit inside their keys", await page.evaluate(() => document.querySelector(".ukb").classList.contains("up")) && fit.length === 0, fit.join());
   const look = await page.evaluate(() => ({ cls: document.querySelector(".ukb")?.className, mode: document.querySelector("#chat-input").getAttribute("inputmode"),
     keyFont: getComputedStyle(document.querySelector(".ukb [data-k=q]")).fontFamily, boxFont: getComputedStyle(document.querySelector("#chat-input")).fontFamily }));
   t("Satin gold comes up in the chat box, and the phone's keyboard is kept away (inputmode none)", (await shown()) && /ukb-satin/.test(look.cls) && look.mode === "none", JSON.stringify(look));

@@ -15,8 +15,10 @@
 .ukb-k {
   box-sizing: border-box; flex: 1 1 0; max-width: 40px; height: 46px; border-radius: 9px; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  font: 30px/1 "Great Vibes", cursive; cursor: pointer;
+  font: 30px/1 "Great Vibes", cursive; cursor: pointer; overflow: hidden; white-space: nowrap;
 }
+/* script capitals are much wider than their keys: smaller, and kept inside (his photos, v349) */
+.ukb.up .ukb-k:not(.w):not(.sp) { font-size: 16px; }
 .ukb-k.w { flex: 1.45 1 0; max-width: 56px; font-size: 24px; }
 .ukb-k.sp { flex: 5 1 0; max-width: none; font-size: 24px; }
 .ukb-k:active { transform: translateY(1px); filter: brightness(1.25); }
@@ -60,3 +62,5 @@ body.kb-open .sheet { bottom: var(--kb-h, 300px); padding-bottom: 12px; border-r
 .kb-pick-rose .kb-swatch { background: linear-gradient(#c9304a, #8f1b2e); color: #fff; }
 .kb-pick-glass .kb-swatch { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .3); backdrop-filter: blur(6px); }
 .kb-pick small { font-size: 11px; color: var(--muted); }
+.kb-preview-btn { margin-top: 10px; }
+.kb-try { width: 100%; box-sizing: border-box; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 12px 14px; }

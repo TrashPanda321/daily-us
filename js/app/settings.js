@@ -153,7 +153,8 @@ export function keyboardCard() {
         data-v="${id}"><span class="kb-swatch">${id === "phone" ? "Aa" : "abc"}</span><small>${label}</small></button>`).joinHtml("")}</div>
     <p class="muted small">${cur === "phone"
       ? "Your phone's own keyboard."
-      : html`The app's keyboard, in script. ${icon("globe", "🌐")} on it switches to your phone's keyboard for one box (voice, swipe). Passwords always use the phone's.`}</p></div>`;
+      : html`The app's keyboard, in script. ${icon("globe", "🌐")} on it switches to your phone's keyboard for one box (voice, swipe). Passwords always use the phone's.`}</p>
+    <button class="btn small kb-preview-btn" data-action="kb-preview">${icon("sparkles", "✨")} Preview</button></div>`;
 }
 
 /** Settings → Look: appearance, colors and holidays. */
@@ -227,6 +228,13 @@ export const actions = {
   },
   "arrange-mode": (el) => { setArrangeMode(el.dataset.v); render(); },
   "kb-style": (el) => { setKbStyle(el.dataset.v); render({ quiet: true }); },
+  "kb-preview": async () => { // a box to try the keyboard picked (his ask: "there should be a preview button in settings")
+    const { openOverlay } = await import("./compose.js");
+    openOverlay(html`<div class="sheet-head"><span></span><b>Keyboard preview</b><button class="link strong" data-action="close-overlay">Done</button></div>
+      <div class="sheet-scroll"><p class="muted small">Type anything to try it. Nothing here is sent or saved.</p>
+      <textarea class="kb-try" rows="3" placeholder="Try your keyboard…"></textarea></div>`);
+    setTimeout(() => document.querySelector("#overlay .kb-try")?.focus(), 80);
+  },
   "mode": (el) => {
     setMode(el.dataset.v); render();
   },
