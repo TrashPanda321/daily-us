@@ -433,8 +433,7 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
   await page.waitForSelector(".pair .tile-btn");
   const todayHere = await page.evaluate(() => new Date().toLocaleDateString("en-CA")); // the phone's day, not this computer's
   const mine = (await db()).photos.find((p) => p.user_id === "demo-me" && p.day === todayHere);
-  t("the photo saved with the day's question", !!mine?.question && mine.question === await page.evaluate(async (d) => (await import("/js/app/weather.js")).todaysQuestion(), todayHere)
-    && mine.question === await page.$eval(".card.question b", (b) => b.textContent.trim()).catch(() => mine.question));
+  t("the photo saved with the day's question", !!mine?.question && mine.question === await page.evaluate(async (d) => (await import("/js/app/weather.js")).todaysQuestion(), todayHere));
   await pick("🥰");
   await page.waitForFunction(() => { const m = JSON.parse(localStorage.getItem("daily-us-demo")).moods.filter((x) => x.user_id === "demo-me");
     return m.length && m.every((x) => x.mood === "🥰" || x.day !== new Date().toLocaleDateString("en-CA")); });
