@@ -9,7 +9,7 @@ import { puzzleLocked } from "./puzzles.js";
 import { reactionsFor } from "./reactions.js";
 import { hydrateImages } from "./media.js";
 import { saveBlob } from "./save-photos.js";
-import { dayQuestion } from "./day.js";
+import { dayQuestionLine } from "./day.js";
 import { moodsOf } from "./checkin.js";
 import { townText } from "../features/places.js";
 import { HEART_SVG } from "./new-hearts.js";
@@ -98,7 +98,7 @@ function slides(y) {
     .sort((p, q) => loves(q[0]) + loves(q[1]) - loves(p[0]) - loves(p[1]) || q[0].day.localeCompare(p[0].day)).slice(0, 3);
   if (pairs.length) out.push(html`<div class="rv-slide rv-questions"><h2>Our questions</h2>${pairs.map((p) => {
     const [mine, theirs] = p[0].user_id === state.userId ? p : [p[1], p[0]];
-    return html`<div class="rv-q"><p>${esc(dayQuestion(mine.day))}</p><div class="rv-two small">${pic(mine)}${pic(theirs)}</div></div>`;
+    return html`<div class="rv-q"><p>${esc(dayQuestionLine(mine.day))}</p><div class="rv-two small">${pic(mine)}${pic(theirs)}</div></div>`;
   }).joinHtml("")}</div>`);
   // 4. a favorite from each month
   const months = monthBests(y, items);

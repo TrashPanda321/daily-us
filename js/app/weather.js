@@ -12,7 +12,7 @@ import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
 import { logged, reportError } from "./errors.js";
 import { readJSON, saveLocal } from "../features/storage.js";
-import { questionFor } from "../features/daily.js";
+import { phaseOf, questionFor } from "../features/daily.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 const WEATHER_LOGGED_KEY = "daily-us-weather-logged"; // the day a failed share was last put in the Problem log
@@ -228,7 +228,7 @@ export async function openForecast(whose) {
 }
 
 // ---------- today's question, matched to the weather (v345) ----------
-const QUESTION_KEY = "daily-us-question"; // { day, q }: once picked with both forecasts in, today's question stays put
+const QUESTION_KEY = "daily-us-question"; // { day, part, q }: once picked with both forecasts in, it stays put for that part of the day
 const skyOf = (w) => {
   const k = kindOf(w), out = new Set();
   if (Number(w.rain) >= 50 || k === "storm") out.add("rain");
@@ -243,11 +243,12 @@ export function sharedSky() {
   const sa = skyOf(a), sb = skyOf(b);
   return new Set([...sa].filter((x) => sb.has(x)));
 }
-/** Today's question: a weather one only when it fits both of you, and it doesn't change later in the day. */
-export function todaysQuestion() {
-  const day = today(), kept = readJSON(QUESTION_KEY, null);
-  if (kept?.day === day && kept.q) return kept.q;
-  const sky = sharedSky(), q = questionFor(day, sky);
-  if (sky) saveLocal(QUESTION_KEY, { day, q });
+/** Today's question right now: a weather one only when it fits both of you, a time one only at its time of day (v346).
+ * It stays put for the part of the day (morning, day, evening); your posted photo keeps the one it was posted with. */
+export function todaysQuestion(now = new Date()) {
+  const day = today(), part = phaseOf(now.getHours()) + (now.getHours() >= 12 ? "12" : ""), kept = readJSON(QUESTION_KEY, null);
+  if (kept?.day === day && kept.part === part && kept.q) return kept.q;
+  const sky = sharedSky(), q = questionFor(day, sky, now);
+  if (sky) saveLocal(QUESTION_KEY, { day, part, q });
   return q;
 }

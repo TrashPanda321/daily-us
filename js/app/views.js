@@ -18,7 +18,7 @@ import { dayLocked, days, dayTitle, entries, esc, extrasOf, isHidden, isMember, 
 import { countdownsCard, milestonesCard, onThisDayCard, questionCard } from "./cards.js";
 import { giftCards } from "./xmas-tree.js";
 import { afterChatRender, unreadChat, viewChat } from "./chat.js";
-import { dayNote, dayQuestion } from "./day.js";
+import { dayNote, dayQuestionLine } from "./day.js";
 import { exportCard } from "./download.js";
 import { applyBlur, lockClass, lockStyle } from "./blur.js";
 import { askPhotoOrVideo, extraAccept, hydrateImages, pickSeveral } from "./media.js";
@@ -362,7 +362,7 @@ export function viewMemories() {
           <div class="day-title">${esc(dayTitle(d))}${notesOnDay(d).length
             ? html` <span class="day-notes-chip">${icon("letter", "💌")} ${notesOnDay(d).length}</span>`
             : ""}</div>
-          <div class="day-q muted">${esc(dayQuestion(d))}</div>
+          <div class="day-q muted">${esc(dayQuestionLine(d))}</div>
           <div class="pair small">
             ${tile(mine, { empty: "You skipped", more: extrasOf(d, state.userId).length })}
             ${tile(theirs, { locked, empty: `${partnerName()} skipped`, more: p ? extrasOf(d, p).length : 0, fresh: theirs ? dayHasNew(d) : null })}

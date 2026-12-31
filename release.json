@@ -1,5 +1,5 @@
 {
-  "version": 345,
-  "changed": "Today's question: rain, snow and sun questions only when the weather matches for both of you. On this day: 'A month ago' means 4 weeks back, and photos you added to a day count. Memories: 'Add photos or videos to this day' on every day, also before your own photo. Tic-tac-toe and Four in a row: the last move glows. Games list: a red dot on the game that's your turn.",
+  "version": 346,
+  "changed": "Today's question matches the time: tonight and look-back questions from 5 PM, morning ones 5-11 AM, luck and going-out ones from noon, holiday ones around the holidays. Memories: each photo shows the question it was posted with.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

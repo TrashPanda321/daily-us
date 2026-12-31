@@ -85,7 +85,8 @@ export function composeBack() {
 export function openCompose(blob, day = null, keep = null) {
   if (draft && draft !== keep) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
-  draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false, puzzle: false };
+  draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false, puzzle: false,
+    question: day ? null : todaysQuestion() }; // the question shown while posting is the one saved with the photo (v346)
   openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -99,7 +100,7 @@ export function openCompose(blob, day = null, keep = null) {
     </div>
     ${metaBox(draft, { mood: !moodsReady() })}
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html`
-      · ${esc(todaysQuestion())}`}">${esc(draft.caption || "")}</textarea>
+      · ${esc(draft.question || todaysQuestion())}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
     ${blurSwitch(draft.blur, "draft")}
     ${puzzleSwitch(draft.puzzle, "draft")}`);
@@ -145,7 +146,7 @@ export async function post() {
     const previous = entries(day).mine;
     const keep = draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: true,
-      mood: moodsReady() ? undefined : draft.mood, place: draft.place, question: day === today() ? todaysQuestion() : questionFor(day),
+      mood: moodsReady() ? undefined : draft.mood, place: draft.place, question: day === today() ? draft.question || todaysQuestion() : questionFor(day),
       original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, draft.music), draft.blur), draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     keepRows("photos", (p) => !(p.user_id === photo.user_id && p.day === photo.day));

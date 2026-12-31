@@ -111,16 +111,46 @@ function dayNumber(day) {
 
 /** Same question for both of you on the same day. The list grew over time (40 till Dec 17, 2026, then 60 till Dec 25,
  * then all), and a day keeps the question it was asked with, so Memories shows the real one. */
-export function questionFor(day, sky = null) {
+export function questionFor(day, sky = null, when = null) {
   const list = day <= "2026-12-17" ? QUESTIONS_TILL_DEC_17 : day <= "2026-12-25" ? QUESTIONS.slice(0, 60) : QUESTIONS;
   const n = dayNumber(day), i = ((n * 7) % list.length + list.length) % list.length;
   if (day < "2026-12-31") return list[i]; // days before v345 keep the question they were asked with
   // From v345 a weather question only comes up when the sky matches for both of you ("it's not raining out"): else the next one
   for (let k = 0; k < list.length; k++) {
-    const q = list[(i + k) % list.length], need = WEATHER_QUESTIONS[q];
-    if (!need || sky?.has(need)) return q;
+    const q = list[(i + k) % list.length], need = WEATHER_QUESTIONS[q], time = TIMED_QUESTIONS[q];
+    if ((!need || sky?.has(need)) && (!time || fitsTime(time, day, when))) return q;
   }
   return list[i];
+}
+
+/** Questions that only fit some times (v346, his ask: "Something cozy to wear tonight ... kinda leaves the whole day open",
+ * his pick "Match the time"): night and whole-day look-backs from 5 PM, morning 5-11 AM, luck and going out from noon,
+ * holidays Nov 15 - Jan 6. Without a time (`when` null: Memories for a day with no photo) they're skipped. */
+const T = (tag, qs) => qs.map((q) => [q, tag]);
+export const TIMED_QUESTIONS = Object.fromEntries([
+  ...T("night", ["What you're wearing to bed tonight 🌙", "Where you'd take me tonight 🌃", "Your dinner tonight 🍝", "The moon tonight 🌙",
+    "The sky at sunset 🌅", "A photo of where you'll sleep tonight 🌙", "Something cozy to wear tonight 🧣", "Something sparkly at night 🎇",
+    "Your best \"goodnight\" 🌙", "Your evening routine in one photo 🕯️", "Your favorite night-time view 🌃", "Something that says \"cozy night in\" 🍿",
+    "The view on your way home 🌇"]),
+  ...T("morning", ["Your coffee or tea this morning ☕", "Your sleepy face this morning 😴", "Your best \"good morning\" 🌅", "Your morning routine in one photo ☕"]),
+  ...T("lookback", ["Something that made you smile today 😊", "The best thing you saw today ✨", "Your favorite moment of today 🌅",
+    "Something that made today better 🌈", "The prettiest thing you saw today 🌼", "The comfiest spot you sat today 🛋️",
+    "Something that got you through today 💖", "Something that made today easy 🌈", "Something you finished today ✅",
+    "The weirdest thing you saw today 🙃", "Your proudest moment today 👑", "Something you learned today 📚", "The app you opened most today 📱",
+    "The best snack you had today 🍿", "A small win from today 🎉", "The prettiest color you saw today 🌈", "Something that made you feel loved today 💖",
+    "Something you're grateful for today 💖", "Your lunch today 🍽️"]),
+  ...T("out", ["A dog you saw today 🐶", "A cat you saw today 🐱", "A flower you passed today 🌸", "A door you walked through today 🏠",
+    "Something you saw on your walk 👟", "The car or ride you're in 🚗", "Your car's view 🚗", "A shop window 🛍️", "Your grocery basket 🛍️",
+    "Something from your favorite cafe ☕", "A bakery treat 🍰", "A view from up high 🏔️"]),
+  ...T("season", ["Your holiday decor 🎄", "Fairy lights or string lights ✨"]),
+]);
+/** The part of the day an hour is in: e evening (5 PM - 3 AM), m morning (5-11 AM), d day (11 AM - 5 PM), x the small hours. */
+export const phaseOf = (hour) => (hour >= 17 || hour < 3 ? "e" : hour >= 5 && hour < 11 ? "m" : hour >= 11 ? "d" : "x");
+function fitsTime(tag, day, when) {
+  if (tag === "season") { const md = day.slice(5); return md >= "11-15" || md <= "01-06"; }
+  if (!when) return false;
+  const p = phaseOf(when.getHours());
+  return tag === "morning" ? p === "m" : tag === "out" ? (p === "e" || (p === "d" && when.getHours() >= 12)) : p === "e";
 }
 
 /** Questions that only fit some weather: rain (a 50%+ chance or storms), snow, or sun in the daytime. */

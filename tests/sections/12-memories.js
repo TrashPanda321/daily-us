@@ -116,6 +116,43 @@ section("memories", async ({ page, t, go, db }) => {
     const { QUESTIONS } = await import("/js/features/daily.js"); return QUESTIONS[((Math.floor(Date.UTC(2026, 11, 30) / 864e5) * 7) % QUESTIONS.length)]; })));
   t("no rain, snow or sun question without the weather to match, over 400 days", wq.noneWithout);
   t("a rain question comes up when it's raining for both, not when it's only sunny", wq.rainy && wq.sunnyOnly);
+  // his ask: "Something cozy to wear tonight ... kinda leaves the whole day open", his pick "Match the time"
+  const tq = await page.evaluate(async () => {
+    const { questionFor, TIMED_QUESTIONS } = await import("/js/features/daily.js");
+    const all = new Set(["rain", "snow", "sun"]), at = (d, h) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd, h); };
+    const days = Array.from({ length: 400 }, (_, i) => new Date(Date.UTC(2026, 11, 31 + i)).toISOString().slice(0, 10));
+    const find = (q, h) => days.find((d) => questionFor(d, all, at(d, h)) === q);
+    const cozy = find("Something cozy to wear tonight 🧣", 20), coffee = find("Your coffee or tea this morning ☕", 8),
+      dog = find("A dog you saw today 🐶", 13), smile = find("Something that made you smile today 😊", 20);
+    const decor = days.filter((d) => questionFor(d, all, at(d, 20)) === "Your holiday decor 🎄");
+    return {
+      cozy: !!cozy && questionFor(cozy, all, at(cozy, 9)) !== "Something cozy to wear tonight 🧣",
+      coffee: !!coffee && questionFor(coffee, all, at(coffee, 15)) !== "Your coffee or tea this morning ☕",
+      dog: !!dog && questionFor(dog, all, at(dog, 9)) !== "A dog you saw today 🐶",
+      smile: !!smile && questionFor(smile, all, at(smile, 10)) !== "Something that made you smile today 😊",
+      decor: decor.every((d) => d.slice(5) >= "11-15" || d.slice(5) <= "01-06"),
+      noneWithout: days.every((d) => !TIMED_QUESTIONS[questionFor(d, all)] || TIMED_QUESTIONS[questionFor(d, all)] === "season"),
+    };
+  });
+  t("tonight questions only in the evening (\"Something cozy to wear tonight\" at 8 PM, not 9 AM)", tq.cozy, JSON.stringify(tq));
+  t("morning questions only in the morning, look-backs only in the evening, luck and going out from noon", tq.coffee && tq.smile && tq.dog, JSON.stringify(tq));
+  t("holiday questions only around the holidays", tq.decor);
+  t("no time question for a day with no time to match (Memories)", tq.noneWithout);
+  // his ask: "make it stay with the photo in memories" (you can each answer a different question now)
+  const two = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { addRow } = await import("/js/app/store.js"), h = await import("/js/app/helpers.js");
+    const d = new Date(); d.setDate(d.getDate() - 50); const day = d.toLocaleDateString("en-CA"), them = h.partner().user_id;
+    state.photos = state.photos.filter((p) => p.day !== day);
+    addRow("photos", { id: "q-me", user_id: state.userId, day, path: `${state.userId}/q-me.jpg`, question: "Your coffee or tea this morning ☕", created_at: d.toISOString() });
+    addRow("photos", { id: "q-them", user_id: them, day, path: `${them}/q-them.jpg`, question: "The moon tonight 🌙", created_at: d.toISOString() });
+    const { dayQuestionLine, openDay } = await import("/js/app/day.js");
+    openDay(day); await new Promise((r) => setTimeout(r, 300));
+    const parts = [...document.querySelectorAll("#overlay .detail")].map((s) => s.querySelector(".day-question")?.textContent.trim() || "");
+    (await import("/js/app/compose.js")).closeOverlay();
+    return { line: dayQuestionLine(day), parts };
+  });
+  t("Memories: each photo shows the question it was posted with", two.parts.length >= 2 && /coffee or tea/.test(two.parts[0]) && /moon tonight/.test(two.parts[1]), JSON.stringify(two));
+  t("and the day in the list shows both", /You: Your coffee or tea.*moon tonight/.test(two.line), two.line);
   t("On this day: \"A month ago\" means 4 weeks back (his ask)", wq.weeks === "A month ago", wq.weeks);
   t("year in review plays: the year, then vs now, our questions, months, awards, love notes", await page.evaluate(() => ["rv-intro", "rv-then", "rv-questions",
     "rv-months", "rv-awards", "rv-notes"].every((c) => document.querySelector(`#review .${c}`))), await page.evaluate(() => [...document.querySelectorAll("#review .rv-slide")].map((s) => s.className).join(" | ")));

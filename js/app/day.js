@@ -26,6 +26,18 @@ export function dayQuestion(day) {
   const { mine, theirs } = entries(day);
   return questionOf(mine) || questionOf(theirs) || questionFor(day);
 }
+/** True when you each answered a different question that day (the question can change with the time from v346): then
+ * each photo shows its own in Memories (his ask: "make it stay with the photo in memories"). */
+export function twoQuestions(day) {
+  const { mine, theirs } = entries(day);
+  return !!(mine && theirs && questionOf(mine) !== questionOf(theirs));
+}
+/** "You: … · Babe: …" when you answered different ones, else the day's one question. */
+export function dayQuestionLine(day) {
+  if (!twoQuestions(day)) return dayQuestion(day);
+  const { mine, theirs } = entries(day);
+  return `You: ${questionOf(mine)} · ${partnerName()}: ${questionOf(theirs)}`;
+}
 
 // ---------- "What we did": one shared note per day ----------
 export const dayNote = (day) => state.dayNotes.find((n) => n.day === day) || null;
@@ -161,6 +173,7 @@ export function openDay(day, back, scroll = 0) {
           ? "disabled"
           : html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${photo.id}"`}>${tile(photo, { locked: hidden, big: true })}</button>`
         : tile(null, { empty: ex.length ? "No main photo" : "No photo this day", big: true })}
+      ${photo && !hidden && twoQuestions(day) ? html`<p class="day-question muted">${emojiArt("💭")} ${esc(questionOf(photo))}</p>` : ""}
       ${photo && !hidden && photo.caption ? html`<p>${esc(photo.caption)}</p>` : ""}
       ${photo && !hidden
         ? html`<div class="detail-meta">${moodOf(userId, day) ? html`<span>${emojiArt(moodOf(userId, day))}</span>` : ""}${placeLine(photo)}${reactionSummary(photo)}</div>`
@@ -190,7 +203,7 @@ export function openDay(day, back, scroll = 0) {
         class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">${html`<label class="btn small add-more day-add ${state.adding ? "disabled" : ""}">${icon("plus",
       "➕")} Add photos or videos to this day<input class="file" type="file" accept="${extraAccept()}" ${pickSeveral() ? "multiple" : ""}
-        data-pick-extra data-day="${day}"></label>`}<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
+        data-pick-extra data-day="${day}"></label>`}${twoQuestions(day) ? "" : html`<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>`}${
       slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
       dayItems(day).length ? saveDayButton(day) : ""}${
       dayNoteCard(day)}${
