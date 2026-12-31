@@ -163,6 +163,25 @@ section("naughty", async ({ page, t, go, img }) => {
   t("deleted: gone from the album and the account", (await page.$$("#overlay .nt-pic")).length === 0
     && await db(() => globalThis.__db.api.db.game_rounds.filter((r) => r.kind === "dare").length) === 0);
 
+  // a dare you sent, answered: on the dare page with its photo until you open it, then only in the album (v343)
+  await db(() => { const { api, them, state } = globalThis.__db, me = state.userId, id = crypto.randomUUID(), now = new Date().toISOString();
+    api.db.game_rounds.push({ id, kind: "dare", started_by: me, state: { naughty: "flirty", d: 2 }, finished_at: now, created_at: now });
+    api.db.round_events.push({ id: crypto.randomUUID(), round_id: id, user_id: them, kind: "found", data: { n: 0, path: `${them}/2026-12-31-naughty-1-abcde.jpg` }, created_at: now }); });
+  await reload();
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  t("an answered dare counts as one for you", /1 for you/.test(await sheet()));
+  await page.click("#overlay [data-action=nt-dares]");
+  t("an answered dare shows on the dare page with its photo", !!(await page.$("#overlay .nt-answered img.nt-answer")) && /answered your dare/.test(await sheet()));
+  await page.click("#overlay .nt-answered");
+  t("tap: the photo opens big", !!(await page.$("#overlay .nt-big")));
+  await page.click("#overlay .sheet-head [data-action=nt-album]");
+  await page.click("#overlay .sheet-head [data-action=naughty-home]");
+  await page.click("#overlay [data-action=nt-dares]");
+  t("once opened: off the dare page, still in the album", !(await page.$("#overlay .nt-answered"))
+    && await page.evaluate(() => !!document.querySelector("#overlay [data-action=nt-album]")));
+  await db(() => { const { api } = globalThis.__db; api.db.game_rounds = api.db.game_rounds.filter((r) => r.kind !== "dare"); api.db.round_events = api.db.round_events.filter((e) => e.kind !== "found"); });
+  await reload();
+
   // sending one
   await page.click("#overlay .sheet-head [data-action=naughty-home]");
   await page.click("#overlay [data-action=nt-dares]");

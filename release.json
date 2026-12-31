@@ -1,5 +1,5 @@
 {
-  "version": 342,
-  "changed": "Photos on her Android (with app 2.8): a photo picked for a photo dare was dropped because the Naughty screen closed when the camera/gallery opened. Now any tap on a photo box marks the pick, so nothing closes, reloads or redraws the screen while she's in the camera or gallery, and a box that went away meanwhile still gets her photo.",
+  "version": 343,
+  "changed": "Photo dare: an answered dare now stays on the Photo dare page with its photo (and counts as '1 for you') until the one who sent the dare opens it; after that it's in the Naughty album only.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

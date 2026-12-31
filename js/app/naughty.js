@@ -12,6 +12,7 @@ import { closeOverlay, openOverlay } from "./compose.js";
 import { preparePhoto } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
+import { saveLocal } from "../features/storage.js";
 import { setRows } from "./store.js";
 import { logFailure, logged, reportError } from "./errors.js";
 import { confirmLock } from "../features/lock.js";
@@ -91,6 +92,17 @@ const photoOf = (r) => (state.rounds?.events || []).find((e) => e.round_id === r
 const dareText = (r) => { const t = DARES[r.state?.naughty]?.[r.state?.d]; if (t == null) { needNewerCards(`dare ${r.state?.naughty} ${r.state?.d}`); return NEWER_CARDS; } return t; };
 const forMe = () => dares().filter((r) => r.started_by !== state.userId && !photoOf(r));
 const album = () => dares().filter((r) => photoOf(r)?.path).reverse();
+// An answered dare stays on the Photo dare page, with its photo, until the one who sent it opens it (v343, his
+// pick: "Dare page until seen"); then it's only in the album. Seen is kept on this phone.
+const SEEN_KEY = "daily-us-dares-seen";
+const seenDares = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]")); } catch { return new Set(); } };
+function markDareSeen(id) {
+  const s = seenDares();
+  if (s.has(id)) return;
+  s.add(id);
+  saveLocal(SEEN_KEY, JSON.stringify([...s].slice(-300)));
+}
+const answeredForMe = () => album().filter((r) => r.started_by === state.userId && !seenDares().has(r.id));
 
 function row(action, e, title, small, extra = "") {
   return html`<button class="gm-row" data-action="${action}"${extra}><span class="gm-ic">${emojiArt(e)}</span>
@@ -100,7 +112,7 @@ function row(action, e, title, small, extra = "") {
 function showHome() {
   stopTimer();
   const turn = (k) => (roundTurn(k) ? "gm-turn" : "");
-  const waiting = forMe().length, pics = album().length;
+  const waiting = forMe().length + answeredForMe().length, pics = album().length;
   showSheet(html`<div class="sheet-head" data-naughty><button class="link" data-action="games">${icon("back", "‹")} Back</button>
       <b>Naughty ${emojiArt("🔥")}</b><button class="link strong" data-action="close-overlay">Done</button></div>
     <div class="games nt">
@@ -204,6 +216,9 @@ async function reload() {
 function showDares() {
   const name = esc(partnerName()), mine = dares().filter((r) => r.started_by === state.userId && !photoOf(r));
   showSheet(html`${head("Photo dare")}<div class="games rd nt" data-nt="dares" data-naughty-live="dares">
+    ${answeredForMe().map((r) => html`<button class="card nt-dare nt-answered" data-action="nt-photo" data-id="${r.id}" data-from="dares">
+      <small>${name} answered your dare · ${heatName(r.state?.naughty)}</small><b>${esc(dareText(r))}</b>
+      <img class="nt-answer" alt="" data-path="${esc(photoOf(r).path)}"><span class="muted small">Tap to open</span></button>`).joinHtml("")}
     ${forMe().map((r) => html`<div class="card nt-dare"><small>${name} dares you · ${heatName(r.state?.naughty)}</small><b>${esc(dareText(r))}</b>
       <label class="btn primary nt-snap">${icon("camera", "📷")} Answer with a photo<input class="file" type="file" accept="image/*"
         data-dare-pic data-id="${r.id}"></label></div>`).joinHtml("")}
@@ -261,6 +276,7 @@ function showAlbum() {
 function showPhoto(id) {
   const r = album().find((x) => x.id === id);
   if (!r || !inside()) { showAlbum(); return; }
+  if (r.started_by === state.userId) markDareSeen(r.id); // opened: from now on it's in the album only
   const by = (state.rounds?.events || []).find((e) => e.round_id === r.id && e.kind === "found")?.user_id;
   showSheet(html`${head("Naughty album", "nt-album")}<div class="games rd nt" data-nt="photo">
     <img class="nt-big" alt="" data-path="${esc(photoOf(r).path)}">
