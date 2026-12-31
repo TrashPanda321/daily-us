@@ -39,7 +39,7 @@ import org.json.JSONObject;
 final class Bridge implements WebViewCompat.WebMessageListener {
   /** What this app can do, by name (app 2.8 on): the page asks for these instead of guessing from the version. The same
    *  names as APP_FEATURES in js/app/native.js (a phone test keeps the two in step). */
-  static final String[] FEATURES = {"twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick"};
+  static final String[] FEATURES = {"twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick", "photoChooser"};
 
   interface Done { void done(String result); }
 
