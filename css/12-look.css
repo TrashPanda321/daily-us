@@ -40,6 +40,9 @@
 .ic.ic4[data-i="3"] { background-position: 100% 0; }
 :root[data-look-icons="pink"] .ic.ic4 { background-image: url(../art/icons4-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic4 { background-image: url(../art/icons4-satin.webp); }
+/* the keyboard's keys (v350): shift, delete, enter, globe (art/icons6-*.webp: one row, side by side) */
+:root[data-look-icons="pink"] .ic.ic6 { background-image: url(../art/icons6-pink.webp); }
+:root[data-look-icons="satin"] .ic.ic6 { background-image: url(../art/icons6-satin.webp); }
 :root[data-look-icons="pink"] .ic.ic5 { background-image: url(../art/icons5-pink.webp); }
 :root[data-look-icons="satin"] .ic.ic5 { background-image: url(../art/icons5-satin.webp); }
 .ic.ic5 { width: .95em; height: .95em; vertical-align: -.12em; background-size: 500% 100%; }

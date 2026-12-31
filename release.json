@@ -1,5 +1,5 @@
 {
-  "version": 349,
-  "changed": "Keyboard: script capitals fit inside their keys, and a Preview button in Settings → Look → Keyboard to try it.",
+  "version": 350,
+  "changed": "Keyboard: letters centered in their keys, painted shift, delete, enter and globe keys in the app's style, and a mic key for voice typing where the phone allows it (iPhone).",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

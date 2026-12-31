@@ -8,6 +8,7 @@ import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logged } from "./errors.js";
 import { setHTML } from "./patch.js";
+import { icon } from "../features/look.js";
 
 export const KB_KEY = "daily-us-keyboard";
 export const KB_STYLES = [["phone", "Phone keyboard"], ["satin", "Satin gold"], ["rose", "Rose"], ["glass", "Glass"]];
@@ -103,16 +104,19 @@ function rowsFor() {
     let recent = []; try { recent = JSON.parse(localStorage.getItem(EMOJI_KEY)) || []; } catch { /* none yet */ }
     const list = [...new Set([...recent, ...EMOJI])].slice(0, 40);
     return html`<div class="ukb-emoji">${list.map((e) => keyBtn(`emoji:${e}`, e, "ukb-e")).joinHtml("")}</div>
-      <div class="ukb-row">${keyBtn("abc", "ABC", "w")}${keyBtn(" ", "space", "sp")}${keyBtn("del", "⌫", "w")}</div>`;
+      <div class="ukb-row">${keyBtn("abc", "ABC", "w")}${keyBtn(" ", "space", "sp")}${keyBtn("del", icon("delete", "⌫"), "w")}</div>`;
   }
   const set = layer === "123" ? NUMS : layer === "sym" ? SYMS : ROWS;
   const up = shift || caps;
   const letters = (s) => [...s].map((c) => keyBtn(c, layer === "abc" && up ? c.toUpperCase() : c)).joinHtml("");
-  const left = layer === "abc" ? keyBtn("shift", caps ? "⇪" : "⇧", `w${up ? " on" : ""}`) : keyBtn(layer === "123" ? "sym" : "123", layer === "123" ? "#+=" : "123", "w");
+  const left = layer === "abc"
+    ? keyBtn("shift", icon("shift", caps ? "⇪" : "⇧"), `w${up ? " on" : ""}${caps ? " caps" : ""}`)
+    : keyBtn(layer === "123" ? "sym" : "123", layer === "123" ? "#+=" : "123", "w");
   return html`<div class="ukb-row">${letters(set[0])}</div><div class="ukb-row">${letters(set[1])}</div>
-    <div class="ukb-row">${left}${letters(set[2])}${keyBtn("del", "⌫", "w")}</div>
+    <div class="ukb-row">${left}${letters(set[2])}${keyBtn("del", icon("delete", "⌫"), "w")}</div>
     <div class="ukb-row">${keyBtn(layer === "abc" ? "123" : "abc", layer === "abc" ? "123" : "ABC", "w")}${keyBtn("emoji", "😊", "w")}${
-      keyBtn("phone", "🌐", "w")}${keyBtn(" ", "space", "sp")}${keyBtn("enter", "⏎", "w hot")}</div>`;
+      keyBtn("phone", icon("globe", "🌐"), "w")}${keyBtn(" ", "space", "sp")}${canTalk() ? keyBtn("mic", icon("mic", "🎙️"), "w") : ""}${
+      keyBtn("enter", icon("enter", "⏎"), "w hot")}</div>`;
 }
 function bar() {
   if (fix) return html`<button type="button" class="ukb-s undo" data-s="undo">“${fix.from}”</button>`;
@@ -149,6 +153,27 @@ function hide() {
   if (panel) panel.hidden = true;
   document.body.classList.remove("kb-open");
   field = null; fix = null; layer = "abc";
+}
+
+// ---------- voice (his ask: "Don't forget microphone"): the phone's own speech-to-text, where the browser offers it ----------
+const Talk = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+export const canTalk = () => !!Talk();
+let talking = null;
+function talk() {
+  if (talking) { talking.stop(); return; }
+  const r = new (Talk())();
+  r.lang = navigator.language || "en-US"; r.interimResults = false; r.continuous = false;
+  r.onresult = (ev) => {
+    const said = [...ev.results].map((x) => x[0].transcript).join(" ").trim();
+    if (!said || !field) return;
+    const before = field.value.slice(0, field.selectionStart ?? field.value.length);
+    put(`${before && !/\s$/.test(before) ? " " : ""}${shift ? said[0].toUpperCase() + said.slice(1) : said}`);
+    autoShift(); draw();
+  };
+  r.onend = () => { talking = null; panel?.classList.remove("talking"); };
+  r.onerror = logged("keyboard: voice");
+  talking = r; panel?.classList.add("talking");
+  try { r.start(); } catch (e) { talking = null; panel?.classList.remove("talking"); logged("keyboard: voice start")(e); }
 }
 
 // ---------- typing ----------
@@ -188,6 +213,7 @@ function press(k) {
   }
   if (k === "123" || k === "abc" || k === "sym" || k === "emoji") { layer = k; draw(); return; }
   if (k === "phone") { usePhone(); return; }
+  if (k === "mic") { talk(); return; }
   if (k === "del") {
     fix = null;
     const s = field.selectionStart, e = field.selectionEnd;

@@ -42,10 +42,30 @@ section("keyboard", async ({ ctx, t, base }) => {
   await tab("chat");
   await page.tap("#chat-input"); await page.waitForTimeout(300);
   const fit = await page.$$eval(".ukb .ukb-k:not(.w):not(.sp)", (ks) => ks.filter((k) => k.scrollWidth > k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1).map((k) => k.dataset.k));
+  // his photo: "They're still not centered right" (script capitals sat 3px high, 2px right); measured from each letter's ink
+  const off = await page.evaluate(() => {
+    const ds = [...document.querySelectorAll(".ukb .ukb-k:not(.w):not(.sp)")].map((k) => {
+      const cs = getComputedStyle(k), rc = k.getBoundingClientRect(), g = document.createElement("canvas").getContext("2d");
+      g.font = `${cs.fontSize} ${cs.fontFamily}`;
+      const range = document.createRange(); range.selectNodeContents(k); const tr = range.getBoundingClientRect(), m = g.measureText(k.textContent);
+      const x = tr.left - rc.left + (tr.width - m.width) / 2 + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 - rc.width / 2;
+      const base = tr.top - rc.top + (tr.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+      const y = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2 - rc.height / 2;
+      return [x, y];
+    });
+    return [ds.reduce((s, d) => s + d[0], 0) / ds.length, ds.reduce((s, d) => s + d[1], 0) / ds.length].map((v) => Math.round(v * 10) / 10);
+  });
+  t("capitals sit in the middle of their keys (within 1.5px on average)", Math.abs(off[0]) <= 1.5 && Math.abs(off[1]) <= 1.5, JSON.stringify(off));
   t("capitals (a new message starts with one) fit inside their keys", await page.evaluate(() => document.querySelector(".ukb").classList.contains("up")) && fit.length === 0, fit.join());
   const look = await page.evaluate(() => ({ cls: document.querySelector(".ukb")?.className, mode: document.querySelector("#chat-input").getAttribute("inputmode"),
     keyFont: getComputedStyle(document.querySelector(".ukb [data-k=q]")).fontFamily, boxFont: getComputedStyle(document.querySelector("#chat-input")).fontFamily }));
   t("Satin gold comes up in the chat box, and the phone's keyboard is kept away (inputmode none)", (await shown()) && /ukb-satin/.test(look.cls) && look.mode === "none", JSON.stringify(look));
+  t("shift, delete, enter and the globe are the app's painted icons (his ask: \"We need to make some\")", await page.evaluate(async () => {
+    const { setLook } = await import("/js/features/look.js"); setLook("icons", "satin");
+    (await import("/js/app/keyboard.js")).applyKbStyle();
+    document.querySelector("#chat-input").dispatchEvent(new Event("input", { bubbles: true }));
+    return ["shift", "del", "enter", "phone"].every((k) => document.querySelector(`.ukb [data-k=${k}] .ic.ic6`))
+      && (!(window.SpeechRecognition || window.webkitSpeechRecognition) || !!document.querySelector(".ukb [data-k=mic] .ic")); }));
   t("the keys and what she types are in script", /Great Vibes/.test(look.keyFont) && /Great Vibes/.test(look.boxFont), JSON.stringify(look));
 
   // typing: a capital to start, delete, the next word in lower case

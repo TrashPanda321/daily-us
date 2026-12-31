@@ -18,7 +18,12 @@
   font: 30px/1 "Great Vibes", cursive; cursor: pointer; overflow: hidden; white-space: nowrap;
 }
 /* script capitals are much wider than their keys: smaller, and kept inside (his photos, v349) */
-.ukb.up .ukb-k:not(.w):not(.sp) { font-size: 16px; }
+.ukb.up .ukb-k:not(.w):not(.sp) { font-size: 16px; padding: 6px 4px 0 0; }
+/* script letters sit a little right of their middle: nudged to look centered (measured, v350; his photo "still not centered right") */
+.ukb:not(.up) .ukb-k:not(.w):not(.sp) { padding-right: 2px; }
+/* the painted keys: shift, delete, enter, globe, mic */
+.ukb-k .ic { font-size: 26px; }
+.ukb-k.w .ic.ic6, .ukb-k .ic.sprite { width: 1em; height: 1em; }
 .ukb-k.w { flex: 1.45 1 0; max-width: 56px; font-size: 24px; }
 .ukb-k.sp { flex: 5 1 0; max-width: none; font-size: 24px; }
 .ukb-k:active { transform: translateY(1px); filter: brightness(1.25); }
@@ -64,3 +69,5 @@ body.kb-open .sheet { bottom: var(--kb-h, 300px); padding-bottom: 12px; border-r
 .kb-pick small { font-size: 11px; color: var(--muted); }
 .kb-preview-btn { margin-top: 10px; }
 .kb-try { width: 100%; box-sizing: border-box; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 12px 14px; }
+.ukb.talking [data-k=mic] { animation: ukb-talk 1s ease-in-out infinite; }
+@keyframes ukb-talk { 50% { filter: brightness(1.6); transform: scale(1.06); } }

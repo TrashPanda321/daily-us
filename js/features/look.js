@@ -32,6 +32,8 @@ const ICONS3 = ["scroll", "puzzle", "flower", "marker", "bulb", "eraser"];
 const ICONS4 = ["back", "chev", "send", "grip"];
 // Check, close, play, stop and pause (art/icons5-*.webp: one row, side by side).
 const ICONS5 = ["check", "close", "play", "stop", "pause"];
+// The keyboard's keys (art/icons6-*.webp: one row, side by side; v350).
+const ICONS6 = ["shift", "delete", "enter", "globe"];
 // Emoji art for the daily questions, moods and stickers (art/emoji-*.webp: 10 across, 8 down, read across).
 const EMOJI = [
   "😊", "🤩", "😌", "😴", "🥲", "😤", "🤒", "🥳", "😎", "🤯",
@@ -133,7 +135,7 @@ export function icon(name, emoji) {
   }
   return emoji;
 }
-const ICON_SHEETS = [[ICONS, "ic sprite"], [ICONS2, "ic ic2 sprite"], [ICONS3, "ic ic3"], [ICONS4, "ic ic4"], [ICONS5, "ic ic4 ic5"]];
+const ICON_SHEETS = [[ICONS, "ic sprite"], [ICONS2, "ic ic2 sprite"], [ICONS3, "ic ic3"], [ICONS4, "ic ic4"], [ICONS5, "ic ic4 ic5"], [ICONS6, "ic ic4 ic6"]];
 
 // A reaction's picture, or its emoji when reactions are plain. Pass a style to show someone else's pick.
 export function reactArt(emoji, style = null) {
