@@ -1,5 +1,5 @@
 {
-  "version": 353,
-  "changed": "Keyboard: every letter is measured on the phone and centered in its key (the iPhone drew capitals low); wide capitals fit inside.",
+  "version": 354,
+  "changed": "Keyboard: letters on one writing line, centered in the keys by measuring them on the phone; all capitals one size. Checks: the fresh reload check waits for slow runs; keyboard taps lift.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

@@ -37,7 +37,10 @@ section("fresh", async ({ ctx, page, t, go, base }) => {
   // a newer version is out: the phone reloads for it, once, and says so in the Problem log
   await ctx.route(/release\.json/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 99999, changed: "test" }) }));
   await page.evaluate(async () => { (await import("/js/app/fresh.js")).updateIfNewer("a check"); });
-  await page.waitForTimeout(1500);
+  // wait up to 10 s for the reload: it takes ~0.6 s alone, ~1 s with two runs at once, and passed the old fixed 1.5 s
+  // with three at once in a ship (flaky in v352 and v353, "loads 0"); then a moment more to see it happens only once
+  for (let i = 0; i < 50 && loads < 1; i++) await page.waitForTimeout(200);
+  await page.waitForTimeout(500);
   t("a newer version is out: the phone reloads for it", loads === 1, `loads ${loads}`);
   let noted = false; // the Problem log line is sent a moment after the reload
   for (let i = 0; i < 12 && !noted; i++) {
