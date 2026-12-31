@@ -1,5 +1,5 @@
 {
-  "version": 341,
-  "changed": "Photos on her Android: every photo box now offers Camera and Album (the app opened only one before), the photo always lands in the box she tapped (picked the several-photo way that works there), a photo dare's screen stays open while she picks, and 'No photo came back' shows instead of nothing. Every pick's steps go to the Problem log. The unlock crash (lock.js:193) is fixed.",
+  "version": 342,
+  "changed": "Photos on her Android (with app 2.8): a photo picked for a photo dare was dropped because the Naughty screen closed when the camera/gallery opened. Now any tap on a photo box marks the pick, so nothing closes, reloads or redraws the screen while she's in the camera or gallery, and a box that went away meanwhile still gets her photo.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

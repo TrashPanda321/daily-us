@@ -57,8 +57,33 @@ function arrived(input) {
     keep.forEach((f) => dt.items.add(f));
     box.files = dt.files;
   } catch (e) { note("photo: couldn't hand it over", e?.message || e); toast("Couldn't add that photo. Try again."); return; }
-  if (!box.isConnected) note("photo: box gone", boxName(box));
+  deliver(box);
+}
+
+/** The box's own section code gets the photo, even if its screen was redrawn or closed meanwhile (v342): a box no
+ *  longer on the page is put back, hidden, just long enough for the page's change handler to see it. */
+function deliver(box) {
+  if (!box.isConnected) {
+    note("photo: box was gone", boxName(box));
+    const hold = document.createElement("div");
+    hold.hidden = true;
+    hold.append(box);
+    document.body.append(hold);
+    setTimeout(() => hold.remove(), 60e3);
+  }
   box.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** App 2.8 (its own sheet) and video boxes: mark the pick, and catch the photo on the box itself in case its screen
+ *  went away while the camera or gallery was open. */
+function watch(box, how) {
+  picking = { box: boxName(box), how, at: Date.now() };
+  box.addEventListener("change", (ev) => {
+    picking = null;
+    if (box.isConnected) return; // on the page: the page's own handler takes it as usual
+    ev.stopImmediatePropagation();
+    deliver(box);
+  }, { once: true });
 }
 
 if (inApp && android) {
@@ -68,8 +93,8 @@ if (inApp && android) {
     if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
     const src = input.closest(".pick-src"), choice = input.closest(".take-choice");
     if (src || choice) { picking = { box: src ? boxName(target) : boxName(input), how: input.dataset.src || "sheet", at: Date.now() }; return; }
-    if (!/image/.test(input.accept || "")) return; // video-only boxes keep their own camera
-    if (appHas("photoChooser")) return; // app 2.8 shows its own Camera + Gallery sheet for every box
+    if (!/image/.test(input.accept || "")) { watch(input, "video"); return; } // video-only boxes keep their own camera
+    if (appHas("photoChooser")) { watch(input, "app"); return; } // app 2.8 shows its own Camera + Gallery sheet
     ev.preventDefault();
     open(input);
   }, true);

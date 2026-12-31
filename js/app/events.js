@@ -1,5 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Every tap, change and form in the app, routed to the code that handles it.
+import { isPicking } from "./photo-source.js";
 import { checkAppUpdate } from "./update.js";
 import { widgetChange } from "./widget-settings.js";
 import { THEMES, activeHoliday, applyTheme, setHolidayAuto, shownTheme } from "../features/daily.js";
@@ -420,7 +421,7 @@ document.addEventListener("visibilitychange", () => {
     if (viewer && revealed.size) { revealed.clear(); renderViewer(); } // blurred photos hide again
     if (commentsOpen.size) { commentsOpen.clear(); refreshOpenViews(); } // hidden comments blur again
     const smoke = hideShadows(), peeks = clearPeeks();
-    if (smoke || peeks) render(); // the smoke comes back over shadow messages, and peeked photos blur again
+    if (smoke || peeks) render(isPicking() ? { quiet: true } : undefined); // smoke back, peeks blur again; mid-pick the photo boxes stay (v342)
     return;
   }
   if (state.tab === "chat") readThisVisit.clear();
