@@ -53,7 +53,10 @@ public class MainActivity extends ComponentActivity {
   private Bridge bridge;
   private View offline;
   private ValueCallback<Uri[]> picking;
+  private WebChromeClient.FileChooserParams pickParams;
+  private boolean pickVideo, cameraAsked;
   private Uri cameraShot;
+  private File cameraFile;
   private PermissionRequest mediaAsk;
   private GeolocationPermissions.Callback placeAsk;
   private String placeOrigin;
@@ -206,22 +209,23 @@ public class MainActivity extends ComponentActivity {
     @Override public android.graphics.Bitmap getDefaultVideoPoster() {
       return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
     }
-    /** Picking a photo or taking one ("capture" boxes open the camera straight away). */
+    /** Every photo or video box (app 2.8): one Android sheet with the camera AND the gallery/files together, whatever
+     *  the box asked for. Before 2.8 a "capture" box opened only the camera (and nothing at all once the camera was
+     *  refused) and every other box only the upload screen. */
     @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
       if (picking != null) picking.onReceiveValue(null);
       picking = cb;
-      cameraShot = null;
-      boolean images = false;
-      for (String a : p.getAcceptTypes()) if (a.startsWith("image")) images = true;
-      if (p.isCaptureEnabled() && images) {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.CAMERA}, ASK_CAMERA); return true; }
-        takePhoto();
+      pickParams = p;
+      cameraShot = null; cameraFile = null;
+      pickVideo = true;
+      for (String a : p.getAcceptTypes()) if (a.isEmpty() || a.startsWith("image")) pickVideo = false;
+      pickLog("opened a " + (pickVideo ? "video" : "photo") + " box" + (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE ? " (several)" : " (one)"));
+      if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED && !cameraAsked) {
+        cameraAsked = true;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, ASK_CAMERA);
         return true;
       }
-      Intent pick = p.createIntent();
-      if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-      try { startActivityForResult(pick, PICK); }
-      catch (ActivityNotFoundException e) { picking = null; return false; }
+      openPicker();
       return true;
     }
 
@@ -252,28 +256,79 @@ public class MainActivity extends ComponentActivity {
 
   private static String stripSlash(String s) { return s.endsWith("/") ? s.substring(0, s.length() - 1) : s; }
 
-  private void takePhoto() {
+  /** The sheet: the gallery/files, plus the camera when it's allowed. */
+  private void openPicker() {
+    if (picking == null || pickParams == null) return;
+    Intent gallery = pickParams.createIntent();
+    if (pickParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+    List<Intent> cameras = new ArrayList<>();
+    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+      Intent cam = cameraIntent();
+      if (cam != null) cameras.add(cam);
+    }
+    Intent sheet = Intent.createChooser(gallery, pickVideo ? "Add a video" : "Add a photo");
+    sheet.putExtra(Intent.EXTRA_INITIAL_INTENTS, cameras.toArray(new Intent[0]));
+    pickLog(cameras.isEmpty() ? "showing the gallery (camera not allowed)" : "showing camera and gallery");
+    try { startActivityForResult(sheet, PICK); }
+    catch (ActivityNotFoundException e) { finishPick(null, "no gallery or camera on this phone"); }
+  }
+
+  /** The camera, saving the photo into the app's own folder (a video comes back on its own). Null if it can't. */
+  private Intent cameraIntent() {
+    if (pickVideo) return new Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_DURATION_LIMIT, 30);
     try {
       File dir = new File(getCacheDir(), "camera");
       if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("no room");
-      File f = File.createTempFile("shot", ".jpg", dir);
-      cameraShot = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+      cameraFile = File.createTempFile("shot", ".jpg", dir);
+      cameraShot = FileProvider.getUriForFile(this, getPackageName() + ".files", cameraFile);
       Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, cameraShot)
           .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      startActivityForResult(i, PICK);
+      i.setClipData(android.content.ClipData.newRawUri("", cameraShot)); // the camera may write there, also from the sheet
+      return i;
     } catch (Exception e) {
-      if (picking != null) picking.onReceiveValue(null);
-      picking = null;
+      cameraShot = null; cameraFile = null;
+      pickLog("camera unavailable: " + e.getMessage());
+      return null;
     }
+  }
+
+  /** Hands the pick to the page (one for a one-photo box), and says what came back in the Problem log. */
+  private void finishPick(Uri[] got, String why) {
+    if (got != null && pickParams != null && pickParams.getMode() != WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE && got.length > 1)
+      got = new Uri[]{got[0]};
+    pickLog(got != null ? "came back with " + got.length : "came back with nothing" + (why != null ? " (" + why + ")" : ""));
+    if (picking != null) picking.onReceiveValue(got);
+    picking = null; pickParams = null;
+  }
+
+  /** A step of a pick, for the page's Problem log. */
+  private void pickLog(String what) {
+    if (web != null) web.evaluateJavascript("dispatchEvent(new CustomEvent('dailyus-pick',{detail:" + org.json.JSONObject.quote(what) + "}))", null);
+  }
+
+  /** Camera refused for good: say so, with a way to turn it on; the gallery still opens. */
+  private void cameraOff() {
+    new android.app.AlertDialog.Builder(this)
+        .setTitle("The camera is off for The Daily Us")
+        .setMessage("To take photos in the app, turn on Camera in its settings. You can still pick from your gallery.")
+        .setPositiveButton("Open settings", (d, w) -> {
+          finishPick(null, "camera off, opened settings");
+          startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        })
+        .setNegativeButton("Gallery", (d, w) -> openPicker())
+        .setOnCancelListener((d) -> openPicker())
+        .show();
   }
 
   @Override protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
     if (code != PICK || picking == null) return;
     Uri[] got = null;
-    if (result == RESULT_OK) got = cameraShot != null ? new Uri[]{cameraShot} : picked(data);
-    picking.onReceiveValue(got);
-    picking = null;
+    if (result == RESULT_OK) {
+      got = picked(data);
+      if (got == null && cameraShot != null && cameraFile != null && cameraFile.length() > 0) got = new Uri[]{cameraShot}; // the camera's photo
+    }
+    finishPick(got, result == RESULT_OK ? null : "cancelled");
   }
 
   /** What was picked: several (the photo picker hands those back as a list, ClipData, which parseResult ignores, so
@@ -299,7 +354,10 @@ public class MainActivity extends ComponentActivity {
       for (int r : results) some |= r == PackageManager.PERMISSION_GRANTED;
       placeAsk.invoke(placeOrigin, some, false); placeAsk = null;
     }
-    if (code == ASK_CAMERA && picking != null) { if (all) takePhoto(); else { picking.onReceiveValue(null); picking = null; } }
+    if (code == ASK_CAMERA && picking != null) {
+      pickLog(all ? "camera allowed" : "camera refused");
+      if (all || shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openPicker(); else cameraOff();
+    }
   }
 
   private void askForNotifications() {
