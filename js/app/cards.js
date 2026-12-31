@@ -35,6 +35,7 @@ export function onThisDayCard() {
   const shown = (d, uid) => entries(d)[uid === state.userId ? "mine" : "theirs"] || extrasOf(d, uid).find((e) => e.path && !e.video_path);
   const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d) || state.extras.some((e) => e.day === d && e.path && !e.video_path));
   if (!hits.length) return "";
+  hits.reverse(); // newest first: A week ago on the left, then A month ago (v347, his ask: "Switch sides with a month ago and a week ago")
   return html`<section class="card otd"><b>On this day</b>
     <div class="otd-row">${hits.map((h) => {
       const pics = [shown(h.day, state.userId), shown(h.day, partner()?.user_id)].filter(Boolean); // a photo from each of you, side by side

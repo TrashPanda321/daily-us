@@ -80,6 +80,11 @@ section("memories", async ({ page, t, go, db }) => {
     const after = String(onThisDayCard());
     return { before: before.includes("A month ago"), after: after.includes("A month ago") && after.includes("otd-x.jpg") };
   });
+  t("On this day: A week ago on the left, A month ago on the right (his ask)", await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { addRow } = await import("/js/app/store.js"), { onThisDayCard } = await import("/js/app/cards.js");
+    for (const n of [7, 28]) { const d = new Date(); d.setDate(d.getDate() - n);
+      addRow("photos", { id: `otd-${n}`, user_id: state.userId, day: d.toLocaleDateString("en-CA"), path: `${state.userId}/otd-${n}.jpg`, created_at: d.toISOString() }); }
+    const c = String(onThisDayCard()); return c.indexOf("A week ago") >= 0 && c.indexOf("A week ago") < c.indexOf("A month ago"); }));
   t("On this day: photos added to a day count (\"I went back and added photos\")", !otd.before && otd.after, JSON.stringify(otd));
   t("a past day you haven't posted on: the main-photo box and \"Add photos or videos to this day\" (several, videos too)",
     !noPost.had && noPost.past && noPost.mainBox && noPost.add && noPost.several && noPost.video, JSON.stringify(noPost));
