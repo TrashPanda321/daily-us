@@ -59,6 +59,30 @@ section("memories", async ({ page, t, go, db }) => {
     const first = document.querySelector("#overlay .sheet-scroll")?.firstElementChild;
     const ok = !!first && first.classList.contains("day-add") && document.querySelectorAll("#overlay .add-more").length === 1;
     (await import("/js/app/compose.js")).closeOverlay(); return ok; }));
+  // his ask: "I can't upload multiple photos" / "It just doesn't show videos" (a past day he hadn't posted on: only the one-photo box)
+  const noPost = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { today } = await import("/js/app/helpers.js");
+    let d = new Date(); d.setDate(d.getDate() - 40);
+    const day = d.toLocaleDateString("en-CA");
+    const had = state.photos.some((p) => p.day === day && p.user_id === state.userId);
+    (await import("/js/app/day.js")).openDay(day); await new Promise((r) => setTimeout(r, 300));
+    const add = document.querySelector("#overlay .day-add input[type=file]");
+    const out = { had, past: day < today(), mainBox: !!document.querySelector("#overlay .tile-add input[data-pick]"), add: !!add,
+      several: !!add?.multiple, video: /video/.test(add?.accept || "") };
+    (await import("/js/app/compose.js")).closeOverlay(); return out;
+  });
+  const otd = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { addRow } = await import("/js/app/store.js"), { onThisDayCard } = await import("/js/app/cards.js");
+    const d = new Date(); d.setDate(d.getDate() - 28); const day = d.toLocaleDateString("en-CA");
+    state.photos = state.photos.filter((p) => p.day !== day); state.extras = state.extras.filter((e) => e.day !== day);
+    const before = String(onThisDayCard());
+    addRow("extras", { id: "otd-x", user_id: state.userId, day, path: `${state.userId}/otd-x.jpg`, created_at: d.toISOString() });
+    const after = String(onThisDayCard());
+    return { before: before.includes("A month ago"), after: after.includes("A month ago") && after.includes("otd-x.jpg") };
+  });
+  t("On this day: photos added to a day count (\"I went back and added photos\")", !otd.before && otd.after, JSON.stringify(otd));
+  t("a past day you haven't posted on: the main-photo box and \"Add photos or videos to this day\" (several, videos too)",
+    !noPost.had && noPost.past && noPost.mainBox && noPost.add && noPost.several && noPost.video, JSON.stringify(noPost));
   await page.evaluate(async () => { // a few chat messages and a love note from earlier this year, for the review
     const { addRow } = await import("/js/app/store.js"); const { state } = await import("/js/app/state.js");
     const y = new Date().getFullYear(), them = state.members.find((m) => m.user_id !== state.userId).user_id;

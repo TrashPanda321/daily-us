@@ -2,7 +2,7 @@
 // Today's cards: question of the day, on this day, countdowns and milestones.
 import { bestStreak, daysUntil, eventMilestones, milestones, onThisDay } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
-import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
+import { entries, extrasOf, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
 import { moodsOf } from "./checkin.js";
 import { HOLIDAYS } from "../features/frames.js";
@@ -31,12 +31,13 @@ export function questionCard() {
 
 // ---------- on this day ----------
 export function onThisDayCard() {
-  const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d));
+  // photos added to a day count too, not only the main ones (v345, his ask: "I went back and added photos")
+  const shown = (d, uid) => entries(d)[uid === state.userId ? "mine" : "theirs"] || extrasOf(d, uid).find((e) => e.path && !e.video_path);
+  const hits = onThisDay(today(), (d) => state.photos.some((p) => p.day === d) || state.extras.some((e) => e.day === d && e.path && !e.video_path));
   if (!hits.length) return "";
   return html`<section class="card otd"><b>On this day</b>
     <div class="otd-row">${hits.map((h) => {
-      const { mine, theirs } = entries(h.day);
-      const pics = [mine, theirs].filter(Boolean); // a photo from each of you, side by side
+      const pics = [shown(h.day, state.userId), shown(h.day, partner()?.user_id)].filter(Boolean); // a photo from each of you, side by side
       return html`<button class="otd-item${pics.length > 1 ? " two" : ""}" data-action="open-day" data-day="${h.day}">
         <div class="otd-pics">${pics.map((ph) => html`<div class="otd-img"><img
             alt="" data-path="${esc(ph.path)}" ${imageUrls.get(ph.path) ? html`src="${imageUrls.get(ph.path)}"` : ""}></div>`).joinHtml("")}</div>

@@ -181,14 +181,16 @@ export function openDay(day, back, scroll = 0) {
              data-user="${userId}" data-id="${e.id}"${isMine ? holdAttr(day) : ""}`)).joinHtml("")}</div>`) : ""}
     </section>`;
   };
+  // "Add photos or videos to this day" shows on every day, also before your own photo for it (v345, his pick "Both buttons":
+  // the main-photo box takes one photo only, so before this there was no way to add several or a video to that day)
   openOverlay(html`
     <div class="sheet-head">${backTo
       ? html`<button class="link" data-action="day-back">${icon("back", "‹")} Back</button>`
       : html`<span></span>`}<b>${esc(dayTitle(day))}</b><button
         class="link" data-action="close-overlay">Done</button></div>
-    <div class="sheet-scroll">${mine || day >= today() ? html`<label class="btn small add-more day-add ${state.adding ? "disabled" : ""}">${icon("plus",
+    <div class="sheet-scroll">${html`<label class="btn small add-more day-add ${state.adding ? "disabled" : ""}">${icon("plus",
       "➕")} Add photos or videos to this day<input class="file" type="file" accept="${extraAccept()}" ${pickSeveral() ? "multiple" : ""}
-        data-pick-extra data-day="${day}"></label>` : ""}<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
+        data-pick-extra data-day="${day}"></label>`}<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>${
       slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
       dayItems(day).length ? saveDayButton(day) : ""}${
       dayNoteCard(day)}${
