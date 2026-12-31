@@ -1,5 +1,5 @@
 {
-  "version": 350,
-  "changed": "Keyboard: letters centered in their keys, painted shift, delete, enter and globe keys in the app's style, and a mic key for voice typing where the phone allows it (iPhone).",
+  "version": 351,
+  "changed": "Games: the last move in Four in a row and Tic-tac-toe shows as a soft, still glow instead of a pulsing ring.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

@@ -36,6 +36,10 @@ section("games", async ({ page, t, go }) => {
   t("Four in a row: the last move is marked (the piece that just dropped, bottom of column 4)", await page.evaluate(() => {
     const last = [...document.querySelectorAll("#overlay .rd-slot.rd-last")], all = [...document.querySelectorAll("#overlay .rd-slot")];
     return last.length === 1 && all.indexOf(last[0]) === 38 && !!last[0].innerHTML.trim(); }));
+  // his pick "Soft glow": a still glow behind the piece, not a pulsing ring
+  t("the last move glows softly: no ring, no pulsing", await page.evaluate(() => {
+    const cs = getComputedStyle(document.querySelector("#overlay .rd-slot.rd-last"));
+    return cs.animationName === "none" && !/0px 0px 0px [1-9]/.test(cs.boxShadow) && cs.backgroundImage.includes("radial-gradient"); }));
   t("Tic-tac-toe: the last move is marked too", await page.evaluate(async () => {
     const { board } = await import("/js/app/boards.js"), { state } = await import("/js/app/state.js");
     const r = { id: "t-last", kind: "ttt", started_by: state.userId }, ev = (i, n) => ({ round_id: "t-last", kind: "move", data: { i }, created_at: `2027-01-01T00:00:0${n}Z` });
