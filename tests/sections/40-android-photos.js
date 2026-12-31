@@ -28,13 +28,11 @@ section("android-photos", async ({ ctx, t, img, base }) => {
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   await page.waitForTimeout(4600);
   t("her Android: back from the camera with nothing says so", /No photo came back/.test(await page.$eval("#toast", (e) => e.textContent).catch(() => "")));
-  // "New from": nothing of hers for a day you haven't posted
+  // "New from": nothing of hers for today until you've posted (the post-first rule)
   const shown = await page.evaluate(async () => {
-    const { state } = await import("/js/app/state.js"), nh = await import("/js/app/new-hearts.js");
-    const them = state.members.find((m) => m.user_id !== state.userId).user_id;
-    const mineDays = new Set(state.photos.filter((p) => p.user_id === state.userId).map((p) => p.day));
-    return nh.newItems().filter((x) => x.user_id === them && !mineDays.has(x.day)).length;
+    const { state } = await import("/js/app/state.js"), nh = await import("/js/app/new-hearts.js"), h = await import("/js/app/helpers.js");
+    return nh.newItems().filter((x) => h.isHidden(x)).length;
   });
-  t("\"New from\" shows nothing of hers for a day you haven't posted", shown === 0, `${shown} shown`);
+  t("\"New from\" shows nothing of hers for today before you've posted", shown === 0, `${shown} shown`);
   await app.close();
 });

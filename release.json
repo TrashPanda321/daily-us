@@ -1,5 +1,5 @@
 {
   "version": 341,
-  "changed": "Photos on her Android: every photo box now offers Camera and Album (the app opened only one before), the photo always lands in the box she tapped (picked the several-photo way that works there), a photo dare's screen stays open while she picks, and 'No photo came back' shows instead of nothing. Every pick's steps go to the Problem log. 'New from' waits until you've posted that day. The unlock crash (lock.js:193) is fixed.",
+  "changed": "Photos on her Android: every photo box now offers Camera and Album (the app opened only one before), the photo always lands in the box she tapped (picked the several-photo way that works there), a photo dare's screen stays open while she picks, and 'No photo came back' shows instead of nothing. Every pick's steps go to the Problem log. The unlock crash (lock.js:193) is fixed.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

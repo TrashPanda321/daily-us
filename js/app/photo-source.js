@@ -69,6 +69,7 @@ if (inApp && android) {
     const src = input.closest(".pick-src"), choice = input.closest(".take-choice");
     if (src || choice) { picking = { box: src ? boxName(target) : boxName(input), how: input.dataset.src || "sheet", at: Date.now() }; return; }
     if (!/image/.test(input.accept || "")) return; // video-only boxes keep their own camera
+    if (appHas("photoChooser")) return; // app 2.8 shows its own Camera + Gallery sheet for every box
     ev.preventDefault();
     open(input);
   }, true);
@@ -80,6 +81,8 @@ if (inApp && android) {
     ev.stopImmediatePropagation();
     arrived(ev.target);
   }, true);
+  // app 2.8 says what its own sheet did
+  addEventListener("dailyus-pick", (e) => note("photo (app)", String(e.detail || "").slice(0, 200)));
   // back from the camera or album with nothing: say so (Android gives no sign otherwise)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !picking) return;

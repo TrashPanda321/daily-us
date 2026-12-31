@@ -2,7 +2,7 @@
 // The little hearts on things from your partner you haven't opened yet.
 import { patchElement, replaceHTML } from "./patch.js";
 import { state } from "./state.js";
-import { entries, esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
+import { esc, isHidden, itemsOf, partner, partnerName } from "./helpers.js";
 import { tabBar, thumb } from "./views.js";
 import { hydrateImages } from "./media.js";
 import { onMarks, pushMarks } from "./marks.js";
@@ -42,8 +42,7 @@ export function newItems() {
   if (!p) return [];
   return [...state.photos.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "main" })),
           ...state.extras.filter((x) => x.user_id === p.user_id).map((x) => ({ ...x, kind: "extra" }))]
-    .filter((x) => isNew(x) && entries(x.day).mine) // her photos for a day only once you've posted that day (v341)
-    .sort((a, b) => b.day.localeCompare(a.day) || (b.created_at || "").localeCompare(a.created_at || ""));
+    .filter(isNew).sort((a, b) => b.day.localeCompare(a.day) || (b.created_at || "").localeCompare(a.created_at || ""));
 }
 export const dayHasNew = (day, userId = partner()?.user_id) => !!userId && itemsOf(day, userId).some(isNew);
 export const newHeart = (attrs) => html`<span class="new-heart" ${attrs} aria-label="New">${HEART_SVG}</span>`;
