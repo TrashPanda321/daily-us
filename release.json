@@ -1,5 +1,5 @@
 {
-  "version": 344,
-  "changed": "Spin the dice: never lands on a move or spot from the last 8 rolls (the same spot came up twice in a row), 8 more moves and 8 more spots on each level, and 'over their underwear' (was 'the underwear').",
+  "version": 345,
+  "changed": "Today's question: rain, snow and sun questions only come up when the weather matches for both of you (no umbrella on a dry day), and stay the same all day. On this day: '4 weeks ago' instead of 'A month ago'.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

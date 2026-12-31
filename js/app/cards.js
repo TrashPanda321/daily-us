@@ -1,12 +1,13 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Today's cards: question of the day, on this day, countdowns and milestones.
-import { bestStreak, daysUntil, eventMilestones, milestones, onThisDay, questionFor } from "../features/daily.js";
+import { bestStreak, daysUntil, eventMilestones, milestones, onThisDay } from "../features/daily.js";
 import { api, imageUrls, state } from "./state.js";
 import { entries, esc, fmtDay, parseDay, partner, partnerName, streak, toast, today, friendlyError } from "./helpers.js";
 import { dayKey } from "../data/backend.js";
 import { moodsOf } from "./checkin.js";
 import { HOLIDAYS } from "../features/frames.js";
 import { openOverlay } from "./compose.js";
+import { todaysQuestion } from "./weather.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { NEXT_CD_KEY } from "../features/lock.js";
 import { render } from "./views.js";
@@ -25,7 +26,7 @@ function questionArt(q) {
 }
 
 export function questionCard() {
-  return html`<section class="card question"><div class="eyebrow">Today's question</div><b>${questionArt(questionFor(today()))}</b></section>`;
+  return html`<section class="card question"><div class="eyebrow">Today's question</div><b>${questionArt(todaysQuestion())}</b></section>`;
 }
 
 // ---------- on this day ----------

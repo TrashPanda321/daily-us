@@ -61,9 +61,9 @@ export class DemoBackend {
         }
       }
     }
-    // A photo from a month ago (for "On this day"), moods, places, a trip,
+    // A photo from 4 weeks ago (for "On this day"), moods, places, a trip,
     // a love note and a reaction from Sam, and a countdown.
-    const monthAgo = new Date(today); monthAgo.setMonth(monthAgo.getMonth() - 1);
+    const monthAgo = new Date(today); monthAgo.setDate(monthAgo.getDate() - 28); // "4 weeks ago" (v345)
     for (const uid of [ME, PARTNER]) {
       const path = `${uid}/${dayKey(monthAgo)}-seed.jpg`;
       await cachedBlob(path, async () => sceneImage(uid === ME ? "🎡" : "🍦", "#ffc8dd", "#8338ec"));

@@ -15,12 +15,12 @@ import { blurOn } from "./blur.js";
 import { coverKind, coverPicture } from "./cover-kinds.js";
 import { puzzleLocked } from "./puzzles.js";
 import { lockEnabled } from "../features/lock.js";
-import { partnerWeather, weatherWords } from "./weather.js";
+import { partnerWeather, todaysQuestion, weatherWords } from "./weather.js";
 import { tileLine } from "./daily-lines.js";
 import { forecastFor, skyEmoji } from "../features/weather.js";
 import { BOARD_GAMES, boardTurn, latestRound } from "./boards.js";
 import { FRAMES, drawFrameUnder, frameEmoji } from "../features/frames.js";
-import { daysUntil, holidayOn, onThisDay, questionFor } from "../features/daily.js";
+import { daysUntil, holidayOn, onThisDay } from "../features/daily.js";
 import { emojiArtReady, emojiImage } from "../features/look.js";
 import { saveLocal } from "../features/storage.js";
 
@@ -460,7 +460,7 @@ export async function drawWidgets(p = widgetPrefs()) {
       }
       return lines(n.body, py + ph * 0.66, ph * 0.12, c.text, 3); // opened already (not a shadow message, no app lock): its words
     }
-    if (kind === "question") { const qs = ph * 0.22; drawEmoji(w, "💭", mid - qs / 2, py + ph * 0.2, qs); return lines(questionFor(today()), py + ph * 0.62, ph * 0.12, c.text, 3); }
+    if (kind === "question") { const qs = ph * 0.22; drawEmoji(w, "💭", mid - qs / 2, py + ph * 0.2, qs); return lines(todaysQuestion(), py + ph * 0.62, ph * 0.12, c.text, 3); }
     if (kind === "memory") {
       const m = onThisDay(today(), (d) => itemsOf(d, state.userId).length + itemsOf(d, partner()?.user_id).length > 0)[0];
       const ms = ph * 0.26; drawEmoji(w, "📅", mid - ms / 2, py + ph * 0.25, ms);

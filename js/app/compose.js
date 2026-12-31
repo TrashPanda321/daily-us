@@ -6,6 +6,7 @@ import { moodsReady } from "./checkin.js";
 import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
 import { $overlay, api, imageUrls, state } from "./state.js";
+import { todaysQuestion } from "./weather.js";
 import { closeReminders, entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
 import { blurSwitch, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
@@ -98,7 +99,7 @@ export function openCompose(blob, day = null, keep = null) {
     </div>
     ${metaBox(draft, { mood: !moodsReady() })}
     <textarea id="caption" rows="2" maxlength="500" placeholder="Add a caption (optional)${day ? "" : html`
-      · ${esc(questionFor(today()))}`}">${esc(draft.caption || "")}</textarea>
+      · ${esc(todaysQuestion())}`}">${esc(draft.caption || "")}</textarea>
     ${musicPicker(draft.music, "draft")}
     ${blurSwitch(draft.blur, "draft")}
     ${puzzleSwitch(draft.puzzle, "draft")}`);
@@ -144,7 +145,7 @@ export async function post() {
     const previous = entries(day).mine;
     const keep = draft.edit && draft.blob !== draft.original;
     const photo = await api.uploadPhoto({ day, caption, blob, previous, audio: draft.audio, keepPrevious: true,
-      mood: moodsReady() ? undefined : draft.mood, place: draft.place, question: questionFor(day),
+      mood: moodsReady() ? undefined : draft.mood, place: draft.place, question: day === today() ? todaysQuestion() : questionFor(day),
       original: keep ? draft.original : null, edit: setPuzzle(setBlur(withMusic(keep ? draft.edit : null, draft.music), draft.blur), draft.puzzle) });
     imageUrls.set(photo.path, URL.createObjectURL(blob));
     keepRows("photos", (p) => !(p.user_id === photo.user_id && p.day === photo.day));

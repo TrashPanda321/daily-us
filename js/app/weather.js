@@ -11,7 +11,8 @@ import { html } from "../features/html.js";
 import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
 import { logged, reportError } from "./errors.js";
-import { saveLocal } from "../features/storage.js";
+import { readJSON, saveLocal } from "../features/storage.js";
+import { questionFor } from "../features/daily.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 const WEATHER_LOGGED_KEY = "daily-us-weather-logged"; // the day a failed share was last put in the Problem log
@@ -224,4 +225,29 @@ export async function openForecast(whose) {
   if (forecastShowing !== whose || !document.querySelector("#overlay.open")) return; // closed or switched while it loaded
   const note = them && !links ? `The forecast for ${partnerName()} shows once their app has updated and they open it.` : "Couldn't get the forecast right now.";
   openOverlay(forecastHTML(who, { tz: links?.tz || w?.tz, town: w?.town }, f, note), { inPlace: true });
+}
+
+// ---------- today's question, matched to the weather (v345) ----------
+const QUESTION_KEY = "daily-us-question"; // { day, q }: once picked with both forecasts in, today's question stays put
+const skyOf = (w) => {
+  const k = kindOf(w), out = new Set();
+  if (Number(w.rain) >= 50 || k === "storm") out.add("rain");
+  if (k === "snow") out.add("snow");
+  if (k === "sun" && w.day) out.add("sun");
+  return out;
+};
+/** The weather you both have right now ("rain", "snow", "sun"); null when either side's weather isn't in. */
+export function sharedSky() {
+  const a = state.weather?.[state.userId], b = partnerWeather();
+  if (!a || !b) return null;
+  const sa = skyOf(a), sb = skyOf(b);
+  return new Set([...sa].filter((x) => sb.has(x)));
+}
+/** Today's question: a weather one only when it fits both of you, and it doesn't change later in the day. */
+export function todaysQuestion() {
+  const day = today(), kept = readJSON(QUESTION_KEY, null);
+  if (kept?.day === day && kept.q) return kept.q;
+  const sky = sharedSky(), q = questionFor(day, sky);
+  if (sky) saveLocal(QUESTION_KEY, { day, q });
+  return q;
 }

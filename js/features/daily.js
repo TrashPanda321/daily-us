@@ -111,11 +111,21 @@ function dayNumber(day) {
 
 /** Same question for both of you on the same day. The list grew over time (40 till Dec 17, 2026, then 60 till Dec 25,
  * then all), and a day keeps the question it was asked with, so Memories shows the real one. */
-export function questionFor(day) {
+export function questionFor(day, sky = null) {
   const list = day <= "2026-12-17" ? QUESTIONS_TILL_DEC_17 : day <= "2026-12-25" ? QUESTIONS.slice(0, 60) : QUESTIONS;
-  const n = dayNumber(day);
-  return list[((n * 7) % list.length + list.length) % list.length];
+  const n = dayNumber(day), i = ((n * 7) % list.length + list.length) % list.length;
+  if (day < "2026-12-31") return list[i]; // days before v345 keep the question they were asked with
+  // From v345 a weather question only comes up when the sky matches for both of you ("it's not raining out"): else the next one
+  for (let k = 0; k < list.length; k++) {
+    const q = list[(i + k) % list.length], need = WEATHER_QUESTIONS[q];
+    if (!need || sky?.has(need)) return q;
+  }
+  return list[i];
 }
+
+/** Questions that only fit some weather: rain (a 50%+ chance or storms), snow, or sun in the daytime. */
+export const WEATHER_QUESTIONS = { "An umbrella or rain boots ☔": "rain", "Rain on the window 🌧️": "rain",
+  "Snow, if you've got it 🌨️": "snow", "Sunshine on something ☀️": "sun" };
 
 /** The question a photo was posted with: saved on it (photos.question) from v320, worked out from its day before that. */
 export const questionOf = (photo) => photo?.question || (photo?.day ? questionFor(photo.day) : "");
@@ -134,7 +144,7 @@ export function onThisDay(today, hasPhotos) {
   for (const [label, delta] of [
     ["A year ago", { years: -1 }],
     ["6 months ago", { months: -6 }],
-    ["A month ago", { months: -1 }],
+    ["4 weeks ago", { days: -28 }], // v345, his ask: "four weeks ago instead of a month" (was a month)
     ["A week ago", { days: -7 }]
   ]) {
     const day = shift(today, delta);

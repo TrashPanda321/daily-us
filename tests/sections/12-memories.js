@@ -77,6 +77,22 @@ section("memories", async ({ page, t, go, db }) => {
     return old.includes(questionFor("2026-12-10")) && QUESTIONS.slice(0, 60).includes(questionFor("2026-12-20"))
       && questionOf({ day: "2026-12-10", question: "Saved one" }) === "Saved one" && questionOf({ day: "2026-12-10" }) === questionFor("2026-12-10");
   }));
+  const wq = await page.evaluate(async () => {
+    const { questionFor, WEATHER_QUESTIONS, onThisDay } = await import("/js/features/daily.js");
+    const days = Array.from({ length: 400 }, (_, i) => new Date(Date.UTC(2026, 11, 31 + i)).toISOString().slice(0, 10));
+    const umbrellaDay = days.find((d) => questionFor(d, new Set(["rain", "snow", "sun"])) === "An umbrella or rain boots ☔");
+    return { dec31: questionFor("2026-12-31"), dec30: questionFor("2026-12-30"),
+      noneWithout: days.every((d) => !WEATHER_QUESTIONS[questionFor(d)]),
+      rainy: !!umbrellaDay && questionFor(umbrellaDay, new Set(["rain"])) === "An umbrella or rain boots ☔",
+      sunnyOnly: !!umbrellaDay && questionFor(umbrellaDay, new Set(["sun"])) !== "An umbrella or rain boots ☔",
+      weeks: onThisDay("2027-01-01", (d) => d === "2026-12-04").map((h) => h.label).join() };
+  });
+  t("today's question: no umbrella on Dec 31 unless it's raining for both (his ask: \"it's not raining out\")", wq.dec31 !== "An umbrella or rain boots ☔", wq.dec31);
+  t("days before the weather match keep their question", wq.dec30 === (await page.evaluate(async () => {
+    const { QUESTIONS } = await import("/js/features/daily.js"); return QUESTIONS[((Math.floor(Date.UTC(2026, 11, 30) / 864e5) * 7) % QUESTIONS.length)]; })));
+  t("no rain, snow or sun question without the weather to match, over 400 days", wq.noneWithout);
+  t("a rain question comes up when it's raining for both, not when it's only sunny", wq.rainy && wq.sunnyOnly);
+  t("On this day: \"4 weeks ago\" (his ask, instead of a month)", wq.weeks === "4 weeks ago", wq.weeks);
   t("year in review plays: the year, then vs now, our questions, months, awards, love notes", await page.evaluate(() => ["rv-intro", "rv-then", "rv-questions",
     "rv-months", "rv-awards", "rv-notes"].every((c) => document.querySelector(`#review .${c}`))), await page.evaluate(() => [...document.querySelectorAll("#review .rv-slide")].map((s) => s.className).join(" | ")));
   t("the year's questions show both photos", await page.evaluate(() => document.querySelectorAll("#review .rv-q .rv-two img").length >= 2));
