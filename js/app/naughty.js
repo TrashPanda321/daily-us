@@ -4,6 +4,7 @@
 // played together on one phone; Naughty This or that and Quick-fire are rounds (rounds.js, "n-…"); a photo dare
 // is answered with a photo, kept only in the Naughty album here. None of it shows on the widget, in a notification
 // (supabase/naughty.sql), in Memories, search or the year in review. They are in the backup (backup.js, v337).
+import { NEWER_CARDS, needNewerCards } from "./fresh.js";
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { closeOverlay, openOverlay } from "./compose.js";
@@ -85,7 +86,8 @@ function home() { if (inside()) showHome(); else openNaughty(); }
 
 const dares = () => (state.rounds?.rounds || []).filter((r) => r.kind === "dare").sort((a, b) => a.created_at.localeCompare(b.created_at));
 const photoOf = (r) => (state.rounds?.events || []).find((e) => e.round_id === r.id && e.kind === "found")?.data || null;
-const dareText = (r) => DARES[r.state?.naughty]?.[r.state?.d] || "";
+// a dare on cards this phone doesn't have (a newer phone's) gets the newest version, never a blank (v339)
+const dareText = (r) => { const t = DARES[r.state?.naughty]?.[r.state?.d]; if (t == null) { needNewerCards(`dare ${r.state?.naughty} ${r.state?.d}`); return NEWER_CARDS; } return t; };
 const forMe = () => dares().filter((r) => r.started_by !== state.userId && !photoOf(r));
 const album = () => dares().filter((r) => photoOf(r)?.path).reverse();
 

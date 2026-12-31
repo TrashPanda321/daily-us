@@ -1,5 +1,5 @@
 {
-  "version": 338,
-  "changed": "Fix: since v336 signing in opened the guest app (Demo mode) instead of your account. The Supabase library now loads first on every page, the app never picks Demo mode without the guest link, and a missing library shows a message. New checks open the app the real way before every release. Also: a countdown set for midnight (like New Year's) now celebrates at midnight, not at 4 am.",
+  "version": 339,
+  "changed": "Games: her Android app kept old code, so new Steamy and plain-words cards showed blank Quick-fire statements and blank dares. Now her app reloads for the newest version when it comes back after a while, and any phone that gets cards it doesn't have updates at once (showing 'Getting the newest version' instead of a blank).",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

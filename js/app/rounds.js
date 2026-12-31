@@ -11,6 +11,7 @@ import { html } from "../features/html.js";
 import { setRows } from "./store.js";
 import { board, boardTurn, moveFor } from "./boards.js";
 import { QUICK } from "./quick-statements.js";
+import { NEWER_CARDS, needNewerCards } from "./fresh.js";
 import { PAIRS, RETIRED as NAUGHTY_RETIRED, STATEMENTS, deckFor, heatName } from "./naughty-decks.js";
 import { logged, reportError } from "./errors.js";
 const showSheet = (content) => openOverlay(content, { inPlace: true }); // each step updates the open sheet, no redraw
@@ -26,19 +27,24 @@ const SPICY = "n-";
 const baseOf = (kind) => kind.replace(/^n-/, "");
 const spicy = (kind) => kind.startsWith(SPICY);
 const nameOf = (kind) => (spicy(kind) ? `Naughty ${NAME[baseOf(kind)]}` : NAME[kind]);
-/** A naughty round's deck; one this app doesn't know (a newer phone's) shows nothing, and says so in the Problem log. */
+/** A naughty round's deck; one this app doesn't know (a newer phone's) says so in the Problem log and gets the newest
+ *  version (fresh.js); a card it doesn't have shows NEWER_CARDS meanwhile, never a blank. */
 function deckOf(lists, r) {
   const list = lists[r.state.naughty];
-  if (!list) reportError("shown", `naughty round: no deck "${String(r.state.naughty).slice(0, 20)}" here`, "naughty deck");
+  if (!list) { reportError("shown", `naughty round: no deck "${String(r.state.naughty).slice(0, 20)}" here`, "naughty deck"); needNewerCards(r.state.naughty); }
   return list || [];
 }
+/** One card's words, or NEWER_CARDS while a card this phone doesn't have is fetched with the newest version. */
+const cardText = (list, i) => { const c = list[i]; if (c == null) { needNewerCards(`card ${i}`); return NEWER_CARDS; } return c; };
 const pairsOf = (r) => (r.state?.naughty ? deckOf(PAIRS, r) : THISTHAT);
 // One This or that card: a question (newer naughty cards have one) and its two answers. Cards whose answers name one of
 // you write {me} (whoever is answering) and {them} (the other one); each phone shows your names. On those, the same
 // answer is the opposite button on each phone, so a match is two different buttons (v337).
 /** One card as `who` (the one answering; you by default) sees it, and whether its answers are the two of you. */
 const pairOf = (r, q, who = state.userId) => {
-  const c = pairsOf(r)[q] || ["", ""], [ask, a, b] = c.length === 3 ? c : ["", c[0], c[1]];
+  const got = pairsOf(r)[q];
+  if (!got) { needNewerCards(`pair ${q}`); return { ask: NEWER_CARDS, a: "…", b: "…", mirror: false }; } // a newer phone's card
+  const [ask, a, b] = got.length === 3 ? got : ["", got[0], got[1]];
   return { ask: whoText(ask, who), a: whoText(a, who), b: whoText(b, who), mirror: namesBoth(a, b) };
 };
 /** Whether two picks of a card agree: the same button, or on a card naming you two, the same person. */
@@ -532,7 +538,7 @@ function qfResult(r, me, them) {
   }
   // Side by side, like This or that: what each of you said, and under it whether the other guessed it.
   const rows = r.state.quick.map((q, i) => {
-    return html`<div class="qf-row"><p>${esc(statementsOf(r)[q] || "")}</p><div class="tt-row qf-pair">
+    return html`<div class="qf-row"><p>${esc(cardText(statementsOf(r), q))}</p><div class="tt-row qf-pair">
       <span><b>${tf(me?.mine[i])}</b>${them ? html`<small>${name} guessed ${tf(them.guess[i])} ${mark(them.guess[i], me?.mine[i])}</small>` : ""}</span><i>·</i>
       <span><b>${them ? tf(them.mine[i]) : "…"}</b><small>You guessed ${tf(me?.guess[i])}${them ? html` ${mark(me?.guess[i], them.mine[i])}` : ""}</small></span></div></div>`;
   }).joinHtml("");
@@ -562,7 +568,7 @@ function showQuick(kind = qf.kind) {
   if (qf.mine.length < n) {
     const i = qf.mine.length;
     showSheet(html`${head(title, kind)}<div class="games rd" data-qf="mine"><p class="rd-turn">About you · ${i + 1} / ${n}</p>
-      <h2 class="qf-q">${esc(says[r.state.quick[i]] || "")}</h2>${tfButtons("qf-mine")}</div>`);
+      <h2 class="qf-q">${esc(cardText(says, r.state.quick[i]))}</h2>${tfButtons("qf-mine")}</div>`);
     return;
   }
   if (!qf.go) {
@@ -574,7 +580,7 @@ function showQuick(kind = qf.kind) {
   const i = qf.guess.length;
   showSheet(html`${head(title, kind)}<div class="games rd" data-qf="guess" data-i="${i}"><p class="rd-turn">Guess ${name} · ${i + 1} / ${n}</p>
     <div class="qf-clock"><i data-i="${i}"></i></div>
-    <h2 class="qf-q">${esc(says[r.state.quick[i]] || "")}</h2>${tfButtons("qf-guess")}</div>`);
+    <h2 class="qf-q">${esc(cardText(says, r.state.quick[i]))}</h2>${tfButtons("qf-guess")}</div>`);
   qf.timer = setTimeout(() => {
     // still on this statement (not closed, not already answered): time's up
     if (document.querySelector(`#overlay.open [data-qf=guess][data-i="${i}"]`) && qf.guess.length === i) qfGuess(null);
