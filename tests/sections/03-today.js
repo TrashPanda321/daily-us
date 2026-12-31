@@ -2,7 +2,7 @@
 // Checks: today
 const { section } = require("../lib");
 
-section("today", async ({ page, t, go, db, img }) => {
+section("today", async ({ ctx, page, t, go, db, img, base }) => {
   await go();
   t("question of the day", !!(await page.$(".question b")));
   t("on this day shows a photo from each of you", (await page.$$eval(".otd-item", (a) => a.map((x) => x.querySelectorAll("img").length)).catch(() => [])).some((n) => n === 2));
@@ -120,6 +120,16 @@ section("today", async ({ page, t, go, db, img }) => {
   });
   await page.waitForSelector(".cd-party", { timeout: 8000 }).catch(() => {});
   t("a countdown hitting zero celebrates", /Christmas/.test(await page.textContent(".cd-party").catch(() => "")));
+  // at 12:30 am whatever the time now: a countdown set for midnight goes off at midnight, not at 4 am (v338: the events
+  // rule "yesterday's stays up until 4 am" kept it waiting, so New Year's would have celebrated at 4 am)
+  { const c2 = await ctx.browser().newContext({ serviceWorkers: "block" }); await c2.clock.install({ time: new Date("2027-01-01T00:30:00") });
+    const p2 = await c2.newPage(); await p2.goto(`${base}/?demo`, { timeout: 30000 }); await p2.waitForSelector(".tabbar", { timeout: 15000 });
+    await p2.evaluate(async () => { const { state } = await import("/js/app/state.js");
+      state.countdowns.push({ id: "ny", title: "New Year", emoji: "🎉", day: "2027-01-01", at_time: "00:00:00", created_by: "demo-partner" });
+      (await import("/js/app/views.js")).render(); });
+    await p2.clock.runFor(3000);
+    t("a midnight countdown celebrates at midnight (checked at 12:30 am)", /New Year/.test(await p2.textContent(".cd-party").catch(() => "")));
+    await c2.close(); }
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
   t("a finished countdown has Add photo (several) and Add video, tagged to the event", await page.evaluate(async () => {

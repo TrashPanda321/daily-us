@@ -1,5 +1,5 @@
 {
   "version": 338,
-  "changed": "Fix: since v336 signing in opened the guest app (Demo mode) instead of your account. The Supabase library now loads first on every page, the app never picks Demo mode without the guest link, and a missing library shows a message. New checks open the app the real way before every release.",
+  "changed": "Fix: since v336 signing in opened the guest app (Demo mode) instead of your account. The Supabase library now loads first on every page, the app never picks Demo mode without the guest link, and a missing library shows a message. New checks open the app the real way before every release. Also: a countdown set for midnight (like New Year's) now celebrates at midnight, not at 4 am.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

@@ -100,7 +100,8 @@ function celebrate() {
   const t = eventToday(), done = celebrated();
   // remembered with its day and time: one moved to a new time goes off again then (and its surprise with it)
   const seen = (x) => `${x.id}@${cdKey(x)}`;
-  const c = state.countdowns.find((x) => daysUntil(x.day, t) === 0 && cdReached(x) && !done.includes(seen(x)));
+  // its day is today, or yesterday until 4 am (a midnight countdown, like New Year's, goes off at midnight, v338)
+  const c = state.countdowns.find((x) => (daysUntil(x.day, today()) === 0 || daysUntil(x.day, t) === 0) && cdReached(x) && !done.includes(seen(x)));
   if (!c) return;
   saveLocal(CELEBRATED_KEY, JSON.stringify([...done, seen(c)].slice(-200)));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
