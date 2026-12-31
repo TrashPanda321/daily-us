@@ -29,7 +29,7 @@ import { HEART_SVG, dayHasNew, isNew, itemHeart, newCard, newHeart, newItems } f
 import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
 import { notificationsCard, timeZoneCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
-import { foldCards, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
+import { foldCards, keyboardCard, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -407,7 +407,7 @@ export function viewSettings() {
         <input type="checkbox" class="switch" data-naughty-on ${naughtyOn() ? "checked" : ""}></label>${explicitSwitch()}</div>
     ${timeZoneCard()}`)}
     ${notificationsCard()}
-    ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${lookParts()}${slideshowCard()}${arrangeCard()}
+    ${group("Look", icon("sparkles", "✨"), html`${themeParts()}${keyboardCard()}${lookParts()}${slideshowCard()}${arrangeCard()}
       <p class="muted small group-note">Appearance, colors, backgrounds and the lock screen are just for this phone, so you can each pick your own.</p>`,
       "look-card")}
     ${widgetCard()}

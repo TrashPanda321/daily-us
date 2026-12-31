@@ -105,7 +105,8 @@ section("modules", async ({ page, t, go }) => {
   // an icon's or badge's plain fallback beside its painted name: icon("star", "⭐"), ic: ["marker", "🖍️"], m("s30", "🏅"…
   const FALLBACK = /\b(?:icon|m)\("[\w-]+", "[^"]+"|\["\w+", "[^"]+"\]/g; // badge ids may have a hyphen (x-peak)
   const LEAVE = new Set(["⬆", "©", "®", "™", "▶", "⏸", "⏭", "⏮", "↕", "⠿"]); // text arrows and marks; buttons pass them to icon() as the plain fallback
-  const plain = Object.entries(code).filter(([f]) => !/search\.js$|look\.js$/.test(f)).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]))
+  // keyboard.js's emoji are typed into messages as text, not shown as pictures (the app keyboard, v348)
+  const plain = Object.entries(code).filter(([f]) => !/search\.js$|look\.js$|keyboard\.js$/.test(f)).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => !/^\s*(\/\/|\*)/.test(l)).flatMap(([f, n, l]) => [...l.replace(/\s\/\/ .*$/, "").replace(FALLBACK, "").matchAll(EM)].map((m) => [f, n, m[0]]))
     .filter(([, , e]) => !painted.has(bare(e)) && !LEAVE.has(bare(e))).map(([f, n, e]) => `${f}:${n} ${e}`);
   t("every emoji has a painted picture", !plain.length, plain.slice(0, 20).join(", "));

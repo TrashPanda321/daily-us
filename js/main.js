@@ -37,6 +37,7 @@ import { backupOnOpen, watchBackup } from "./app/backup.js";
 import { watchBack } from "./app/back.js";
 import { checkHandovers } from "./app/restore.js";
 import { askForCode } from "./app/account.js";
+import { startKeyboard } from "./app/keyboard.js";
 
 // ---------- startup ----------
 
@@ -112,6 +113,7 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
 
 (async function start() {
   // the lock waits while a download is going, and comes on when its screen is closed
+  startKeyboard(); // the app's own keyboard, when one is picked in Settings → Look (v348)
   startLock({ onForgot: () => signOutNow({ forgotPasscode: true }), hold: () => (!!exportJob && !!document.getElementById("export-sheet")) || appUpdating() });
   // The Android app checks every file itself (its code lock), so no offline copy there.
   if (inApp) {

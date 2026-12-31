@@ -1,0 +1,100 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: keyboard. The app's own keyboard (v348, his ask: "Can we make all 3 and add an option in settings to switch but
+// make all the fonts script like the satin", "And the writing should all be in script"): Satin gold, Rose and Glass, picked
+// in Settings → Look, typing into the app's boxes instead of the phone's keyboard, with suggestions, autocorrect (and its
+// undo), emoji, Enter sending a chat, and 🌐 back to the phone's keyboard. Passwords never use it.
+const { section } = require("../lib");
+
+section("keyboard", async ({ ctx, t, base }) => {
+  const app = await ctx.browser().newContext({ serviceWorkers: "block", viewport: { width: 400, height: 860 }, hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 17; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36" });
+  const page = await app.newPage();
+  await page.goto(`${base}/?demo`, { timeout: 30000 }); await page.waitForSelector(".tabbar", { timeout: 15000 });
+  const tab = async (name) => { await page.click(`.tabbar [data-tab=${name}]`).catch(() => page.evaluate(async (n) => (await import("/js/app/views.js")).go?.(n), name)); await page.waitForTimeout(300); };
+  const val = () => page.$eval("#chat-input", (i) => i.value);
+  const key = async (k) => { await page.dispatchEvent(`.ukb [data-k="${k}"]`, "pointerdown"); };
+  const type = async (s) => { for (const c of s) await key(c === " " ? " " : c.toLowerCase()); };
+  const shown = () => page.evaluate(() => { const p = document.querySelector(".ukb"); return !!p && !p.hidden; });
+
+  // Settings → Look: the four choices, the phone's keyboard to start with
+  await tab("settings");
+  await page.click("[data-fold$='Look']").catch(() => {});
+  const picks = await page.$$eval("[data-action=kb-style]", (b) => b.map((x) => `${x.dataset.v}${x.classList.contains("on") ? "*" : ""}`));
+  t("Settings → Look → Keyboard: Phone keyboard, Satin gold, Rose, Glass (the phone's to start)", picks.join() === "phone*,satin,rose,glass", picks.join());
+  await tab("chat");
+  await page.tap("#chat-input"); await page.waitForTimeout(200);
+  t("with the phone's keyboard picked, the app's doesn't come up", !(await shown()));
+  await page.evaluate(() => document.activeElement?.blur());
+
+  // Satin gold: comes up instead of the phone's, all in script
+  await tab("settings");
+  if (!(await page.isVisible("[data-fold$='Keyboard']"))) await page.click("[data-fold$='Look']");
+  if (!(await page.isVisible("[data-action=kb-style][data-v=satin]"))) await page.click("[data-fold$='Keyboard']");
+  await page.click("[data-action=kb-style][data-v=satin]");
+  t("tapping Satin gold picks it", await page.$eval("[data-action=kb-style][data-v=satin]", (b) => b.classList.contains("on")));
+  await tab("chat");
+  await page.tap("#chat-input"); await page.waitForTimeout(300);
+  const look = await page.evaluate(() => ({ cls: document.querySelector(".ukb")?.className, mode: document.querySelector("#chat-input").getAttribute("inputmode"),
+    keyFont: getComputedStyle(document.querySelector(".ukb [data-k=q]")).fontFamily, boxFont: getComputedStyle(document.querySelector("#chat-input")).fontFamily }));
+  t("Satin gold comes up in the chat box, and the phone's keyboard is kept away (inputmode none)", (await shown()) && /ukb-satin/.test(look.cls) && look.mode === "none", JSON.stringify(look));
+  t("the keys and what she types are in script", /Great Vibes/.test(look.keyFont) && /Great Vibes/.test(look.boxFont), JSON.stringify(look));
+
+  // typing: a capital to start, delete, the next word in lower case
+  await type("hi");
+  t("typing: the first letter is a capital by itself", await val() === "Hi", await val());
+  await key("del");
+  t("⌫ deletes", await val() === "H", await val());
+  await key("i"); await key(" ");
+  // autocorrect, and its undo
+  await type("teh"); await key(" ");
+  t("autocorrect: \"teh\" becomes \"the\"", await val() === "Hi the ", await val());
+  const undo = await page.$eval(".ukb .ukb-s.undo", (b) => b.textContent).catch(() => "");
+  t("and the bar offers what she typed back", /teh/.test(undo), undo);
+  await page.dispatchEvent(".ukb .ukb-s.undo", "pointerdown");
+  t("tapping it puts \"teh\" back", (await val()).startsWith("Hi teh"), await val());
+  await page.$eval("#chat-input", (i) => { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); });
+  await type("dont"); await key(" ");
+  t("\"dont\" becomes \"Don't\"", await val() === "Don't ", await val());
+  // suggestions
+  await type("tom");
+  await page.waitForTimeout(100);
+  const sug = await page.$$eval(".ukb .ukb-s", (b) => b.map((x) => x.textContent.trim()));
+  t("suggestions for \"tom\" include tomorrow", sug.includes("tomorrow"), sug.join());
+  await page.dispatchEvent(".ukb .ukb-s[data-s=tomorrow]", "pointerdown");
+  t("tapping one finishes the word", await val() === "Don't tomorrow ", await val());
+  // emoji
+  await key("emoji");
+  await page.dispatchEvent(".ukb [data-k='emoji:😘']", "pointerdown");
+  t("emoji go in", (await val()).endsWith("😘"), await val());
+  await key("abc");
+  // Enter sends the chat
+  await key("enter"); await page.waitForTimeout(600);
+  const sent = await page.$$eval(".chat-list .bubble.mine .bubble-text", (b) => b.map((x) => x.textContent));
+  t("⏎ sends the message", sent.some((s) => s.includes("Don't tomorrow")) && await val() === "", JSON.stringify(sent.slice(-2)));
+  // 🌐: the phone's keyboard for this box
+  await page.tap("#chat-input"); await page.waitForTimeout(200);
+  await key("phone"); await page.waitForTimeout(200);
+  const ph = await page.evaluate(() => ({ mode: document.querySelector("#chat-input").getAttribute("inputmode"), focused: document.activeElement?.id }));
+  t("🌐 hands this box to the phone's keyboard", !(await shown()) && ph.mode === null && ph.focused === "chat-input", JSON.stringify(ph));
+  await page.evaluate(() => document.activeElement?.blur());
+
+  // never for passwords, email or numbers
+  t("passwords, email and numbers always use the phone's keyboard", await page.evaluate(async () => {
+    const { ownField } = await import("/js/app/keyboard.js");
+    const mk = (type) => { const i = document.createElement("input"); i.type = type; return i; };
+    return !ownField(mk("password")) && !ownField(mk("email")) && !ownField(mk("number")) && ownField(mk("text")) && ownField(document.createElement("textarea"));
+  }));
+
+  // the other looks, and back to the phone's
+  for (const [v, cls] of [["rose", "ukb-rose"], ["glass", "ukb-glass"]]) {
+    await page.evaluate(async (s) => (await import("/js/app/keyboard.js")).setKbStyle(s), v);
+    await page.tap("#chat-input"); await page.waitForTimeout(200);
+    t(`${v === "rose" ? "Rose" : "Glass"} looks like itself`, new RegExp(cls).test(await page.$eval(".ukb", (p) => p.className)));
+    await page.evaluate(() => document.activeElement?.blur()); await page.waitForTimeout(200);
+  }
+  await page.evaluate(async () => (await import("/js/app/keyboard.js")).setKbStyle("phone"));
+  await page.tap("#chat-input"); await page.waitForTimeout(200);
+  t("back to Phone keyboard: the app's stays away and the boxes are plain again", !(await shown())
+    && await page.evaluate(() => !document.documentElement.dataset.kb && document.querySelector("#chat-input").getAttribute("inputmode") !== "none"));
+  await app.close();
+});

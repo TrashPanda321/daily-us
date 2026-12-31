@@ -32,6 +32,7 @@ import { exportJob, runExport, startExport } from "./download.js";
 import { backupEntries, runBackup } from "./backup.js";
 import { openForecast, openWeather, pingWeather } from "./weather.js";
 import { shareReactLook } from "./reactions.js";
+import { KB_STYLES, kbStyle, setKbStyle } from "./keyboard.js";
 import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
 import { html } from "../features/html.js";
@@ -144,6 +145,17 @@ export function setMode(v) {
   window.dailyUsApplyMode?.();
 }
 
+/** Settings → Look: the app's own keyboard (v348), or the phone's. */
+export function keyboardCard() {
+  const cur = kbStyle();
+  return html`<div class="card kb-card"><h2>${icon("pencil", "⌨️")} Keyboard</h2>
+    <div class="kb-picks">${KB_STYLES.map(([id, label]) => html`<button class="kb-pick kb-pick-${id} ${cur === id ? "on" : ""}" data-action="kb-style"
+        data-v="${id}"><span class="kb-swatch">${id === "phone" ? "Aa" : "abc"}</span><small>${label}</small></button>`).joinHtml("")}</div>
+    <p class="muted small">${cur === "phone"
+      ? "Your phone's own keyboard."
+      : html`The app's keyboard, in script. ${icon("globe", "🌐")} on it switches to your phone's keyboard for one box (voice, swipe). Passwords always use the phone's.`}</p></div>`;
+}
+
 /** Settings → Look: appearance, colors and holidays. */
 export function themeParts() {
   const cur = shownTheme();
@@ -214,6 +226,7 @@ export const actions = {
     toggleHolidaySkip(el.dataset.v); applyTheme(); render();
   },
   "arrange-mode": (el) => { setArrangeMode(el.dataset.v); render(); },
+  "kb-style": (el) => { setKbStyle(el.dataset.v); render({ quiet: true }); },
   "mode": (el) => {
     setMode(el.dataset.v); render();
   },
