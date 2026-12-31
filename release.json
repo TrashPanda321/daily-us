@@ -1,5 +1,5 @@
 {
-  "version": 351,
-  "changed": "Games: the last move in Four in a row and Tic-tac-toe shows as a soft, still glow instead of a pulsing ring.",
+  "version": 352,
+  "changed": "Games: the last move in Four in a row and Tic-tac-toe shows as a soft, still glow. Keyboard: capitals drawn as bold as the lowercase.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

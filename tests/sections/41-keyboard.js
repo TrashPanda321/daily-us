@@ -56,6 +56,9 @@ section("keyboard", async ({ ctx, t, base }) => {
     return [ds.reduce((s, d) => s + d[0], 0) / ds.length, ds.reduce((s, d) => s + d[1], 0) / ds.length].map((v) => Math.round(v * 10) / 10);
   });
   t("capitals sit in the middle of their keys (within 1.5px on average)", Math.abs(off[0]) <= 1.5 && Math.abs(off[1]) <= 1.5, JSON.stringify(off));
+  // his video: "You got two different font styles one's bold one's not make them all bold like the lower case"
+  t("capitals are drawn as bold as the lowercase (a thicker line, since the script font has one weight)", await page.evaluate(() => {
+    const k = document.querySelector(".ukb.up [data-k=q]"); return !!k && parseFloat(getComputedStyle(k).webkitTextStrokeWidth) >= 0.8; }));
   t("capitals (a new message starts with one) fit inside their keys", await page.evaluate(() => document.querySelector(".ukb").classList.contains("up")) && fit.length === 0, fit.join());
   const look = await page.evaluate(() => ({ cls: document.querySelector(".ukb")?.className, mode: document.querySelector("#chat-input").getAttribute("inputmode"),
     keyFont: getComputedStyle(document.querySelector(".ukb [data-k=q]")).fontFamily, boxFont: getComputedStyle(document.querySelector("#chat-input")).fontFamily }));
