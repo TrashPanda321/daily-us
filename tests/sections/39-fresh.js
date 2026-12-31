@@ -16,15 +16,20 @@ section("fresh", async ({ ctx, page, t, go, base }) => {
   const shown = await page.evaluate(async () => {
     const { state, api } = await import("/js/app/state.js"), st = await import("/js/app/store.js"), rounds = await import("/js/app/rounds.js");
     const them = state.members.find((m) => m.user_id !== state.userId).user_id, now = new Date().toISOString();
-    api.db.game_rounds.push({ id: crypto.randomUUID(), kind: "trivia", started_by: them, state: { naughty: "steamy", quick: [9990, 9991, 9992] }, finished_at: null, created_at: now },
+    api.db.game_rounds.push({ id: crypto.randomUUID(), kind: "thisthat", started_by: them, state: { naughty: "steamy", qs: [9990, 9991] }, finished_at: null, created_at: now },
+      { id: crypto.randomUUID(), kind: "trivia", started_by: them, state: { naughty: "steamy", quick: [9990, 9991, 9992] }, finished_at: null, created_at: now },
       { id: crypto.randomUUID(), kind: "dare", started_by: them, state: { naughty: "a-newer-deck", d: 3 }, finished_at: null, created_at: now });
     st.setRows("rounds", await api.listRounds());
+    rounds.showRound("n-thisthat"); await new Promise((res) => setTimeout(res, 400));
+    const pair = { q: document.querySelector("#overlay .tt-q")?.textContent || "", a: [...document.querySelectorAll("#overlay [data-action=tt-pick] b")].map((b) => b.textContent) };
     rounds.showRound("n-trivia"); await new Promise((res) => setTimeout(res, 400));
     const quick = document.querySelector("#overlay .qf-q")?.textContent || "";
     document.querySelector("#overlay [data-action=naughty-home]")?.click(); await new Promise((res) => setTimeout(res, 300));
     document.querySelector("#overlay [data-action=nt-dares]")?.click(); await new Promise((res) => setTimeout(res, 400));
-    return { quick, dare: document.querySelector("#overlay .nt-dare b")?.textContent || "" };
+    return { pair, quick, dare: document.querySelector("#overlay .nt-dare b")?.textContent || "" };
   });
+  t("This or that on cards this phone doesn't have: never blank, says it's getting the newest version",
+    /newest version/.test(shown.pair.q) && shown.pair.a.length === 2 && shown.pair.a.every((x) => x.trim()), JSON.stringify(shown.pair));
   t("Quick-fire on cards this phone doesn't have: never blank, says it's getting the newest version", /newest version/.test(shown.quick), JSON.stringify(shown));
   t("a dare on cards this phone doesn't have: never blank, says it's getting the newest version", /newest version/.test(shown.dare), JSON.stringify(shown));
   t("no newer version out: no reload", loads === 0, `loads ${loads}`);
@@ -61,7 +66,14 @@ section("fresh", async ({ ctx, page, t, go, base }) => {
   };
   await away(60e3);
   t("her app: back after a minute, no reload", appLoads === 1, `loads ${appLoads}`);
-  await p2.clock.fastForward(31 * 60e3); await away(6 * 60e3);
+  // the page gets old with its timers running (steps under 5 minutes, so no gap)
+  const age = async () => { for (let i = 0; i < 8; i++) await p2.clock.fastForward(4 * 60e3); };
+  await age(); await away(6 * 60e3);
   t("her app: back after a while, reloads for the newest version", appLoads === 2, `loads ${appLoads}`);
+  // and if the page never hears it was hidden: a gap in its 30-second tick means it was away
+  const before = appLoads;
+  await p2.waitForSelector(".tabbar", { timeout: 15000 }); await age();
+  await p2.clock.fastForward(6 * 60e3); await p2.waitForTimeout(800);
+  t("her app: away without the page being told, still reloads (the tick sees the gap)", appLoads === before + 1, `loads ${appLoads - before}`);
   await app.close();
 });

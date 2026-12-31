@@ -19,6 +19,10 @@ section("real-mode", async ({ ctx, page, t, base }) => {
   await page.reload({ timeout: 30000 }); await page.waitForTimeout(800);
   const again = await mode();
   t("opened again from the service worker: still the real app", again.mode === "supabase" && !again.banner, JSON.stringify(again));
+  // the version check never piles copies into the phone's offline store
+  const kept = await page.evaluate(async () => { for (const n of [1, 2, 3]) await fetch(`./release.json?t=${n}`, { cache: "no-store" });
+    const names = await caches.keys(); let n = 0; for (const k of names) n += (await (await caches.open(k)).keys()).filter((r) => r.url.includes("release.json")).length; return n; });
+  t("version checks keep no copies on the phone", kept === 0, `${kept} copies`);
   // the Supabase library blocked or cut off: a message on screen, never the guest app
   const fresh = await ctx.browser().newContext({ serviceWorkers: "block" }), p2 = await fresh.newPage();
   await p2.route(/vendor\/supabase\.js/, (route) => route.fulfill({ status: 404, body: "" }));

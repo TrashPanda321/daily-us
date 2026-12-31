@@ -37,7 +37,16 @@ async function newerVersion() {
 export async function updateIfNewer(why) {
   if (inApp) return reloadNow(why);
   const v = await newerVersion().catch(logged("update check: release.json"));
-  return v ? reloadNow(`${why}, v${v} is out`) : false;
+  if (!v) return false;
+  // with the service worker (iPhone), a plain reload gets the same old copy: ask it to fetch the new version, and
+  // main.js reloads once it takes over; without one, reload
+  const reg = await navigator.serviceWorker?.getRegistration?.().catch(logged("update check: worker"));
+  if (reg && navigator.serviceWorker.controller) {
+    reportError("ok", `v${v} is out (${why}): fetching it`, "app update");
+    await reg.update().catch(logged("update check: worker update"));
+    return true;
+  }
+  return reloadNow(`${why}, v${v} is out`);
 }
 
 // In the app: reload when it comes back on screen after being away a while, once the page is a while old
@@ -49,6 +58,14 @@ export function watchForNewVersion() {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt >= AWAY && Date.now() - loadedAt >= OLD) reloadNow("back after a while");
   });
+  // A second way, in case the app's page never hears it was hidden: Android stops a page in the background, so a
+  // 30-second tick that finds a gap of 5+ minutes means the app was away.
+  let tick = Date.now();
+  setInterval(() => {
+    const now = Date.now(), gap = now - tick;
+    tick = now;
+    if (gap >= AWAY && now - loadedAt >= OLD && document.visibilityState !== "hidden") reloadNow("back after a while (gap)");
+  }, 30e3);
 }
 
 /** Cards this phone doesn't have (a newer phone's): get the newest version now. Shown in their place meanwhile. */

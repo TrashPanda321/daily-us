@@ -1,5 +1,5 @@
 {
-  "version": 339,
-  "changed": "Games: her Android app kept old code, so new Steamy and plain-words cards showed blank Quick-fire statements and blank dares. Now her app reloads for the newest version when it comes back after a while, and any phone that gets cards it doesn't have updates at once (showing 'Getting the newest version' instead of a blank).",
+  "version": 340,
+  "changed": "Games: closes the gaps in v339's fix. Her Android app now also reloads for the newest version when it's been away even if the page wasn't told; This or that on cards a phone doesn't have says 'Getting the newest version' (checked); the iPhone fetches the new version instead of reloading the old copy; version checks no longer pile copies on the phone.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }
