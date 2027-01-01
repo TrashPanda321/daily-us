@@ -94,6 +94,12 @@ export async function enablePush() {
   render();
 }
 
+/** Takes the app's notification address off the account (sign-out): nothing more comes to this phone. */
+export async function appPushOff() {
+  const token = await appToken();
+  if (token) await api.removePushSubscription(`${kind()}:${token}`);
+}
+
 export async function disablePush() {
   try {
     if (inApp) { const token = await appToken(); if (token) await api.removePushSubscription(`${kind()}:${token}`); setScreen({ push: "off" }); render(); return; }

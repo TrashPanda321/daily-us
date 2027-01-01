@@ -234,6 +234,11 @@ public class ChecksTest {
     } finally { CodeLock.key = realKey; }
   }
 
+  /** Only the Play version says Play does its updates ("storeUpdates"), so the page never offers it a file (v360 audit). */
+  @Test public void onlyPlaySaysStoreUpdates() {
+    assertEquals(!BuildConfig.SELF_UPDATE, Bridge.features().contains("storeUpdates"));
+  }
+
   /** The Play version never takes an update itself (Play's rule; v360); the file version still does. */
   @Test public void playVersionHasNoSelfUpdate() {
     if (BuildConfig.SELF_UPDATE) return; // the file version: covered by the check above

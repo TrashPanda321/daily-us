@@ -18,12 +18,12 @@ import {
   toggleHolidaySkip
 } from "../features/daily.js";
 import { bioOn, bioReady, clearLock, lockEnabled, lockSupported, changeLock, disableLock, previewLock, setBio, setupLock } from "../features/lock.js";
-import { appHas } from "./native.js";
+import { appHas, inApp } from "./native.js";
 import { LOCK_ARTS, lockArt, setLockArt } from "../features/lock-art.js";
 import { LOOK_PARTS, LOOK_STYLES, emojiArt, icon, look, lookAll, setLook } from "../features/look.js";
 import { api, state } from "./state.js";
 import { esc, friendlyError, toast } from "./helpers.js";
-import { swRegistration, disablePush, enablePush } from "./push.js";
+import { appPushOff, swRegistration, disablePush, enablePush } from "./push.js";
 import { render } from "./views.js";
 import { saveZip } from "../features/export.js";
 import { setSlidePrefs } from "../features/slideshow.js";
@@ -66,8 +66,11 @@ export async function signOutNow({ forgotPasscode = false } = {}) {
   clearLock({ keepFingerprint: !forgotPasscode }); // the passcode comes back with the account's settings on signing in
   (await import("./prefs.js")).stopPrefs(["daily-us-lock"]); // (loaded here: prefs.js imports this file) signing out isn't a settings change: nothing goes up, and signing in brings them back
   try {
-    const sub = await (await swRegistration()).pushManager.getSubscription();
-    if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
+    if (inApp) await appPushOff(); // the app's own address (v360 audit: the iPhone app's words came after signing out)
+    else {
+      const sub = await (await swRegistration()).pushManager.getSubscription();
+      if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe(); }
+    }
   } catch (e) { logFailure("sign out: turn off push")(e); }
   await api.signOut();
 }

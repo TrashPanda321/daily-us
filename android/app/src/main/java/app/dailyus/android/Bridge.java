@@ -39,7 +39,13 @@ import org.json.JSONObject;
 final class Bridge implements WebViewCompat.WebMessageListener {
   /** What this app can do, by name (app 2.8 on): the page asks for these instead of guessing from the version. The same
    *  names as APP_FEATURES in js/app/native.js (a phone test keeps the two in step). */
-  static final String[] FEATURES = {"twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick", "photoChooser"};
+  static final String[] FEATURES = {"twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick", "photoChooser", "storeUpdates"};
+  /** What this build says it has: "storeUpdates" only in the Google Play one (v360), where Play does the app updates. */
+  static java.util.List<String> features() {
+    java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(FEATURES));
+    if (BuildConfig.SELF_UPDATE) l.remove("storeUpdates");
+    return l;
+  }
 
   interface Done { void done(String result); }
 
@@ -104,7 +110,7 @@ final class Bridge implements WebViewCompat.WebMessageListener {
             } catch (Exception e) { /* the page has gone */ }
           });
           return;
-        case "app-version": r.put("version", BuildConfig.VERSION_NAME).put("features", new org.json.JSONArray(java.util.Arrays.asList(FEATURES)));
+        case "app-version": r.put("version", BuildConfig.VERSION_NAME).put("features", new org.json.JSONArray(features()));
           ok = true; break;
         case "app-open": ok = mainPage(view); if (ok) { String o = MainActivity.takeOpened(); if (o != null) r.put("open", o); } break; // which half of the widget opened the app
         case "app-log": ok = !Site.isWidgetPage(Uri.parse(String.valueOf(view.getUrl())));

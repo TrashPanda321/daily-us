@@ -52,5 +52,31 @@ section("ios-app", async ({ ctx, t, base }) => {
   t("the widget picture goes to the iPhone app, 960 × 480", size === "960x480", size || "no widgets message");
   const clock = got?.head?.clock;
   t("…with the time left to the phone (a live clock, not drawn in)", !!clock && clock.timeOnly === true && !!clock.tz, JSON.stringify(clock));
+  // v360 audit: signing out takes the app's notification address off too (the iPhone app fetched words after it)
+  const off = await p.evaluate(async () => {
+    const { api } = await import("/js/app/state.js"); const gone = [];
+    api.removePushSubscription = async (e) => { gone.push(e); };
+    const { appPushOff } = await import("/js/app/push.js");
+    window.DailyUsApp.postMessage = ((orig) => function (s) { const m = JSON.parse(s); if (m.type === "push-token") {
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, token: "ab".repeat(32), key: "cd".repeat(32) }) }), 20); return; }
+      return orig.call(this, s); })(window.DailyUsApp.postMessage);
+    await appPushOff();
+    return gone;
+  });
+  t("signing out: the iPhone app's Apple address is taken off the account", off.length === 1 && off[0] === "apns:" + "ab".repeat(32), JSON.stringify(off));
   await app.close();
+
+  // her Google Play version (v360 audit): Play does the app updates, so the page never offers one from storage (it
+  // logged a false "signature didn't check out" whenever a newer file version was put up)
+  const play = await ctx.browser().newContext({ serviceWorkers: "block" });
+  await play.addInitScript(() => { const sent = window.__sent = [];
+    window.DailyUsApp = { onmessage: null, postMessage(s) { const m = JSON.parse(s); sent.push(m.type);
+      const a = m.type === "app-version" ? { version: "2.9", features: ["twinkle", "fingerprint", "flip", "liveClock", "timeOnly", "multiPick", "photoChooser", "storeUpdates"] } : {};
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, ...a }) }), 20); } }; });
+  const q = await play.newPage();
+  await q.goto(`${base}/?demo`, { timeout: 30000 }); await q.waitForSelector(".tabbar", { timeout: 15000 });
+  const r = await q.evaluate(async () => { const { api } = await import("/js/app/state.js"); api.appUpdate = async () => ({ version: '{"versionName":"3.0"}', sig: "x" });
+    await (await import("/js/app/native.js")).appVersionReady(); return (await import("/js/app/update.js")).checkAppUpdate(true); });
+  t("her Play version: no app update from storage (Play does it), nothing logged", r === "none" && !(await q.evaluate(() => window.__sent)).includes("update-offer"), r);
+  await play.close();
 });
