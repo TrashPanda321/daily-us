@@ -3,7 +3,7 @@
 // can read it). This page, signed in, fetches the signed version note and hands it to the app; only if the app
 // says the signature is good and it's newer does it fetch the APK and pass it over in pieces. The app checks it
 // all again before Android installs it. In a browser, or on an iPhone, this does nothing.
-import { appHas, appVersion, inApp, inIosApp, toApp } from "./native.js";
+import { appHas, appVersion, appVersionReady, inApp, inIosApp, toApp } from "./native.js";
 import { api } from "./state.js";
 import { logFailure } from "./errors.js";
 import { whenUnlocked } from "../features/lock.js";
@@ -24,6 +24,7 @@ async function base64(blob) {
 /** Once a session on its own (after the first load), and again on Sync now (`again`). Says what happened:
  *  none, busy, current, installing or failed (failed and, on Sync now, "none" also land in the Problem log). */
 export async function checkAppUpdate(again = false) {
+  if (inApp) await appVersionReady(); // what the app is decides it (v360 audit: the Play version must be known first)
   if (!inApp || inIosApp || appHas("storeUpdates") || location.pathname.endsWith("widget.html") || (checked && !again) || !api.appUpdate) return "none";
   if (running) return "busy";
   checked = true; running = true;

@@ -13,7 +13,7 @@ const SENT_KEY = "daily-us-health"; // the "web|app" versions this phone has rep
 /** The line itself, from what this phone knows now. */
 export async function healthLine() {
   const app = appVersion() || "?";
-  const bio = appHas("fingerprint") ? (await bioReady() ? (bioOn() ? "on" : "ready, off") : "no fingerprint set up") : "needs app 2.1";
+  const bio = inIosApp ? "not in the iPhone app (passcode)" : appHas("fingerprint") ? (await bioReady() ? (bioOn() ? "on" : "ready, off") : "no fingerprint set up") : "needs app 2.1";
   const u = lastUnlock();
   const lock = !lockEnabled() ? "lock off" : !u ? "not opened yet"
     : u.how === "fingerprint" ? "opened by fingerprint" : `opened by passcode, ${u.keys} of ${u.touches} keypad touches counted`;

@@ -52,6 +52,8 @@ section("ios-app", async ({ ctx, t, base }) => {
   t("the widget picture goes to the iPhone app, 960 × 480", size === "960x480", size || "no widgets message");
   const clock = got?.head?.clock;
   t("…with the time left to the phone (a live clock, not drawn in)", !!clock && clock.timeOnly === true && !!clock.tz, JSON.stringify(clock));
+  const health = await p.evaluate(async () => (await import("/js/app/health.js")).healthLine());
+  t("the health line names the iPhone app, and no fingerprint wording from Android", /^iphone app 1\.0 · web v\d+ · fingerprint: not in the iPhone app/.test(health), health);
   // v360 audit: signing out takes the app's notification address off too (the iPhone app fetched words after it)
   const off = await p.evaluate(async () => {
     const { api } = await import("/js/app/state.js"); const gone = [];
@@ -75,8 +77,9 @@ section("ios-app", async ({ ctx, t, base }) => {
       setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, ...a }) }), 20); } }; });
   const q = await play.newPage();
   await q.goto(`${base}/?demo`, { timeout: 30000 }); await q.waitForSelector(".tabbar", { timeout: 15000 });
+  // asked at once, before the app has said what it is (v360 audit): it still waits to know
   const r = await q.evaluate(async () => { const { api } = await import("/js/app/state.js"); api.appUpdate = async () => ({ version: '{"versionName":"3.0"}', sig: "x" });
-    await (await import("/js/app/native.js")).appVersionReady(); return (await import("/js/app/update.js")).checkAppUpdate(true); });
+    return (await import("/js/app/update.js")).checkAppUpdate(true); });
   t("her Play version: no app update from storage (Play does it), nothing logged", r === "none" && !(await q.evaluate(() => window.__sent)).includes("update-offer"), r);
   await play.close();
 });
