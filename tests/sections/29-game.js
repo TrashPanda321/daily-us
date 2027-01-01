@@ -46,7 +46,8 @@ section("game", async ({ ctx, page, t, go, base }) => {
   t("Back leaves the screen (the app takes it home)", /game\.html\?home/.test(nav?.url() || g.url()), g.url());
   t("no page errors", !errors.length, errors.join(" | "));
   // signed out: says so, plays nothing
-  await g.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
+  // saving off first (v360): a save the page made between the wipe and the reload would bring the guest data back
+  await g.evaluate(async () => { try { (await import("/js/app/state.js")).api.save = () => {}; } catch { /* no app on this page: nothing saves */ } for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
   await g.goto(`${base}/game.html?demo`);
   await g.waitForFunction(() => /sign in first/.test(document.querySelector("#app")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   t("signed out: asks to sign in in the app first", /sign in first/.test(await g.textContent("#app")) && !(await g.$("[data-gp=move]")));

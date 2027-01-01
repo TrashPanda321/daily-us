@@ -214,7 +214,8 @@ section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   t("a waiting notification is handed to the app", got.length === 1 && got[0][0]?.title === "Alex posted today's photo 💌" && got[0][0].at > 0, JSON.stringify(got));
   t("then cleared, so it shows once", await hidden.evaluate(() => (JSON.parse(localStorage.getItem("daily-us-demo")).app_notices || []).length === 0));
   // signed out: it says so and draws nothing
-  await hidden.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
+  // saving off first (v360): a save the page made between the wipe and the reload would bring the guest data back
+  await hidden.evaluate(async () => { (await import("/js/app/state.js")).api.save = () => {}; for (const k of Object.keys(localStorage)) if (k.startsWith("daily-us-demo")) localStorage.removeItem(k); });
   await hidden.reload();
   await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
   t("signed out: no widgets, just 'signed out'", (await hidden.evaluate(() => globalThis.__toApp.filter((m) => m.type !== "app-version").map((m) => m.type === "widget-done" ? `done:${m.result}` : m.type).join())) === "done:signed-out");
