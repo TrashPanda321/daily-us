@@ -1,5 +1,5 @@
 {
-  "version": 356,
-  "changed": "Pups: a Pups button when adding extra photos or videos and event photos; they go in the Pups album. Checks: no fixed waits, every browser gets the day and year story handling, a New Year's Eve run in every ship, ships check a frozen copy.",
+  "version": 357,
+  "changed": "Comments: the app's keyboard comes up on top of a photo (it was hidden behind it, so comments couldn't be typed). iPhone: Add photo and Add video on events, dares and Memories days open the camera straight away, with From library under them. Today: extra photos scroll sideways instead of +1. Problem log: a Pups, Save to home or comment that fails or takes over 5 seconds is logged.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

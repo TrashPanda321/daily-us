@@ -102,6 +102,15 @@ export async function flushErrors() {
 export const logFailure = (place) => (err) => reportError("promise", err, place);
 /** A step worth seeing in the Problem log when something goes missing (picked a file, a sheet opened…). Real accounts only. */
 export const note = (place, what) => { if (api.mode !== "demo") reportError("step", new Error(String(what)), place); };
+/** A save that takes past 5 s goes in the Problem log ("slow: 12 s"), so a wait she sees says whether it was the connection
+ *  (v357: her comment, Pups and Save to home "took about 30 seconds" and the log couldn't say why). */
+export async function timed(place, run) {
+  const at = Date.now();
+  try { return await run(); } finally {
+    const s = (Date.now() - at) / 1000;
+    if (s > 5) note(place, `slow: ${Math.round(s)} s${navigator.onLine === false ? " · offline" : ""}`);
+  }
+}
 setQuietLog((err, place) => reportError("promise", err, place));
 
 addEventListener("error", (e) => reportError("crash", e.error || e.message, e.filename

@@ -13,8 +13,8 @@ import { MS_KEY } from "./cards.js";
 import { adventuresCard, setMedalList } from "./adventures.js";
 import { html } from "../features/html.js";
 import { keepRows, putRow, resplitExtras, waitingForDay } from "./store.js";
-import { isAndroid, openEventSource } from "./media.js";
-import { logFailure } from "./errors.js";
+import { isAndroid, libraryLink, openEventSource, straightToCamera } from "./media.js";
+import { logFailure, timed } from "./errors.js";
 
 // Where adding should come back to: the countdown's own sheet or the event page in Memories.
 let from = "surprise";
@@ -31,15 +31,16 @@ const locked = (e) => e.user_id !== state.userId && !itemsOf(e.day, state.userId
 const ofEvent = (id) => state.eventPhotos.filter((e) => e.countdown_id === id).sort(byTime);
 const shownOf = (id) => ofEvent(id).filter((e) => !locked(e));
 
-// Add photo / Add video. The iPhone offers the camera or the library by itself; Android opens only the album unless
+// Add photo / Add video. The iPhone opens the camera straight away, with "From library" under them (v357); Android opens only the album unless
 // the camera is asked for, so there each button first asks Camera or Album (openEventSource, media.js).
 const addButton = (c) => { const off = state.adding ? "disabled" : "", day = today();
   const one = (kind, ic, emoji, label, accept) => isAndroid
     ? html`<button class="btn small add-more ${off}" data-action="event-source" data-kind="${kind}" data-day="${esc(day)}"
         data-countdown="${esc(c.id)}">${icon(ic, emoji)} ${label}</button>`
     : html`<label class="btn small add-more ${off}">${icon(ic, emoji)} ${label}<input class="file" type="file" accept="${accept}"
-        ${kind === "photo" ? "multiple" : ""} data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>`;
-  return html`${one("photo", "camera", "📷", "Add photo", "image/*")}${one("video", "video", "🎥", "Add video", "video/*")}`; };
+        ${straightToCamera()} data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>`;
+  return html`${one("photo", "camera", "📷", "Add photo", "image/*")}${one("video", "video", "🎥", "Add video", "video/*")}${
+    libraryLink(html`data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"`, "image/*,video/*", true)}`; };
 const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
   return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };
@@ -144,7 +145,7 @@ async function toggleDay(id) {
   if (!e) return;
   try {
     const row = { ...e, on_home: !e.on_home };
-    await api.update("extras", id, { on_home: row.on_home });
+    await timed("event: save to day", () => api.update("extras", id, { on_home: row.on_home }));
     putRow("eventPhotos", row);
     resplitExtras(); // on the day now, or waiting for that day's first photo
     for (const v of viewer?.items || []) if (v.id === id) v.on_home = row.on_home;
@@ -157,7 +158,7 @@ async function toggleDay(id) {
 export const actions = {
   "event-open": (el) => { openEvent(el.dataset.id); },
   "event-photo": (el) => { openViewer(shownOf(el.dataset.cd).map((e) => ({ ...e, kind: "extra" })), Number(el.dataset.i) || 0); },
-  "event-day": (el) => { toggleDay(el.dataset.id); },
+  "event-day": (el) => toggleDay(el.dataset.id),
   "event-back": (el) => { backToEvent(el.dataset.id); },
   "event-medal": (el) => { openMedal(el.dataset.id); },
   "event-source": (el) => { openEventSource(el.dataset.kind, el.dataset.day, el.dataset.countdown); },

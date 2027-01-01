@@ -79,12 +79,11 @@ export function extrasStrip(day, userId, locked) {
   const ex = extrasOf(day, userId);
   if (!ex.length) return "";
   if (locked) return html`<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
-  const shown = ex.slice(0, 3);
-  return html`<div class="strip">
-    ${shown.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"${userId === state.userId
+  // every one, in a row that scrolls sideways (his ask: "make it scrollable on the extra photos instead of the +1", v357)
+  return html`<div class="strip strip-scroll">
+    ${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"${userId === state.userId
       ? holdAttr(day)
       : ""}`)).joinHtml("")}
-    ${ex.length > 3 ? html`<button class="thumb more" data-action="open-day" data-day="${day}">+${ex.length - 3}</button>` : ""}
   </div>`;
 }
 

@@ -146,6 +146,31 @@ section("keyboard", async ({ ctx, t, base }) => {
     return !ownField(mk("password")) && !ownField(mk("email")) && !ownField(mk("number")) && ownField(mk("text")) && ownField(document.createElement("textarea"));
   }));
 
+  // his words: "The app also wasn't letting her add a comment earlier either on a photo" (she has an app keyboard on):
+  // the photo viewer was drawn over the keyboard, so it came up hidden behind the photo and the box couldn't be typed in
+  await tab("today");
+  await page.evaluate(async () => { const { openViewer } = await import("/js/app/viewer.js"), { state } = await import("/js/app/state.js");
+    const p = state.photos.filter((x) => x.day < state.photos.map((y) => y.day).sort().pop())[0] || state.photos[0];
+    openViewer([{ ...p, kind: "main" }], 0); });
+  await page.waitForSelector("#viewer .comment-form input[name=c]", { timeout: 8000 });
+  await page.tap("#viewer .comment-form input[name=c]"); await page.waitForTimeout(400);
+  const cover = await page.evaluate(() => { const k = document.querySelector('.ukb [data-k="h"]'), box = document.querySelector("#viewer .comment-form input[name=c]");
+    if (!k) return { none: true }; const r = k.getBoundingClientRect(), b = box.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const kb = document.querySelector(".ukb").getBoundingClientRect();
+    return { onTop: !!top?.closest(".ukb"), boxAbove: b.bottom <= kb.top + 1, boxSeen: document.elementFromPoint(b.left + 10, b.top + b.height / 2) === box }; });
+  t("a photo's comment box: the app's keyboard comes up on top of the photo", cover.onTop, JSON.stringify(cover));
+  t("a photo's comment box: the box sits above the keyboard, in sight", cover.boxAbove && cover.boxSeen, JSON.stringify(cover));
+  await type("so pretty");
+  const typed = await page.evaluate(() => ({ v: document.querySelector("#viewer .comment-form input[name=c]")?.value, f: document.activeElement?.outerHTML.slice(0, 120), kb: !document.querySelector(".ukb")?.hidden }));
+  t("a photo's comment box: typing on the app's keyboard fills it", typed.v === "So pretty", JSON.stringify(typed));
+  await key("enter");
+  const posted = await page.waitForFunction(() => JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.comment === "So pretty"), null, { timeout: 8000 }).then(() => true, () => false);
+  const why = await page.evaluate(() => [...document.querySelectorAll(".toast")].map((x) => x.textContent).join("|") + " " + JSON.stringify(JSON.parse(localStorage.getItem("daily-us-demo")).reactions.slice(-1)));
+  t("a photo's comment box: ⏎ posts the comment", posted && await page.inputValue("#viewer .comment-form input") === "", why);
+  await page.evaluate(async () => { document.activeElement?.blur(); (await import("/js/app/viewer.js")).closeViewer(); });
+  await tab("chat");
+  await page.waitForTimeout(300);
+
   // the other looks, and back to the phone's
   for (const [v, cls] of [["rose", "ukb-rose"], ["glass", "ukb-glass"]]) {
     await page.evaluate(async (s) => (await import("/js/app/keyboard.js")).setKbStyle(s), v);

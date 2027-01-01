@@ -132,7 +132,9 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
     await c2.close(); }
   await page.click(".cd-party [data-action=cd-surprise]");
   await page.waitForSelector(".cd-surprise");
-  t("a finished countdown has Add photo (several) and Add video, tagged to the event", await page.evaluate(async () => {
+  // his photo (v357): Apple's "Photo Library / Take Photo / Choose Files" menu; his ask: "just lets you take a picture to
+  // match the rest of the app". So on the iPhone both open the camera, and "From library" (several) sits under them
+  t("a finished countdown: Add photo and Add video open the camera (iPhone), From library under them, all tagged to the event", await page.evaluate(async () => {
     const { today } = await import("/js/app/helpers.js"), { isAndroid } = await import("/js/app/media.js");
     const labels = [...document.querySelectorAll(".cd-photos .event-adds .add-more")].map((l) => l.textContent.trim());
     const named = /Add photo/.test(labels[0]) && /Add video/.test(labels[1]);
@@ -143,7 +145,10 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
     }
     const ins = [...document.querySelectorAll(".cd-photos input[data-pick-extra]")];
     const [ph, vd] = [ins.find((x) => x.accept === "image/*"), ins.find((x) => x.accept === "video/*")];
-    return named && !!ph && ph.multiple && !!vd && ph.dataset.countdown === "now" && vd.dataset.countdown === "now" && ph.dataset.day === today(); }));
+    const lib = document.querySelector(".cd-photos .lib-link input[data-pick-extra]");
+    return named && !!ph && !!vd && [ph, vd].every((x) => x.getAttribute("capture") === "environment" && x.dataset.countdown === "now")
+      && ph.dataset.day === today() && !!lib && lib.multiple && !lib.hasAttribute("capture") && /image/.test(lib.accept) && /video/.test(lib.accept)
+      && lib.dataset.countdown === "now" && lib.dataset.day === today(); }));
   t("on Android, Add photo asks Camera or Album (both tagged to the event), and Cancel goes back to it", await page.evaluate(async () => {
     (await import("/js/app/media.js")).openEventSource("photo", "2026-01-01", "now");
     await new Promise((r) => setTimeout(r, 300));

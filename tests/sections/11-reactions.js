@@ -87,4 +87,20 @@ section("reactions", async ({ page, t, go, db, img }) => {
   t("voice reaction", true);
   await page.click('#viewer [data-action=react][data-emoji="❤️"]');
   t("heart taps off", await page.waitForFunction(() => !JSON.parse(localStorage.getItem("daily-us-demo")).reactions.some((r) => r.user_id === "demo-me" && r.emoji === "❤️")).then(() => true, () => false));
+  // his words: her comment, Pups and Save to home "took about 30 seconds before it did anything", and the Problem log
+  // couldn't say why: a save that fails, or takes past 5 s, now leaves a line there (v357)
+  const logged = await page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js"), { togglePup } = await import("/js/app/pups.js"), { timed } = await import("/js/app/errors.js");
+    const q = () => JSON.parse(localStorage.getItem("daily-us-errors") || "[]");
+    const mode = api.mode, tag = api.tagPup, now = Date.now, at = now();
+    try {
+      api.tagPup = async () => { throw new Error("test: no connection"); };
+      await togglePup("not-a-real-photo", () => {});
+      api.mode = "supabase"; // steps are kept for real accounts only
+      await timed("comment: send", async () => { Date.now = () => at + 12000; });
+    } finally { api.tagPup = tag; api.mode = mode; Date.now = now; }
+    return q().map((e) => `${e.place} · ${e.message}`);
+  });
+  t("a Pups tag that fails goes in the Problem log", logged.some((l) => l.startsWith("pups: couldn't put it in") && l.includes("no connection")), logged.join(" | "));
+  t("a save that takes past 5 s goes in the Problem log (slow: 12 s)", logged.some((l) => l === "comment: send · slow: 12 s"), logged.join(" | "));
 }, { media: true });

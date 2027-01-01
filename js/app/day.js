@@ -4,7 +4,7 @@ import { questionFor, questionOf } from "../features/daily.js";
 import { api, state } from "./state.js";
 import { dayLocked, dayTitle, entries, esc, extrasOf, friendlyError, partner, partnerName, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
-import { extraAccept, pickSeveral } from "./media.js";
+import { extraAccept, libraryLink, pickSeveral, straightToCamera } from "./media.js";
 import { placeLine } from "./mood-place.js";
 import { dayLoveNotes } from "./notes.js";
 import { reactionSummary } from "./reactions.js";
@@ -202,8 +202,10 @@ export function openDay(day, back, scroll = 0) {
       : html`<span></span>`}<b>${esc(dayTitle(day))}</b><button
         class="link" data-action="close-overlay">Done</button></div>
     <div class="sheet-scroll">${html`<label class="btn small add-more day-add ${state.adding ? "disabled" : ""}">${icon("plus",
-      "➕")} Add photos or videos to this day<input class="file" type="file" accept="${extraAccept()}" ${pickSeveral() ? "multiple" : ""}
-        data-pick-extra data-day="${day}"></label>`}${twoQuestions(day) ? "" : html`<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>`}${
+      "➕")} Add photos or videos to this day<input class="file" type="file" accept="${extraAccept()}"
+        ${straightToCamera() || (pickSeveral() ? "multiple" : "")} data-pick-extra data-day="${day}"></label>${
+          libraryLink(html`data-pick-extra data-day="${day}"`, extraAccept(), pickSeveral())}`}${
+      twoQuestions(day) ? "" : html`<p class="day-question muted">${emojiArt("💭")} ${esc(dayQuestion(day))}</p>`}${
       slideshowButton(dayItems(day).length, html`data-action="play-day" data-day="${day}"`)}${
       dayItems(day).length ? saveDayButton(day) : ""}${
       dayNoteCard(day)}${

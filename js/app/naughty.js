@@ -9,7 +9,7 @@ import { NEWER_CARDS, needNewerCards } from "./fresh.js";
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, partner, partnerName, toast } from "./helpers.js";
 import { closeOverlay, openOverlay } from "./compose.js";
-import { preparePhoto } from "./media.js";
+import { libraryLink, preparePhoto, straightToCamera } from "./media.js";
 import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
@@ -228,7 +228,7 @@ function showDares() {
       <img class="nt-answer" alt="" data-path="${esc(photoOf(r).path)}"><span class="muted small">Tap to open</span></button>`).joinHtml("")}
     ${forMe().map((r) => html`<div class="card nt-dare"><small>${name} dares you · ${heatName(r.state?.naughty)}</small><b>${esc(dareText(r))}</b>
       <label class="btn primary nt-snap">${icon("camera", "📷")} Answer with a photo<input class="file" type="file" accept="image/*"
-        data-dare-pic data-id="${r.id}"></label></div>`).joinHtml("")}
+        ${straightToCamera()} data-dare-pic data-id="${r.id}"></label>${libraryLink(html`data-dare-pic data-id="${r.id}"`)}</div>`).joinHtml("")}
     ${partner() ? html`<button class="btn ${forMe().length ? "" : "primary"}" data-action="nt-dare-new">Send ${name} a dare</button>` : ""}
     ${mine.length ? html`<p class="rd-turn">Waiting for a photo from ${name}</p>${mine.map((r) => html`<div class="card nt-dare"><b>${esc(dareText(r))}</b>
       <button class="link" data-action="nt-dare-delete" data-id="${r.id}">Take it back</button></div>`).joinHtml("")}` : ""}

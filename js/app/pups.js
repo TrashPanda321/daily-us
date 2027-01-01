@@ -13,6 +13,7 @@ import { render } from "./views.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setScreen } from "./store.js";
 import { setHTML } from "./patch.js";
+import { logFailure, timed } from "./errors.js";
 
 export const isPup = (id) => state.pupTags.some((t) => t.item_id === id);
 
@@ -34,11 +35,11 @@ export function pupButton(item) {
 export async function togglePup(id, rerender) {
   const on = isPup(id);
   try {
-    if (on) { await api.untagPup(id); keepRows("pupTags", (t) => t.item_id !== id); }
-    else { await api.tagPup(id); addRow("pupTags", { item_id: id, tagged_by: state.userId, created_at: new Date().toISOString() }); }
+    if (on) { await timed("pups: take out", () => api.untagPup(id)); keepRows("pupTags", (t) => t.item_id !== id); }
+    else { await timed("pups: put in", () => api.tagPup(id)); addRow("pupTags", { item_id: id, tagged_by: state.userId, created_at: new Date().toISOString() }); }
     toast(on ? "Taken out of the pups album" : "Added to the pups album 🐶");
     rerender();
-  } catch (e) { toast(friendlyError(e)); }
+  } catch (e) { logFailure(on ? "pups: couldn't take it out" : "pups: couldn't put it in")(e); toast(friendlyError(e)); }
 }
 
 export function viewPups() {

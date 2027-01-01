@@ -66,9 +66,16 @@ section("memories", async ({ page, t, go, db }) => {
     const day = d.toLocaleDateString("en-CA");
     const had = state.photos.some((p) => p.day === day && p.user_id === state.userId);
     (await import("/js/app/day.js")).openDay(day); await new Promise((r) => setTimeout(r, 300));
-    const add = document.querySelector("#overlay .day-add input[type=file]");
+    const add = document.querySelector("#overlay .day-add input[type=file]"), { isAndroid } = await import("/js/app/media.js");
+    // his ask (v357): on the iPhone the button opens the camera; "From library" under it picks several
+    const lib = document.querySelector("#overlay .lib-link input[data-pick-extra]");
     const out = { had, past: day < today(), mainBox: !!document.querySelector("#overlay .tile-add input[data-pick]"), add: !!add,
-      several: !!add?.multiple, video: /video/.test(add?.accept || "") };
+      several: isAndroid ? !!add?.multiple && !lib : lib?.multiple && !lib.hasAttribute("capture") && lib.dataset.day === day,
+      camera: isAndroid ? !add?.hasAttribute("capture") : add?.getAttribute("capture") === "environment",
+      video: /video/.test(add?.accept || "") && (isAndroid || /video/.test(lib?.accept || "")),
+      // its hidden box stays inside the link (once it spread over the whole sheet and ate every tap)
+      inLink: isAndroid || (() => { const a = lib.getBoundingClientRect(), b = lib.closest(".lib-link").getBoundingClientRect();
+        return a.height > 0 && a.height < 60 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.width <= b.width + 1; })() };
     (await import("/js/app/compose.js")).closeOverlay(); return out;
   });
   const otd = await page.evaluate(async () => {
@@ -86,8 +93,8 @@ section("memories", async ({ page, t, go, db }) => {
       addRow("photos", { id: `otd-${n}`, user_id: state.userId, day: d.toLocaleDateString("en-CA"), path: `${state.userId}/otd-${n}.jpg`, created_at: d.toISOString() }); }
     const c = String(onThisDayCard()); return c.indexOf("A week ago") >= 0 && c.indexOf("A week ago") < c.indexOf("A month ago"); }));
   t("On this day: photos added to a day count (\"I went back and added photos\")", !otd.before && otd.after, JSON.stringify(otd));
-  t("a past day you haven't posted on: the main-photo box and \"Add photos or videos to this day\" (several, videos too)",
-    !noPost.had && noPost.past && noPost.mainBox && noPost.add && noPost.several && noPost.video, JSON.stringify(noPost));
+  t("a past day you haven't posted on: the main-photo box and \"Add photos or videos to this day\" (iPhone: the camera straight away, From library for several; videos too)",
+    !noPost.had && noPost.past && noPost.mainBox && noPost.add && noPost.several && noPost.camera && noPost.video && noPost.inLink, JSON.stringify(noPost));
   await page.evaluate(async () => { // a few chat messages and a love note from earlier this year, for the review
     const { addRow } = await import("/js/app/store.js"); const { state } = await import("/js/app/state.js");
     const y = Number(document.querySelector(".review-card")?.dataset.year) || new Date().getFullYear(); // in January the card is last year's

@@ -69,4 +69,15 @@ section("extras", async ({ page, t, go, db }) => {
   await page.evaluate(async () => { (await import("/js/app/compose.js")).closeOverlay(); });
   await page.click(".pair figure:first-child .strip .thumb"); await page.waitForSelector("#viewer.open");
   t("a quick tap still opens the photo", true);
+  // his photo (a "+1" after three extras); his ask: "make it scrollable on the extra photos instead of the +1" (v357)
+  const row = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), { addRow } = await import("/js/app/store.js"), { today } = await import("/js/app/helpers.js"), { render } = await import("/js/app/views.js");
+    const have = state.extras.filter((e) => e.day === today() && e.user_id === state.userId).length, path = state.photos.find((x) => x.path)?.path;
+    for (let i = have; i < 7; i++) addRow("extras", { id: `many-${i}`, user_id: state.userId, day: today(), path, created_at: new Date(Date.now() + i * 1000).toISOString() });
+    render(); await new Promise((r) => setTimeout(r, 300));
+    const st = document.querySelector(".pair figure:first-child .strip");
+    const before = st.scrollLeft; st.scrollLeft = 400; const moved = st.scrollLeft > before;
+    return { n: st.querySelectorAll(".thumb").length, more: !!st.querySelector(".thumb.more"), moved, inView: [...st.querySelectorAll(".thumb")].filter((t) => t.getBoundingClientRect().right <= st.getBoundingClientRect().right + 1).length };
+  });
+  t("Today's extras: all seven in one row that scrolls sideways, no +N", row.n === 7 && !row.more && row.moved, JSON.stringify(row));
 });

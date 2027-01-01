@@ -64,7 +64,7 @@ import * as eventPhotos from "./event-photos.js";
 import * as adventures from "./adventures.js";
 import { accountSubmit } from "./account.js";
 import { openSearch, runSearch } from "./search.js";
-import { logFailure, note as noteStep } from "./errors.js";
+import { logFailure, note as noteStep, timed } from "./errors.js";
 import { addRow, keepRows, putRow, resplitExtras, setScreen } from "./store.js";
 
 const tabScroll = new Map(); // tab -> how far down it was
@@ -289,8 +289,8 @@ document.addEventListener("submit", async (ev) => {
       if (!text || sendingComment.has(id)) return;
       sendingComment.add(id);
       form.querySelector("input[name=c]").value = ""; // gone from the box the moment it's sent (a redraw would bring it back)
-      try { await addComment(id, form.dataset.kind, text); if (box()?.value === text) box().value = ""; }
-      catch (e) { if (box() && !box().value) box().value = text; throw e; } // didn't send: keep it to try again
+      try { await timed("comment: send", () => addComment(id, form.dataset.kind, text)); if (box()?.value === text) box().value = ""; }
+      catch (e) { if (box() && !box().value) box().value = text; logFailure("comment: couldn't send")(e); throw e; } // didn't send: keep it to try again
       finally { sendingComment.delete(id); }
       return;
     }

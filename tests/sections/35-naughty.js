@@ -150,7 +150,13 @@ section("naughty", async ({ page, t, go, img }) => {
   t("a dare for you shows as your turn", /1 for you/.test(await sheet()));
   await page.click("#overlay [data-action=nt-dares]");
   t("the dare's words", /Your lips, up close/.test(await sheet()));
-  await page.setInputFiles("#overlay input[data-dare-pic]", img);
+  // his ask (v357): on the iPhone "Answer with a photo" opens the camera, with "From library" under it for the same dare
+  const dareIns = await page.$$eval("#overlay input[data-dare-pic]", (ins) => ins.map((i) => ({ cam: i.getAttribute("capture"), id: i.dataset.id, lib: !!i.closest(".lib-link") })));
+  const andr = await page.evaluate(async () => (await import("/js/app/media.js")).isAndroid);
+  t("Answer with a photo opens the camera, From library under it, both for this dare (iPhone)", andr
+    ? dareIns.length === 1 && !dareIns[0].cam
+    : dareIns.length === 2 && dareIns[0].cam === "environment" && !dareIns[0].lib && dareIns[1].lib && !dareIns[1].cam && dareIns[0].id === dareIns[1].id, JSON.stringify(dareIns));
+  await page.setInputFiles(andr ? "#overlay input[data-dare-pic]" : "#overlay .lib-link input[data-dare-pic]", img);
   await page.waitForFunction(() => /Sent/.test(document.getElementById("toast")?.textContent || ""));
   const path = await db(() => globalThis.__db.api.db.round_events.find((e) => e.kind === "found")?.data.path);
   t("the photo is a naughty file", /naughty-/.test(path || ""));

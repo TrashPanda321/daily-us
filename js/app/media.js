@@ -73,6 +73,13 @@ export const isVideoFile = (f) => (f.type || "").startsWith("video/") || /\.(mov
 // Android's camera only opens in photo mode when one picker allows both, so there
 // the app asks first. iPhone's camera has its own Photo / Video switch.
 export const isAndroid = /Android/i.test(navigator.userAgent);
+// The iPhone: a photo button opens the camera straight away, like the rest of the app, not Apple's "Photo Library /
+// Take Photo / Choose Files" menu (his ask, v357), with a small "From library" link under it for an older photo. Android
+// keeps its own Camera / Album chooser (photo-source.js), so neither is added there.
+export const straightToCamera = () => (isAndroid ? "" : html`capture="environment"`);
+export const libraryLink = (attrs, accept = "image/*", several = false) => (isAndroid ? ""
+  : html`<label class="link lib-link">${icon("library", "🖼️")} From library<input class="file" type="file" accept="${accept}"
+      ${several ? "multiple" : ""} ${attrs}></label>`);
 export function askPhotoOrVideo() { return isAndroid; }
 
 export function openTakeChoice(day) {

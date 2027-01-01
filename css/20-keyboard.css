@@ -1,7 +1,9 @@
 /* © 2026 The Daily Us Authors. All rights reserved. See LICENSE. */
 /* The app's own keyboard (js/app/keyboard.js): Satin gold, Rose and Glass, every key in script (v348). */
 .ukb {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+  /* above every layer with a box to type in (the photo viewer 40, the editor 50, Christmas 950): under the viewer it
+     came up hidden behind the photo and her comment couldn't be typed (v357); still under the lock and the parties */
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 990;
   padding: 6px 4px calc(var(--safe-bottom) + 10px);
   font-family: "Great Vibes", cursive; user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
@@ -57,6 +59,7 @@
 body.kb-open .tabbar { display: none; }
 body.kb-open .screen { padding-bottom: calc(var(--kb-h, 300px) + 24px); }
 body.kb-open .chat-compose { bottom: calc(var(--kb-h, 300px) + 8px); }
+body.kb-open #viewer.open { padding-bottom: calc(var(--kb-h, 300px) + 6px); } /* the comment box sits just above it */
 body.kb-open .sheet { bottom: var(--kb-h, 300px); padding-bottom: 12px; border-radius: 24px; }
 
 /* Settings → Look → Keyboard */
