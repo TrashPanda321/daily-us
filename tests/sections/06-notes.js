@@ -173,6 +173,15 @@ section("notes", async ({ page, t, go, db, img }) => {
   await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=thisthat]");
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]");
+  // ten plain cards (no names): a random round can draw "{them} first / {me} first", where a match is two different
+  // buttons, and then "6 of 10" below was wrong (5 or 7: the first-try failures since v345; the name cards are checked
+  // on their own further down)
+  const playCards = (qs) => page.evaluate(async (list) => {
+    const { api, state } = await import("/js/app/state.js"), r = api.db.game_rounds.filter((x) => x.kind === "thisthat").at(-1);
+    r.state = { ...r.state, qs: list }; api.save();
+    state.rounds = await api.listRounds(); (await import("/js/app/rounds.js")).showRound("thisthat");
+  }, qs);
+  await playCards([2, 3, 4, 5, 6, 7, 9, 10, 13, 14]);
   const ttAt = (k) => page.waitForFunction((n) => document.querySelector("#overlay .rd-turn")?.textContent.trim().endsWith(`${n} / 10`), k);
   await ttAt(1);
   t("this or that: no back arrow on the first one", !(await page.$("#overlay [data-action=tt-back]")));
@@ -201,6 +210,19 @@ section("notes", async ({ page, t, go, db, img }) => {
     const d = document.querySelector("#overlay .gm-log-day"); d.open = true;
     return /Matched 6 of 10/.test(d.querySelector("summary").textContent) && d.querySelectorAll(".tt-row").length === 10;
   }));
+  // a card naming you two ("{them} first / {me} first"): the same person is two different buttons, and counts as a match
+  const NAMED = (() => { const src = require("fs").readFileSync(require("path").join(__dirname, "../../js/app/rounds.js"), "utf8");
+    const list = (0, eval)(src.slice(src.indexOf("const THISTHAT = [") + "const THISTHAT = ".length, src.indexOf("];", src.indexOf("const THISTHAT = [")) + 1));
+    return list.findIndex((p) => p.some((x) => x.includes("{me}"))); })();
+  await page.click("#overlay .sheet-head [data-action=round-open]"); // back to the round started above ("play again")
+  await playCards([NAMED, 2, 3, 4, 5, 6, 7, 9, 10, 13]);
+  for (let k = 1; k <= 10; k++) { await ttAt(k); await page.click("#overlay [data-action=tt-pick][data-v='0']"); }
+  await page.waitForSelector("#overlay .gm-wait");
+  await sam("thisthat", { table: "round_answers", fields: { answer: { picks: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] } } });
+  await page.waitForSelector("#overlay .gm-verdict >> text=/matched/");
+  t("this or that: on a card naming you two, the same person (two different buttons) is a match", NAMED >= 0
+    && /matched 10 of 10/.test(await page.textContent("#overlay .gm-verdict")), `card ${NAMED}: ${await page.textContent("#overlay .gm-verdict")}`);
+  await page.evaluate(async () => (await import("/js/app/rounds.js")).showThisThatLog()); await page.waitForSelector("#overlay .gm-log-day");
   await page.click("#overlay .sheet-head [data-action=round-open]");
   await page.click("#overlay [data-action=games]"); await page.click("#overlay [data-action=round-open][data-kind=hunt]");
   await page.click("#overlay [data-action=round-new][data-kind=hunt]"); await page.click("#overlay [data-action=hunt-ready]");

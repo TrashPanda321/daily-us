@@ -22,7 +22,9 @@ section("looks", async ({ page, t, go, img }) => {
   t("countdown list: the date is its own line under the title", await page.$eval("#overlay .cd-tap .cd-sub", (s) => getComputedStyle(s).display === "block" && /5d/.test(s.textContent)));
   await page.click(`#overlay [data-action=view-countdown][data-id="${later}"]`);
   await page.waitForSelector("#overlay .cd-view .cd-hero");
-  { const r = await page.$eval("#overlay .cd-big b", (b) => [parseFloat(getComputedStyle(b).fontSize) >= 80, b.className + "|" + b.textContent + "|" + getComputedStyle(b).fontSize + "|" + [...document.styleSheets].length + "|" + b.parentElement.className + "|" + b.closest("#overlay > *")?.className]);
+  // read in one go: the countdown's tick replaces this number every second (with $eval a tick could land between finding
+  // it and reading it, under load: "reading 'className'" of a number already gone, v360)
+  { const r = await page.evaluate(() => { const b = document.querySelector("#overlay .cd-big b"); return [parseFloat(getComputedStyle(b).fontSize) >= 80, b.className + "|" + b.textContent + "|" + getComputedStyle(b).fontSize + "|" + [...document.styleSheets].length + "|" + b.parentElement.className + "|" + b.closest("#overlay > *")?.className]; });
   t("countdown page: picture on top and the days big", r[0], r[1]); }
   t("from the list to a countdown, the sheet stays and its content fades", await page.evaluate(() => document.querySelector("#overlay").classList.contains("stepping")
     && !!document.querySelector("#overlay .sheet > .step-in")));
