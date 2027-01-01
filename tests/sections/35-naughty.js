@@ -90,7 +90,7 @@ section("naughty", async ({ page, t, go, img }) => {
   t("timer: a flirty challenge", timer.some(([w]) => w === what));
   await page.click("#overlay [data-action=nt-go]");
   const before = parseInt(await page.textContent("#overlay .nt-clock"), 10);
-  await page.waitForTimeout(2200);
+  await page.waitForFunction((b) => parseInt(document.querySelector("#overlay .nt-clock")?.textContent, 10) <= b - 2, before, { timeout: 10000 }).catch(() => {}); // waits for it (up to 10 s) instead of a fixed time, which a busy machine can overrun (v356 audit)
   t("the clock counts down", parseInt(await page.textContent("#overlay .nt-clock"), 10) <= before - 2);
   await page.click("#overlay [data-action=nt-done]");
   t("Done: the next one, counted", /1 done/.test(await sheet()) && !!(await page.$("#overlay [data-action=nt-go]")));

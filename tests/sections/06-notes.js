@@ -188,7 +188,11 @@ section("notes", async ({ page, t, go, db, img }) => {
     && /…/.test(document.querySelector("#overlay .tt-row").textContent)));
   await sam("thisthat", { table: "round_answers", fields: { answer: { picks: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1] } } });
   await page.waitForSelector("#overlay .gm-verdict >> text=/matched/");
-  t("this or that counts your matches (with the changed pick)", /matched 6 of 10/.test(await page.textContent("#overlay .gm-verdict")));
+  // flaky once in v355 (HER=1) and not reproduced in 10 runs under load: on failure, say what it showed and what was saved
+  const verdict = await page.textContent("#overlay .gm-verdict");
+  t("this or that counts your matches (with the changed pick)", /matched 6 of 10/.test(verdict), await page.evaluate(async (v) => {
+    const { api, state } = await import("/js/app/state.js"), r = state.rounds.rounds.filter((x) => x.kind === "thisthat").at(-1);
+    return `${v} · saved: ${JSON.stringify(api.db.round_answers.filter((x) => x.round_id === r?.id).map((x) => [x.user_id.slice(0, 6), x.answer.picks]))}`; }, verdict));
   // play again: the finished round moves to Past rounds, with both of your picks
   await page.click("#overlay [data-action=round-new][data-kind=thisthat]"); await ttAt(1);
   await page.evaluate(async () => (await import("/js/app/rounds.js")).showThisThatLog());

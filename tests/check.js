@@ -14,6 +14,9 @@ const { ROOT, flag, only, DEVICE, SHOTS, TEST_SPOT, VERSION, serve, noaa, sectio
 // Each file in tests/sections adds its checks, in file-name order.
 for (const f of fs.readdirSync(path.join(__dirname, "sections")).filter((f) => f.endsWith(".js")).sort()) require(`./sections/${f}`);
 
+/** TODAY: a day (run at noon) or a day and time, e.g. the minutes before New Year's to see the year turn mid-run. */
+const AT = process.env.TODAY ? new Date(process.env.TODAY.includes("T") ? process.env.TODAY : `${process.env.TODAY}T12:00:00`) : null;
+
 // ---------- running ----------
 async function testImage(browser) {
   const p = await browser.newPage();
@@ -37,7 +40,8 @@ async function run(browser, base, img, name) {
     if (!localStorage.getItem("daily-us-theme")) localStorage.setItem("daily-us-theme", "christmas");
     if (!localStorage.getItem("daily-us-mode")) localStorage.setItem("daily-us-mode", "dark"); } catch {} });
   if (process.env.ICONS) await ctx.addInitScript((s) => { try { if (!localStorage.getItem("daily-us-look")) localStorage.setItem("daily-us-look", JSON.stringify({ icons: s })); } catch {} }, process.env.ICONS); // ICONS=satin: run with painted icons
-  if (process.env.TODAY && !opts.clock) await ctx.clock.setSystemTime(new Date(`${process.env.TODAY}T12:00:00`)); // TODAY=2027-01-02: run as on that day
+  if (AT && !opts.clock) await ctx.clock.setSystemTime(AT); // TODAY=2027-01-02 (noon) or TODAY=2027-12-31T23:58:30: run as on that day and time
+  browser.__at = opts.clock ? null : AT; // the browsers a section opens itself get the same day and time (below)
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   // HISTORY=1: every history step the page takes is printed (to find a Back that goes one step too far)
   if (process.env.HISTORY) {
@@ -123,6 +127,15 @@ export default [{ files: ["**/*.js"], languageOptions: { ecmaVersion: "latest", 
   const unknown = only.filter((n) => !sections[n]); if (unknown.length) console.log(`unknown: ${unknown.join(", ")} (try --list)`);
   const server = await serve(); const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  // A section that opens its own browser (her Android app, the keyboard…) gets what every section gets: the day and time
+  // from TODAY, and last year's story already played (in January it plays by itself and covers every tap; v356 audit)
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const c = await newContext(o);
+    await c.addInitScript(() => { try { for (let y = 2024; y < 2100; y++) if (!localStorage.getItem(`daily-us-review-${y}`)) localStorage.setItem(`daily-us-review-${y}`, "1"); } catch { /* storage off: nothing to mark */ } });
+    if (browser.__at) await c.clock.setSystemTime(browser.__at);
+    return c;
+  };
   const img = await testImage(browser);
   console.log(`Daily Us checks · v${VERSION} · ${flag("android") ? "Pixel 7" : "iPhone 14"} · ${flag("live") ? "live NOAA" : "saved NOAA"}`);
   const T = Date.now(), results = [], queue = [...names];

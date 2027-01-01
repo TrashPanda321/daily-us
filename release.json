@@ -1,5 +1,5 @@
 {
-  "version": 355,
-  "changed": "Holiday questions: each holiday's dates get its own questions, with special ones on New Year's Eve and Day, Valentine's, St. Patrick's, Easter, July 4th, Halloween, Thanksgiving, Christmas Eve and Day. Keyboard (v354): letters on one writing line, centered on the phone, capitals one size. Checks: January-proof.",
+  "version": 356,
+  "changed": "Pups: a Pups button when adding extra photos or videos and event photos; they go in the Pups album. Checks: no fixed waits, every browser gets the day and year story handling, a New Year's Eve run in every ship, ships check a frozen copy.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

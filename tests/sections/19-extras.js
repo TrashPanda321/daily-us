@@ -24,6 +24,32 @@ section("extras", async ({ page, t, go, db }) => {
   const logged = await page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-errors") || "[]").some((r) => /extras: read/.test(r.place || "")));
   t("the unreadable one goes in the problem log", logged);
 
+  // his ask: "I should be able to chose pups when uploading the photo" (his picks: extra photos and event photos, a button that lights up)
+  const d0 = await db();
+  t("photos added with Pups left off don't go in Pups", !(d0.pup_tags || []).some((x) => d0.extras.slice(before).some((e) => e.id === x.item_id)));
+  const pupRun = async (countdown) => {
+    await page.evaluate(async (cd) => {
+      const c = document.createElement("canvas"); c.width = 300; c.height = 200; c.getContext("2d").fillRect(0, 0, 300, 200);
+      const f = async (n) => new File([await new Promise((r) => c.toBlob(r, "image/jpeg"))], `${n}.jpg`, { type: "image/jpeg" });
+      const { reviewExtras } = await import("/js/app/extras.js"), { today } = await import("/js/app/helpers.js");
+      window.__reviewing = reviewExtras([await f("a"), await f("b")], today(), cd);
+    }, countdown);
+    await page.waitForSelector("#overlay [data-action=extras-pups]");
+    const off = await page.$eval("#overlay [data-action=extras-pups]", (b) => !b.classList.contains("on") && /Pups/.test(b.textContent));
+    await page.click("#overlay [data-action=extras-pups]");
+    const lit = await page.$eval("#overlay [data-action=extras-pups]", (b) => b.classList.contains("on") && /These go in Pups/.test(b.textContent));
+    const had = (await db()).pup_tags?.length || 0;
+    await page.click("#overlay .btn.primary[data-action=extras-add]");
+    await page.waitForFunction((n) => (JSON.parse(localStorage.getItem("daily-us-demo")).pup_tags || []).length >= n + 2, had, { timeout: 15000 }).catch(() => {});
+    const d = await db(), newest = d.extras.slice(-2).map((e) => e.id); // the demo keeps event photos with the extras (countdown_id set)
+    return { off, lit, tagged: newest.every((id) => (d.pup_tags || []).some((x) => x.item_id === id)), count: (d.pup_tags?.length || 0) - had };
+  };
+  const extrasPups = await pupRun(null);
+  t("adding photos: the 🐶 Pups button starts off and lights up when tapped", extrasPups.off && extrasPups.lit, JSON.stringify(extrasPups));
+  t("with it on, the photos go in the Pups album", extrasPups.tagged && extrasPups.count === 2, JSON.stringify(extrasPups));
+  const eventPups = await pupRun((await db()).countdowns?.[0]?.id || null);
+  t("adding photos to an event: the same Pups button, and they go in Pups", eventPups.off && eventPups.lit && eventPups.tagged && eventPups.count === 2, JSON.stringify(eventPups));
+
   // arranging: a small ⠿ by your name (the default), or hold one of your small photos (Settings → Look)
   await page.waitForSelector(".pair figure:first-child .strip .thumb");
   t("the ⠿ by your name, no word", await page.$eval(".pair figure:first-child .fig-head .arrange-link", (b) => b.getAttribute("aria-label") === "Arrange" && !/Arrange/.test(b.textContent)));

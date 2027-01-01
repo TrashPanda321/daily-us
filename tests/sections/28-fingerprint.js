@@ -97,11 +97,13 @@ section("fingerprint", async ({ ctx, page, t, go }) => {
   const after = await page.evaluate(() => [!!document.querySelector("#lock:not(.lk-gone)"), localStorage.getItem("daily-us-lock-bio"), globalThis.__toApp.some((m) => m.type === "bio-off")]);
   t("a fingerprint added to the phone: still locked, and it turns itself off", after[0] && !after[1] && after[2], JSON.stringify(after));
   t("the keypad stays up for the passcode", !!(await page.$("#lock.lk-asking")));
-  await page.waitForTimeout(400); await pin("2468"); await page.waitForTimeout(3500);
+  await page.waitForTimeout(400); await pin("2468");
+  await page.waitForFunction(() => !document.querySelector("#lock:not(.lk-gone)"), null, { timeout: 10000 }).catch(() => {}); // waits for it (up to 10 s) instead of a fixed time, which a busy machine can overrun (v356 audit)
   t("the passcode still opens it", await page.evaluate(() => !document.querySelector("#lock:not(.lk-gone)")));
   const line = await page.evaluate(async () => (await import("/js/app/health.js")).healthLine());
   t("the health line counts keypad touches against keys", / lock: opened by passcode, (\d+) of \1 keypad touches counted$/.test(line), line);
   t("only one Working line per version", (await logged()).length <= 1);
+  await page.waitForFunction(() => !document.querySelector(".lk-bio"), null, { timeout: 10000 }).catch(() => {}); // it leaves with the lock, a moment after it fades
   t("the fingerprint button is gone with it", await page.evaluate(() => !document.querySelector(".lk-bio")));
   // app 2.3 too: no box on opening (her phone shows one even for the "quiet" way); she taps the fingerprint key
   await page.evaluate(() => { localStorage.setItem("daily-us-lock-bio", "1"); localStorage.setItem("__bio", JSON.stringify({ version: "2.3", listen: "pass" })); });

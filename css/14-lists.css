@@ -97,6 +97,12 @@
 .pup-big img { width: 100%; border-radius: 14px; display: block; }
 .pup-big p { font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .va.pup-on .va-ic { background: var(--accent); }
+/* adding photos: the Pups button lights up when on (v356) */
+.pup-pick { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0;
+  padding: 10px 14px; border-radius: 14px; border: 2px solid var(--accent-soft); color: var(--accent); font-weight: 700; }
+.pup-pick-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); }
+.pup-pick.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pup-pick.on .pup-pick-ic { background: #ffffff33; }
 .va-ic .em { width: 28px; height: 28px; vertical-align: middle; }
 .v-more { margin-top: 4px; justify-content: center; }
 .v-more[hidden] { display: none; }

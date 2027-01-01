@@ -12,7 +12,7 @@ import { openDay } from "./day.js";
 import { preparePhoto } from "./media.js";
 import { render } from "./views.js";
 import { voiceAvailable, recordFor } from "./voice.js";
-import { icon } from "../features/look.js";
+import { emojiArt, icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
 import { addRow, setScreen } from "./store.js";
@@ -69,9 +69,15 @@ export function renderExtrasReview() {
     ${metaBox(p, { mood: false })}
     ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
     ${puzzleSwitch(p.puzzle, "extras")}
+    ${pupPick(p)}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
   setScreen({ openDayKey: p.returnTo });
 }
+
+/** His ask: "I should be able to chose pups when uploading the photo" (his picks: extra photos/videos and event photos, a
+ * button that lights up). On: each one added goes into the Pups album too. */
+const pupPick = (p) => html`<button type="button" class="pup-pick ${p.pups ? "on" : ""}" data-action="extras-pups" aria-pressed="${p.pups ? "true" : "false"}"><b
+    class="pup-pick-ic">${emojiArt("🐶")}</b>${p.pups ? (p.items.length === 1 ? "In Pups" : "These go in Pups") : "Pups"}</button>`;
 
 export async function decorateExtra(i) {
   const it = pendingExtras?.items[i];
@@ -109,6 +115,10 @@ export async function addExtras() {
         original: keep ? it.original : null, edit: setPuzzle(setBlur(keep ? it.edit : null, p.blur), p.puzzle), place: p.place || null, countdown: p.countdown || null });
       imageUrls.set(extra.path, it.url);
       addRow(p.countdown ? "eventPhotos" : "extras", extra); // through a countdown: with its event only
+      if (p.pups) { // into the Pups album too; the photo is added even if the tag fails (it can be tagged from the viewer)
+        await api.tagPup(extra.id).then(() => addRow("pupTags", { item_id: extra.id, tagged_by: state.userId, created_at: new Date().toISOString() }))
+          .catch(logFailure("extras: couldn't put a photo in Pups"));
+      }
       done++;
     }
     toast(done > 1 ? `Added ${done} photos 💗` : "Photo added 💗");
@@ -136,5 +146,6 @@ export const actions = {
     pendingExtras?.items.splice(Number(el.dataset.i), 1); renderExtrasReview();
   },
   "extras-add": () => { addExtras(); },
+  "extras-pups": () => { if (pendingExtras) { pendingExtras.pups = !pendingExtras.pups; renderExtrasReview(); } },
   "extras-cancel": () => { cancelExtras(); },
 };

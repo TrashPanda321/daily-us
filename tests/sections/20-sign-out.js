@@ -11,7 +11,10 @@ section("sign-out", async ({ page, t, go }) => {
   await page.$eval(btn, (e) => e.scrollIntoView({ block: "center" })); await page.click(btn); await page.waitForTimeout(300);
   const asked = await page.evaluate(async () => [(await import("/js/app/state.js")).state.userId, document.querySelector("[data-action=signout]")?.textContent]);
   t("one tap on Sign out only asks", !!asked[0] && /tap again/i.test(asked[1] || ""), JSON.stringify(asked));
-  await page.waitForTimeout(4300);
+  await page.waitForTimeout(2500); // still asking a moment later
+  const still = await page.$eval(btn, (e) => e.classList.contains("confirming"));
+  await page.waitForFunction((b) => !document.querySelector(b)?.classList.contains("confirming"), btn, { timeout: 10000 }).catch(() => {}); // waits for it (up to 10 s) instead of a fixed time, which a busy machine can overrun (v356 audit)
+  t("the ask stays a few seconds", still);
   t("the ask goes away after a few seconds", await page.$eval(btn, (e) => !e.classList.contains("confirming")));
   const r = await page.evaluate(async () => {
     const { api, state } = await import("/js/app/state.js"), { SHARED } = await import("/js/app/store.js");

@@ -28,7 +28,7 @@ section("android-photos", async ({ ctx, t, img, base }) => {
   await page.evaluate(() => { const i = document.querySelector(".pick-src input[data-src=camera]"); i.addEventListener("click", (e) => e.preventDefault(), { once: true }); i.click();
     Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange"));
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
-  await page.waitForTimeout(4600);
+  await page.waitForFunction(() => /No photo came back/.test(document.querySelector("#toast")?.textContent || ""), null, { timeout: 10000 }).catch(() => {}); // waits for it (up to 10 s) instead of a fixed time, which a busy machine can overrun (v356 audit)
   t("her Android: back from the camera with nothing says so", /No photo came back/.test(await page.$eval("#toast", (e) => e.textContent).catch(() => "")));
   // "New from": nothing of hers for today until you've posted (the post-first rule)
   const shown = await page.evaluate(async () => {
