@@ -14,7 +14,7 @@ import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.j
 import { closeOverlay, draft, openCompose } from "./compose.js";
 import { loadAll, refresh } from "./data.js";
 import { cancelEdit, editing } from "./edit.js";
-import { cancelExtras, pendingExtras } from "./extras.js";
+import { cancelExtras, pendingExtras, takeAnother } from "./extras.js";
 import { pickedExtras, preparePhoto } from "./media.js";
 import { refreshMetaBox, setPlaceNote } from "./mood-place.js";
 import { clipSheet, finishClipSheet, setClipSound } from "./music.js";
@@ -244,6 +244,13 @@ document.addEventListener("change", async (ev) => {
   const input = ev.target;
   if (input.matches("[data-clip-sound]")) {
     setClipSound(input.checked);
+    return;
+  }
+  if (input.matches("[data-take-another]") && input.files?.length) {
+    const files = [...input.files];
+    input.value = "";
+    noteStep("event: took another", `${files.length} · ${files.map((f) => `${f.type || "no type"} ${Math.round((f.size || 0) / 1e5) / 10} MB`).join(", ")}`);
+    takeAnother(files);
     return;
   }
   if (input.matches("[data-pick-extra]") && input.files?.length) {

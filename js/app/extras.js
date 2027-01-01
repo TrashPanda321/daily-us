@@ -9,7 +9,7 @@ import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { closeOverlay, decoratePhrases, openOverlay } from "./compose.js";
 import { metaBox } from "./mood-place.js";
 import { openDay } from "./day.js";
-import { preparePhoto } from "./media.js";
+import { isAndroid, preparePhoto, straightToCamera } from "./media.js";
 import { render } from "./views.js";
 import { voiceAvailable, recordFor } from "./voice.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -25,6 +25,13 @@ export let pendingExtras = null; // { day, returnTo, items: [{ original, blob, u
 export async function reviewExtras(files, day, countdown = null) {
   if (!files.length || state.adding) return;
   const returnTo = $overlay.classList.contains("open") ? state.openDayKey : null;
+  const items = await readPicked(files);
+  if (!items) return;
+  pendingExtras = { day, returnTo, items, countdown };
+  renderExtrasReview();
+}
+
+async function readPicked(files) {
   toast(files.length > 1 ? "Getting your photos ready…" : "Getting your photo ready…", 60000);
   const items = [];
   let unread = 0;
@@ -35,11 +42,27 @@ export async function reviewExtras(files, day, countdown = null) {
     } catch (e) { unread++; logFailure(`extras: read a ${file.type || "file"}`)(e); }
   }
   $toast.classList.remove("show");
-  if (!items.length) { toast("Couldn't read those photos."); return; }
+  if (!items.length) { toast("Couldn't read those photos."); return null; }
   if (unread) toast(`${unread} of them couldn't be read, so ${unread === 1 ? "it's" : "they're"} left out.`);
-  pendingExtras = { day, returnTo, items, countdown };
+  return items;
+}
+
+/** "Take another" on an event (v359, his pick "Option a" for "on events I can still only add one photo at a time"):
+ *  the camera gives one shot at a time, so each new shot joins the ones waiting here and one Add sends them all. */
+export async function takeAnother(files) {
+  const p = pendingExtras;
+  if (!p || !files.length) return;
+  const items = await readPicked(files);
+  if (!items || pendingExtras !== p) { items?.forEach((it) => URL.revokeObjectURL(it.url)); return; }
+  p.items.push(...items);
   renderExtrasReview();
 }
+
+// only events on the iPhone: there the Add photo button opens the camera straight away, one shot a time
+const takeAnotherButton = (p) => (p.countdown && !isAndroid
+  ? html`<label class="btn take-another">${icon("camera", "📷")} Take another<input class="file" type="file" accept="image/*"
+      ${straightToCamera()} data-take-another></label>`
+  : "");
 
 export function renderExtrasReview() {
   const p = pendingExtras;
@@ -70,6 +93,7 @@ export function renderExtrasReview() {
     ${blurSwitch(p.blur, "extras", n === 1 ? "Blur until tapped" : "Blur these until tapped")}
     ${puzzleSwitch(p.puzzle, "extras")}
     ${pupPick(p)}
+    ${takeAnotherButton(p)}
     <button class="btn primary" data-action="extras-add">Add ${n === 1 ? "photo" : `${n} photos`} to ${esc(dayTitle(p.day))}</button>`);
   setScreen({ openDayKey: p.returnTo });
 }

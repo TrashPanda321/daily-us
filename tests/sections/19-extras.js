@@ -2,7 +2,7 @@
 // Checks: extras — more photos for a day. A file that can't be read is left out, and you're told.
 const { section } = require("../lib");
 
-section("extras", async ({ page, t, go, db }) => {
+section("extras", async ({ page, t, go, db, img }) => {
   await go();
   const before = (await db()).extras.length;
   await page.evaluate(async () => {
@@ -104,4 +104,21 @@ section("extras", async ({ page, t, go, db }) => {
     return { thumbs: box.querySelectorAll(".event-all .thumb").length, more: !!box.querySelector(".thumb.more"), swipe: !!box.querySelector(".strip-scroll") };
   });
   t("an event's photos: all five in rows that scroll down, no +N, no swipe", ev.thumbs === 5 && !ev.more && !ev.swipe, JSON.stringify(ev));
+  // "Take another" on an event (his pick "Option a" for "on events I can still only add one photo at a time", v359):
+  // on the iPhone the camera gives one shot, so the review sheet offers the camera again and the new shot joins the others
+  const android = await page.evaluate(async () => (await import("/js/app/media.js")).isAndroid);
+  await page.evaluate(async () => {
+    const { api, state } = await import("/js/app/state.js"), ex = await import("/js/app/extras.js"), { today } = await import("/js/app/helpers.js");
+    const bl = await api.loadImage(state.photos.find((x) => x.path).path);
+    await ex.reviewExtras([new File([bl], "a.jpg", { type: "image/jpeg" })], today(), "evt-more");
+  });
+  await page.waitForSelector("#overlay .review-item");
+  if (android) t("Take another: not on Android (it asks Camera or Album there)", !(await page.$("#overlay [data-take-another]")));
+  else {
+    await page.setInputFiles("#overlay input[data-take-another]", img);
+    await page.waitForFunction(() => document.querySelectorAll("#overlay .review-item").length === 2, null, { timeout: 8000 }).catch(() => {});
+    const got = await page.evaluate(() => ({ items: document.querySelectorAll("#overlay .review-item").length, add: document.querySelector("#overlay .btn.primary[data-action=extras-add]")?.textContent.trim() }));
+    t("Take another: the new shot joins the first, one Add sends both", got.items === 2 && /2 photos/.test(got.add || ""), JSON.stringify(got));
+  }
+  await page.evaluate(async () => (await import("/js/app/extras.js")).cancelExtras());
 });
