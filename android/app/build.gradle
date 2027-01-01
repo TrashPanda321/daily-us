@@ -9,6 +9,10 @@ def fbProps = new Properties()
 def fbFile = file(System.getenv("DAILY_US_FIREBASE") ?: "../../../daily-us-private/android-signing/firebase.properties")
 if (fbFile.exists()) fbFile.withInputStream { fbProps.load(it) }
 
+def uploadProps = new Properties()
+def uploadFile = file(System.getenv("DAILY_US_UPLOAD_KEYS") ?: "../../../daily-us-private/android-signing/upload.properties")
+if (uploadFile.exists()) uploadFile.withInputStream { uploadProps.load(it) }
+
 android {
   namespace "app.dailyus.android"
   compileSdk 36
@@ -20,6 +24,13 @@ android {
     versionCode 19
     versionName "2.9"
   }
+  // Two ways she can get the app (v360): "file", the one she has, installed from a file and updating itself (Updater);
+  // "play", from Google Play's internal testing, where Play does the updates, so it has no updater and no install permission
+  flavorDimensions = ["store"]
+  productFlavors {
+    file { dimension "store"; buildConfigField "boolean", "SELF_UPDATE", "true" }
+    play { dimension "store"; buildConfigField "boolean", "SELF_UPDATE", "false" }
+  }
   signingConfigs {
     if (keyProps["storeFile"]) {
       release {
@@ -29,15 +40,26 @@ android {
         keyPassword keyProps["keyPassword"]
       }
     }
+    // Play's upload key (its own file; Play App Signing holds the real key): kept in the private repo too
+    if (uploadProps["storeFile"]) {
+      upload {
+        storeFile file(new File(uploadFile.parentFile, uploadProps["storeFile"]))
+        storePassword uploadProps["storePassword"]
+        keyAlias uploadProps["keyAlias"]
+        keyPassword uploadProps["keyPassword"]
+      }
+    }
   }
   buildTypes {
     release {
       minifyEnabled true
       shrinkResources true
       proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-      if (keyProps["storeFile"]) signingConfig signingConfigs.release
     }
   }
+  // each version its own key (a key set on the build type would win over these)
+  productFlavors.file { if (keyProps["storeFile"]) signingConfig signingConfigs.release }
+  productFlavors.play { if (uploadProps["storeFile"]) signingConfig signingConfigs.upload }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17
     targetCompatibility JavaVersion.VERSION_17

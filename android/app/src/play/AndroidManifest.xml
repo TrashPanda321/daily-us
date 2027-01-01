@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Google Play version (v360): Play installs the updates, so it can't install apps itself (Play's rule). The
+     self-updater's permissions and its receiver are taken out; Updater is switched off by BuildConfig.SELF_UPDATE. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
+  <application>
+    <receiver android:name=".Updater$Done" tools:node="remove" />
+  </application>
+</manifest>

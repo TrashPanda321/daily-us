@@ -234,6 +234,13 @@ public class ChecksTest {
     } finally { CodeLock.key = realKey; }
   }
 
+  /** The Play version never takes an update itself (Play's rule; v360); the file version still does. */
+  @Test public void playVersionHasNoSelfUpdate() {
+    if (BuildConfig.SELF_UPDATE) return; // the file version: covered by the check above
+    assertFalse("the Play version refuses an offered update", Updater.offered("{\"versionCode\":99,\"size\":1,\"sha256\":\"00\"}", "x"));
+    assertFalse("and can't install one", Updater.finish(org.robolectric.RuntimeEnvironment.getApplication()));
+  }
+
   private static String sign(java.security.KeyPair kp, byte[] data) throws Exception {
     java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSA");
     s.initSign(kp.getPrivate()); s.update(data);

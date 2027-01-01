@@ -49,6 +49,7 @@ final class Updater {
   }
 
   static synchronized boolean offered(String versionJson, String sigB64) {
+    if (!BuildConfig.SELF_UPDATE) return false; // the Play version: Play does the updates (v360)
     offer = check(versionJson.getBytes(StandardCharsets.UTF_8), sigB64, BuildConfig.VERSION_CODE);
     apk = offer == null ? null : new ByteArrayOutputStream();
     return offer != null;
@@ -64,7 +65,7 @@ final class Updater {
 
   /** All of it has arrived: check it against the signed fingerprint, then hand it to Android. */
   static synchronized boolean finish(Context ctx) {
-    if (offer == null || apk == null) return false;
+    if (!BuildConfig.SELF_UPDATE || offer == null || apk == null) return false;
     byte[] file = apk.toByteArray();
     Offer o = offer;
     offer = null; apk = null;
