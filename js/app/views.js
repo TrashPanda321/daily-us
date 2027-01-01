@@ -82,12 +82,27 @@ export function extrasStrip(day, userId, locked) {
   if (!ex.length) return "";
   if (locked) return html`<div class="strip-note muted">+${ex.length} more ${icon("lock", "🔒")}</div>`;
   // every one, in a row that scrolls sideways (his ask: "make it scrollable on the extra photos instead of the +1", v357)
-  return html`<div class="strip strip-scroll">
-    ${ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"${userId === state.userId
-      ? holdAttr(day)
-      : ""}`)).joinHtml("")}
-  </div>`;
+  return scrollStrip(ex.map((e) => thumb(e, html`data-action="open-viewer" data-day="${day}" data-user="${userId}" data-id="${e.id}"${userId === state.userId
+    ? holdAttr(day)
+    : ""}`)));
 }
+
+/** A row of small photos, 3 across and none cut off, that swipes sideways, with a dot per 3 under it (v359, his pick
+ *  "B" for "The smaller one on the scroll" being cut off; also on events: "Fix the +1 shit on the events too"). */
+export function scrollStrip(thumbs) {
+  const pages = Math.ceil(thumbs.length / 3);
+  return html`<div class="strip strip-scroll" data-pages="${String(pages)}">${thumbs.joinHtml("")}</div>${pages > 1
+    ? html`<div class="strip-dots" aria-hidden="true">${Array.from({ length: pages }, (_, i) => html`<i class="${i ? "" : "on"}"></i>`).joinHtml("")}</div>`
+    : ""}`;
+}
+// the dot for the 3 on screen lights up as the row is swiped (scroll doesn't bubble: listened for on the way down)
+document.addEventListener("scroll", (ev) => {
+  const s = ev.target;
+  if (!s?.classList?.contains("strip-scroll")) return;
+  const dots = s.nextElementSibling?.classList.contains("strip-dots") ? [...s.nextElementSibling.children] : [];
+  const at = Math.round(s.scrollLeft / Math.max(1, s.clientWidth));
+  dots.forEach((d, i) => d.classList.toggle("on", i === Math.min(at, dots.length - 1)));
+}, true);
 
 export function timeOf(photo) {
   return new Date(photo.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

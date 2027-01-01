@@ -5,7 +5,7 @@
 import { api, state } from "./state.js";
 import { esc, fmtDay, friendlyError, itemsOf, toast, today } from "./helpers.js";
 import { openOverlay } from "./compose.js";
-import { render, thumb } from "./views.js";
+import { render, scrollStrip, thumb } from "./views.js";
 import { openViewer, renderViewer, viewer } from "./viewer.js";
 import { badgeArt, emojiArt, icon } from "../features/look.js";
 import { eventMilestones } from "../features/daily.js";
@@ -41,7 +41,8 @@ const addButton = (c) => { const off = state.adding ? "disabled" : "", day = tod
         ${straightToCamera()} data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"></label>`;
   return html`${one("photo", "camera", "📷", "Add photo", "image/*")}${one("video", "video", "🎥", "Add video", "video/*")}${
     libraryLink(html`data-pick-extra data-day="${esc(day)}" data-countdown="${esc(c.id)}"`, "image/*,video/*", true)}`; };
-const thumbs = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`)).joinHtml("");
+const thumbList = (c, list) => list.map((e, i) => thumb(e, html`data-action="event-photo" data-cd="${esc(c.id)}" data-i="${i}"`));
+const thumbs = (c, list) => thumbList(c, list).joinHtml("");
 const lockNote = (c) => { const n = ofEvent(c.id).length - shownOf(c.id).length;
   return n ? html`<div class="strip-note muted">+${n} more ${icon("lock", "🔒")}</div>` : ""; };
 
@@ -50,9 +51,7 @@ export function eventPart(c) {
   from = "surprise";
   const list = shownOf(c.id);
   return html`<div class="cd-surprise-one cd-photos"><span class="muted">${icon("camera", "📷")} Photos from the event</span>
-    ${list.length ? html`<div class="strip">${thumbs(c, list.slice(0, 4))}${list.length > 4
-      ? html`<button class="thumb more" data-action="event-open" data-id="${esc(c.id)}">+${list.length - 4}</button>`
-      : ""}</div>` : ""}${lockNote(c)}
+    ${list.length ? scrollStrip(thumbList(c, list)) : ""}${lockNote(c)}
     <div class="event-adds">${addButton(c)}</div>
     ${ofEvent(c.id).length ? html`<button class="link" data-action="event-open" data-id="${esc(c.id)}">See all in Memories ›</button>` : ""}</div>`;
 }

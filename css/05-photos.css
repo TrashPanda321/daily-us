@@ -10,11 +10,14 @@
   background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-/* Today's extras: all of them, four in view and the rest a swipe away (a peek of the next says there's more) */
-.strip-scroll { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 18px) / 4.3);
+/* Today's extras and event photos: all of them, three whole ones in view and the rest a swipe away (dots say how many) */
+.strip-scroll { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 12px) / 3); /* 3 whole ones (v359) */
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .strip-scroll::-webkit-scrollbar { display: none; }
-.strip-scroll > .thumb { scroll-snap-align: start; }
+.strip-scroll > .thumb:nth-child(3n + 1) { scroll-snap-align: start; scroll-snap-stop: always; } /* a swipe moves 3 along */
+.strip-dots { display: flex; justify-content: center; gap: 5px; margin-top: 6px; }
+.strip-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .25; transition: opacity .2s; }
+.strip-dots i.on { opacity: .85; color: var(--accent); }
 .strip-note { font-size: 13px; margin-top: 6px; }
 .thumb {
   position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden;

@@ -80,4 +80,28 @@ section("extras", async ({ page, t, go, db }) => {
     return { n: st.querySelectorAll(".thumb").length, more: !!st.querySelector(".thumb.more"), moved, inView: [...st.querySelectorAll(".thumb")].filter((t) => t.getBoundingClientRect().right <= st.getBoundingClientRect().right + 1).length };
   });
   t("Today's extras: all seven in one row that scrolls sideways, no +N", row.n === 7 && !row.more && row.moved, JSON.stringify(row));
+  // his pick B (v359): three whole ones in view, none cut off at the edge, and a dot per three that follows the swipe
+  const fit = await page.evaluate(async () => {
+    const st = document.querySelector(".pair figure:first-child .strip"); st.scrollLeft = 0; await new Promise((r) => setTimeout(r, 200));
+    const box = st.getBoundingClientRect();
+    const cut = [...st.querySelectorAll(".thumb")].filter((t) => { const r = t.getBoundingClientRect(); return r.left < box.right - 1 && r.right > box.right + 1; }).length;
+    const whole = [...st.querySelectorAll(".thumb")].filter((t) => t.getBoundingClientRect().right <= box.right + 1).length;
+    const dots = () => [...(st.nextElementSibling?.querySelectorAll(".strip-dots i") || st.nextElementSibling?.children || [])].map((d) => (d.classList.contains("on") ? 1 : 0)).join("");
+    const first = dots();
+    st.scrollLeft = st.clientWidth + 6; st.dispatchEvent(new Event("scroll")); await new Promise((r) => setTimeout(r, 300));
+    return { cut, whole, first, second: dots() };
+  });
+  t("Today's extras: three whole ones in view, none cut off, dots follow the swipe", fit.cut === 0 && fit.whole === 3 && fit.first === "100" && fit.second === "010",
+    JSON.stringify(fit));
+  // events the same (his ask: "Fix the +1 shit on the events too", v359): every photo in the swiping row, no +N
+  const ev = await page.evaluate(async () => {
+    const { state } = await import("/js/app/state.js"), store = await import("/js/app/store.js"), ep = await import("/js/app/event-photos.js");
+    const path = state.photos.find((x) => x.path)?.path, was = store.allExtras();
+    const rows = Array.from({ length: 5 }, (_, i) => ({ id: `evr-${i}`, user_id: state.userId, day: state.photos[0].day, path, countdown_id: "evr", created_at: new Date(Date.now() + i).toISOString() }));
+    store.setExtrasRows([...was, ...rows]);
+    const box = document.createElement("div"); box.innerHTML = String(ep.eventPart({ id: "evr", title: "x", emoji: "🎉", day: state.photos[0].day }));
+    store.setExtrasRows(was);
+    return { thumbs: box.querySelectorAll(".strip-scroll .thumb").length, more: !!box.querySelector(".thumb.more"), dots: box.querySelectorAll(".strip-dots i").length };
+  });
+  t("an event's photos: all five in the swiping row with dots, no +N", ev.thumbs === 5 && !ev.more && ev.dots === 2, JSON.stringify(ev));
 });
