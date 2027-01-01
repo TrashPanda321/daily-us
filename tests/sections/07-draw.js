@@ -61,8 +61,23 @@ section("draw", async ({ page, t, go, db }) => {
   await page.click("[data-dp=cancel]"); await page.waitForSelector(".draw-pad", { state: "detached" });
   await page.waitForTimeout(300); // the back button's history step goes first (js/app/back.js), then the reload
   // Sam sends one back: it pops up and plays
-  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); const m = d.notes.find((n) => n.drawing); d.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
-  await page.reload(); await page.waitForSelector(".draw-view canvas", { timeout: 15000 });
+  // added through the guest backend, as the app saves: written into localStorage by hand, a save the app made just
+  // after (before the reload) put back its own copy without it (v360: the first-try failures under load, "stored": 0)
+  await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const m = api.db.notes.find((n) => n.drawing);
+    api.db.notes.push({ ...m, id: crypto.randomUUID(), from_user: "demo-partner", to_user: "demo-me", opened_at: null, created_at: new Date().toISOString() }); api.save(); });
+  await page.reload();
+  await page.waitForSelector(".draw-view canvas", { timeout: 15000 }).catch(async (e) => {
+    // not popped up: say why (what the pop-up in js/app/notes.js showNewDrawings checks), then fail as before
+    const why = await page.evaluate(async () => {
+      const { state, isReloading } = await import("/js/app/state.js"), notes = await import("/js/app/notes.js");
+      const waiting = state.notes.filter((n) => n.to_user === state.userId && !n.opened_at && n.drawing);
+      const stored = JSON.parse(localStorage.getItem("daily-us-demo") || "{}").notes?.filter((n) => n.to_user === "demo-me" && !n.opened_at && n.drawing).length;
+      return JSON.stringify({ stored, loaded: waiting.length, seen: waiting.map((n) => notes.drawingsSeen.has(n.id)), showing: notes.drawingShowing,
+        reloading: isReloading(), overlay: document.getElementById("overlay")?.className, editor: !!document.querySelector(".editor"),
+        visible: document.visibilityState, xmas: !!document.querySelector("#xmas"), user: !!state.userId, at: location.href });
+    }).catch((x) => `(couldn't read: ${x.message})`);
+    throw new Error(`${e.message.split("\n")[0]} — why: ${why}`);
+  });
   t("Sam's drawing pops up", true);
   await page.click(".draw-view canvas"); // tap skips to the end
   await page.click("[data-dv=close]");
