@@ -48,6 +48,12 @@ section("modules", async ({ page, t, go }) => {
   const nameS = files.filter((f) => f.startsWith("js/")).flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /\}['’]s\b/.test(l)).map(([f, n]) => `${f}:${n}`);
   t("no name followed by 's", !nameS.length, nameS.join(", "));
+  // v360: the checks change the guest data only through the guest backend (put, or api.db then api.save()): written into
+  // localStorage by hand, a save the app made just after put back its own copy without it (draw failed on first tries)
+  const checksDir = path.join(ROOT, "tests"), checkFiles = ["check.js", "lib.js", ...fs.readdirSync(path.join(checksDir, "sections")).map((f) => `sections/${f}`)];
+  const byHand = checkFiles.flatMap((f) => fs.readFileSync(path.join(checksDir, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => /localStorage\.setItem\(\s*["'`]daily-us-demo["'`]/.test(l)).map(([f, n]) => `tests/${f}:${n}`);
+  t("the checks never write the guest data into localStorage by hand", !byHand.length, byHand.join(", "));
   // every file carries the copyright line
   const unmarked = files.filter((f) => !fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").slice(0, 2).some((l) => l.includes("All rights reserved")));
   t("every file has the copyright line", !unmarked.length, unmarked.join(", "));

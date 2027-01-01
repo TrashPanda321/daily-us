@@ -205,9 +205,9 @@ section("widget-refresh", async ({ ctx, page, t, go, base }) => {
   await ctx.unroute("**/js/data/demo-backend.js");
   t("nothing shows on it", await hidden.evaluate(() => !document.querySelector("#app").children.length && !document.querySelector("#lock, .lock-screen")));
   // a notification waiting on the server: handed to the app to show, then cleared
-  await hidden.evaluate(() => { const d = JSON.parse(localStorage.getItem("daily-us-demo"));
+  await hidden.evaluate(async () => { const d = JSON.parse(localStorage.getItem("daily-us-demo"));
     d.app_notices = [{ id: 1, title: "Alex posted today's photo 💌", body: "Post yours to see it 🔒", tag: "photo-1", created_at: new Date().toISOString() }];
-    localStorage.setItem("daily-us-demo", JSON.stringify(d)); });
+    { const { api } = await import("/js/app/state.js"); api.db = d; api.save(); } }); // through the guest backend: a save the app makes next keeps it
   await hidden.reload();
   await hidden.waitForFunction(() => globalThis.__toApp?.some((m) => m.type === "widget-done"), null, { timeout: 15000 });
   const got = await hidden.evaluate(() => globalThis.__toApp.filter((m) => m.type === "notices").map((m) => m.list));

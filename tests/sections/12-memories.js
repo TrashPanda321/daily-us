@@ -256,7 +256,7 @@ section("memories", async ({ page, t, go, db }) => {
   await page.evaluate(() => document.querySelector(".period-nav [data-action=period-go]:last-child").click()); await page.waitForSelector("#overlay .month-grid .cal-cell.cy-ovulation .cy-mark", { state: "attached" });
   t("next month shows fertile days and ovulation", !!(await page.$("#overlay .month-grid .cal-cell.cy-fertile")));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
-  t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); const d = JSON.parse(localStorage.getItem("daily-us-demo")); d.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); localStorage.setItem("daily-us-demo", JSON.stringify(d)); api.db = d; try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));
+  t("only she can log it", await page.evaluate(async () => { const { api } = await import("/js/app/state.js"); api.db.cycle_starts.forEach((r) => { r.user_id = "demo-partner"; }); api.save(); try { await api.addCycleStart("2026-01-01"); return false; } catch { return true; } }));
   // month → mood calendar → day note
   await page.click("[data-action=mem-view][data-view=months]");
   await thisMonth();

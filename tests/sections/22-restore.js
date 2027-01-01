@@ -9,18 +9,18 @@ section("restore", async ({ page, t, go, db }) => {
     const { api } = await import("/js/app/state.js"); const { putRow } = await import("/js/app/store.js");
     putRow("moods", await api.setMood("2026-12-01", "😴"), (x, y) => x.user_id === y.user_id && x.day === y.day);
   });
-  await page.evaluate(() => { // an open-when letter and a game answer of yours, too
+  await page.evaluate(async () => { // an open-when letter and a game answer of yours, too
     const d = JSON.parse(localStorage.getItem("daily-us-demo"));
     (d.letters ||= []).push({ id: "letter-lost", from_user: "demo-me", to_user: "demo-partner", label: "you miss me", body: "Here I am",
       opened_at: null, created_at: "2026-12-02T10:00:00Z" });
     (d.game_answers ||= []).push({ id: "answer-lost", user_id: "demo-me", game: "wyr", day: "2026-12-02", answer: "a", guess: null, n: 0,
       created_at: "2026-12-02T10:00:00Z" });
-    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    { const { api } = await import("/js/app/state.js"); api.db = d; api.save(); } // through the guest backend: a save the app makes next keeps it
   });
   await page.reload(); await page.waitForSelector(".tabbar");
   await page.evaluate(async () => { const b = await import("/js/app/backup.js"); await b.runBackup(); });
   // lose some things (not through the app), and delete one on purpose
-  const lost = await page.evaluate(() => {
+  const lost = await page.evaluate(async () => {
     const d = JSON.parse(localStorage.getItem("daily-us-demo"));
     const mine = d.photos.filter((p) => p.user_id === "demo-me"), theirs = d.photos.filter((p) => p.user_id === "demo-partner");
     const gone = [mine[0], mine[1], theirs[0]], onPurpose = mine[2];
@@ -28,7 +28,7 @@ section("restore", async ({ page, t, go, db }) => {
     (d.deleted_items ||= []).push({ kind: "photos", item_key: onPurpose.id, at: new Date().toISOString() });
     d.moods = (d.moods || []).filter((m) => !(m.user_id === "demo-me" && m.day === "2026-12-01"));
     d.letters = d.letters.filter((l) => l.id !== "letter-lost"); d.game_answers = d.game_answers.filter((x) => x.id !== "answer-lost");
-    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    { const { api } = await import("/js/app/state.js"); api.db = d; api.save(); } // through the guest backend: a save the app makes next keeps it
     return { mine: [mine[0].id, mine[1].id], theirs: theirs[0].id, onPurpose: onPurpose.id };
   });
   await page.reload(); await page.waitForSelector(".tabbar");
@@ -58,7 +58,7 @@ section("restore", async ({ page, t, go, db }) => {
     d.photos = d.photos.filter((x) => x !== p);
     d.handovers = [{ id: "h1", from_user: "demo-partner", to_user: "demo-me", kind: "photos", item: p,
       files: [{ path: p.path, at: `demo-partner/handover/${p.path}` }], created_at: new Date().toISOString() }];
-    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    { const { api } = await import("/js/app/state.js"); api.db = d; api.save(); } // through the guest backend: a save the app makes next keeps it
     return p.id;
   });
   await page.reload(); await page.waitForSelector(".tabbar");
@@ -74,7 +74,7 @@ section("restore", async ({ page, t, go, db }) => {
     const d = JSON.parse(localStorage.getItem("daily-us-demo")), b = await import("/js/app/backup.js");
     const p = (await b.readBackup()).rows.photos.find((x) => x.path);
     d.deleted_items.push({ kind: "photos", item_key: p.id, at: new Date(Date.now() + 1000).toISOString() });
-    localStorage.setItem("daily-us-demo", JSON.stringify(d));
+    { const { api } = await import("/js/app/state.js"); api.db = d; api.save(); } // through the guest backend: a save the app makes next keeps it
     return p;
   });
   await page.reload(); await page.waitForSelector(".tabbar");

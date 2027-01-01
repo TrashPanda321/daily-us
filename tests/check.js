@@ -72,7 +72,9 @@ async function run(browser, base, img, name) {
   // each section has its own fresh phone; opening it gets 30 s (not the usual 8): the start is when the machine is busiest
   const go = async () => { await page.goto(`${base}/?demo`, { timeout: 30000 }); await page.waitForSelector(".tabbar", { timeout: 15000 }); };
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("daily-us-demo")));
-  const put = (change) => page.evaluate((src) => { const d = JSON.parse(localStorage.getItem("daily-us-demo")); (0, eval)(src)(d); localStorage.setItem("daily-us-demo", JSON.stringify(d)); }, change.toString());
+  // changes the guest data through the guest backend, so a save the app makes next keeps it (written into localStorage by
+  // hand, a save just after put back the app's own copy without it: the draw check's first-try failures, v360)
+  const put = (change) => page.evaluate(`(async () => { const { api } = await import("/js/app/state.js"); (${change})(api.db); api.save(); })()`);
   const t0 = Date.now(); let crash = null;
   const expected = []; // errors a section causes on purpose (expectErrors(/…/))
   const expectErrors = (re) => expected.push(re);
