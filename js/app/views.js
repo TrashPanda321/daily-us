@@ -30,6 +30,7 @@ import { hydrateDrawings, notesCard, notesOnDay, notesTile } from "./notes.js";
 import { notificationsCard, timeZoneCard } from "./push.js";
 import { reactionSummary } from "./reactions.js";
 import { foldCards, keyboardCard, lockCard, lookParts, privacyCard, themeParts } from "./settings.js";
+import { offlineBar, waitingBadge, waitingCard, waitingMark } from "./offline-ui.js";
 import { slideshowCard } from "./slideshow.js";
 import { activeTripBanner, viewTrips } from "./trips.js";
 import { emojiArt, icon } from "../features/look.js";
@@ -58,6 +59,7 @@ export function tile(photo, { locked = false, empty = "Nothing yet", emptyIcon =
       ${photo.audio_path && !locked ? html`<span class="voice-badge" title="Has a voice note">${icon("mic", "🎙️")}</span>` : ""}
       ${photoMusicOf(photo) && !locked ? html`<span class="music-badge" title="Has a tune">${icon("music", "🎵")}</span>` : ""}
       ${more && !locked ? html`<span class="more-badge">+${more}</span>` : ""}
+      ${waitingMark(photo)}
       ${!locked && (fresh ?? isNew(photo)) ? (fresh ? newHeart(html`data-new-day="${photo.day}" data-new-user="${photo.user_id}"`) : itemHeart(photo)) : ""}
     </div>`;
 }
@@ -71,7 +73,7 @@ export function thumb(item, attrs = "") {
     ? html`<span class="music-badge small">${icon("music", "🎵")}</span>`
     : ""}${item.video_path
     ? html`<span class="play-badge">${icon("play", "▶")}</span>`
-    : ""}${isNew(item) ? itemHeart(item) : ""}</button>`;
+    : ""}${isNew(item) ? itemHeart(item) : ""}${waitingBadge(item)}</button>`;
 }
 
 /** Small row of extra photos under a main tile on Today. */
@@ -411,7 +413,7 @@ export function viewSettings() {
       "look-card")}
     ${widgetCard()}
     ${group("Privacy & security", icon("lock", "🔒"), html`${lockCard()}${accountCard()}${privacyCard()}`)}
-    ${group("Backups & app", icon("box", "📦"), html`${exportCard()}${backupCard()}
+    ${group("Backups & app", icon("box", "📦"), html`${waitingCard()}${exportCard()}${backupCard()}
     <div class="card list">
       ${installHint(true, true)}
       <button class="row btn-row" data-action="refresh">↻ Sync now</button>
@@ -487,7 +489,7 @@ export function render({ quiet = false } = {}) {
     if (state.tab === "chat" && !partner()) setScreen({ tab: "today" });
     const chatFocused = document.activeElement?.id === "chat-input", opened = drawnTab !== state.tab;
     const body = screenBody();
-    const page = html`${api.mode === "demo" ? html`<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}
+    const page = html`${api.mode === "demo" ? html`<div class="demo-banner">Demo mode: photos stay on this device</div>` : ""}${offlineBar()}
       <main class="screen ${state.tab === "chat" ? "chat-screen" : ""}">${body}</main>${tabBar()}`;
     const fromBoot = !!$app.querySelector(":scope > .boot"), newTab = opened && drawnTab != null;
     if (quiet && drawnTab === state.tab) patchHTML($app, page); else setHTML($app, page);

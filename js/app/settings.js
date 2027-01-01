@@ -36,8 +36,9 @@ import { KB_STYLES, kbStyle, setKbStyle } from "./keyboard.js";
 import { togglePreview } from "./slideshow.js";
 import { logCycleStart, removeCycleStart } from "./cycle.js";
 import { html } from "../features/html.js";
-import { clearProblemLog, logFailure, showProblemLog } from "./errors.js";
+import { clearProblemLog, logFailure, note, showProblemLog } from "./errors.js";
 import { setScreen, updateRow } from "./store.js";
+import { signOutWarning } from "./offline-ui.js";
 
 // ---------- app lock and privacy cards ----------
 export function lockCard() {
@@ -273,9 +274,10 @@ export const actions = {
   "problem-log-clear": () => { clearProblemLog(); },
   "signout": async (el) => { // two taps: the first only asks
     if (el && !el.classList.contains("confirming")) {
-      const was = el.textContent;
-      el.classList.add("confirming", "danger"); el.textContent = "Tap again to sign out";
-      setTimeout(() => { if (el.isConnected) { el.classList.remove("confirming", "danger"); el.textContent = was; } }, 4000);
+      const was = el.textContent, warn = signOutWarning(); // offline mode: what's waiting goes with it (v358)
+      el.classList.add("confirming", "danger"); el.textContent = warn ? `${warn} Tap again to sign out anyway` : "Tap again to sign out";
+      setTimeout(() => { if (el.isConnected) { el.classList.remove("confirming", "danger"); el.textContent = was; } }, warn ? 7000 : 4000);
+      if (warn) note("sign out: asked first", warn.replace(/^\d+/, "some"));
       return;
     }
     await signOutNow();

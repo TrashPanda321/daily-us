@@ -111,7 +111,8 @@ function side(who, w, ping = false) {
     <div class="wx-sky">${esc(w.sky || "")}</div>
     <div class="wx-meta">H ${deg(w.hi)}° · L ${deg(w.lo)}°${rain >= 10 ? html` · ${weatherArt("☔")} ${deg(rain)}%` : ""}</div>
     ${w.town ? html`<div class="wx-town">${icon("pin", "📍")} ${esc(w.town)}</div>` : ""}
-    ${old ? html`<div class="wx-age">${w.placeAt ? "There as of" : "Updated"} ${old}</div>` : ""}
+    ${api.isDown?.() && w.at ? html`<div class="wx-age">${icon("offline", "📵")} As of ${esc(new Date(w.placeAt || w.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</div>`
+      : old ? html`<div class="wx-age">${w.placeAt ? "There as of" : "Updated"} ${old}</div>` : ""}
     <div class="wx-more">Hourly &amp; 7-day ${icon("chev", "›")}</div>
     ${ping && old ? pingBtn() : ""}
   </div>`;

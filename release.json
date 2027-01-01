@@ -1,5 +1,5 @@
 {
-  "version": 357,
-  "changed": "Comments: the app's keyboard comes up on top of a photo (it was hidden behind it, so comments couldn't be typed). iPhone: Add photo and Add video on events, dares and Memories days open the camera straight away, with From library under them. Today: extra photos scroll sideways instead of +1. Problem log: a Pups, Save to home or comment that fails or takes over 5 seconds is logged.",
-  "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
+  "version": 358,
+  "changed": "Offline mode: with no service (or a weak one) the whole app keeps working from your last copy, with a bar at the top saying so. Everything you add or change is kept on the phone, marked Waiting to send, and sends by itself once you're back online, once each. Settings → Backups & app → Waiting to send lists it (Send now, Remove). Sign out asks first while things are waiting. Every step goes in the Problem log under Offline. The iPhone keeps every picture and clip for offline. Her app 2.9 starts with no service from its checked copy.",
+  "lastRelease": "v357 live; passed only on a second try: settings (ICONS=pink, and the New Year's Eve run)"
 }

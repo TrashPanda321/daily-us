@@ -37,7 +37,9 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
     const { reportError } = await import("./errors.js");
     for (const e of r.list.slice(0, 30)) {
       const when = new Date(Number(e?.at) || 0).toLocaleString();
-      reportError("shown", `android ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `android app ${String(e?.app).slice(0, 10)}`);
+      // app 2.9's offline lines (started from the checked copy…) are offline mode's, not errors
+      const kind = e?.kind === "offline" ? "offline" : "shown";
+      reportError(kind, `android ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `android app ${String(e?.app).slice(0, 10)}`);
     }
   });
 }

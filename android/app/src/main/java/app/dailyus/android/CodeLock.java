@@ -37,12 +37,24 @@ final class CodeLock {
   static PublicKey key = parseKey(PUBLIC_KEY);
 
   private static Map<String, String> files = null; // path → fingerprint, from the last good manifest
-  /** Files already checked, kept on the phone by their fingerprint, so opening the app only downloads what changed. */
+  /** Files already checked, kept on the phone by their fingerprint, so opening the app only downloads what changed.
+   *  App 2.9: in the app's own files (not its cache, which Android may empty), with the whole checked copy of the site for
+   *  starting with no service: "copy.json" / "copy.sig" is the last signed list whose every file is kept here. */
   private static java.io.File kept = null;
+  static final String COPY = "copy.json", COPY_SIG = "copy.sig";
+  /** Started with no service from the checked copy (said once in the Problem log, not as an error). */
+  static volatile boolean fromCopy = false;
 
   static void init(android.content.Context c) {
-    kept = new java.io.File(c.getCacheDir(), "checked");
+    kept = new java.io.File(c.getFilesDir(), "checked");
     if (!kept.isDirectory() && !kept.mkdirs()) kept = null;
+    deleteAll(new java.io.File(c.getCacheDir(), "checked")); // where 2.8 and older kept them
+  }
+
+  private static void deleteAll(java.io.File d) {
+    java.io.File[] all = d.listFiles();
+    if (all != null) for (java.io.File f : all) f.delete();
+    d.delete();
   }
 
   static PublicKey parseKey(String b64) {
@@ -71,14 +83,81 @@ final class CodeLock {
     offline = false;
     try {
       String ck = "?ck=" + System.currentTimeMillis();
-      Map<String, String> m = readManifest(fetcher.get(Site.BASE + "integrity.json" + ck, MAX_MANIFEST), fetcher.get(Site.BASE + "integrity.sig" + ck, 4096));
-      if (m != null) { files = m; tidy(m); }
+      byte[] json = fetcher.get(Site.BASE + "integrity.json" + ck, MAX_MANIFEST), sig = fetcher.get(Site.BASE + "integrity.sig" + ck, 4096);
+      Map<String, String> m = readManifest(json, sig);
+      if (m != null) { files = m; fromCopy = false; tidy(m); completeCopy(m, json, sig); }
       else if (fresh) files = null; // a bad signature: nothing from the site is used until a good one
       return files;
     } catch (Exception e) {
       offline = true;
-      return fresh ? null : files; // offline: the page can't load anyway
+      if (files != null && !fresh) return files;
+      // no service: start from the checked copy kept on the phone (its signature and every file checked again as used)
+      Map<String, String> copy = readCopy();
+      if (copy != null) {
+        if (!fromCopy) AppLog.add("offline", "started offline from the checked copy (v" + copyVersion() + ")");
+        fromCopy = true;
+        files = copy;
+        return copy;
+      }
+      return null;
     }
+  }
+
+  /** The checked copy's signed list, if it's there and its signature is still good. */
+  static Map<String, String> readCopy() {
+    if (kept == null) return null;
+    try {
+      return readManifest(java.nio.file.Files.readAllBytes(new java.io.File(kept, COPY).toPath()),
+          java.nio.file.Files.readAllBytes(new java.io.File(kept, COPY_SIG).toPath()));
+    } catch (Exception e) { return null; } // none kept yet
+  }
+  private static String copyVersion() {
+    try { return String.valueOf(new JSONObject(new String(java.nio.file.Files.readAllBytes(new java.io.File(kept, COPY).toPath()), StandardCharsets.UTF_8)).opt("version")); }
+    catch (Exception e) { return "?"; } // just for the log line
+  }
+
+  private static volatile Thread copying = null;
+  /** Downloads and checks every file on a new signed list in the background, then makes it the checked copy, all at once:
+   *  a half-done download is never started from (the old copy stays until the new one is whole). */
+  static void completeCopy(Map<String, String> m, byte[] json, byte[] sig) {
+    if (kept == null || copying != null) return;
+    Thread t = new Thread(() -> {
+      try {
+        int got = 0;
+        for (Map.Entry<String, String> f : m.entrySet()) {
+          if (new java.io.File(kept, f.getValue()).isFile()) continue;
+          byte[] body = fetcher.get(Site.BASE + f.getKey() + "?ck=" + f.getValue().substring(0, 12), MAX_FILE);
+          if (!hex(MessageDigest.getInstance("SHA-256").digest(body)).equals(f.getValue())) {
+            AppLog.add("offline", "checked copy refused: " + f.getKey() + " doesn't match the signed list");
+            return;
+          }
+          keep(f.getValue(), body);
+          got++;
+        }
+        for (String sha : m.values()) if (!new java.io.File(kept, sha).isFile()) return; // still not whole (no room?): the old copy stays
+        writeAtomic(COPY_SIG, sig);
+        writeAtomic(COPY, json);
+        if (got > 0) AppLog.add("offline", "checked copy ready for starting with no service (" + got + " new files)");
+      } catch (Exception e) {
+        // no service partway: tried again next time the app opens; the old copy stays whole meanwhile
+        if (!isNoService(e)) AppLog.add("offline", "checked copy not finished: " + e.getMessage());
+      } finally { copying = null; }
+    }, "checked-copy");
+    copying = t;
+    t.start();
+  }
+  /** Waits for the background copy (tests). */
+  static void waitForCopy() throws InterruptedException { Thread t = copying; if (t != null) t.join(); }
+
+  private static void writeAtomic(String name, byte[] body) throws Exception {
+    java.io.File tmp = new java.io.File(kept, name + ".part"), f = new java.io.File(kept, name);
+    java.nio.file.Files.write(tmp.toPath(), body);
+    java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+  }
+
+  static boolean isNoService(Exception e) {
+    return e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException || e instanceof java.net.SocketTimeoutException
+        || e instanceof java.net.NoRouteToHostException || e instanceof javax.net.ssl.SSLException || e instanceof java.io.InterruptedIOException;
   }
 
   static String hex(byte[] b) {
@@ -117,7 +196,8 @@ final class CodeLock {
       String type = type(rel);
       return new WebResourceResponse(type, type.startsWith("text/") || type.endsWith("json") ? "utf-8" : null, 200, "OK", h, new ByteArrayInputStream(body));
     } catch (Exception e) {
-      AppLog.add("code lock", rel + ": couldn't download (" + e.getMessage() + ")");
+      // no service is not an app problem (her log showed "release.json couldn't download" on every offline start)
+      if (!isNoService(e) && !fromCopy) AppLog.add("code lock", rel + ": couldn't download (" + e.getMessage() + ")");
       return page ? note("Daily Us couldn't load. Check your connection and try again.") : Site.blocked();
     }
   }
@@ -133,18 +213,21 @@ final class CodeLock {
     if (kept == null) return;
     java.io.File f = new java.io.File(kept, sha);
     if (f.isFile()) return;
-    java.io.File tmp = new java.io.File(kept, sha + ".part");
+    java.io.File tmp = new java.io.File(kept, sha + "." + Thread.currentThread().getId() + ".part"); // the copy thread may write it too
     try { java.nio.file.Files.write(tmp.toPath(), body); if (!tmp.renameTo(f)) tmp.delete(); } catch (Exception e) { tmp.delete(); }
   }
 
   /** Empties the kept files (tests). */
   static void forget() { tidy(new HashMap<>()); }
 
-  /** Drops kept files that aren't on the signed list any more. */
+  /** Drops kept files that aren't on the signed list any more, keeping the whole checked copy until a newer one replaces it. */
   private static void tidy(Map<String, String> m) {
     java.io.File[] all = kept == null ? null : kept.listFiles();
     if (all == null) return;
     java.util.Set<String> want = new java.util.HashSet<>(m.values());
+    Map<String, String> copy = m.isEmpty() ? null : readCopy();
+    if (copy != null) want.addAll(copy.values());
+    if (!m.isEmpty()) { want.add(COPY); want.add(COPY_SIG); }
     for (java.io.File f : all) if (!want.contains(f.getName())) f.delete();
   }
 

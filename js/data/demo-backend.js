@@ -182,6 +182,7 @@ export class DemoBackend {
     return structuredClone(this.db.photos).sort((a, b) => b.day.localeCompare(a.day));
   }
 
+  async sealedForMe() { return []; } // the demo's partner writes no sealed letters
   async listSecrets() { return structuredClone(this.db.countdown_secrets || []); }
   async surpriseOwners() { return (this.db.countdown_secrets || []).map(({ countdown_id, user_id }) => ({ countdown_id, user_id })); }
   async listReplies() { return structuredClone(this.db.countdown_replies || []); }
@@ -201,8 +202,8 @@ export class DemoBackend {
     this.save();
     return structuredClone(row);
   }
-  async uploadSecretPhoto(blob) {
-    const path = `${ME}/secret-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadSecretPhoto(blob, pinned = null) {
+    const path = pinned || `${ME}/secret-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
     return path;
   }
@@ -219,8 +220,8 @@ export class DemoBackend {
     return structuredClone(saved);
   }
   async deleteGift(id) { this.db.gifts = (this.db.gifts || []).filter((g) => g.id !== id); this.save(); }
-  async uploadGiftPhoto(blob) {
-    const path = `${ME}/gift-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadGiftPhoto(blob, pinned = null) {
+    const path = pinned || `${ME}/gift-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
     return path;
   }
@@ -243,8 +244,8 @@ export class DemoBackend {
     if (!all.some((a) => a.round_id === row.round_id && a.user_id === ME)) all.push({ ...row, user_id: ME, created_at: new Date().toISOString() });
     this.save();
   }
-  async uploadNaughtyPhoto(blob) {
-    const path = `${ME}/naughty-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadNaughtyPhoto(blob, pinned = null) {
+    const path = pinned || `${ME}/naughty-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
     return path;
   }
@@ -254,8 +255,8 @@ export class DemoBackend {
     this.db.round_events = (this.db.round_events || []).filter((e) => e.round_id !== round.id);
     this.save();
   }
-  async uploadGamePhoto(blob) {
-    const path = `${ME}/hunt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadGamePhoto(blob, pinned = null) {
+    const path = pinned || `${ME}/hunt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
     return path;
   }
@@ -289,8 +290,8 @@ export class DemoBackend {
     this.save();
   }
   async untagPup(itemId) { this.db.pup_tags = (this.db.pup_tags || []).filter((t) => t.item_id !== itemId); this.save(); }
-  async uploadPupPhoto(day, blob) {
-    const path = `${ME}/${day}-pup-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadPupPhoto(day, blob, pinned = null) {
+    const path = pinned || `${ME}/${day}-pup-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     await cachedBlob(path, async () => blob);
     return path;
   }
@@ -437,6 +438,7 @@ export class DemoBackend {
 
   async list(table) { return structuredClone(this.db[table] || []); }
   async insert(table, row) {
+    if (row.id && (this.db[table] || []).some((r) => r.id === row.id)) throw Object.assign(new Error("duplicate key"), { code: "23505" });
     const full = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row };
     if (table === "countdowns" || table === "trips") full.created_by ||= ME;
     if (table === "notes") full.from_user ||= ME;
@@ -456,16 +458,18 @@ export class DemoBackend {
     if (table === "extras") forgetBlob(row.path);
     this.save();
   }
-  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false }) {
-    const audio_path = await this.demoAudio(item.day, audio);
-    return this.insert("reactions", { user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) });
+  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false, pin = {} }) {
+    const audio_path = await this.demoAudio(item.day, audio, pin.audio);
+    return this.insert("reactions", { ...(pin.id ? { id: pin.id, created_at: pin.at } : {}),
+      user_id: ME, item_id: item.id, item_kind: item.kind, emoji, comment, audio_path, ...(blur ? { blur } : {}) });
   }
-  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null }) {
-    const path = `${ME}/${day}-clip-${Date.now()}.jpg`;
-    const video_path = `${ME}/${day}-video-${Date.now()}.${video.ext}`;
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null, pin = {} }) {
+    const path = pin.path || `${ME}/${day}-clip-${Date.now()}.jpg`;
+    const video_path = pin.video || `${ME}/${day}-video-${Date.now()}.${video.ext}`;
     await cachedBlob(path, async () => poster);
     await cachedBlob(video_path, async () => video.blob);
-    const extra = { id: crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, countdown_id: countdown, created_at: new Date().toISOString() };
+    const extra = { id: pin.id || crypto.randomUUID(), user_id: ME, day, caption: "", path, video_path, place, edit, countdown_id: countdown,
+      created_at: pin.at || new Date().toISOString() };
     (this.db.extras ||= []).push(extra); this.save();
     return structuredClone(extra);
   }
@@ -484,34 +488,34 @@ export class DemoBackend {
     if (changes.place !== undefined) row.place = changes.place;
     if (changes.edit !== undefined && !changes.blob) row.edit = changes.edit;
     if (changes.blob) {
-      const path = `${ME}/${item.day}-edit-${Date.now()}.jpg`;
+      const path = changes.pin?.path || `${ME}/${item.day}-edit-${Date.now()}.jpg`;
       await cachedBlob(path, async () => changes.blob);
       if (changes.keepOriginal) { row.original_path = Array.isArray(changes.edit?.layers)
         ? (row.original_path || row.path)
         : null; row.edit = changes.edit || null; }
       row.path = path;
     }
-    if (changes.audio !== undefined) row.audio_path = await this.demoAudio(item.day, changes.audio);
+    if (changes.audio !== undefined) row.audio_path = await this.demoAudio(item.day, changes.audio, changes.pin?.audio);
     this.save();
     return structuredClone(row);
   }
 
-  async demoAudio(day, audio) {
+  async demoAudio(day, audio, pinned = null) {
     if (!audio) return null;
-    const path = `${ME}/${day}-voice-${Date.now()}.${audio.ext}`;
+    const path = pinned || `${ME}/${day}-voice-${Date.now()}.${audio.ext}`;
     await cachedBlob(path, async () => audio.blob);
     return path;
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null, keepPrevious, question = null }) {
-    const path = `${ME}/${day}-${Date.now()}.jpg`;
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood = null, place = null, keepPrevious, question = null, pin = {} }) {
+    const path = pin.path || `${ME}/${day}-${Date.now()}.jpg`;
     let original_path = null;
-    if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}.jpg`; await cachedBlob(original_path, async () => original); }
+    if (original && edit) { original_path = pin.original || `${ME}/${day}-original-${Date.now()}.jpg`; await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
-    const audio_path = await this.demoAudio(day, audio);
+    const audio_path = await this.demoAudio(day, audio, pin.audio);
     this.db.photos = this.db.photos.filter((p) => !(p.user_id === ME && p.day === day));
     const photo = {
-      id: crypto.randomUUID(),
+      id: previous?.id || pin.id || crypto.randomUUID(),
       user_id: ME,
       day,
       caption,
@@ -522,12 +526,12 @@ export class DemoBackend {
       mood,
       place,
       question,
-      created_at: new Date().toISOString()
+      created_at: pin.at || new Date().toISOString()
     };
     this.db.photos.push(photo);
     if (previous && keepPrevious) {
       // the old main photo moves down into the extras
-      (this.db.extras ||= []).push({ id: crypto.randomUUID(), user_id: ME, day, caption: previous.caption || "", path: previous.path,
+      (this.db.extras ||= []).push({ id: pin.moved || crypto.randomUUID(), user_id: ME, day, caption: previous.caption || "", path: previous.path,
         audio_path: previous.audio_path || null, original_path: previous.original_path || null, edit: previous.edit || null,
         place: previous.place || null, created_at: previous.created_at || new Date().toISOString() });
     } else if (previous) forgetBlob(previous.path);
@@ -540,15 +544,16 @@ export class DemoBackend {
     return structuredClone(this.db.extras).sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null, countdown = null }) {
-    const path = `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place = null, countdown = null, pin = {} }) {
+    const path = pin.path || `${ME}/${day}-extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
     let original_path = null;
-    if (original && edit) { original_path = `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    if (original && edit) { original_path = pin.original || `${ME}/${day}-original-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
       await cachedBlob(original_path, async () => original); }
     await cachedBlob(path, async () => blob);
-    const audio_path = await this.demoAudio(day, audio);
+    const audio_path = await this.demoAudio(day, audio, pin.audio);
+    if (pin.id && (this.db.extras || []).some((e) => e.id === pin.id)) throw Object.assign(new Error("duplicate key"), { code: "23505" }); // sent before
     const extra = {
-      id: crypto.randomUUID(),
+      id: pin.id || crypto.randomUUID(),
       user_id: ME,
       day,
       caption,
@@ -558,7 +563,7 @@ export class DemoBackend {
       edit: original_path ? edit : (edit || null),
       place,
       ...(countdown ? { countdown_id: countdown } : {}),
-      created_at: new Date().toISOString()
+      created_at: pin.at || new Date().toISOString()
     };
     (this.db.extras ||= []).push(extra);
     this.save();

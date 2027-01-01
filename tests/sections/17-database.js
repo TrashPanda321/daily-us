@@ -227,4 +227,58 @@ section("database", async ({ page, t, go }) => {
     const up = be.calls.find((q) => q.table === "countdown_replies" && op(q, "update"));
     return up && JSON.stringify(Object.keys(op(up, "update")[0])) === '["body"]' && !be.calls.some((q) => op(q, "insert"));
   }));
+  // offline mode (offline.js) around the real code: a save with no service is kept, then sent once, with the same id
+  t("offline: a dropped chat message is kept, then sent once with its own id", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = true;
+    const be = await makeBackend((q) => (down ? { data: null, error: dropped } : { data: op(q, "insert")?.[0] || [], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); const lines = [];
+    off.log = (p, w) => lines.push(p + ": " + w); off.sender = true;
+    await off.ready; await off.clear();
+    const row = await off.insert("messages", { body: "hi" });
+    const held = off.waiting.length === 1 && off.isDown();
+    down = false;
+    await off.probe("test"); await off.sending;
+    const ids = be.calls.map((q) => op(q, "insert")?.[0].id).filter(Boolean);
+    return held && off.waiting.length === 0 && ids.length >= 2 && ids.every((x) => x === row.id) && lines.some((l) => /sent: chat message/.test(l));
+  })()`).catch(() => false));
+  t("offline: a resend that finds it already there isn't saved twice (and says so)", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = true;
+    const be = await makeBackend((q) => (down ? { data: null, error: dropped }
+      : q.rpc ? { data: null, error: null } : op(q, "insert") ? { data: null, error: { code: "23505", message: "duplicate" } } : { data: { id: "x" }, error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); const lines = [];
+    off.log = (p, w) => lines.push(p + ": " + w); off.sender = true;
+    await off.ready; await off.clear();
+    await off.insert("notes", { body: "hi" });
+    down = false;
+    await off.probe("test"); await off.sending;
+    return off.waiting.length === 0 && be.calls.filter((q) => op(q, "insert")).length >= 2 && !lines.some((l) => /dropped/.test(l));
+  })()`).catch(() => false));
+  t("offline: one the server refuses for good is dropped and logged, the rest still sent", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = true;
+    const be = await makeBackend((q) => (down ? { data: null, error: dropped }
+      : q.table === "countdowns" ? { data: null, error: { code: "42501", message: "not allowed" } } : { data: op(q, "insert")?.[0] || [], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); const lines = [];
+    off.log = (p, w) => lines.push(p + ": " + w); off.sender = true;
+    await off.ready; await off.clear();
+    await off.insert("countdowns", { title: "x", day: "2026-01-01" });
+    await off.insert("messages", { body: "hi" });
+    down = false;
+    await off.probe("test"); await off.sending;
+    return off.waiting.length === 0 && lines.some((l) => /dropped: countdown: not allowed/.test(l)) && lines.some((l) => /sent: chat message/.test(l));
+  })()`).catch(() => false));
+  t("offline: a read with no service gets the last copy", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = false;
+    const be = await makeBackend(() => (down ? { data: null, error: dropped } : { data: [{ id: "m1", body: "hello" }], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 });
+    off.log = () => {};
+    await off.ready; await off.clear();
+    await off.list("messages");
+    down = true;
+    const again = await off.list("messages");
+    return again.length === 1 && again[0].id === "m1" && off.isDown();
+  })()`).catch(() => false));
 });

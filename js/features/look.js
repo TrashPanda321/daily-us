@@ -34,6 +34,10 @@ const ICONS4 = ["back", "chev", "send", "grip"];
 const ICONS5 = ["check", "close", "play", "stop", "pause"];
 // The keyboard's keys (art/icons6-*.webp: one row, side by side; v350).
 const ICONS6 = ["shift", "delete", "enter", "globe"];
+// Offline mode (art/icons7-*.webp and icons8-*.webp: one row each, side by side; v358): no service, sending, waiting,
+// couldn't send; and service, kept on the phone, opens on time, storage full.
+const ICONS7 = ["offline", "sync", "outbox", "warn"];
+const ICONS8 = ["online", "kept", "ontime", "full"];
 // Emoji art for the daily questions, moods and stickers (art/emoji-*.webp: 10 across, 8 down, read across).
 const EMOJI = [
   "😊", "🤩", "😌", "😴", "🥲", "😤", "🤒", "🥳", "😎", "🤯",
@@ -82,7 +86,7 @@ const REACTS = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭"
 const sheet4 = (name, list) => ({ name, list, cols: 4, rows: 4 });
 const EMOJI_SHEETS = [{ name: "emoji", list: EMOJI, cols: 10, rows: 8 }, sheet4("bucket", BUCKET), "icons", sheet4("reacts", REACTS),
   sheet4("extras", EXTRAS), sheet4("extras2", EXTRAS2), sheet4("extras3", EXTRAS3), sheet4("extras4", EXTRAS4), sheet4("extras5", EXTRAS5),
-  sheet4("weather", WEATHER)];
+  sheet4("weather", WEATHER), { name: "icons7", list: ["📵", "🔄", "📤", "⚠️"], cols: 4, rows: 1 }, { name: "icons8", list: ["📶"], cols: 4, rows: 1 }];
 const ART = new Map();
 for (const sh of EMOJI_SHEETS) {
   const spots = sh === "icons"
@@ -135,7 +139,8 @@ export function icon(name, emoji) {
   }
   return emoji;
 }
-const ICON_SHEETS = [[ICONS, "ic sprite"], [ICONS2, "ic ic2 sprite"], [ICONS3, "ic ic3"], [ICONS4, "ic ic4"], [ICONS5, "ic ic4 ic5"], [ICONS6, "ic ic4 ic6"]];
+const ICON_SHEETS = [[ICONS, "ic sprite"], [ICONS2, "ic ic2 sprite"], [ICONS3, "ic ic3"], [ICONS4, "ic ic4"], [ICONS5, "ic ic4 ic5"], [ICONS6, "ic ic4 ic6"],
+  [ICONS7, "ic ic4 ic7"], [ICONS8, "ic ic4 ic8"]];
 
 // A reaction's picture, or its emoji when reactions are plain. Pass a style to show someone else's pick.
 export function reactArt(emoji, style = null) {

@@ -50,6 +50,7 @@ import * as edit from "./edit.js";
 import * as extras from "./extras.js";
 import * as music from "./music.js";
 import * as reactions from "./reactions.js";
+import * as offlineUi from "./offline-ui.js";
 import * as xmas from "./xmas-tree.js";
 import * as widget from "./widget-settings.js";
 import * as viewerActs from "./viewer.js";
@@ -174,7 +175,8 @@ const FEATURES = [
   account,
   eventPhotos,
   adventures,
-  widget
+  widget,
+  offlineUi
 ];
 let ACTIONS = null;
 document.addEventListener("click", async (ev) => {

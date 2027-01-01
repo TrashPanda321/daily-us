@@ -20,6 +20,9 @@ section("modules", async ({ page, t, go }) => {
   const walkDir = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkDir(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const missing = [...walkDir("js"), ...walkDir("css")].filter((f) => /\.(js|css)$/.test(f) && !listed.has(f));
   t("every app file is in the SHELL", !missing.length, missing.join(", "));
+  // every picture, clip and icon the site serves is kept for offline too (SHELL, or LATER in the background; v358: 43 weren't)
+  const media = [...walkDir("art"), ...fs.readdirSync(ROOT).filter((f) => /\.(png|webp|jpg|mp4)$/.test(f))].filter((f) => /\.(png|webp|jpg|mp4|m4a)$/.test(f) && !listed.has(f));
+  t("every picture and clip is kept for offline (SHELL or LATER)", !media.length, media.join(", "));
   // no line runs past 200 characters
   const long = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l])).filter(([, , l]) => l.length > 200).map(([f, n]) => `${f}:${n}`);
   t("no line over 200 characters", !long.length, long.join(", "));

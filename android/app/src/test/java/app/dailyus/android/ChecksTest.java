@@ -124,6 +124,53 @@ public class ChecksTest {
   }
   private static String body(WebResourceResponse r) throws Exception { return new String(r.getData().readAllBytes(), "UTF-8"); }
 
+  /** App 2.9: with no service it starts from the whole checked copy (signature and files checked again), never from a
+   *  half-done or changed one, and says so once in the Problem log without calling it an error. */
+  @Test public void startsOfflineFromTheCheckedCopy() throws Exception {
+    java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("EC");
+    g.initialize(256);
+    java.security.KeyPair kp = g.generateKeyPair();
+    java.security.PublicKey realKey = CodeLock.key;
+    CodeLock.Fetcher realFetch = CodeLock.fetcher;
+    try {
+      CodeLock.key = kp.getPublic();
+      CodeLock.forget();
+      byte[] page = "<p>app</p>".getBytes("UTF-8"), js = "console.log(1)".getBytes("UTF-8");
+      java.security.MessageDigest d = java.security.MessageDigest.getInstance("SHA-256");
+      String ps = CodeLock.hex(d.digest(page)), jsum = CodeLock.hex(d.digest(js));
+      byte[] manifest = ("{\"version\":358,\"files\":{\"index.html\":\"" + ps + "\",\"js/main.js\":\"" + jsum + "\"}}").getBytes("UTF-8");
+      java.security.Signature s = java.security.Signature.getInstance("SHA256withECDSA");
+      s.initSign(kp.getPrivate()); s.update(manifest);
+      byte[] sig = java.util.Base64.getEncoder().encode(s.sign());
+      final boolean[] down = {false};
+      CodeLock.fetcher = (url, max) -> {
+        if (down[0]) throw new java.net.UnknownHostException("no service");
+        return url.contains("integrity.json") ? manifest : url.contains("integrity.sig") ? sig : url.contains("main.js") ? js : page;
+      };
+      AppLog.take();
+      // online once: the page opens and the whole copy is kept in the background
+      assertEquals("<p>app</p>", body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true))));
+      CodeLock.waitForCopy();
+      assertNotNull(CodeLock.readCopy());
+      // no service: the page and its files come from the checked copy
+      down[0] = true;
+      assertEquals("<p>app</p>", body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true))));
+      assertEquals("console.log(1)", body(CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false))));
+      String log = AppLog.take().toString();
+      assertTrue(log, log.contains("started offline from the checked copy (v358)"));
+      assertTrue(log, !log.contains("code lock"));                                                // no "couldn't download" errors
+      // a kept file changed on the phone: refused, never used
+      java.io.File f = new java.io.File(new java.io.File(org.robolectric.RuntimeEnvironment.getApplication().getFilesDir(), "checked"), jsum);
+      java.nio.file.Files.write(f.toPath(), "evil()".getBytes("UTF-8"));
+      assertEquals(403, CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js", false)).getStatusCode());
+      // a checked copy whose list was changed: its signature fails, so nothing starts from it
+      java.nio.file.Files.write(new java.io.File(f.getParentFile(), CodeLock.COPY).toPath(), "{\"files\":{}}".getBytes("UTF-8"));
+      assertEquals(null, CodeLock.readCopy());
+    } finally {
+      CodeLock.key = realKey; CodeLock.fetcher = realFetch; CodeLock.forget();
+    }
+  }
+
   @Test public void usesOnlySignedFiles() throws Exception {
     java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("EC");
     g.initialize(256);
@@ -143,6 +190,7 @@ public class ChecksTest {
       CodeLock.fetcher = (url, max) -> url.contains("integrity.json") ? manifest : url.contains("integrity.sig") ? sigNow[0] : served[0];
 
       assertNotNull(CodeLock.check(req("https://trashpanda321.github.io/daily-us/", true)));   // loads the signed list
+      CodeLock.waitForCopy();                                                                     // (the checked copy for offline, in the background)
       WebResourceResponse ok = CodeLock.check(req("https://trashpanda321.github.io/daily-us/js/main.js?v=2", false));
       assertEquals(200, ok.getStatusCode());
       assertEquals("console.log('approved')", body(ok));

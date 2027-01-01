@@ -20,7 +20,7 @@ import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
 import { loadAll, refresh } from "./app/data.js";
-import { flushErrors, logFailure } from "./app/errors.js";
+import { flushErrors, logFailure, offlineNote } from "./app/errors.js";
 import { exportJob } from "./app/download.js";
 import { pendingExtras } from "./app/extras.js";
 import { showNewDrawings } from "./app/notes.js";
@@ -41,6 +41,20 @@ import { startKeyboard } from "./app/keyboard.js";
 
 // ---------- startup ----------
 
+// Offline mode (js/data/offline.js): this page is the one that sends what's waiting; its steps go in the Problem log.
+if (api.isDown) {
+  api.sender = true;
+  api.log = offlineNote;
+  api.onChange = () => { if (state.userId) render({ quiet: true }); };
+  api.lookup = (table, id) => (table === "extras" ? [...state.extras, ...state.eventPhotos] : state[table] || []).find((r) => r.id === id) || null;
+  api.onSent = () => { if (state.userId) refresh(); flushErrors(); }; // everything's there: the real copy, and the log
+  // ask the phone not to clear the last copy and the photos kept for offline when it runs low on space
+  navigator.storage?.persist?.().then((kept) => { if (!kept) offlineNote("offline: phone may clear the last copy", "storage not kept for good"); })
+    .catch(logFailure("offline: keep storage"));
+}
+// kept from before (the app was closed while they waited): sent once it's open, if there's service
+api.ready?.then(() => { if (api.waiting?.length) api.probe("app opened"); });
+
 async function onSignedIn() {
   if (await askForCode()) return; // two-step sign-in: the code first (the code screen carries on from here)
   setScreen({ userId: await api.getUserId() });
@@ -51,6 +65,7 @@ async function onSignedIn() {
     toast(friendlyError(e), 5000);
   }
   render();
+  if (api.isDown && !api.isDown()) api.sealedForMe().catch(logFailure("offline: keep sealed letters")); // kept for opening on time offline
   flushErrors(); // problems logged while signed out or offline
   celebrateMilestones();
   // opened from a notification about a photo on an earlier day: show it
@@ -119,7 +134,8 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
   if (inApp) {
     navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
     // no service worker in the app: it reloads for the newest version when it comes back after a while (fresh.js)
-    setBusyCheck(() => !!(document.querySelector(".editor:not(.draw-view), .slideshow, .pick-src") || draft || pendingExtras || exportJob || isPicking()));
+    setBusyCheck(() => !!(document.querySelector(".editor:not(.draw-view), .slideshow, .pick-src") || draft || pendingExtras || exportJob || isPicking()
+      || api.sending));
     watchForNewVersion();
   }
   else if ("serviceWorker" in navigator && location.protocol !== "file:") {
@@ -140,7 +156,8 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
     // is running older files. Opened fresh, the page already has the newest ones, so no second load.
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    const busy = () => document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob; // a drawing being watched has nothing to lose
+    // a drawing being watched has nothing to lose; saves being sent finish first (offline mode)
+    const busy = () => document.querySelector(".editor:not(.draw-view), .slideshow") || draft || pendingExtras || exportJob || api.sending;
     const workerVersion = () => new Promise((done) => {
       const worker = navigator.serviceWorker.controller;
       if (!worker) return done(null);

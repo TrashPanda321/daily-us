@@ -8,6 +8,7 @@ import { html } from "../features/html.js";
 import { saveLocal } from "../features/storage.js";
 import { logFailure, logged } from "./errors.js";
 import { addRow, keepRows, setScreen, updateRow } from "./store.js";
+import { waitingMark } from "./offline-ui.js";
 
 // ---------- vanishing chat ----------
 // A message vanishes once the person it's for has read it and left the chat.
@@ -31,7 +32,8 @@ export function viewChat() {
     <div class="chat-list">${list.length ? list.map((m) => {
       const mine = m.from_user === state.userId;
       return html`<div class="bubble ${mine ? "mine" : "theirs"}"><span class="bubble-text">${esc(m.body)}</span>
-        <span class="bubble-meta">${time(m)}${mine && m.id === lastMine?.id ? html` · ${m.read_at ? html`Seen ${emojiArt("💞")}` : "Sent"}` : ""}</span></div>`;
+        <span class="bubble-meta">${time(m)}${mine && waitingMark(m) ? html` · ${waitingMark(m)}`
+          : mine && m.id === lastMine?.id ? html` · ${m.read_at ? html`Seen ${emojiArt("💞")}` : "Sent"}` : ""}</span></div>`;
     }).joinHtml("") : html`<div class="chat-empty"><div class="big-emoji">${icon("letter", "💌")}</div><p>Say
       something sweet to ${name}.<br>Once it's read, it disappears.</p></div>`}</div>
     <form class="chat-compose" data-chat-form>

@@ -219,7 +219,7 @@ export class SupabaseBackend {
       try { ({ error } = await this.sb.storage.from("photos").upload(path, blob, { contentType, upsert: false })); }
       catch (e) { error = e; }
       if (!error) break;
-      if (attempt > 0 && /already exists|duplicate/i.test(error.message || "")) break;
+      if ((attempt > 0 || this.resending) && /already exists|duplicate/i.test(error.message || "")) break; // resending: sent before
       if (!isNetworkError(error) || attempt >= 2) throw error;
       await wait(1000 * (attempt + 1));
     }
@@ -227,8 +227,10 @@ export class SupabaseBackend {
     return path;
   }
 
-  async uploadJpeg(userId, day, blob, tag) {
-    return this.putFile(`${userId}/${day}-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`, blob, "image/jpeg");
+  // path: made on the phone ahead of time when a save may be held offline and sent later (js/data/offline.js), so the
+  // same name is used when it's sent and a second send is spotted as a repeat
+  async uploadJpeg(userId, day, blob, tag, path = null) {
+    return this.putFile(path || `${userId}/${day}-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`, blob, "image/jpeg");
   }
 
   /**
@@ -248,8 +250,9 @@ export class SupabaseBackend {
       if (changes.mood !== undefined) patch.mood = changes.mood;
       if (changes.place !== undefined) patch.place = changes.place;
       if (changes.edit !== undefined && !changes.blob) patch.edit = changes.edit; // e.g. a clip's music
+      const pin = changes.pin || {};
       if (changes.blob) {
-        patch.path = await this.uploadJpeg(userId, item.day, changes.blob, kind === "main" ? "photo" : "extra");
+        patch.path = await this.uploadJpeg(userId, item.day, changes.blob, kind === "main" ? "photo" : "extra", pin.path);
         added.push(patch.path);
         if (changes.keepOriginal) {
           patch.original_path = Array.isArray(changes.edit?.layers) ? (item.original_path || item.path) : null; // a tune alone needs no original
@@ -257,7 +260,7 @@ export class SupabaseBackend {
         }
       }
       if (changes.audio !== undefined) {
-        patch.audio_path = changes.audio ? await this.uploadAudio(userId, item.day, changes.audio) : null;
+        patch.audio_path = changes.audio ? await this.uploadAudio(userId, item.day, changes.audio, pin.audio) : null;
         if (patch.audio_path) added.push(patch.audio_path);
       }
       if (!Object.keys(patch).length) return item;
@@ -273,9 +276,9 @@ export class SupabaseBackend {
     }
   }
 
-  async uploadAudio(userId, day, audio) {
+  async uploadAudio(userId, day, audio, path = null) {
     if (!audio) return null;
-    return this.putFile(`${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`, audio.blob, audio.type);
+    return this.putFile(path || `${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`, audio.blob, audio.type);
   }
 
   async removeFiles(paths) {
@@ -288,20 +291,21 @@ export class SupabaseBackend {
     paths.forEach(forgetBlob);
   }
 
-  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious, question }) {
+  async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious, question, pin = {} }) {
     const userId = await this.getUserId();
-    const path = await this.putFile(`${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg");
+    const path = await this.putFile(pin.path || `${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg");
     let audio_path = null;
-    try { audio_path = await this.uploadAudio(userId, day, audio); }
+    try { audio_path = await this.uploadAudio(userId, day, audio, pin.audio); }
     catch (e) { await this.removeFiles([path]); throw e; }
 
-    const row = { user_id: userId, day, caption, path, created_at: new Date().toISOString() };
+    const row = { user_id: userId, day, caption, path, created_at: pin.at || new Date().toISOString() };
+    if (pin.id && !previous) row.id = pin.id; // a first photo made offline keeps the id it was given on the phone
     if (audio_path || previous?.audio_path) row.audio_path = audio_path;
     if (mood !== undefined) row.mood = mood;
     if (place !== undefined) row.place = place;
     if (question && this.hasQuestion) row.question = question;
     if (original && edit) {
-      try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
+      try { row.original_path = await this.uploadJpeg(userId, day, original, "original", pin.original); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
     } else if (edit) { row.edit = edit; if (previous?.original_path) row.original_path = null; } // e.g. just a tune
     else if (previous?.original_path || previous?.edit) { row.original_path = null; row.edit = null; }
@@ -314,15 +318,15 @@ export class SupabaseBackend {
     }
     if (previous && previous.path !== path) {
       // A changed main photo moves down into the extras instead of being thrown away.
-      if (keepPrevious && await this.movePreviousToExtras(previous)) return data;
+      if (keepPrevious && await this.movePreviousToExtras(previous, pin.moved)) return data;
       await this.removeFiles([previous.path, previous.audio_path, previous.original_path]);
     }
     return data;
   }
 
   /** Saves the old main photo of a day as an extra photo. True if it worked. */
-  async movePreviousToExtras(previous) {
-    const row = { user_id: previous.user_id, day: previous.day, caption: previous.caption || "", path: previous.path, created_at: previous.created_at };
+  async movePreviousToExtras(previous, id = null) {
+    const row = { ...(id ? { id } : {}), user_id: previous.user_id, day: previous.day, caption: previous.caption || "", path: previous.path, created_at: previous.created_at };
     if (previous.audio_path) row.audio_path = previous.audio_path;
     if (previous.original_path && previous.edit) { row.original_path = previous.original_path; row.edit = previous.edit; }
     else if (previous.edit) row.edit = previous.edit; // e.g. just a tune, or blurred
@@ -338,18 +342,19 @@ export class SupabaseBackend {
     return data;
   }
 
-  async uploadExtra({ day, blob, caption = "", audio, original, edit, place, countdown = null }) {
+  async uploadExtra({ day, blob, caption = "", audio, original, edit, place, countdown = null, pin = {} }) {
     const userId = await this.getUserId();
-    const path = await this.uploadJpeg(userId, day, blob, "extra");
+    const path = await this.uploadJpeg(userId, day, blob, "extra", pin.path);
     let audio_path = null;
-    try { audio_path = await this.uploadAudio(userId, day, audio); }
+    try { audio_path = await this.uploadAudio(userId, day, audio, pin.audio); }
     catch (e) { await this.removeFiles([path]); throw e; }
     const row = { user_id: userId, day, caption, path };
+    if (pin.id) { row.id = pin.id; row.created_at = pin.at; } // made offline: its own id and time
     if (audio_path) row.audio_path = audio_path;
     if (place) row.place = place;
     if (countdown) row.countdown_id = countdown; // added through a countdown (supabase/countdown-photos.sql)
     if (original && edit) {
-      try { row.original_path = await this.uploadJpeg(userId, day, original, "original"); row.edit = edit; }
+      try { row.original_path = await this.uploadJpeg(userId, day, original, "original", pin.original); row.edit = edit; }
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
     } else if (edit) row.edit = edit; // e.g. blurred
     const { data, error } = await this.sb.from("extras").insert(row).select().single();
@@ -494,6 +499,17 @@ export class SupabaseBackend {
 
 
   /** Surprises you can see: your own, and your partner's once their countdown's day has come. */
+  /** Offline mode (v358): your own sealed letters and surprise words, kept on the phone so they open on time with no
+   *  service (offline-sealed.sql). Until that's run: none, said once in the Problem log. */
+  async sealedForMe() {
+    const { data, error } = await this.sb.rpc("sealed_for_me");
+    if (error?.code === "PGRST202" || /sealed_for_me/.test(error?.message || "")) {
+      logQuietly("offline: sealed letters can't be kept yet (offline-sealed.sql not run)")(error);
+      return [];
+    }
+    if (error) throw error;
+    return data || [];
+  }
   async listSecrets() {
     const { data, error } = await this.sb.from("countdown_secrets").select("*");
     if (error) throw error;
@@ -558,11 +574,11 @@ export class SupabaseBackend {
     const { error } = await this.sb.from("gifts").delete().eq("id", id);
     if (error) throw error;
   }
-  async uploadGiftPhoto(blob) {
-    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "gift");
+  async uploadGiftPhoto(blob, path = null) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "gift", path);
   }
-  async uploadSecretPhoto(blob) {
-    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret");
+  async uploadSecretPhoto(blob, path = null) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "secret", path);
   }
 
 
@@ -685,12 +701,12 @@ export class SupabaseBackend {
     const { error } = await this.sb.from("round_answers").insert(row);
     if (error && error.code !== "23505") throw error;
   }
-  async uploadGamePhoto(blob) {
-    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt");
+  async uploadGamePhoto(blob, path = null) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "hunt", path);
   }
   /** A photo dare's answer (supabase/naughty.sql): either of you may delete it, the file too. */
-  async uploadNaughtyPhoto(blob) {
-    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "naughty");
+  async uploadNaughtyPhoto(blob, path = null) {
+    return this.uploadJpeg(await this.getUserId(), new Date().toISOString().slice(0, 10), blob, "naughty", path);
   }
   /** Deletes a photo dare and its photo (the round's events go with it). */
   async deleteDare(round, path) {
@@ -753,8 +769,8 @@ export class SupabaseBackend {
     const { error } = await this.sb.from("pup_tags").delete().eq("item_id", itemId);
     if (error) throw error;
   }
-  async uploadPupPhoto(day, blob) {
-    return this.uploadJpeg(await this.getUserId(), day, blob, "pup");
+  async uploadPupPhoto(day, blob, path = null) {
+    return this.uploadJpeg(await this.getUserId(), day, blob, "pup", path);
   }
   async addPupMoment(row) {
     const { error } = await this.sb.from("pup_moments").insert(row);
@@ -838,7 +854,7 @@ export class SupabaseBackend {
     for (let attempt = 0; ; attempt++) {
       const { data, error } = await this.sb.from(table).insert(withId).select().single();
       if (!error) return data;
-      if (attempt > 0 && error.code === "23505" && withId.id) { // the earlier try got through after all
+      if ((attempt > 0 || this.resending) && error.code === "23505" && withId.id) { // the earlier try got through after all
         const again = await this.sb.from(table).select("*").eq("id", withId.id).single();
         if (!again.error) return again.data;
       }
@@ -859,11 +875,12 @@ export class SupabaseBackend {
     await this.removeFiles([row.audio_path, row.video_path]).catch(logQuietly("tidy up a deleted item's files"));
   }
 
-  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false }) {
+  async addReaction({ item, emoji = null, comment = null, audio = null, blur = false, pin = {} }) {
     const userId = await this.getUserId();
-    const audio_path = await this.uploadAudio(userId, item.day, audio);
+    const audio_path = await this.uploadAudio(userId, item.day, audio, pin.audio);
     try {
       return await this.insert("reactions", {
+        ...(pin.id ? { id: pin.id, created_at: pin.at } : {}),
         user_id: userId,
         item_id: item.id,
         item_kind: item.kind,
@@ -875,13 +892,13 @@ export class SupabaseBackend {
     } catch (e) { await this.removeFiles([audio_path]); throw e; }
   }
 
-  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null }) {
+  async uploadVideoExtra({ day, poster, video, place = null, edit = null, countdown = null, pin = {} }) {
     const userId = await this.getUserId();
-    const path = await this.uploadJpeg(userId, day, poster, "clip");
+    const path = await this.uploadJpeg(userId, day, poster, "clip", pin.path);
     let video_path = null;
     try {
-      video_path = await this.putFile(`${userId}/${day}-video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${video.ext}`, video.blob, video.type, { keep: false });
-      const row = { user_id: userId, day, caption: "", path, video_path };
+      video_path = await this.putFile(pin.video || `${userId}/${day}-video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${video.ext}`, video.blob, video.type, { keep: false });
+      const row = { user_id: userId, day, caption: "", path, video_path, ...(pin.id ? { id: pin.id, created_at: pin.at } : {}) };
       if (place) row.place = place;
       if (edit) row.edit = edit;
       if (countdown) row.countdown_id = countdown; // filmed at an event, added through its countdown

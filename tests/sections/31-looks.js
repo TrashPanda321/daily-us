@@ -18,7 +18,7 @@ section("looks", async ({ page, t, go, img }) => {
     const c = await api.insert("countdowns", { title: "A long countdown title here", emoji: "🎄", day: d });
     state.countdowns.push(c); (await import("/js/app/cards.js")).manageCountdowns(); return c.id;
   });
-  await page.waitForSelector("#overlay .cd-sub");
+  await page.waitForSelector("#overlay .cd-tap .cd-sub"); // the list's own row (a background redraw can land between; flaked under load, v358)
   t("countdown list: the date is its own line under the title", await page.$eval("#overlay .cd-tap .cd-sub", (s) => getComputedStyle(s).display === "block" && /5d/.test(s.textContent)));
   await page.click(`#overlay [data-action=view-countdown][data-id="${later}"]`);
   await page.waitForSelector("#overlay .cd-view .cd-hero");

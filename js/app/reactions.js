@@ -10,6 +10,7 @@ import { mountCover } from "../features/cover.js";
 import { html } from "../features/html.js";
 import { addRow, keepRows, setKey } from "./store.js";
 import { logFailure } from "./errors.js";
+import { waitingMark } from "./offline-ui.js";
 
 // ---------- reactions, comments, voice reactions ----------
 export const QUICK = ["❤️", "😍", "🥰", "😘", "😂", "🤣", "🥹", "😭", "😮", "😢", "🔥", "👏", "🙌", "💯", "💕"];
@@ -81,7 +82,7 @@ export function reactionsPanel(item, { voice = true, counts: showCounts = true }
             class="c-words">${esc(r.comment)}</span><canvas class="steam-glass"
             tabindex="0" role="button" aria-label="Hidden comment. Wipe the steam off to see it"></canvas></span>`
           : html`<span>${esc(r.comment)}</span>`)
-          : ""}
+          : ""}${waitingMark(r)}
         ${r.audio_path
           ? html`<button class="btn small voice-play" data-action="play-voice"
             data-path="${esc(r.audio_path)}">${icon("play", "▶")} ${icon("mic", "🎙️")} Voice note</button>`

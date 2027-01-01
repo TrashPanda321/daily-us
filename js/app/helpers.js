@@ -39,6 +39,7 @@ export function friendlyError(err) {
   const m = err?.message || String(err);
   if (/Invalid login/i.test(m)) return "Wrong email or password.";
   if (/Email not confirmed/i.test(m)) return "Please confirm your email first (check your inbox).";
+  if (err?.needsService) return "Needs service. Try again when you're back online."; // offline mode (v358): said plainly, never hangs
   if (isNetworkError(err) || /network/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
   reportError("shown", err); // an error we're about to show: worth a line in the problem log
   return m;

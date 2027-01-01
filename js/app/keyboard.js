@@ -9,6 +9,7 @@ import { saveLocal } from "../features/storage.js";
 import { logged } from "./errors.js";
 import { setHTML } from "./patch.js";
 import { icon } from "../features/look.js";
+import { api } from "./state.js";
 
 export const KB_KEY = "daily-us-keyboard";
 export const KB_STYLES = [["phone", "Phone keyboard"], ["satin", "Satin gold"], ["rose", "Rose"], ["glass", "Glass"]];
@@ -203,7 +204,8 @@ function hide() {
 
 // ---------- voice (his ask: "Don't forget microphone"): the phone's own speech-to-text, where the browser offers it ----------
 const Talk = () => window.SpeechRecognition || window.webkitSpeechRecognition;
-export const canTalk = () => !!Talk();
+// the phone's voice typing needs service: hidden with none (offline mode, v358), back once online
+export const canTalk = () => !!Talk() && !api.isDown?.();
 let talking = null;
 function talk() {
   if (talking) { talking.stop(); return; }

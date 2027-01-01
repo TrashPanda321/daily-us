@@ -11,11 +11,16 @@ import { setQuietLog } from "../data/shared.js";
 
 const QUEUE_KEY = "daily-us-errors";
 const MAX_QUEUE = 20, MAX_A_SESSION = 20;
+// Offline mode's own lines (v358) have their own room, so a long trip's "saved for later" lines never push out a real problem.
+const MAX_OFFLINE = 40;
 const seen = new Set(); // the same problem once a session is enough
-let sentThisSession = 0, flushTimer = null;
+let sentThisSession = 0, offlineThisSession = 0, flushTimer = null;
 
 const readQueue = () => { try { const q = JSON.parse(localStorage.getItem(QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch { return []; } };
-const writeQueue = (q) => { saveLocal(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); };
+const writeQueue = (q) => {
+  const off = q.filter((r) => r.kind === "offline"), rest = q.filter((r) => r.kind !== "offline");
+  saveLocal(QUEUE_KEY, JSON.stringify([...rest.slice(-MAX_QUEUE), ...off.slice(-MAX_OFFLINE)].sort((a, b) => a.at.localeCompare(b.at))));
+};
 
 /** "iPhone · iOS 18.2 · Safari" style, nothing more. */
 function device() {
@@ -39,16 +44,19 @@ function where(err) {
 }
 
 const ignore = (m) => !m || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || /AbortError|The operation was aborted|play\(\) request was interrupted/i.test(m)
-  || /Failed to fetch|NetworkError|Load failed|network connection was lost|ERR_INTERNET_DISCONNECTED|offline/i.test(m); // no signal isn't a bug
+  || /Failed to fetch|NetworkError|Load failed|network connection was lost|ERR_INTERNET_DISCONNECTED|offline|^Needs service/i.test(m); // no signal isn't a bug
 
 /** Log a problem. kind: "crash" (nothing caught it), "promise" (an async step failed), "shown" (we showed an error),
  *  "ok" (not a problem: her app's health line after an update, app/health.js). */
 export function reportError(kind, err, place) {
-  const message = String(err?.message || err?.reason?.message || err || "").slice(0, 500);
-  if (ignore(message)) return;
-  const key = `${kind}|${message}`;
-  if (seen.has(key) || seen.size >= MAX_A_SESSION) return;
+  let message = String(err?.message || err?.reason?.message || err || "").slice(0, 500);
+  if (kind === "offline") message = message.replace(/Failed to fetch|NetworkError[^:;)]*|Load failed|The network connection was lost\.?/gi, "no service");
+  else if (kind !== "ok" && ignore(message)) return; // a line written on purpose (release note, health) is never dropped for its words
+  const key = `${kind}|${place}|${message}`;
+  if (seen.has(key)) return;
+  if (kind === "offline" ? offlineThisSession >= MAX_OFFLINE : seen.size - offlineThisSession >= MAX_A_SESSION) return;
   seen.add(key);
+  if (kind === "offline") offlineThisSession++;
   writeQueue([...readQueue(), {
     id: crypto.randomUUID(),
     at: new Date().toISOString(),
@@ -86,7 +94,8 @@ function flushSoon() {
 
 /** Send what's waiting. Called after sign-in/load too. */
 export async function flushErrors() {
-  if (!state.userId || !api.logErrors || sentThisSession >= MAX_A_SESSION) return;
+  if (!state.userId || !api.logErrors || sentThisSession >= MAX_A_SESSION + MAX_OFFLINE) return;
+  if (api.isDown?.()) return; // no service: kept until it's back (offline.js says when)
   const q = readQueue();
   if (!q.length) return;
   try {
@@ -101,6 +110,8 @@ export async function flushErrors() {
  *  No signal is never logged (see ignore). Use: api.thing().catch(logFailure("what it was")). */
 export const logFailure = (place) => (err) => reportError("promise", err, place);
 /** A step worth seeing in the Problem log when something goes missing (picked a file, a sheet opened…). Real accounts only. */
+/** Offline mode's lines (js/data/offline.js hands them here): on both phones, demo too (the checks read them). */
+export const offlineNote = (place, what) => reportError("offline", new Error(String(what)), place);
 export const note = (place, what) => { if (api.mode !== "demo") reportError("step", new Error(String(what)), place); };
 /** A save that takes past 5 s goes in the Problem log ("slow: 12 s"), so a wait she sees says whether it was the connection
  *  (v357: her comment, Pups and Save to home "took about 30 seconds" and the log couldn't say why). */
@@ -131,14 +142,14 @@ export async function showProblemLog() {
     return; }
   const waiting = readQueue().length;
   const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown", ok: "Working" };
+  const KIND = { crash: "Crash", promise: "Something failed", shown: "Error shown", ok: "Working", offline: "Offline" };
   openOverlay(html`${head}
     <div class="sheet-scroll problem-log">
       ${!rows.length ? html`<p class="muted pl-empty">Nothing has gone wrong in the last 30 days ${emojiArt("💗")}</p>` : ""}
       ${rows.map((r) => html`<div class="pl-row">
         <div class="pl-top"><b>${r.user_id === state.userId ? "You" : esc(partnerName())}</b><span
             class="muted">${esc(when(r.at))} · v${esc(String(r.version ?? "?"))}</span></div>
-        <div class="pl-msg"><span class="pl-kind ${r.kind === "ok" ? "pl-ok" : ""}">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
+        <div class="pl-msg"><span class="pl-kind ${r.kind === "ok" ? "pl-ok" : r.kind === "offline" ? "pl-off" : ""}">${esc(KIND[r.kind] || r.kind)}</span> ${esc(r.message)}</div>
         <small class="muted">${esc(r.place || "")}${r.place && r.device ? " · " : ""}${esc(r.device || "")}</small>
       </div>`).joinHtml("")}
       ${waiting ? html`<p class="muted small">${waiting} more on this phone, still to send.</p>` : ""}
@@ -150,6 +161,9 @@ export async function showProblemLog() {
 export async function clearProblemLog() {
   if (!confirm("Clear the problem log for both of you?")) return;
   const { friendlyError, toast } = await import("./helpers.js");
+  // what this phone hadn't sent yet goes too: sent a moment later it came straight back into the cleared log (the
+  // settings check's repeat flake, v357: "the log can be cleared" timed out when a line landed just after clearing)
+  clearTimeout(flushTimer); writeQueue([]);
   try { await api.clearErrors(); } catch (e) { toast(`Couldn't clear it: ${friendlyError(e)}`, 5000); return; }
   showProblemLog();
 }
