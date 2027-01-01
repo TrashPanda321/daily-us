@@ -1,0 +1,56 @@
+// © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
+// Checks: ios-app. The iPhone app (v360) gives the pages the same channel as her Android app, saying platform "ios".
+// Here a pretend one answers as the real one does (ios/App/Bridge.swift in the private repo): the pages keep their
+// service worker (offline mode), ask iOS for notifications and save Apple's address, send the widget picture, and
+// never ask it for Android things (app updates).
+const { section } = require("../lib");
+
+section("ios-app", async ({ ctx, t, base }) => {
+  const app = await ctx.browser().newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+  await app.addInitScript(() => {
+    for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1");
+    const sent = window.__sent = [];
+    const answer = (m) => {
+      if (m.type === "app-version") return { version: "1.0", features: ["liveClock", "timeOnly"] };
+      if (m.type === "push-token") return { token: "", key: "cd".repeat(32) };
+      if (m.type === "push-ask") return { token: "ab".repeat(32), key: "cd".repeat(32) };
+      if (["widgets", "app-log", "app-open", "widget-signed-out", "bio-ready"].includes(m.type)) return m.type === "bio-ready" ? { ready: false } : {};
+      return null; // not in the iPhone app
+    };
+    window.DailyUsApp = { platform: "ios", onmessage: null, postMessage(s) {
+      const m = JSON.parse(s); sent.push(m);
+      const a = answer(m);
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: !!a, ...(a || {}) }) }), 20);
+    } };
+  });
+  const p = await app.newPage();
+  await p.goto(`${base}/?demo`, { timeout: 30000 }); await p.waitForSelector(".tabbar", { timeout: 15000 });
+  await p.waitForTimeout(2500);
+  const sw = await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+  t("iPhone app: keeps the service worker (offline mode works in it)", sw >= 1, `registrations ${sw}`);
+  const types = () => p.evaluate(() => window.__sent.map((m) => m.type));
+  t("iPhone app: never asked for an Android app update", !(await types()).some((x) => /^update-/.test(x)), (await types()).join(","));
+
+  await p.click(".tabbar [data-tab=settings]"); await p.waitForTimeout(600);
+  t("Settings says iPhone app and its version", /iPhone app\s*1\.0/.test(await p.textContent("main")));
+  const wtext = await p.evaluate(() => document.querySelector(".widget-card")?.textContent || "");
+  t("Settings → Widget says how to add it on an iPhone", /Edit → Add Widget/.test(wtext), wtext.slice(0, 200));
+
+  // notifications: iOS's own box (push-ask, with the site's public key for the words), then Apple's address is kept
+  await p.evaluate(async () => (await import("/js/app/push.js")).enablePush());
+  await p.waitForTimeout(500);
+  const ask = await p.evaluate(() => window.__sent.find((m) => m.type === "push-ask"));
+  const cfgKey = await p.evaluate(() => window.DAILY_US_CONFIG?.supabaseAnonKey || "");
+  t("notifications on: asks iOS, and hands over only the site's public key", !!ask && ask.anon === cfgKey, JSON.stringify(ask));
+  t("notifications on: shows On", await p.evaluate(async () => (await import("/js/app/state.js")).state.push) === "on");
+
+  // the widget picture: the same 960 × 480 PNG her Android widget gets
+  await p.evaluate(async () => { (await import("/js/app/views.js")).render(); });
+  let got = null;
+  for (let i = 0; i < 40 && !got; i++) { await p.waitForTimeout(250); got = await p.evaluate(() => window.__sent.find((m) => m.type === "widgets") || null); }
+  const size = got && await p.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); return `${i.naturalWidth}x${i.naturalHeight}`; }, got.wide);
+  t("the widget picture goes to the iPhone app, 960 × 480", size === "960x480", size || "no widgets message");
+  const clock = got?.head?.clock;
+  t("…with the time left to the phone (a live clock, not drawn in)", !!clock && clock.timeOnly === true && !!clock.tz, JSON.stringify(clock));
+  await app.close();
+});

@@ -1,5 +1,5 @@
 {
   "version": 360,
-  "changed": "Problem log: release notes show whole (they were cut off mid-word), and Step lines (notes of what was tapped) are grey, so only real problems are red.",
+  "changed": "Problem log: release notes show whole, and Step lines are grey, so only real problems are red. Ready for the iPhone app (widget, Apple notifications, offline) and her Google Play version. A privacy page for the stores.",
   "lastRelease": "v359 live; passed only on a second try: notes (the New Year's Eve run)"
 }

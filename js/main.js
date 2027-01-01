@@ -5,7 +5,7 @@ import { closeBoxesOnTapOutside } from "./app/checkin.js";
 import "./app/guard.js"; // first, before anything else runs
 import { setBusyCheck, watchForNewVersion } from "./app/fresh.js";
 import { isPicking } from "./app/photo-source.js";
-import { inApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
+import { inApp, inIosApp, toApp } from "./app/native.js"; // inside the Android app: saving files goes through the app
 import { clearNotifications } from "./app/events.js"; // taps, typing and forms all over the app (wired up when it loads)
 import "./app/widget-open.js"; // a tap on a half of the Android widget opens that thing, after the lock
 import "./app/health.js"; // her app: one "Working" line in the Problem log after each update
@@ -131,8 +131,9 @@ if (sessionStorage.getItem("du-reloaded")) { sessionStorage.removeItem("du-reloa
   // the lock waits while a download is going, and comes on when its screen is closed
   startKeyboard(); // the app's own keyboard, when one is picked in Settings → Look (v348)
   startLock({ onForgot: () => signOutNow({ forgotPasscode: true }), hold: () => (!!exportJob && !!document.getElementById("export-sheet")) || appUpdating() });
-  // The Android app checks every file itself (its code lock), so no offline copy there.
-  if (inApp) {
+  // The Android app checks every file itself (its code lock), so no offline copy there. The iPhone app keeps the
+  // service worker like the home-screen web app (App-Bound Domains), so it goes the web way below (v360).
+  if (inApp && !inIosApp) {
     navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // none to remove
     // no service worker in the app: it reloads for the newest version when it comes back after a while (fresh.js)
     setBusyCheck(() => !!(document.querySelector(".editor:not(.draw-view), .slideshow, .pick-src") || draft || pendingExtras || exportJob || isPicking()

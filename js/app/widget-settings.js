@@ -1,6 +1,6 @@
 // © 2026 The Daily Us Authors. All rights reserved. See LICENSE.
 // Settings → Widget: the choices (just for this phone) and the live preview. Both phones see it; only the Android app has the widget.
-import { inApp } from "./native.js";
+import { inApp, inIosApp } from "./native.js";
 import { paintedSrc } from "./widget-art.js";
 import { partnerName } from "./helpers.js";
 import { DEFAULTS, GLOW_MS, SLOTS, TITLES, WIDGET_FRAMES, drawWidgets, setWidgetPrefs, widgetFrame, widgetPrefs } from "./widget.js";
@@ -25,7 +25,8 @@ export function widgetCard() {
   // its own section: the preview on top, the choices folded under it
   return html`<div class="card notif widget-card group-card"><h2>${icon("star", "⭐")} Widget</h2>
       <div class="w-stick"><img id="widget-preview" class="widget-preview" alt="How the widget looks right now"></div>
-      <p class="muted small">${inApp ? "Long-press the home screen, tap Widgets and find Daily Us to add it." : "The widget is on the Android app. This shows how it looks with these choices."}</p>
+      <p class="muted small">${inIosApp ? "Touch and hold the home screen, tap Edit → Add Widget and find Daily Us to add it."
+        : inApp ? "Long-press the home screen, tap Widgets and find Daily Us to add it." : "The widget is on the Android app. This shows how it looks with these choices."}</p>
       <div class="card"><h2>${icon("pencil", "✏️")} Edit the widget</h2>
       <div class="look-rows">
       ${chips("left", "Left side", SLOTS)}

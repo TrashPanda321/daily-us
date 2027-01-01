@@ -7,7 +7,7 @@
 // and at once when it meets cards it doesn't have. Never in the middle of something, and never twice in 10 minutes.
 import { APP_VERSION } from "./state.js";
 import { logged, reportError } from "./errors.js";
-import { inApp } from "./native.js";
+import { inApp, inIosApp } from "./native.js";
 
 const TRIED = "daily-us-reloaded-at"; // when this session last reloaded for a newer version
 const GAP = 10 * 60e3;
@@ -35,7 +35,7 @@ async function newerVersion() {
 
 /** Get the newest version: in the app, reload; elsewhere, reload only if release.json says there's a newer one. */
 export async function updateIfNewer(why) {
-  if (inApp) return reloadNow(why);
+  if (inApp && !inIosApp) return reloadNow(why); // the iPhone app has the service worker: the web way below
   const v = await newerVersion().catch(logged("update check: release.json"));
   if (!v) return false;
   // with the service worker (iPhone), a plain reload gets the same old copy: ask it to fetch the new version, and

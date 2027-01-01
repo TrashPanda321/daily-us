@@ -3,7 +3,7 @@
 // versions running, whether fingerprint unlock is ready, and how the lock last opened (for the passcode: touches on
 // the keypad vs keys that counted). So a release can be confirmed from either phone without asking. Never content.
 import { APP_VERSION } from "./state.js";
-import { appHas, appVersion, appVersionReady, inApp } from "./native.js";
+import { appHas, appVersion, appVersionReady, inApp, inIosApp } from "./native.js";
 import { logged, reportError } from "./errors.js";
 import { bioOn, bioReady, lastUnlock, lockEnabled, whenUnlocked } from "../features/lock.js";
 import { readJSON, saveLocal } from "../features/storage.js";
@@ -17,7 +17,7 @@ export async function healthLine() {
   const u = lastUnlock();
   const lock = !lockEnabled() ? "lock off" : !u ? "not opened yet"
     : u.how === "fingerprint" ? "opened by fingerprint" : `opened by passcode, ${u.keys} of ${u.touches} keypad touches counted`;
-  return `android app ${app} · web v${APP_VERSION} · fingerprint: ${bio} · lock: ${lock}`;
+  return `${inIosApp ? "iphone" : "android"} app ${app} · web v${APP_VERSION} · fingerprint: ${bio} · lock: ${lock}`;
 }
 
 if (inApp && !location.pathname.endsWith("widget.html")) {

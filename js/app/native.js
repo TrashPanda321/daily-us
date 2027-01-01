@@ -5,8 +5,14 @@
 // In a browser there is no channel and everything here does nothing.
 
 const channel = typeof window !== "undefined" ? window.DailyUsApp : null;
-/** True inside the Android app. */
+/** True inside the Android app, or the iPhone app (v360: the same channel; it says platform "ios"). */
 export const inApp = !!(channel && typeof channel.postMessage === "function");
+/** Which app: "android", "ios", or null in a browser. The iPhone app keeps the service worker and its offline copy
+ *  (App-Bound Domains); her Android app checks every file itself instead. */
+export const appPlatform = inApp ? (channel.platform === "ios" ? "ios" : "android") : null;
+export const inIosApp = appPlatform === "ios";
+/** What the app is called in Settings and the Problem log. */
+export const appLabel = () => (inIosApp ? "iPhone app" : "Android app");
 
 const waiting = new Map(); // request id → resolve
 let nextId = 1;
@@ -39,7 +45,8 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
       const when = new Date(Number(e?.at) || 0).toLocaleString();
       // app 2.9's offline lines (started from the checked copy…) are offline mode's, not errors
       const kind = e?.kind === "offline" ? "offline" : "shown";
-      reportError(kind, `android ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `android app ${String(e?.app).slice(0, 10)}`);
+      const who = inIosApp ? "iphone" : "android";
+      reportError(kind, `${who} ${String(e?.kind).slice(0, 20)}: ${String(e?.what).slice(0, 300)} (${when})`, `${who} app ${String(e?.app).slice(0, 10)}`);
     }
   });
 }

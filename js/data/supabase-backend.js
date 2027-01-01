@@ -159,10 +159,12 @@ export class SupabaseBackend {
     if (error) throw error;
   }
 
-  /** The Android app's Firebase address, kept beside the browser ones (the server sends to it through Firebase). */
-  async saveAppToken(token) {
+  /** The app's address, kept beside the browser ones: her Android app's Firebase one ("fcm"), or the iPhone app's
+   *  Apple one ("apns", v360) with the phone's own key, which fetches the words (supabase/ios-app.sql). */
+  async saveAppToken(token, kind = "fcm", key = undefined) {
+    if (!/^(fcm|apns)$/.test(kind) || (kind === "apns" && !/^[0-9a-f]{64}$/.test(key || ""))) throw new Error(`push: not an app address (${kind})`);
     const { error } = await this.sb.from("push_subscriptions").upsert(
-      { endpoint: `fcm:${token}`, p256dh: "fcm", auth: "fcm", user_id: await this.getUserId() }, { onConflict: "endpoint" });
+      { endpoint: `${kind}:${token}`, p256dh: kind, auth: kind === "apns" ? key : "fcm", user_id: await this.getUserId() }, { onConflict: "endpoint" });
     if (error) throw error;
   }
 

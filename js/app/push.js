@@ -7,7 +7,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
 import { setScreen } from "./store.js";
-import { inApp, toApp } from "./native.js";
+import { inApp, inIosApp, toApp } from "./native.js";
 
 // ---------- push notifications ----------
 
@@ -23,8 +23,13 @@ export async function swRegistration() {
   return withTimeout(navigator.serviceWorker.ready, 5000);
 }
 
-/** The Android app's address for notifications (Firebase), or "" when it has none yet. */
-const appToken = async () => (await toApp("push-token"))?.token || "";
+/** The app's address for notifications (Firebase on Android, Apple's on the iPhone app), or "" when it has none yet.
+ *  The iPhone app also gets the site's public key, to fetch the words itself (ios/Notify). */
+const anon = () => ({ anon: window.DAILY_US_CONFIG?.supabaseAnonKey || "" });
+const appAnswer = async () => (await toApp("push-token", anon())) || {};
+const appToken = async () => (await appAnswer()).token || "";
+const kind = () => (inIosApp ? "apns" : "fcm");
+const saveApp = (r) => api.saveAppToken(r.token, kind(), inIosApp ? r.key : undefined);
 
 // "1" while this phone wants notifications: kept through signing out, so signing back in turns them back on
 const WANT_KEY = "daily-us-push-wanted";
@@ -38,9 +43,9 @@ async function resubscribe(reg) {
 export async function checkPush() {
   try {
     if (inApp) { // the Android app: notifications come through the app itself, not the browser
-      const token = await appToken();
-      setScreen({ push: token ? "on" : "app-none" });
-      if (token) api.saveAppToken(token).catch(logFailure("push: app address"));
+      const r = await appAnswer();
+      setScreen({ push: r.token ? "on" : inIosApp ? "off" : "app-none" });
+      if (r.token) saveApp(r).catch(logFailure("push: app address"));
       return;
     }
     if (isIOS && !isStandalone()) setScreen({ push: "needs-install" });
@@ -60,6 +65,12 @@ export async function checkPush() {
 }
 
 export async function enablePush() {
+  if (inIosApp) { // the iPhone app: iOS's own box, then Apple's address
+    const r = await toApp("push-ask", anon(), 60000);
+    if (!r?.ok) { setScreen({ push: r?.denied ? "denied" : "off" }); return render(); }
+    await saveApp(r).catch(logFailure("push: app address"));
+    setScreen({ push: "on" }); toast("Notifications on 🔔"); return render();
+  }
   if (inApp) return checkPush().then(render);
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
@@ -85,7 +96,7 @@ export async function enablePush() {
 
 export async function disablePush() {
   try {
-    if (inApp) { const token = await appToken(); if (token) await api.removePushSubscription(`fcm:${token}`); setScreen({ push: "off" }); render(); return; }
+    if (inApp) { const token = await appToken(); if (token) await api.removePushSubscription(`${kind()}:${token}`); setScreen({ push: "off" }); render(); return; }
     const sub = await (await swRegistration()).pushManager.getSubscription();
     if (sub) {
       await api.removePushSubscription(sub.endpoint);

@@ -269,6 +269,20 @@ section("database", async ({ page, t, go }) => {
     await off.probe("test"); await off.sending;
     return off.waiting.length === 0 && lines.some((l) => /dropped: countdown: not allowed/.test(l)) && lines.some((l) => /sent: chat message/.test(l));
   })()`).catch(() => false));
+  // the iPhone app (v360): Apple's address is kept with the phone's own key; anything else is refused
+  t("iPhone app: Apple's address saved as apns: with the phone's key; a bad key is refused", await page.evaluate(`(async () => {
+    const be = await makeBackend();
+    await be.saveAppToken("ab".repeat(32), "apns", "cd".repeat(32));
+    const row = op(be.calls[0], "upsert")?.[0];
+    const bad = await be.saveAppToken("ab", "apns", "short").then(() => false, () => true);
+    const odd = await be.saveAppToken("ab", "https://evil.example").then(() => false, () => true);
+    return row.endpoint === "apns:" + "ab".repeat(32) && row.p256dh === "apns" && row.auth === "cd".repeat(32) && bad && odd && be.calls.length === 1;
+  })()`).catch(() => false));
+  t("her app: the Firebase address is kept as before", await page.evaluate(`(async () => {
+    const be = await makeBackend(); await be.saveAppToken("tok");
+    const row = op(be.calls[0], "upsert")?.[0];
+    return row.endpoint === "fcm:tok" && row.p256dh === "fcm" && row.auth === "fcm";
+  })()`).catch(() => false));
   // offline audit 5 (v359): with no service the library's sign-out keeps the sign-in on the phone; then it signs out here only
   t("sign out with no service: signed out on this phone (the kept sign-in is gone)", await page.evaluate(`(async () => {
     const be = await makeBackend(); const scopes = [];
