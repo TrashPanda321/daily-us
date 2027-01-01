@@ -7,6 +7,8 @@ const { section } = require("../lib");
 section("android-photos", async ({ ctx, t, img, base }) => {
   const app = await ctx.browser().newContext({ serviceWorkers: "block", viewport: { width: 400, height: 860 },
     userAgent: "Mozilla/5.0 (Linux; Android 17; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36" });
+  // in January last year's story plays by itself and covers every tap: played already, as in check.js
+  await app.addInitScript(() => { for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1"); });
   await app.addInitScript(() => { window.DailyUsApp = { onmessage: null, postMessage(s) { const m = JSON.parse(s);
     setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, version: "2.7" }) }), 20); } }; });
   const page = await app.newPage();
@@ -39,6 +41,8 @@ section("android-photos", async ({ ctx, t, img, base }) => {
   // app 2.8 (its own Camera + Gallery sheet): the photo reaches the page; the screen it's for must still take it
   const app8 = await ctx.browser().newContext({ serviceWorkers: "block", viewport: { width: 400, height: 860 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (Linux; Android 17; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36" });
+  // in January last year's story plays by itself and covers every tap: played already, as in check.js
+  await app8.addInitScript(() => { for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1"); });
   await app8.addInitScript(() => { localStorage.setItem("daily-us-naughty", "1"); window.DailyUsApp = { onmessage: null, postMessage(s) { const m = JSON.parse(s);
     setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, version: "2.8" }) }), 20); } }; });
   const p8 = await app8.newPage();

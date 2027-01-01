@@ -8,6 +8,8 @@ const { section } = require("../lib");
 section("keyboard", async ({ ctx, t, base }) => {
   const app = await ctx.browser().newContext({ serviceWorkers: "block", viewport: { width: 400, height: 860 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (Linux; Android 17; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36" });
+  // in January last year's story plays by itself and covers every tap: played already, as in check.js
+  await app.addInitScript(() => { for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1"); });
   const page = await app.newPage();
   await page.goto(`${base}/?demo`, { timeout: 30000 }); await page.waitForSelector(".tabbar", { timeout: 15000 });
   const tab = async (name) => { await page.click(`.tabbar [data-tab=${name}]`).catch(() => page.evaluate(async (n) => (await import("/js/app/views.js")).go?.(n), name)); await page.waitForTimeout(300); };

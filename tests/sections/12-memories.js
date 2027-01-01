@@ -40,10 +40,10 @@ section("memories", async ({ page, t, go, db }) => {
     setScreen({ memView: "days" }); views.render(); return ok; }));
   t("Months: this year's listed (this one open), an earlier year is one line that opens its months", await page.evaluate(async () => {
     const { setScreen } = await import("/js/app/store.js"), views = await import("/js/app/views.js"), { state } = await import("/js/app/state.js");
-    const y = new Date().getFullYear() - 1, old = { ...state.photos[0], id: "old-year", day: `${y}-05-04` };
+    const y = new Date().getFullYear() - 3, old = { ...state.photos[0], id: "old-year", day: `${y}-05-04` }; // 3 back: in January last year still has the demo's December
     state.photos.push(old); setScreen({ memView: "months", memYear: null }); views.render(); await new Promise((r) => setTimeout(r, 200));
     const keyOf = (c) => c.dataset.key, cards = () => [...document.querySelectorAll(".recaps .recap-card")];
-    const line = document.querySelector(".recaps .older-year");
+    const line = document.querySelector(`.recaps .older-year[data-year="${y}"]`);
     const shut = !!line && /\(1 month\)/.test(line.textContent) && !cards().some((c) => keyOf(c).startsWith(String(y)))
       && !cards()[0].classList.contains("folded") && cards().slice(1).every((c) => c.classList.contains("folded"));
     line.click(); await new Promise((r) => setTimeout(r, 200));
@@ -90,7 +90,8 @@ section("memories", async ({ page, t, go, db }) => {
     !noPost.had && noPost.past && noPost.mainBox && noPost.add && noPost.several && noPost.video, JSON.stringify(noPost));
   await page.evaluate(async () => { // a few chat messages and a love note from earlier this year, for the review
     const { addRow } = await import("/js/app/store.js"); const { state } = await import("/js/app/state.js");
-    const y = new Date().getFullYear(), them = state.members.find((m) => m.user_id !== state.userId).user_id;
+    const y = Number(document.querySelector(".review-card")?.dataset.year) || new Date().getFullYear(); // in January the card is last year's
+    const them = state.members.find((m) => m.user_id !== state.userId).user_id;
     for (const [i, body] of ["Morning love 😘", "Miss you 😘", "Dinner? 🍜"].entries()) {
       addRow("messages", { id: `rv-m${i}`, from_user: i ? state.userId : them, to_user: i ? them : state.userId, body, created_at: `${y}-03-0${i + 1}T10:00:00Z` });
     }
@@ -121,6 +122,26 @@ section("memories", async ({ page, t, go, db }) => {
     const { QUESTIONS } = await import("/js/features/daily.js"); return QUESTIONS[((Math.floor(Date.UTC(2026, 11, 30) / 864e5) * 7) % QUESTIONS.length)]; })));
   t("no rain, snow or sun question without the weather to match, over 400 days", wq.noneWithout);
   t("a rain question comes up when it's raining for both, not when it's only sunny", wq.rainy && wq.sunnyOnly);
+  // his ask: "Add them" (holiday questions), "it's New Year's Eve and didn't get a question"
+  const hq = await page.evaluate(async () => {
+    const { questionFor, holidayQuestion } = await import("/js/features/daily.js"), q = (d) => questionFor(d, new Set(), new Date(`${d}T20:00`));
+    return { nye: q("2026-12-31"), nyd: q("2027-01-01"), yearEnd: q("2027-12-28"), vday: q("2027-02-14"), vweek: q("2027-02-10"), pat: q("2027-03-17"),
+      easter: q("2027-03-28"), july4: q("2027-07-04"), halloween: q("2027-10-31"), thanks: q("2027-11-25"), xmasEve: q("2027-12-24"), xmas: q("2027-12-25"),
+      plain: ["2027-03-03", "2027-06-10", "2027-09-15", "2027-12-10"].map(holidayQuestion), before: questionFor("2026-12-30") };
+  });
+  t("New Year's Eve has a New Year's Eve question", /New Year's Eve|ringing in|midnight/.test(hq.nye), hq.nye);
+  t("New Year's Day, Valentine's, St. Patrick's, Easter, July 4th, Halloween, Thanksgiving, Christmas Eve and Day each have their own",
+    /new year|New Year's/.test(hq.nyd) && /Valentine|I love you/.test(hq.vday) && /St\. Patrick|lucky/.test(hq.pat) && /Easter/.test(hq.easter)
+    && /Fourth of July|Fireworks/.test(hq.july4) && /Halloween|spookiest/.test(hq.halloween) && /Thanksgiving|thankful/.test(hq.thanks)
+    && /Christmas Eve|tree tonight/.test(hq.xmasEve) && /Christmas|gift/.test(hq.xmas), JSON.stringify(hq));
+  t("the days around a holiday (its theme's dates) get its questions too", /red or pink|us|sweet|heart|Flowers|cutest/.test(hq.vweek) && /year/.test(hq.yearEnd), `${hq.vweek} · ${hq.yearEnd}`);
+  t("ordinary days get no holiday question, and days before keep theirs", hq.plain.every((x) => x === null) && !!hq.before, JSON.stringify(hq.plain));
+  t("a question already shown today is picked again under the new rules (so New Year's Eve shows tonight)", await page.evaluate(async () => {
+    const { todaysQuestion } = await import("/js/app/weather.js"), { today } = await import("/js/app/helpers.js");
+    const now = new Date(), d = today();
+    const part = (await import("/js/features/daily.js")).phaseOf(now.getHours()) + (now.getHours() >= 12 ? "12" : "");
+    localStorage.setItem("daily-us-question", JSON.stringify({ day: d, part, q: "An old one" }));
+    const got = todaysQuestion(now); localStorage.removeItem("daily-us-question"); return got !== "An old one"; }));
   // his ask: "Something cozy to wear tonight ... kinda leaves the whole day open", his pick "Match the time"
   const tq = await page.evaluate(async () => {
     const { questionFor, TIMED_QUESTIONS } = await import("/js/features/daily.js");
@@ -210,7 +231,10 @@ section("memories", async ({ page, t, go, db }) => {
   await page.fill("[data-cycle-date]", await ago(30)); await page.click("[data-action=cycle-add]"); await page.waitForSelector(".cy-chip");
   await page.fill("[data-cycle-date]", await ago(2)); await page.click("[data-action=cycle-add]"); await page.waitForFunction(() => document.querySelectorAll(".cy-chip").length === 2);
   t("cycle logged", (await db()).cycle_starts?.length === 2);
-  const thisMonth = () => page.evaluate(() => { const d = new Date(Date.now() - 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`).click(); }); // yesterday's month: on the 1st this month has no photos yet; later months show while the cycle does
+  const thisMonth = () => page.evaluate(async () => { const d = new Date(Date.now() - 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const card = () => document.querySelector(`.recaps [data-action=open-recap][data-key="${k}"]`);
+    if (!card()) { document.querySelector(`.recaps .older-year[data-year="${d.getFullYear()}"]`)?.click(); await new Promise((r) => setTimeout(r, 300)); } // January: last year is folded
+    card().click(); }); // yesterday's month: on the 1st this month has no photos yet; later months show while the cycle does
   await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await thisMonth();
   t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
   await page.click("#overlay [data-action=recap-all]"); await page.waitForTimeout(700);

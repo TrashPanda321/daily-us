@@ -12,7 +12,7 @@ import { setKey, setRows, setScreen } from "./store.js";
 import { SAYINGS, SEASONS, seasonOf } from "./weather-sayings.js";
 import { logged, reportError } from "./errors.js";
 import { readJSON, saveLocal } from "../features/storage.js";
-import { phaseOf, questionFor } from "../features/daily.js";
+import { phaseOf, questionFor, QUESTION_RULES } from "../features/daily.js";
 
 const FRESH_MS = 10 * 60 * 1000;
 const WEATHER_LOGGED_KEY = "daily-us-weather-logged"; // the day a failed share was last put in the Problem log
@@ -247,8 +247,8 @@ export function sharedSky() {
  * It stays put for the part of the day (morning, day, evening); your posted photo keeps the one it was posted with. */
 export function todaysQuestion(now = new Date()) {
   const day = today(), part = phaseOf(now.getHours()) + (now.getHours() >= 12 ? "12" : ""), kept = readJSON(QUESTION_KEY, null);
-  if (kept?.day === day && kept.part === part && kept.q) return kept.q;
+  if (kept?.day === day && kept.part === part && kept.q && kept.rules === QUESTION_RULES) return kept.q;
   const sky = sharedSky(), q = questionFor(day, sky, now);
-  if (sky) saveLocal(QUESTION_KEY, { day, part, q });
+  if (sky) saveLocal(QUESTION_KEY, { day, part, q, rules: QUESTION_RULES }); // new rules (v355 holidays) pick again
   return q;
 }

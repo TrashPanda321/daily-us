@@ -1,5 +1,5 @@
 {
-  "version": 354,
-  "changed": "Keyboard: letters on one writing line, centered in the keys by measuring them on the phone; all capitals one size. Checks: the fresh reload check waits for slow runs; keyboard taps lift.",
+  "version": 355,
+  "changed": "Holiday questions: each holiday's dates get its own questions, with special ones on New Year's Eve and Day, Valentine's, St. Patrick's, Easter, July 4th, Halloween, Thanksgiving, Christmas Eve and Day. Keyboard (v354): letters on one writing line, centered on the phone, capitals one size. Checks: January-proof.",
   "lastRelease": "v334 live; passed only on a second try: memories, restore, game (satin colors)"
 }

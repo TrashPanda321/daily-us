@@ -115,6 +115,8 @@ export function questionFor(day, sky = null, when = null) {
   const list = day <= "2026-12-17" ? QUESTIONS_TILL_DEC_17 : day <= "2026-12-25" ? QUESTIONS.slice(0, 60) : QUESTIONS;
   const n = dayNumber(day), i = ((n * 7) % list.length + list.length) % list.length;
   if (day < "2026-12-31") return list[i]; // days before v345 keep the question they were asked with
+  const holiday = holidayQuestion(day);
+  if (holiday) return holiday;
   // From v345 a weather question only comes up when the sky matches for both of you ("it's not raining out"): else the next one
   for (let k = 0; k < list.length; k++) {
     const q = list[(i + k) % list.length], need = WEATHER_QUESTIONS[q], time = TIMED_QUESTIONS[q];
@@ -152,6 +154,56 @@ function fitsTime(tag, day, when) {
   const p = phaseOf(when.getHours());
   return tag === "morning" ? p === "m" : tag === "out" ? (p === "e" || (p === "d" && when.getHours() >= 12)) : p === "e";
 }
+
+/** Holiday questions (v355, his ask: "Add them", "it's New Year's Eve and didn't get a question"): during a holiday's
+ * dates (the same as its theme: holidayWindows below) the question of the day is one of its own, and on the big day
+ * itself one for that day. Christmas keeps the season questions (Nov 15 - Jan 6) with its own on the 24th and 25th.
+ * Hanukkah has none yet. The same for both phones: it goes only by the day. */
+const HOLIDAY_QUESTIONS = {
+  newyear: ["Your favorite photo from this year ✨", "Something you want us to do next year 🎉", "A goal for the new year ⭐",
+    "Something from this year you're proud of 👑", "The best thing we did this year 💖", "Something you're leaving behind this year 🍂",
+    "Your view as the year wraps up 🌅"],
+  valentine: ["Something red or pink 💕", "Something that reminds you of us 💖", "A sweet treat 🍰", "Something heart-shaped ❤️",
+    "Flowers you'd pick for me 🌹", "The cutest thing you saw today 💕", "Something you love about us 💘"],
+  stpatrick: ["Something green ☘️", "Something lucky 🍀", "A rainbow, or something colorful 🌈", "Something gold 🪙", "Your lucky charm 🍀",
+    "The greenest thing you saw today ☘️", "Something that makes you feel lucky 🍀"],
+  easter: ["Something pastel 🌷", "Spring flowers 🌸", "Something that feels like spring 🌷", "An egg, any kind 🥚", "A bunny, real or not 🐰",
+    "Something blooming 🌸", "Your favorite spring color 🌷"],
+  july4: ["Something red, white and blue ⭐", "A summer treat 🍦", "Your summer view ☀️", "Something for the cookout 🍽️", "Your summer outfit ☀️"],
+  halloween: ["Something spooky 👻", "A pumpkin 🎃", "Fall leaves 🍂", "Something orange 🎃", "Your scary movie pick 🦇", "The spookiest house you passed 👻",
+    "Your costume idea 🎃"],
+  thanksgiving: ["Something you're thankful for 🦃", "Fall colors 🍁", "Something cozy for fall 🍂", "A pie or fall treat 🥧", "Something you're thankful for about us 💖",
+    "Your favorite fall food 🥧", "The prettiest tree you saw today 🍁"],
+};
+/** The big days: [month-day or a function of the year, the questions]. */
+const HOLIDAY_DAYS = [
+  ["12-31", ["Your New Year's Eve outfit 🥂", "Where you're ringing in the new year 🎆", "Your New Year's Eve drink 🥂", "Where you'll be at midnight ✨",
+    "Something sparkly for New Year's Eve 🎇", "Your New Year's Eve snacks 🍿"]],
+  ["01-01", ["The first photo of the new year 🎆", "Your first meal of the new year 🍽️", "How you're starting the new year ✨", "Your New Year's Day view 🌅",
+    "Your New Year's resolution in a photo ⭐"]],
+  ["02-14", ["Your Valentine's Day outfit 💘", "What you'd give me for Valentine's Day 🎁", "Your Valentine's Day treat 🍰", "Something that says \"I love you\" 💖",
+    "Your Valentine's Day view 🌹"]],
+  ["03-17", ["Your St. Patrick's Day green ☘️", "Your lucky charm today 🍀", "Your St. Patrick's Day drink or treat 🥂"]],
+  [(y) => easter(y), ["Your Easter outfit 🐣", "Your Easter basket or treat 🥚", "Your Easter table 🍽️"]],
+  ["07-04", ["Your Fourth of July outfit ⭐", "Fireworks, or your spot to watch them 🎆", "Your Fourth of July food 🍽️"]],
+  ["10-31", ["Your Halloween costume 🎃", "Your Halloween candy 👻", "The spookiest thing you saw today 🦇", "Your Halloween decor 🎃"]],
+  [(y) => thanksgiving(y), ["Your Thanksgiving plate 🍽️", "Your Thanksgiving table 🦃", "Your Thanksgiving dessert 🥧", "Something you're thankful for about us 💖"]],
+  ["12-24", ["Your Christmas Eve outfit 🎄", "The tree tonight 🎄", "Your Christmas Eve dinner 🍽️"]],
+  ["12-25", ["Your Christmas morning 🎁", "Your favorite gift 🎁", "Your Christmas dinner 🍽️", "Your Christmas sweater or pajamas 🎄"]],
+];
+const keyOf = (d) => `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The holiday question for a day ("YYYY-MM-DD"), or null on an ordinary day. */
+export function holidayQuestion(day) {
+  const [y, m, d] = day.split("-").map(Number), date = atDay(y, m, d), md = day.slice(5), n = dayNumber(day);
+  const big = HOLIDAY_DAYS.find(([when]) => (typeof when === "function" ? keyOf(when(y)) : when) === md);
+  if (big) return big[1][((n % big[1].length) + big[1].length) % big[1].length];
+  const hit = holidayWindows(y).find(([id, a, b]) => HOLIDAY_QUESTIONS[id] && date >= a && date <= b);
+  if (!hit) return null;
+  const list = HOLIDAY_QUESTIONS[hit[0]];
+  return list[((n % list.length) + list.length) % list.length];
+}
+/** Bumped when the rules for picking a day's question change, so a question already shown today is picked again (v355). */
+export const QUESTION_RULES = 2;
 
 /** Questions that only fit some weather: rain (a 50%+ chance or storms), snow, or sun in the daytime. */
 export const WEATHER_QUESTIONS = { "An umbrella or rain boots ☔": "rain", "Rain on the window 🌧️": "rain",
