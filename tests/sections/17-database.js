@@ -281,4 +281,34 @@ section("database", async ({ page, t, go }) => {
     const again = await off.list("messages");
     return again.length === 1 && again[0].id === "m1" && off.isDown();
   })()`).catch(() => false));
+  // offline mode resends with the same ids and file names: one that's already there is done, and its files are never
+  // removed (v358 audit: an extra photo, a voice comment, a video or a kept earlier photo would have lost its files)
+  t("offline resend: an extra photo already there keeps its files", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "insert") ? { data: null, error: { code: "23505", message: "duplicate" } }
+      : q.storage === "upload" ? { error: { message: "The resource already exists" } } : op(q, "eq") ? { data: { id: "e1", path: "me/x.jpg" }, error: null } : null));
+    const row = await be.uploadExtra({ day: "2026-01-01", blob: new Blob(["x"], { type: "image/jpeg" }), pin: { path: "me/x.jpg", id: "e1", at: "2026-01-01T00:00:00Z" } });
+    return row.id === "e1" && !be.calls.some((q) => q.storage === "remove");
+  }));
+  t("offline resend: today's photo with the earlier one kept doesn't remove the earlier one's files", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "upsert") ? { data: { id: "p1", path: "me/new.jpg" }, error: null }
+      : op(q, "insert") ? { data: null, error: { code: "23505", message: "duplicate" } } : q.storage === "upload" ? { error: { message: "The resource already exists" } } : null));
+    await be.uploadPhoto({ day: "2026-01-01", caption: "", blob: new Blob(["x"], { type: "image/jpeg" }), keepPrevious: true,
+      previous: { id: "p1", user_id: "me", day: "2026-01-01", path: "me/old.jpg", caption: "" }, pin: { path: "me/new.jpg", id: "p1", moved: "m1", at: "2026-01-01T00:00:00Z" } });
+    return !be.calls.some((q) => q.storage === "remove");
+  }));
+  t("a slow first send landing after offline mode resent it: read back, its voice note kept", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "insert") ? { data: null, error: { code: "23505", message: "duplicate" } }
+      : q.storage === "upload" ? { error: { message: "The resource already exists" } } : op(q, "eq") ? { data: { id: "r1", comment: "hi" }, error: null } : null));
+    be.resending = false;
+    const r = await be.addReaction({ item: { id: "p1", kind: "main", day: "2026-01-01" }, comment: "hi", audio: { blob: new Blob(["a"]), ext: "m4a", type: "audio/mp4" },
+      pin: { id: "r1", audio: "me/2026-01-01-voice-1-a.m4a", at: "2026-01-01T00:00:00Z" } });
+    return r.id === "r1" && !be.calls.some((q) => q.storage === "remove");
+  }));
+  t("offline resend: a video already there keeps its files", await check(async () => {
+    const be = await makeBackend((q) => (op(q, "insert") ? { data: null, error: { code: "23505", message: "duplicate" } }
+      : q.storage === "upload" ? { error: { message: "The resource already exists" } } : op(q, "eq") ? { data: { id: "v1" }, error: null } : null));
+    const v = await be.uploadVideoExtra({ day: "2026-01-01", poster: new Blob(["p"], { type: "image/jpeg" }), video: { blob: new Blob(["v"]), ext: "mp4", type: "video/mp4" },
+      pin: { path: "me/c.jpg", video: "me/v.mp4", id: "v1", at: "2026-01-01T00:00:00Z" } });
+    return v.id === "v1" && !be.calls.some((q) => q.storage === "remove");
+  }));
 });

@@ -219,7 +219,9 @@ export class SupabaseBackend {
       try { ({ error } = await this.sb.storage.from("photos").upload(path, blob, { contentType, upsert: false })); }
       catch (e) { error = e; }
       if (!error) break;
-      if ((attempt > 0 || this.resending) && /already exists|duplicate/i.test(error.message || "")) break; // resending: sent before
+      // already there: every name is new (made with the time and a random part, here or on the phone for offline mode), so
+      // it's this very file sent before (an earlier try, or a slow first send still landing after offline mode resent it)
+      if (/already exists|duplicate/i.test(error.message || "")) break;
       if (!isNetworkError(error) || attempt >= 2) throw error;
       await wait(1000 * (attempt + 1));
     }
@@ -332,7 +334,8 @@ export class SupabaseBackend {
     else if (previous.edit) row.edit = previous.edit; // e.g. just a tune, or blurred
     if (previous.place) row.place = previous.place;
     const { error } = await this.sb.from("extras").insert(row);
-    return !error;
+    // moved already (offline mode resent today's photo with the same id): the old photo's files are in use, keep them
+    return !error || (!!id && error.code === "23505");
   }
 
   async listExtras() {
@@ -358,6 +361,11 @@ export class SupabaseBackend {
       catch (e) { await this.removeFiles([path, audio_path]); throw e; }
     } else if (edit) row.edit = edit; // e.g. blurred
     const { data, error } = await this.sb.from("extras").insert(row).select().single();
+    if (error && error.code === "23505" && pin.id) {
+      // sent before (offline mode resends with the same id): it's there, using these very files, so nothing is removed
+      const again = await this.sb.from("extras").select("*").eq("id", pin.id).single();
+      if (!again.error) return again.data;
+    }
     if (error) {
       await this.removeFiles([path, audio_path, row.original_path]);
       throw error;
@@ -854,7 +862,8 @@ export class SupabaseBackend {
     for (let attempt = 0; ; attempt++) {
       const { data, error } = await this.sb.from(table).insert(withId).select().single();
       if (!error) return data;
-      if ((attempt > 0 || this.resending) && error.code === "23505" && withId.id) { // the earlier try got through after all
+      // the earlier try got through after all (or, for an id made on the phone, a slow first send offline mode resent)
+      if ((attempt > 0 || this.resending || row.id) && error.code === "23505" && withId.id) {
         const again = await this.sb.from(table).select("*").eq("id", withId.id).single();
         if (!again.error) return again.data;
       }

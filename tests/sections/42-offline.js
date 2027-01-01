@@ -153,6 +153,51 @@ section("offline", async ({ ctx, t, base }) => {
   t("back online: the photo, Save to home and Pups all land, once, under the same name", photos.left === 0 && photos.count === 1 && photos.samePath
     && photos.onHome && photos.pup === 1, JSON.stringify(photos));
 
+  // the photo lock with no service (his ask): your partner's photo stays covered until you've posted, and a photo you
+  // post with no service counts (it's on the phone, waiting to send)
+  await page.click(".tabbar [data-tab=today]"); await page.waitForTimeout(300);
+  const lock = await run(async () => {
+    const { api, state } = await import("/js/app/state.js"), { refresh } = await import("/js/app/data.js"), { today } = await import("/js/app/helpers.js");
+    api.goOffline();
+    const locked = () => document.querySelectorAll(".tile.locked").length;
+    const before = locked(), mine = state.photos.some((p) => p.user_id === state.userId && p.day === today());
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg"));
+    await api.uploadPhoto({ day: today(), caption: "", blob });
+    await refresh(); await new Promise((r) => setTimeout(r, 300));
+    const after = locked(), waiting = !!document.querySelector(".tile .waiting-mark");
+    await api.goOnline(); await api.sending;
+    return { before, mine, after, waiting };
+  });
+  t("offline: your partner's photo stays covered until you've posted", lock.mine || lock.before >= 1, JSON.stringify(lock));
+  t("offline: a photo you post with no service opens theirs, and shows Waiting to send", lock.after === 0 && lock.waiting, JSON.stringify(lock));
+
+  // another page (the games page) keeps a save with no service: the app sends it too, and removing one of its own
+  // never takes the other page's with it
+  const other = await run(async () => {
+    const { api } = await import("/js/app/state.js"), { OfflineBackend } = await import("/js/data/offline.js");
+    const games = new OfflineBackend(api.inner, { holdAfter: 400, readAfter: 600, test: true });
+    await games.ready; games.goOffline();
+    await games.tagPup("from-games-page");
+    api.goOffline();
+    const row = await api.insert("messages", { body: "Gone soon" });
+    await api.remove("messages", row); // added and deleted here: only these two go
+    await api.goOnline(); await api.sending;
+    const db = JSON.parse(localStorage.getItem("daily-us-demo"));
+    return { sent: (db.pup_tags || []).some((t) => t.item_id === "from-games-page"), left: api.waiting.length };
+  });
+  t("a save kept on the games page with no service is sent by the app, once back", other.sent && other.left === 0, JSON.stringify(other));
+
+  // each list is written to the phone only when it changed (every refresh wrote the whole last copy before)
+  const writes = await run(async () => {
+    const { api } = await import("/js/app/state.js");
+    await api.list("messages");
+    const n = api.stored;
+    await api.list("messages"); await api.list("messages");
+    return api.stored - n;
+  });
+  t("a list that didn't change isn't written to the phone again", writes === 0, String(writes));
+
   // added and deleted while both wait: neither is sent
   const gone = await run(async () => {
     const { api } = await import("/js/app/state.js");

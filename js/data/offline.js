@@ -314,6 +314,8 @@ export class OfflineBackend {
     this.downSince = 0;
     this.waiting = [];           // what's held, in order (a copy of the store's outbox)
     this.reads = new Map();      // the last answer of each read, by what was asked
+    this.readJson = new Map();   // the same as text, to write to the phone only what changed
+    this.stored = 0;             // lists written to the phone (the checks count them)
     this.sealed = new Map();     // sealed letters/surprises kept ahead for the one they're for (offline-sealed.sql)
     this.early = [];             // lines from before the app hands in the Problem log (opening)
     this.onChange = () => {};    // the app redraws (the bar, the waiting marks)
@@ -328,8 +330,9 @@ export class OfflineBackend {
     this.testDown = test && localStorage.getItem("daily-us-offtest-down") === "1"; // (the checks: opened with no service)
     this.ready = this.load();
     addEventListener?.("online", () => this.probe("the phone says it's online"));
-    document?.addEventListener?.("visibilitychange", () => { if (document.visibilityState === "visible" && (this.down || this.waiting.length)) this.probe("back on screen"); });
-    setInterval?.(() => { if (this.down || this.waiting.length) this.probe("every 30 s while waiting"); }, 30000);
+    const check = async (why) => { if (this.sender) await this.reloadBox(); if (this.down || this.waiting.length) this.probe(why); };
+    document?.addEventListener?.("visibilitychange", () => { if (document.visibilityState === "visible") check("back on screen"); });
+    setInterval?.(() => check("every 30 s while waiting"), 30000);
     return new Proxy(this, {
       get: (t, prop) => {
         if (prop in t) return t[prop];
@@ -353,7 +356,7 @@ export class OfflineBackend {
       const [reads, box] = await Promise.all([
         tx("reads", "readonly", (s) => req(s.getAll()).then((vals) => req(s.getAllKeys()).then((keys) => keys.map((k, i) => [k, vals[i]])))),
         tx("outbox", "readonly", (s) => req(s.getAll()))]);
-      for (const [k, v] of reads) if (v && (!uid || !v.uid || v.uid === uid)) this.reads.set(k, v);
+      for (const [k, v] of reads) if (v && (!uid || !v.uid || v.uid === uid)) { this.reads.set(k, v); this.readJson.set(k, JSON.stringify(v.answer ?? null)); }
       this.waiting = box.filter((o) => o && (o.v || 1) <= FORMAT && (!uid || o.uid === uid)).sort((a, b) => a.seq - b.seq);
       for (const o of this.waiting) for (const [p, b] of this.filesOf(o)) await cachedBlob(p, async () => b).catch((e) => this.storeFull(e, "a waiting photo"));
       const sealed = this.reads.get("sealedForMe|[]")?.answer;
@@ -427,8 +430,14 @@ export class OfflineBackend {
     if (!this.down) {
       try {
         const answer = await this.timed(() => this.inner[name](...args), this.readAfter);
+        // kept on the phone only when it changed: every refresh used to write the whole last copy again (lag on her phone)
+        const json = JSON.stringify(answer ?? null), same = this.readJson.get(k) === json;
         this.reads.set(k, { answer, at: Date.now(), uid: this.ctx().uid });
-        tx("reads", "readwrite", (s) => s.put({ answer, at: Date.now(), uid: this.ctx().uid }, k)).catch((e) => this.storeFull(e, "a list"));
+        if (!same) {
+          this.readJson.set(k, json);
+          this.stored++;
+          tx("reads", "readwrite", (s) => s.put({ answer, at: Date.now(), uid: this.ctx().uid }, k)).catch((e) => this.storeFull(e, "a list"));
+        }
         if (name === "sealedForMe" && Array.isArray(answer)) { this.sealed.clear(); answer.forEach((s) => this.sealed.set(s.id, s.body)); }
         return this.overlay(name, args, structuredClone(answer));
       } catch (e) {
@@ -543,9 +552,10 @@ export class OfflineBackend {
     const i = this.waiting.findIndex((o) => gone.includes(o.m) && (o.args[0]?.pin?.id === id || o.args[1]?.id === id || o.args[0]?.id === id));
     if (i < 0 || this.sending) return false;
     const [op] = this.waiting.splice(i, 1);
-    // its later changes go too
-    this.waiting = this.waiting.filter((o) => !JSON.stringify(o.args).includes(id));
-    await tx("outbox", "readwrite", (s) => { s.clear(); this.waiting.forEach((o) => s.put(o)); }).catch((e) => this.storeFull(e, "the waiting list"));
+    // its later changes go too; only these are taken out of the stored list (another page's saves stay)
+    const later = this.waiting.filter((o) => JSON.stringify(o.args).includes(id));
+    this.waiting = this.waiting.filter((o) => !later.includes(o));
+    await tx("outbox", "readwrite", (s) => { [op, ...later].forEach((o) => s.delete(o.seq)); }).catch((e) => this.storeFull(e, "the waiting list"));
     this.log("offline: not sent", `${this.whatOf(op)} added and deleted while waiting`);
     this.onChange();
     return true;
@@ -559,8 +569,9 @@ export class OfflineBackend {
   async flush(why = "") {
     if (!this.sender) return undefined; // the games and widget pages keep saves; only the app sends them
     if (this.sending) return this.sending;
-    if (!this.waiting.length) return undefined;
     const send = async () => {
+      await this.reloadBox(); // saves kept by another page (games) since this one opened
+      if (!this.waiting.length) return;
       const start = this.waiting.length;
       let sent = 0;
       this.log("offline: sending", `${start} waiting (${why})`);
@@ -594,6 +605,21 @@ export class OfflineBackend {
     this.sending = run().catch((e) => this.log("offline: sending stopped", e?.message || String(e))).finally(() => { this.sending = null; });
     return this.sending;
   }
+  /** Brings in saves another page (the games page) kept in the stored list since this page read it. */
+  async reloadBox() {
+    try {
+      const uid = this.ctx().uid;
+      const box = await tx("outbox", "readonly", (s) => req(s.getAll()));
+      const have = new Set(this.waiting.map((o) => o.seq));
+      const fresh = box.filter((o) => o && !have.has(o.seq) && (o.v || 1) <= FORMAT && (!uid || o.uid === uid));
+      if (!fresh.length) return;
+      for (const o of fresh) for (const [p, b] of this.filesOf(o)) await cachedBlob(p, async () => b).catch((e) => this.storeFull(e, "a waiting photo"));
+      this.waiting = [...this.waiting, ...fresh].sort((a, b) => a.seq - b.seq);
+      this.log("offline: waiting to send", `${fresh.length} kept on another page`);
+      this.onChange();
+    } catch (e) { this.log("offline: couldn't read the waiting list", e?.message || String(e)); }
+  }
+
   /** Settings → Waiting to send: take one out (it's never sent). */
   async drop(seq) {
     const i = this.waiting.findIndex((o) => o.seq === seq);
