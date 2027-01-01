@@ -105,6 +105,9 @@ button.cal-cell:active, .mini-btn:active { transform: scale(.94); }
 .event-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 14px; }
 .event-grid .thumb { width: 100%; height: auto; aspect-ratio: 1; }
 .cd-photos .link { margin-top: 8px; }
+/* an event's photos on its countdown: every one, rows of 4, the sheet scrolls down for more (no +N; v359, his words:
+   "it's got enough space for a scroll down not swipe") */
+.event-all { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .event-adds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .event-adds .add-more { margin: 0; width: 100%; }
 .event-adds .lib-link { grid-column: 1 / -1; }

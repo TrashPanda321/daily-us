@@ -93,7 +93,7 @@ section("extras", async ({ page, t, go, db }) => {
   });
   t("Today's extras: three whole ones in view, none cut off, dots follow the swipe", fit.cut === 0 && fit.whole === 3 && fit.first === "100" && fit.second === "010",
     JSON.stringify(fit));
-  // events the same (his ask: "Fix the +1 shit on the events too", v359): every photo in the swiping row, no +N
+  // events (his asks: "Fix the +1 shit on the events too", "it's got enough space for a scroll down not swipe", v359)
   const ev = await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), store = await import("/js/app/store.js"), ep = await import("/js/app/event-photos.js");
     const path = state.photos.find((x) => x.path)?.path, was = store.allExtras();
@@ -101,7 +101,7 @@ section("extras", async ({ page, t, go, db }) => {
     store.setExtrasRows([...was, ...rows]);
     const box = document.createElement("div"); box.innerHTML = String(ep.eventPart({ id: "evr", title: "x", emoji: "🎉", day: state.photos[0].day }));
     store.setExtrasRows(was);
-    return { thumbs: box.querySelectorAll(".strip-scroll .thumb").length, more: !!box.querySelector(".thumb.more"), dots: box.querySelectorAll(".strip-dots i").length };
+    return { thumbs: box.querySelectorAll(".event-all .thumb").length, more: !!box.querySelector(".thumb.more"), swipe: !!box.querySelector(".strip-scroll") };
   });
-  t("an event's photos: all five in the swiping row with dots, no +N", ev.thumbs === 5 && !ev.more && ev.dots === 2, JSON.stringify(ev));
+  t("an event's photos: all five in rows that scroll down, no +N, no swipe", ev.thumbs === 5 && !ev.more && !ev.swipe, JSON.stringify(ev));
 });
