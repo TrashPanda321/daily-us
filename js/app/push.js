@@ -7,7 +7,7 @@ import { icon } from "../features/look.js";
 import { html } from "../features/html.js";
 import { logFailure } from "./errors.js";
 import { setScreen } from "./store.js";
-import { inApp, inIosApp, toApp } from "./native.js";
+import { appHas, appVersionReady, inApp, inIosApp, toApp } from "./native.js";
 
 // ---------- push notifications ----------
 
@@ -42,6 +42,8 @@ async function resubscribe(reg) {
 
 export async function checkPush() {
   try {
+    if (inIosApp) await appVersionReady();
+    if (inIosApp && !appHas("applePush")) return setScreen({ push: "app-web" }); // sideloaded (free Apple ID): no Apple notifications
     if (inApp) { // the Android app: notifications come through the app itself, not the browser
       const r = await appAnswer();
       setScreen({ push: r.token ? "on" : inIosApp ? "off" : "app-none" });
@@ -65,6 +67,7 @@ export async function checkPush() {
 }
 
 export async function enablePush() {
+  if (inIosApp && !appHas("applePush")) return checkPush().then(render);
   if (inIosApp) { // the iPhone app: iOS's own box, then Apple's address
     const r = await toApp("push-ask", anon(), 60000);
     if (!r?.ok) { setScreen({ push: r?.denied ? "denied" : "off" }); return render(); }
@@ -175,6 +178,9 @@ export function notificationsCard() {
       break;
     case "app-none":
       inner = html`<p class="muted">Notifications in this app aren't set up yet. Keep Daily Us in Chrome for them until then.</p>`;
+      break;
+    case "app-web":
+      inner = html`<p class="muted">Pop-ups come through the Daily Us on your Home Screen (the web app): turn them on there. This app has the widget.</p>`;
       break;
     case "unsupported":
       inner = html`<p class="muted">This browser can't show notifications. On Android use Chrome; on iPhone add Daily Us to your Home Screen.</p>`;

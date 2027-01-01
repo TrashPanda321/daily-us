@@ -5,24 +5,27 @@
 // never ask it for Android things (app updates).
 const { section } = require("../lib");
 
+// the pretend iPhone app (window.__free set first: the sideloaded build, with no Apple notifications)
+const INIT = () => {
+  for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1");
+  const sent = window.__sent = [];
+  const answer = (m) => {
+    if (m.type === "app-version") return { version: "1.0", features: window.__free ? ["liveClock", "timeOnly"] : ["liveClock", "timeOnly", "applePush"] };
+    if (m.type === "push-token") return { token: "", key: "cd".repeat(32) };
+    if (m.type === "push-ask") return { token: "ab".repeat(32), key: "cd".repeat(32) };
+    if (["widgets", "app-log", "app-open", "widget-signed-out", "bio-ready"].includes(m.type)) return m.type === "bio-ready" ? { ready: false } : {};
+    return null; // not in the iPhone app
+  };
+  window.DailyUsApp = { platform: "ios", onmessage: null, postMessage(s) {
+    const m = JSON.parse(s); sent.push(m);
+    const a = answer(m);
+    setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: !!a, ...(a || {}) }) }), 20);
+  } };
+};
+
 section("ios-app", async ({ ctx, t, base }) => {
   const app = await ctx.browser().newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
-  await app.addInitScript(() => {
-    for (let y = 2024; y < 2100; y++) localStorage.setItem(`daily-us-review-${y}`, "1");
-    const sent = window.__sent = [];
-    const answer = (m) => {
-      if (m.type === "app-version") return { version: "1.0", features: ["liveClock", "timeOnly"] };
-      if (m.type === "push-token") return { token: "", key: "cd".repeat(32) };
-      if (m.type === "push-ask") return { token: "ab".repeat(32), key: "cd".repeat(32) };
-      if (["widgets", "app-log", "app-open", "widget-signed-out", "bio-ready"].includes(m.type)) return m.type === "bio-ready" ? { ready: false } : {};
-      return null; // not in the iPhone app
-    };
-    window.DailyUsApp = { platform: "ios", onmessage: null, postMessage(s) {
-      const m = JSON.parse(s); sent.push(m);
-      const a = answer(m);
-      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, ok: !!a, ...(a || {}) }) }), 20);
-    } };
-  });
+  await app.addInitScript(INIT);
   const p = await app.newPage();
   await p.goto(`${base}/?demo`, { timeout: 30000 }); await p.waitForSelector(".tabbar", { timeout: 15000 });
   await p.waitForTimeout(2500);
@@ -67,6 +70,24 @@ section("ios-app", async ({ ctx, t, base }) => {
   });
   t("signing out: the iPhone app's Apple address is taken off the account", off.length === 1 && off[0] === "apns:" + "ab".repeat(32), JSON.stringify(off));
   await app.close();
+
+  // the sideloaded iPhone app (free Apple ID, v360): Apple gives it no notifications, so the page never asks for them
+  // and points to the Daily Us on the home screen (the web app) instead
+  const f = await ctx.browser().newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+  await f.addInitScript(() => { window.__free = true; });
+  await f.addInitScript(INIT);
+  const fp = await f.newPage();
+  await fp.goto(`${base}/?demo`, { timeout: 30000 }); await fp.waitForSelector(".tabbar", { timeout: 15000 });
+  await fp.waitForTimeout(1500);
+  await fp.evaluate(async () => (await import("/js/app/push.js")).enablePush());
+  await fp.waitForTimeout(500);
+  const freePush = await fp.evaluate(async () => (await import("/js/app/state.js")).state.push);
+  const asked = await fp.evaluate(() => window.__sent.some((m) => m.type === "push-ask" || m.type === "push-token"));
+  t("sideloaded iPhone app: never asks for Apple notifications", freePush === "app-web" && !asked, `${freePush} asked ${asked}`);
+  await fp.click(".tabbar [data-tab=settings]"); await fp.waitForTimeout(600);
+  const note = await fp.evaluate(() => [...document.querySelectorAll("p.muted")].map((e) => e.textContent).find((x) => /Pop-ups come through/.test(x)) || "");
+  t("…and says pop-ups come through the web app on the Home Screen", /Home Screen \(the web app\)/.test(note), note);
+  await f.close();
 
   // her Google Play version (v360 audit): Play does the app updates, so the page never offers one from storage (it
   // logged a false "signature didn't check out" whenever a newer file version was put up)

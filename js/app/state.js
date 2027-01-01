@@ -29,7 +29,7 @@ export const state = {
   posting: false,
   installPrompt: null,
   loadError: null,
-  push: "checking", // checking | unsupported | needs-install | denied | off | on | app-none (Android app without notifications set up)
+  push: "checking", // checking | unsupported | needs-install | denied | off | on | app-none (Android app without notifications set up) | app-web (sideloaded iPhone app: the web app has them)
   extras: [],
   eventPhotos: [], // photos added through a countdown: with their event (Memories → Events), and on the day only if saved there
   memView: "days",     // days | weeks | months | trips | pups | events

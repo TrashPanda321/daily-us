@@ -69,7 +69,8 @@ export const appVersionReady = () => asked;
 /** What each Android app has, from the version it came in (for apps before 2.8, which don't list what they have).
  *  The one place versions are compared: elsewhere ask appHas. */
 export const APP_FEATURES = { twinkle: "1.9", fingerprint: "2.1", flip: "2.3", liveClock: "2.4", timeOnly: "2.6", multiPick: "2.7", photoChooser: "2.8",
-  storeUpdates: "99" }; // storeUpdates: only the Google Play build says it (v360): Play updates it, never a file (no version has it by number)
+  storeUpdates: "99", applePush: "99" }; // only said by the Google Play build (storeUpdates: Play updates it) and the paid-account iPhone
+// build (applePush: Apple notifications; the sideloaded one has none), v360; no version has them by number
 const numbers = (v) => String(v).split(".").map((n) => (/^\d+$/.test(n) ? Number(n) : NaN));
 /** v is at least min, number by number ("2.10" is after "2.9"); false for an unreadable version. */
 export function versionAtLeast(v, min) {
