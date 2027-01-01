@@ -72,7 +72,8 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
     await new Promise((r) => setTimeout(r, 300));
     const cd = document.querySelector("#lock .lk-cd"); const a = cd?.querySelector("b").textContent;
     await new Promise((r) => setTimeout(r, 1100));
-    const ok = cd && !cd.hidden && /See each other in/.test(cd.textContent) && /^\d+d \d+h \d+m$/.test(a);
+    const jan1 = new Date().getMonth() === 0 && new Date().getDate() === 1; // New Year's Day: the greeting instead (checked below)
+    const ok = cd && !cd.hidden && (jan1 ? /Happy New Year!/.test(cd.textContent) : /See each other in/.test(cd.textContent) && /^\d+d \d+h \d+m$/.test(a));
     document.getElementById("lock").remove(); document.body.classList.remove("locked");
     return ok;
   }));
@@ -454,4 +455,32 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
     setRows("moods", keep); return ok;
   }));
   t("Sam's photo unlocked", !(await page.$(".pair .tile.locked")));
+
+  // the lock screen (v360, he asked): a countdown shows under the heart only in its last 14 days; New Year's (Dec 27 –
+  // Jan 2) has gold sparkles instead of petals, and New Year's Day says "Happy New Year!" and the year
+  const lockAt = async (when, days) => {
+    const c = await ctx.browser().newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } });
+    await c.clock.setSystemTime(new Date(when)); // the time keeps running (install would freeze the page's timers)
+    const p = await c.newPage();
+    await p.goto(`${base}/?demo`, { timeout: 30000 }); await p.waitForSelector(".tabbar", { timeout: 15000 });
+    const r = await p.evaluate(async (d) => {
+      (await import("/js/features/lock-art.js")).setLockArt("satin");
+      const lock = await import("/js/features/lock.js");
+      localStorage.setItem(lock.NEXT_CD_KEY, JSON.stringify({ title: "Trip", emoji: "✈️", at: Date.now() + d * 86400000 }));
+      document.getElementById("lock")?.remove(); document.body.classList.remove("locked");
+      lock.previewLock(); // resolves only once closed: not awaited
+      for (let i = 0; i < 30 && !document.querySelector("#lock .lk-cd"); i++) await new Promise((x) => setTimeout(x, 100));
+      const cd = document.querySelector("#lock .lk-cd");
+      return { shown: !!cd && !cd.hidden, text: cd?.textContent || "", rain: [...new Set([...document.querySelectorAll("#lock .lk-fall use")].map((u) => u.getAttribute("href")))] };
+    }, days);
+    await c.close();
+    return r;
+  };
+  const far = await lockAt("2027-03-01T12:00:00", 20), near = await lockAt("2027-03-01T12:00:00", 13);
+  t("lock screen: a countdown 20 days away isn't shown", !far.shown, JSON.stringify(far));
+  t("lock screen: 13 days away it is", near.shown && /Trip in/.test(near.text), JSON.stringify(near));
+  t("lock screen: red petals outside New Year's", near.rain.join() === "#lk-petal", near.rain.join());
+  const eve = await lockAt("2027-12-28T20:00:00", 3), day = await lockAt("2028-01-01T09:00:00", 40);
+  t("lock screen: gold sparkles during New Year's", eve.rain.join() === "#lk-spark" && eve.shown && /Trip in/.test(eve.text), JSON.stringify(eve));
+  t("lock screen: New Year's Day says Happy New Year! and the year", day.rain.join() === "#lk-spark" && day.shown && /Happy New Year!\s*2028/.test(day.text), JSON.stringify(day));
 });

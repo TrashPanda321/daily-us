@@ -133,7 +133,16 @@ export const MINI = html`
     <linearGradient id="lk-petal-fill" x1="0" y1="0" x2="1" y2="1"><stop
         offset="0" stop-color="#e0344f"/><stop offset=".6"
         stop-color="#a50f2b"/><stop offset="1" stop-color="#5e0617"/></linearGradient>
+    <radialGradient id="lk-spark-glow"><stop offset="0" stop-color="#fff6c8"/><stop
+        offset=".45" stop-color="#ffd35c"/><stop offset="1" stop-color="#c98a1c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lk-spark-fill" x1="0" y1="0" x2="1" y2="1"><stop
+        offset="0" stop-color="#fffbe6"/><stop offset=".5"
+        stop-color="#ffd35c"/><stop offset="1" stop-color="#b87a16"/></linearGradient>
   </defs>
+  <symbol id="lk-spark" viewBox="0 0 60 58"><!-- New Year's (v360): gold sparkles instead of petals or hearts -->
+    <circle cx="30" cy="29" r="16" fill="url(#lk-spark-glow)" opacity=".55"/>
+    <path d="M30 3 C 32 20 36 25 52 29 C 36 33 32 38 30 55 C 28 38 24 33 8 29 C 24 25 28 20 30 3 Z" fill="url(#lk-spark-fill)"/>
+  </symbol>
   <symbol id="lk-petal" viewBox="0 0 60 58">
     <path d="M30 5 C 52 12 56 36 31 54 C 8 40 6 16 30 5 Z" fill="url(#lk-petal-fill)"/>
     <path d="M30 9 C 34 22 34 38 31 50" fill="none" stroke="#ff8fa3" stroke-opacity=".35" stroke-width="1.5"/>

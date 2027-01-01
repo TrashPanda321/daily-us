@@ -6,6 +6,7 @@ import { inApp, toApp } from "../app/native.js";
 import { saveLocal } from "./storage.js";
 import { ART, MINI, clipFor, lockArt, photoArt, rain } from "./lock-art.js";
 import { logged } from "../app/errors.js";
+import { holidayOn } from "./daily.js";
 
 const KEY = "daily-us-lock";        // { v, salt, hash, it }
 const TRIES_KEY = "daily-us-lock-tries"; // { n, until }
@@ -17,6 +18,7 @@ const MAX_TRIES = 5;
 const WAIT_MS = 30 * 1000;
 
 const supported = () => !!(globalThis.crypto && crypto.subtle);
+const CD_SHOWN_FROM = 14 * 86400000; // a countdown shows under the heart only in its last 14 days
 export const NEXT_CD_KEY = "daily-us-next-countdown"; // { title, emoji, at }: shown on the lock screen
 const read = (k, store = localStorage) => { try { return JSON.parse(store.getItem(k)); } catch { return null; } };
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -119,10 +121,11 @@ function showScreen(mode, { onForgot, bio = false } = {}) {
     const title = () => mode === "set" ? (first ? "Type it again" : "Choose a 4-digit passcode")
       : mode === "check" ? "Enter your passcode" : "Enter your passcode";
 
+    const newYear = holidayOn()?.id === "newyear"; // Dec 27 – Jan 2, as the app's theme (and off if he turned that holiday off)
     root.innerHTML = html`
       ${MINI}
       ${art.src ? html`<div class="lk-backdrop" style="background-image:url('${art.src}')"></div>` : ""}
-      <div class="lk-rain" aria-hidden="true">${rain(art.rain ? 14 : 16, art.rain)}</div>
+      <div class="lk-rain" aria-hidden="true">${rain(art.rain || newYear ? 14 : 16, newYear ? "lk-spark" : art.rain)}</div>
       <div class="lk-wrap">
         <div class="lk-clock" aria-hidden="true"><b></b><span></span></div>
         <div class="lk-stage">${art.src ? photoArt(art) : ART}</div>
@@ -153,8 +156,14 @@ function showScreen(mode, { onForgot, bio = false } = {}) {
     // your next countdown, ticking under the heart (saved by the app's Today screen: NEXT_CD_KEY)
     const $cd = root.querySelector(".lk-cd"), next = read(NEXT_CD_KEY);
     const tickCd = () => {
-      const ms = next?.at ? next.at - Date.now() : 0;
-      if (ms <= 0) { $cd.hidden = true; return; }
+      const now = new Date();
+      if (newYear && now.getMonth() === 0 && now.getDate() === 1) { // New Year's Day: the greeting, not the next countdown
+        $cd.querySelector("span").textContent = "🎆 Happy New Year!";
+        $cd.querySelector("b").textContent = String(now.getFullYear());
+        $cd.hidden = false; return;
+      }
+      const ms = next?.at ? next.at - now : 0;
+      if (ms <= 0 || ms > CD_SHOWN_FROM) { $cd.hidden = true; return; } // only in its last two weeks (he asked, v360)
       const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
       $cd.querySelector("span").textContent = `${next.emoji || ""} ${next.title} in`.trim();
       $cd.querySelector("b").textContent = d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${s % 60}s`;
