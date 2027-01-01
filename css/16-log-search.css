@@ -34,3 +34,4 @@
 .search-box input::-webkit-search-cancel-button, .search-box input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .pl-kind.pl-ok { color: #3fa36b; }
 .pl-kind.pl-off { color: #6a7fb0; }
+.pl-kind.pl-step { color: var(--muted, #8a8a8a); font-weight: 600; } /* a note of what was tapped, not a problem (v360) */

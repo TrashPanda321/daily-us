@@ -1,5 +1,5 @@
 {
-  "version": 359,
-  "changed": "Photos: Today's small extra photos show 3 whole ones (none cut off at the edge) and swipe for more, with dots underneath. An event's photos all show in rows of 4 that scroll down, with no +1. On events, after each camera shot, \"Take another\" opens the camera again and adds it to the same batch, so one Add sends them all. Offline: signing out with no service now really signs out on the phone, and if you're signed out from the other phone what offline mode kept goes too (anything still waiting stays, to send once you sign back in).",
-  "lastRelease": "v358 live; every check passed the first time"
+  "version": 360,
+  "changed": "Problem log: release notes show whole (they were cut off mid-word), and Step lines (notes of what was tapped) are grey, so only real problems are red.",
+  "lastRelease": "v359 live; passed only on a second try: notes (the New Year's Eve run)"
 }

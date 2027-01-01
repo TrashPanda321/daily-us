@@ -34,11 +34,17 @@ if (inApp && !location.pathname.endsWith("widget.html")) {
 // Each release's own note (release.json, written with the release): what changed, and how the last release's checks
 // went. Once per version on each phone, so the Problem log shows the code side too, and which phones got it.
 const NOTE_KEY = "daily-us-release-noted";
+/** The whole note, then as much of "last release" as still fits the log's 500 (errors.js): it was cut at 300 and lost
+ *  its end ("Waiting to sen", v358; his ask: "Problem log", v360). A check keeps "changed" short enough. */
+export function releaseLine(r) {
+  const line = `release v${r.version}: ${String(r.changed)}`, room = 500 - line.length - " · last release: ".length;
+  return room >= 20 ? `${line} · last release: ${String(r.lastRelease).slice(0, room)}` : line.slice(0, 500);
+}
 if (!location.pathname.endsWith("widget.html") && readJSON(NOTE_KEY, 0) !== APP_VERSION) {
   setTimeout(async () => {
     const r = await fetch(`./release.json?v=${APP_VERSION}`, { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(logged("release note: read"));
     if (r?.version !== APP_VERSION) return; // not this version's note (or offline): next time
-    reportError("ok", `release v${r.version}: ${String(r.changed).slice(0, 300)} · last release: ${String(r.lastRelease).slice(0, 150)}`, "release note");
+    reportError("ok", releaseLine(r), "release note");
     saveLocal(NOTE_KEY, JSON.stringify(APP_VERSION));
   }, 6000);
 }

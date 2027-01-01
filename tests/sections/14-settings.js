@@ -44,11 +44,15 @@ section("settings", async ({ page, t, go }) => {
   t("milestone celebration", !!(await page.$(".confetti")));
   t("version shown", (await page.textContent("main")).includes(VERSION));
   // the problem log: a crash shows up there (with the phone and version), a dropped connection doesn't
-  await page.evaluate(async () => { const { reportError } = await import("/js/app/errors.js"); reportError("crash", new Error("test boom")); reportError("crash", new TypeError("Failed to fetch")); });
+  await page.evaluate(async () => { const { reportError } = await import("/js/app/errors.js"); reportError("crash", new Error("test boom")); reportError("crash", new TypeError("Failed to fetch")); reportError("step", new Error("1 · image/jpeg 2 MB"), "add: picked"); });
   await page.click("[data-action=problem-log]"); await page.waitForSelector("#overlay .pl-row");
   const log = await page.textContent("#overlay .problem-log");
   t("problem log shows a crash, with where and the phone", /Crash\s+test boom/.test(log) && /iPhone|Android/.test(log) && /v\d+/.test(log));
   t("a dropped connection isn't logged", !/Failed to fetch/.test(log));
+  // his ask "Problem log" (v360): a step is a note, grey, "Step"; a crash stays red
+  const tints = await page.$$eval("#overlay .pl-kind", (ks) => ks.map((k) => `${k.textContent}:${getComputedStyle(k).color}`));
+  const stepTint = tints.find((x) => x.startsWith("Step:")), crashTint = tints.find((x) => x.startsWith("Crash:"));
+  t("problem log: a step is grey and says Step; a crash stays red", !!stepTint && !!crashTint && stepTint.split(":")[1] !== crashTint.split(":")[1], JSON.stringify(tints));
   await page.click("[data-action=problem-log-clear]"); // the runner says yes to "Clear the problem log?"
   await page.waitForSelector("#overlay .pl-empty:not(:empty)");
   t("the log can be cleared", /Nothing has gone wrong/.test(await page.textContent("#overlay")) && !(await page.$("#overlay .pl-row")));

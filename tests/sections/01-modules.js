@@ -13,6 +13,10 @@ section("modules", async ({ page, t, go }) => {
   t(`${files.length} modules load`, !bad.length, bad.join("; "));
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   t("sw.js VERSION matches APP_VERSION", sw.includes(`daily-us-v${VERSION}"`), `APP_VERSION ${VERSION}`);
+  // the release note goes in the Problem log whole (his ask: "Problem log", v360: v358's was cut at "Waiting to sen")
+  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, "release.json"), "utf8"));
+  const line = await page.evaluate(async (r) => (await import("/js/app/health.js")).releaseLine(r), rel);
+  t("release.json: the note fits the Problem log whole", line.includes(rel.changed) && line.length <= 500, `${rel.changed.length} characters; keep "changed" under ${486 - String(rel.version).length}`);
   const shell = [...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !fs.existsSync(path.join(ROOT, f)));
   t("every SHELL file exists", !shell.length, shell.join(", "));
   // every app file and stylesheet is kept on the phone, so the app opens offline
