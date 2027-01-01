@@ -95,14 +95,17 @@ export function scrollStrip(thumbs) {
     ? html`<div class="strip-dots" aria-hidden="true">${Array.from({ length: pages }, (_, i) => html`<i class="${i ? "" : "on"}"></i>`).joinHtml("")}</div>`
     : ""}`;
 }
-// the dot for the 3 on screen lights up as the row is swiped (scroll doesn't bubble: listened for on the way down)
-document.addEventListener("scroll", (ev) => {
-  const s = ev.target;
-  if (!s?.classList?.contains("strip-scroll")) return;
+/** The dot for the 3 on screen lights up. At the end of the row the last one does: the row can't scroll a whole page
+ *  past its last whole row, so a count by width alone would never reach it (v359 audit). */
+export function markStripDots(s) {
   const dots = s.nextElementSibling?.classList.contains("strip-dots") ? [...s.nextElementSibling.children] : [];
-  const at = Math.round(s.scrollLeft / Math.max(1, s.clientWidth));
-  dots.forEach((d, i) => d.classList.toggle("on", i === Math.min(at, dots.length - 1)));
-}, true);
+  if (!dots.length) return;
+  const end = s.scrollLeft >= s.scrollWidth - s.clientWidth - 2 && s.scrollLeft > 0;
+  const at = end ? dots.length - 1 : Math.min(Math.round(s.scrollLeft / Math.max(1, s.clientWidth)), dots.length - 1);
+  dots.forEach((d, i) => d.classList.toggle("on", i === at));
+}
+// as the row is swiped (scroll doesn't bubble: listened for on the way down)
+document.addEventListener("scroll", (ev) => { if (ev.target?.classList?.contains("strip-scroll")) markStripDots(ev.target); }, true);
 
 export function timeOf(photo) {
   return new Date(photo.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -514,6 +517,7 @@ export function render({ quiet = false } = {}) {
     document.body.classList.toggle("chat-mode", state.tab === "chat");
     if (state.tab === "chat") afterChatRender(chatFocused && document.activeElement?.id !== "chat-input", { opened }); // put the cursor back only if it was lost
     if (state.tab === "settings") { foldCards($app); showWidgetPreview($app); }
+    $app.querySelectorAll(".strip-scroll").forEach(markStripDots); // a refresh keeps the row where it was: so do its dots
     updateWidgets(); // the home-screen widgets keep up (Android app only; nothing if nothing changed)
   }
   hydrateImages($app);

@@ -95,9 +95,28 @@ export class SupabaseBackend {
     }
   }
 
+  /** With no service the library's sign-out keeps the sign-in on the phone (it returns an error and the next start signs
+   *  straight back in), and with weak service it can hang. Then it signs out on this phone only (v359, offline audit 5). */
   async signOut() {
     this.unsubscribe();
-    await this.sb.auth.signOut();
+    let error;
+    try {
+      ({ error } = await Promise.race([this.sb.auth.signOut(),
+        new Promise((_, no) => { setTimeout(() => no(new Error("no answer in 8 s")), this.signOutAfter ?? 8000); })]));
+    } catch (e) { error = e; }
+    if (!error) return;
+    logQuietly("sign out: no service, signed out on this phone only (the server forgets it when its sign-in runs out)")(error);
+    try { await this.sb.auth.signOut({ scope: "local" }); } catch {} // checked just below
+    if (this.keptSignIn()) {
+      for (const k of this.keptSignIn()) localStorage.removeItem(k);
+      location.reload(); // the library still holds it in memory: start clean, at Sign in
+    }
+  }
+  /** The sign-in keys the library keeps on the phone, or null if there are none. */
+  keptSignIn() {
+    const keys = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb-.*-auth-token/.test(k)) keys.push(k); } } catch {} // no storage: nothing kept
+    return keys.length ? keys : null;
   }
 
   async listMembers() {

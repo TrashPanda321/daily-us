@@ -106,6 +106,7 @@ api.onAuthChange(async (event) => {
   if (event === "SIGNED_IN" && !state.userId) await ensureSignedIn();
   if (event === "SIGNED_OUT") {
     signingIn = null;
+    await api.signedOutElsewhere?.().catch(logFailure("offline: clear after signing out")); // what offline mode kept goes too (v359)
     clearAccount();
     imageUrls.forEach((u) => URL.revokeObjectURL(u)); imageUrls.clear();
     if (api.mode !== "demo") await clearLocalMedia(); // nothing private left on the phone

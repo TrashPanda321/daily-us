@@ -297,7 +297,7 @@ const READS = new Set(["getEmail", "listMembers", "listReactLooks", "listPhotos"
 const FILES = new Set(["loadImage", "reloadImage", "fetchFile", "removeFiles", "putFile", "uploadJpeg", "uploadAudio", "movePreviousToExtras"]);
 // Not data at all (sign-in state, live updates): handled below or passed through.
 const OTHER = new Set(["getUserId", "onAuthChange", "signOut", "subscribe", "unsubscribe", "resetDemo", "ensureSeeded", "save", "rows", "demoMoods",
-  "demoAudio", "constructor"]);
+  "demoAudio", "keptSignIn", "constructor"]);
 /** Every backend method is a read, a save in HANDLERS, a file, or other: the check in tests lists any that isn't. */
 export const unsorted = (backend) => Object.getOwnPropertyNames(Object.getPrototypeOf(backend))
   .filter((m) => typeof backend[m] === "function" && !READS.has(m) && !FILES.has(m) && !OTHER.has(m) && !Object.hasOwn(HANDLERS, m));
@@ -472,7 +472,14 @@ export class OfflineBackend {
     try { uid = await this.timed(() => this.inner.getUserId(), 4000); }
     catch (e) { if (!this.isOffline(e)) throw e; this.markDown(`sign-in check: ${e.message}`); }
     const kept = localStorage.getItem(USER_KEY);
-    if (uid) { if (uid !== kept) localStorage.setItem(USER_KEY, uid); this.uid = uid; return uid; }
+    if (uid) {
+      if (uid !== kept) {
+        // another account than the one kept: nothing of the other's is shown or sent as this one (v359, offline audit 4)
+        if (kept && (this.waiting.length || this.reads.size)) { this.log("offline: a different account signed in, cleared what was kept", "account"); await this.clear(); }
+        localStorage.setItem(USER_KEY, uid);
+      }
+      this.uid = uid; return uid;
+    }
     // No service (or a weak one): the sign-in couldn't renew, but it's still kept on the phone (the library only wipes it
     // on a real sign-out). Standalone until back online; it renews by itself then.
     if (kept && (this.down || !navigator.onLine || storedSession(kept))) {
@@ -485,6 +492,16 @@ export class OfflineBackend {
     localStorage.removeItem(USER_KEY);
     await this.clear();
     return this.inner.signOut();
+  }
+  /** Signed out by the server (from the other phone, or a password change), not here (v359, offline audit 4): the last
+   *  copy goes. What's waiting stays, to send once you sign back in, unless nothing is. */
+  async signedOutElsewhere() {
+    if (!localStorage.getItem(USER_KEY)) return; // signed out here: already cleared
+    if (!this.waiting.length) { localStorage.removeItem(USER_KEY); await this.clear(); return; }
+    this.reads.clear(); this.sealed.clear();
+    await tx("reads", "readwrite", (s) => s.clear()).catch((e) => this.storeFull(e, "clearing"));
+    this.log(`offline: signed out from the server; ${this.waiting.length} waiting kept until you sign in again`, "signed out");
+    this.onChange();
   }
   /** Everything kept for offline goes (sign-out). */
   async clear() {

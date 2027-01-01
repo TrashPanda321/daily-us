@@ -89,10 +89,19 @@ section("extras", async ({ page, t, go, db, img }) => {
     const dots = () => [...(st.nextElementSibling?.querySelectorAll(".strip-dots i") || st.nextElementSibling?.children || [])].map((d) => (d.classList.contains("on") ? 1 : 0)).join("");
     const first = dots();
     st.scrollLeft = st.clientWidth + 6; st.dispatchEvent(new Event("scroll")); await new Promise((r) => setTimeout(r, 300));
-    return { cut, whole, first, second: dots() };
+    const second = dots();
+    st.scrollLeft = st.scrollWidth; st.dispatchEvent(new Event("scroll")); await new Promise((r) => setTimeout(r, 300));
+    const end = dots();
+    const { render } = await import("/js/app/views.js"); render({ quiet: true }); await new Promise((r) => setTimeout(r, 300));
+    const row2 = document.querySelector(".pair figure:first-child .strip");
+    const kept = row2.scrollLeft > 0 ? [...row2.nextElementSibling.children].map((d) => (d.classList.contains("on") ? 1 : 0)).join("") : "moved back";
+    return { cut, whole, first, second, end, kept };
   });
   t("Today's extras: three whole ones in view, none cut off, dots follow the swipe", fit.cut === 0 && fit.whole === 3 && fit.first === "100" && fit.second === "010",
     JSON.stringify(fit));
+  // v359 audit: the row stops short of a whole page at its end, so the last dot lit by width alone never would
+  t("Today's extras: at the end of the row the last dot lights", fit.end === "001", JSON.stringify(fit));
+  t("Today's extras: a refresh keeps the dots where the row is", fit.kept === "001" || fit.kept === "moved back", JSON.stringify(fit));
   // events (his asks: "Fix the +1 shit on the events too", "it's got enough space for a scroll down not swipe", v359)
   const ev = await page.evaluate(async () => {
     const { state } = await import("/js/app/state.js"), store = await import("/js/app/store.js"), ep = await import("/js/app/event-photos.js");
@@ -119,6 +128,16 @@ section("extras", async ({ page, t, go, db, img }) => {
     await page.waitForFunction(() => document.querySelectorAll("#overlay .review-item").length === 2, null, { timeout: 8000 }).catch(() => {});
     const got = await page.evaluate(() => ({ items: document.querySelectorAll("#overlay .review-item").length, add: document.querySelector("#overlay .btn.primary[data-action=extras-add]")?.textContent.trim() }));
     t("Take another: the new shot joins the first, one Add sends both", got.items === 2 && /2 photos/.test(got.add || ""), JSON.stringify(got));
+    // v359 audit: never into a batch that's already sending
+    const busy = await page.evaluate(async () => {
+      const { api, state } = await import("/js/app/state.js"), ex = await import("/js/app/extras.js"), { setScreen } = await import("/js/app/store.js");
+      const bl = await api.loadImage(state.photos.find((x) => x.path).path);
+      setScreen({ adding: true });
+      await ex.takeAnother([new File([bl], "b.jpg", { type: "image/jpeg" })]);
+      setScreen({ adding: false });
+      return ex.pendingExtras?.items.length;
+    });
+    t("Take another: ignored while the Add is sending", busy === 2, String(busy));
   }
   await page.evaluate(async () => (await import("/js/app/extras.js")).cancelExtras());
 });

@@ -269,6 +269,72 @@ section("database", async ({ page, t, go }) => {
     await off.probe("test"); await off.sending;
     return off.waiting.length === 0 && lines.some((l) => /dropped: countdown: not allowed/.test(l)) && lines.some((l) => /sent: chat message/.test(l));
   })()`).catch(() => false));
+  // offline audit 5 (v359): with no service the library's sign-out keeps the sign-in on the phone; then it signs out here only
+  t("sign out with no service: signed out on this phone (the kept sign-in is gone)", await page.evaluate(`(async () => {
+    const be = await makeBackend(); const scopes = [];
+    localStorage.setItem("sb-test-auth-token", '{"user":{"id":"me"}}');
+    be.sb.auth.signOut = async (o) => { scopes.push(o?.scope || "global"); if (o?.scope === "local") localStorage.removeItem("sb-test-auth-token"); return { error: dropped }; };
+    be.unsubscribe = () => {};
+    await be.signOut();
+    return scopes.join() === "global,local" && !localStorage.getItem("sb-test-auth-token");
+  })()`).catch(() => false));
+  t("sign out with weak service (no answer): doesn't hang, signs out on this phone", await page.evaluate(`(async () => {
+    const be = await makeBackend(); const scopes = []; be.signOutAfter = 150;
+    localStorage.setItem("sb-test-auth-token", '{"user":{"id":"me"}}');
+    be.sb.auth.signOut = (o) => { scopes.push(o?.scope || "global"); if (o?.scope === "local") { localStorage.removeItem("sb-test-auth-token"); return Promise.resolve({ error: null }); } return new Promise(() => {}); };
+    be.unsubscribe = () => {};
+    const t0 = Date.now(); await be.signOut();
+    return Date.now() - t0 < 2000 && scopes.join() === "global,local" && !localStorage.getItem("sb-test-auth-token");
+  })()`).catch(() => false));
+  t("sign out with service: the normal sign-out only", await page.evaluate(`(async () => {
+    const be = await makeBackend(); const scopes = [];
+    be.sb.auth.signOut = async (o) => { scopes.push(o?.scope || "global"); return { error: null }; };
+    be.unsubscribe = () => {};
+    await be.signOut();
+    return scopes.join() === "global";
+  })()`).catch(() => false));
+  // offline audit 4 (v359): signed out by the server (the other phone, a password change)
+  t("signed out from the server, nothing waiting: the last copy and kept account go", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    const be = await makeBackend(() => ({ data: [{ id: "m1", body: "hello" }], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); off.log = () => {};
+    await off.ready; await off.clear();
+    localStorage.setItem("daily-us-offline-user", "me");
+    await off.list("messages");
+    const had = off.reads.size > 0;
+    await off.signedOutElsewhere();
+    const gone = off.reads.size === 0 && !localStorage.getItem("daily-us-offline-user");
+    return had && gone;
+  })()`).catch(() => false));
+  t("signed out from the server, something waiting: it's kept to send after signing in (the last copy goes)", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = false;
+    const be = await makeBackend(() => (down ? { data: null, error: dropped } : { data: [{ id: "m1", body: "hello" }], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); const lines = []; off.log = (p, w) => lines.push(p + ": " + w);
+    await off.ready; await off.clear();
+    localStorage.setItem("daily-us-offline-user", "me");
+    await off.list("messages");
+    down = true; await off.insert("messages", { body: "hi" });
+    await off.signedOutElsewhere();
+    const ok = off.waiting.length === 1 && off.reads.size === 0 && lines.some((l) => /1 waiting kept until you sign in again/.test(l));
+    await off.clear(); localStorage.removeItem("daily-us-offline-user");
+    return ok;
+  })()`).catch(() => false));
+  t("a different account signs in: what the other one kept goes first", await page.evaluate(`(async () => {
+    const { OfflineBackend } = await import("/js/data/offline.js");
+    let down = true;
+    const be = await makeBackend(() => (down ? { data: null, error: dropped } : { data: [], error: null }));
+    const off = new OfflineBackend(be, { holdAfter: 300, readAfter: 300 }); off.log = () => {};
+    await off.ready; await off.clear();
+    localStorage.setItem("daily-us-offline-user", "someone-else");
+    await off.insert("messages", { body: "hi" });
+    const held = off.waiting.length === 1;
+    down = false;
+    const uid = await off.getUserId();
+    const ok = held && uid === "me" && off.waiting.length === 0 && localStorage.getItem("daily-us-offline-user") === "me";
+    await off.clear(); localStorage.removeItem("daily-us-offline-user");
+    return ok;
+  })()`).catch(() => false));
   t("offline: a read with no service gets the last copy", await page.evaluate(`(async () => {
     const { OfflineBackend } = await import("/js/data/offline.js");
     let down = false;

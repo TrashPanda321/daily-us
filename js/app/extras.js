@@ -51,15 +51,15 @@ async function readPicked(files) {
  *  the camera gives one shot at a time, so each new shot joins the ones waiting here and one Add sends them all. */
 export async function takeAnother(files) {
   const p = pendingExtras;
-  if (!p || !files.length) return;
+  if (!p || !files.length || state.adding) return; // never into a batch that's already sending (v359 audit)
   const items = await readPicked(files);
-  if (!items || pendingExtras !== p) { items?.forEach((it) => URL.revokeObjectURL(it.url)); return; }
+  if (!items || pendingExtras !== p || state.adding) { items?.forEach((it) => URL.revokeObjectURL(it.url)); return; }
   p.items.push(...items);
   renderExtrasReview();
 }
 
 // only events on the iPhone: there the Add photo button opens the camera straight away, one shot a time
-const takeAnotherButton = (p) => (p.countdown && !isAndroid
+const takeAnotherButton = (p) => (p.countdown && !isAndroid && !state.adding
   ? html`<label class="btn take-another">${icon("camera", "📷")} Take another<input class="file" type="file" accept="image/*"
       ${straightToCamera()} data-take-another></label>`
   : "");
