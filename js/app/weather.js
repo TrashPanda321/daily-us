@@ -127,9 +127,12 @@ const kindOf = (w) => {
 const EMOJI = { storm: "⛈️", snow: "🌨️", rain: "🌧️", hot: "🥵", cold: "❄️", fog: "🌫️", wind: "💨", sun: "☀️", night: "🌙", calm: "⛅" };
 const fill = (line, n, d) => line.replaceAll("{n}", n).replaceAll("{d}", String(d));
 /** One saying a day from a list (the same on both phones and the widget), with its season's sayings joining in. */
+// a season's lines that say sun or sunshine don't go on a clear night, and its "nights" lines don't go on a sunny day
+// (v360 audit: "Same summer sun on both of us" under the moon)
+const fitsSky = (kind, line) => (kind === "night" ? !/\bsun/i.test(line) : kind === "sun" ? !/\bnights?\b/i.test(line) : true);
 function pick(list, kind, who) {
   const season = SEASONS[seasonOf(today())];
-  const all = season && who && season.kinds.includes(kind) ? [...list, ...season[who]] : list;
+  const all = season && who && season.kinds.includes(kind) ? [...list, ...season[who].filter((l) => fitsSky(kind, l))] : list;
   return all[[...today()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100003, 7) % all.length];
 }
 

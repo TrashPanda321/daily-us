@@ -350,6 +350,21 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
     return out;
   });
   for (const [k, v] of Object.entries(wx)) t(`weather line: ${k}`, v);
+  // every day of a year (the saying changes daily, and each season adds its own): a clear night never mentions the sun,
+  // and a sunny day never says "nights" (v360 audit: June 20 drew "Same summer sun on both of us" at night)
+  { const yc = await ctx.browser().newContext({ serviceWorkers: "block" }), yp = await yc.newPage();
+    await yp.goto(`${base}/?demo`, { timeout: 30000 }); await yp.waitForSelector(".tabbar", { timeout: 15000 });
+    const bad = [];
+    for (let d = new Date("2027-01-01T12:00:00"); d.getFullYear() === 2027; d.setDate(d.getDate() + 1)) {
+      await yc.clock.setSystemTime(d);
+      const w = await yp.evaluate(async () => { const W = await import("/js/app/weather.js");
+        const at = (town, sky, day) => ({ town, sky, temp: 60, rain: 0, day }), here = (s, day) => at("Maple Grove, FL", s, day), there = (s, day) => at("Far Away, CA", s, day);
+        return [W.weatherWords(here("Clear", false), here("Clear", false)).text, W.weatherWords(here("Clear", false), there("Clear", false)).text,
+          W.weatherWords(here("Sunny", true), here("Sunny", true)).text, W.weatherWords(here("Sunny", true), there("Sunny", true)).text]; });
+      if (/\bsun/i.test(w[0] + " " + w[1]) || /\bnights?\b/i.test(w[2] + " " + w[3])) bad.push(`${d.toISOString().slice(0, 10)}: ${w.join(" | ")}`);
+    }
+    await yc.close();
+    t("weather line, every day of the year: no sun at night, no nights on a sunny day", !bad.length, bad.slice(0, 3).join(" ; ")); }
   // the photo tiles' words and Today's question: a new one each day, the same all day, no "'s" after the name, every emoji painted
   const daily = await page.evaluate(async () => {
     const L = await import("/js/app/daily-lines.js"), D = await import("/js/features/daily.js"), { hasArt } = await import("/js/features/look.js");

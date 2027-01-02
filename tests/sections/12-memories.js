@@ -322,7 +322,11 @@ section("memories", async ({ page, t, go, db }) => {
   t("new trip", true);
   await page.click(".sheet-head [data-action=close-overlay]").catch(() => {});
   // day sheet opens the viewer
-  await page.click("[data-action=mem-view][data-view=days]"); await page.click("[data-action=open-day] >> nth=1");
+  // a day's own row before today (by nth it counted the On this day cards too, which come and go with the date: on some
+  // days it opened Today, with nothing of yours to tap yet; v360 audit)
+  await page.click("[data-action=mem-view][data-view=days]");
+  const before = await page.evaluate(async () => (await import("/js/app/helpers.js")).today());
+  await page.click(`.day-row[data-action=open-day]:not([data-day="${before}"]) >> nth=0`);
   await page.waitForSelector("#overlay.open .tile-btn, #overlay.open .thumb");
   await page.click("#overlay.open .tile-btn, #overlay.open .thumb >> nth=0"); await page.waitForSelector("#viewer.open");
   t("day opens the viewer", true);

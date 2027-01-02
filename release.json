@@ -1,5 +1,5 @@
 {
-  "version": 360,
-  "changed": "Problem log: release notes show whole, and Step lines are grey, so only real problems are red. Lock screen: a countdown shows only in its last two weeks; New Year's has gold sparkles and \"Happy New Year!\" on the day. Ready for the iPhone app (widget, offline) and her Google Play version. A privacy page.",
-  "lastRelease": "v359 live; passed only on a second try: notes (the New Year's Eve run)"
+  "version": 361,
+  "changed": "The weather line never mentions the sun on a clear night, or nights on a sunny day. Checks: no more false failures from random cards, ticking numbers, runs across midnight, or certain dates (St Patrick's week, Jan 2, some game questions).",
+  "lastRelease": "v360 live; passed only on a second try: draw (plain and satin; cause found and fixed in the checks)"
 }
