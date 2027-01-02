@@ -106,7 +106,8 @@ section("widget", async ({ ctx, page, t, go }) => {
     const at = new Date(Date.UTC(2026, 0, 1, 21, 5)); return ["en-GB", "de-DE", "fr-FR", "en-US"].every((l) => /^9:05\s?[ap]\.?\s?m\.?$/i.test(clockText(at, "UTC", l))); }));
   const only = await page.evaluate(async () => { const w = await import("/js/app/widget.js"); const st = (await import("/js/app/state.js")).state;
     st.members[1].tz = "America/Denver";
-    const px = (d) => { const g = d.wide.getContext("2d").getImageData(10, 20, 300, 60).data; let n = 0; for (let i = 0; i < g.length; i += 4) n += g[i] + g[i + 1] + g[i + 2]; return n; };
+    const px = (d) => { const g = d.wide.getContext("2d").getImageData(0, 0, d.wide.width, d.wide.height).data; // the whole picture: a holiday frame moves the name down (St Patrick, v360)
+      let n = 0; for (let i = 0; i < g.length; i += 4) n += g[i] + g[i + 1] + g[i + 2]; return n; };
     const base = { ...w.widgetPrefs(), time: true, liveClock: true, lights: "off" };
     const a = await w.drawWidgets({ ...base, liveTimeOnly: true }), b = await w.drawWidgets({ ...base, liveTimeOnly: false });
     st.members[1].tz = "UTC"; return { k: a.head.clock, old: b.head.clock, nameDrawn: px(a) !== px(b) }; });

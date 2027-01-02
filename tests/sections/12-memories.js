@@ -102,6 +102,12 @@ section("memories", async ({ page, t, go, db }) => {
     for (const [i, body] of ["Morning love 😘", "Miss you 😘", "Dinner? 🍜"].entries()) {
       addRow("messages", { id: `rv-m${i}`, from_user: i ? state.userId : them, to_user: i ? them : state.userId, body, created_at: `${y}-03-0${i + 1}T10:00:00Z` });
     }
+    // and two photos each in that year: the demo's photos are the last few days, so on Jan 2 only one of yours was still
+    // in last year and "then & now" (2 of each) didn't show (v360 audit: it failed on any run dated Jan 2)
+    for (const who of [state.userId, them]) {
+      const like = state.photos.find((p) => p.user_id === who && p.path);
+      for (const day of [`${y}-05-01`, `${y}-06-01`]) addRow("photos", { ...like, id: `rv-p-${who}-${day}`, day, created_at: `${day}T12:00:00Z` });
+    }
     addRow("notes", { id: "rv-n", from_user: them, to_user: state.userId, day: `${y}-02-14`, body: "Every day with you is my favorite day, thank you for being mine.",
       created_at: `${y}-02-14T09:00:00Z` });
   });

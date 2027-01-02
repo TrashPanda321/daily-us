@@ -15,7 +15,13 @@ const { ROOT, flag, only, DEVICE, SHOTS, TEST_SPOT, VERSION, serve, noaa, sectio
 for (const f of fs.readdirSync(path.join(__dirname, "sections")).filter((f) => f.endsWith(".js")).sort()) require(`./sections/${f}`);
 
 /** TODAY: a day (run at noon) or a day and time, e.g. the minutes before New Year's to see the year turn mid-run. */
-const AT = process.env.TODAY ? new Date(process.env.TODAY.includes("T") ? process.env.TODAY : `${process.env.TODAY}T12:00:00`) : null;
+// With no TODAY, a run started in the last 20 minutes before midnight runs as at noon that day instead: a day that turns
+// halfway through a section broke checks that made "today" things first (v360 audit: a load test crossed midnight, and
+// a ship started around 7 PM Eastern would too). The year turning mid-run is checked on purpose by the TODAY run.
+const nearMidnight = (d) => d.getHours() === 23 && d.getMinutes() >= 40;
+const noonToday = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
+const AT = process.env.TODAY ? new Date(process.env.TODAY.includes("T") ? process.env.TODAY : `${process.env.TODAY}T12:00:00`)
+  : nearMidnight(new Date()) ? noonToday() : null;
 
 // ---------- running ----------
 async function testImage(browser) {

@@ -79,8 +79,11 @@ section("today", async ({ ctx, page, t, go, db, img, base }) => {
   }));
   await page.evaluate(() => document.querySelector("[data-action=manage-countdowns]").click());
   t("under a day shows no '0 days'", await page.evaluate(async () => {
-    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js"), { today } = await import("/js/app/helpers.js");
-    const c = { id: "soon", title: "Soon", emoji: "💕", day: today(), at_time: "23:59:59" }; state.countdowns.push(c); render();
+    const { state } = await import("/js/app/state.js"), { render } = await import("/js/app/views.js");
+    // two hours from now (the next day's date if that's past midnight), so it's under a day whatever the time
+    const at = new Date(Date.now() + 2 * 3600e3), p2 = (n) => String(n).padStart(2, "0");
+    const c = { id: "soon", title: "Soon", emoji: "💕", day: `${at.getFullYear()}-${p2(at.getMonth() + 1)}-${p2(at.getDate())}`, at_time: `${p2(at.getHours())}:${p2(at.getMinutes())}:00` };
+    state.countdowns.push(c); render();
     const txt = [...document.querySelectorAll(".cd")].find((e) => /Soon/.test(e.innerText))?.innerText || "";
     state.countdowns = state.countdowns.filter((x) => x !== c); render();
     return /\dh \d\dm/.test(txt) && !/0\s*days/.test(txt);

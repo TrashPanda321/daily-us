@@ -57,14 +57,21 @@ section("notes", async ({ page, t, go, db, img }) => {
   t("Today says it's your turn", /2\s*your turn/.test(await page.textContent(".games-card")));
   t("your partner's answer stays hidden until you answer", await page.evaluate(async () => !(await import("/js/app/state.js")).state.gameAnswers.some((a) => a.user_id === "demo-partner")));
   await page.click("[data-action=games]"); await page.click("#overlay [data-action=game-know]");
+  // the options by their place on screen: some questions leave one out (KNOW_SHOW in know-questions.js: "How do I wear
+  // my hair" shows no "Up"), so tapping by fixed values failed on the days those came up (v360 audit: Mar 14)
+  await page.waitForSelector('#overlay [data-gm="answer"] .gm-opt');
+  const vis = await page.$$eval('#overlay [data-gm="answer"] .gm-opt', (l) => l.map((b) => b.dataset.v));
+  await page.evaluate(async ([ans, guess]) => { const { api } = await import("/js/app/state.js"); // Sam's: the 2nd shown, guessing the 1st
+    Object.assign(api.db.game_answers.find((x) => x.id === "g1"), { answer: ans, guess }); api.save(); }, [vis[1], vis[0]]);
   // your answer can be more than one (tap again to take one off); the guess is one
-  for (const v of ["0", "2", "3", "3"]) await page.click(`#overlay [data-gm="answer"] .gm-opt[data-v="${v}"]`);
-  await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="2"]'); await page.click('#overlay [data-gm="guess"] .gm-opt[data-v="1"]');
+  for (const v of [vis[0], vis[2], vis[3], vis[3]]) await page.click(`#overlay [data-gm="answer"] .gm-opt[data-v="${v}"]`);
+  await page.click(`#overlay [data-gm="guess"] .gm-opt[data-v="${vis[2]}"]`); await page.click(`#overlay [data-gm="guess"] .gm-opt[data-v="${vis[1]}"]`);
   t("know-me: your answer takes several picks, the guess just one", await page.evaluate(() =>
     document.querySelectorAll('#overlay [data-gm="answer"] .gm-opt.on').length === 2 && document.querySelectorAll('#overlay [data-gm="guess"] .gm-opt.on').length === 1));
   await page.click("#overlay [data-action=gm-know-send]"); await page.waitForSelector("#overlay .gm-score");
-  t("know-me saves all your picks; their guess counts if it's one of them", await page.evaluate(async () =>
-    (await import("/js/app/state.js")).state.gameAnswers.find((a) => a.user_id !== "demo-partner" && a.game === "know")?.answer === "0,2")
+  t("know-me saves all your picks; their guess counts if it's one of them", await page.evaluate(async (want) =>
+    (await import("/js/app/state.js")).state.gameAnswers.find((a) => a.user_id !== "demo-partner" && a.game === "know")?.answer === want,
+    [vis[0], vis[2]].sort((x, y) => x - y).join(","))
     && /,/.test(await page.textContent("#overlay .gm-about >> nth=0")));
   t("know-me puts each answer by the guess about it, and scores", (await page.$$("#overlay .gm-about")).length === 2 && /Sam guessed/.test(await page.textContent("#overlay .gm-about >> nth=0")) && /You\s*1[\s\S]*Sam\s*1/.test(await page.textContent("#overlay .gm-score")));
   // the log: a past day's questions with what you each said and guessed
