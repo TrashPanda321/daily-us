@@ -251,7 +251,10 @@ section("memories", async ({ page, t, go, db }) => {
   await page.click("[data-tab=memories]"); await page.click("[data-action=mem-view][data-view=months]"); await thisMonth();
   t("cycle hidden until switched on", !(await page.$("#overlay .cal-cell[class*=cy-]")));
   await page.click("#overlay [data-action=recap-all]"); await page.waitForTimeout(700);
-  t("the photo count jumps to all the photos", await page.$eval("#overlay .recap-all", (h) => { const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }));
+  // at the top half, or on screen when the page can't scroll that far (a short month: Jan 2 on her phone's screen size)
+  t("the photo count jumps to all the photos", await page.$eval("#overlay .recap-all", (h) => { const r = h.getBoundingClientRect(), s = h.closest(".sheet");
+    const atEnd = !s || s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+    return r.top >= 0 && (r.top < innerHeight / 2 || (atEnd && r.bottom <= innerHeight)); }));
   await page.evaluate(() => document.querySelector(".sheet-head [data-action=close-overlay]").click());
   await page.click("[data-tab=settings]"); await page.waitForSelector("[data-cycle-show]");
   await page.check("[data-cycle-show]", { force: true });
