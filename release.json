@@ -1,5 +1,5 @@
 {
   "version": 361,
-  "changed": "The weather line never mentions the sun on a clear night, or nights on a sunny day. Checks: no more false failures from random cards, ticking numbers, runs across midnight, or certain dates (St Patrick's week, Jan 2, some game questions).",
+  "changed": "Faster: a change on either phone used to reload everything, several times at once (4 full reloads in one second after a photo). Now changes close together make one small load of just what changed, so uploads and taps don't wait behind reloads. A list that fails to load keeps what's showing. The weather line never mentions the sun on a clear night, or nights on a sunny day.",
   "lastRelease": "v360 live; passed only on a second try: draw (plain and satin; cause found and fixed in the checks)"
 }

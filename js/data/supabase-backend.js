@@ -1004,8 +1004,8 @@ export class SupabaseBackend {
   subscribe(onChange, extraTables = []) {
     this.unsubscribe();
     let ch = this.sb.channel("photos-feed");
-    for (const table of ["photos", "extras", "reactions", "notes", "countdowns", "trips", ...extraTables]) {
-      ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange());
+    for (const table of new Set(["photos", "extras", "reactions", "notes", "countdowns", "trips", ...extraTables])) {
+      ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange(table)); // which table: only its lists load
     }
     this.channel = ch.subscribe();
   }

@@ -23,53 +23,60 @@ let marksDone = false; // what you've opened and solved comes from your account 
 
 // ---------- data ----------
 
+// What the app loads: each list, where it goes, and the live tables that change it (none: it has no live updates and
+// comes with a full load, or with a live change once it's a minute old). A full load runs them all; a live change
+// only its own (v361: every change used to reload all 28 lists on both phones, several times at once).
+// A read that gives nothing (undefined or null: failed, or not due) keeps what's showing. must: a failed read stops a
+// full load (the app can't show without it). nullOk: null is an answer (no weather sharing yet, weather.sql not run).
+const L = (tables, read, apply, must = false, nullOk = false) => ({ tables, read, apply, must, nullOk });
+const LOADERS = [
+  L([], () => api.getPrefs(), (v) => applyPrefs(v)), // before drawing: shows any that changed on another phone
+  L([], () => (marksDone ? undefined : api.listMarks()), (v) => { marksDone = true; syncMarks(v); }), // undefined: try again next time
+  L([], () => api.listMembers(), (v) => { setRows("members", v); keepTimeZone(); }, true),
+  L(["photos"], () => api.listPhotos(), (v) => setRows("photos", v), true),
+  L(["extras"], () => api.listExtras(), (v) => setExtrasRows(v), true),
+  L([], () => (api.listWeather ? api.listWeather().catch(logged("load: weather")) : null), (v) => setWeather(v), false, true),
+  L([], () => api.listCoverPicks(), (v) => v && setRows("coverPicks", v)), // missing (SQL not run yet): the one cover each, as before
+  L([], () => api.listCoversHidden(), (v) => v && setRows("coversHidden", v)), // missing (checkin-covers-question.sql not run yet): no "Show me" switches
+  L(["moods"], () => api.listMoods(), (v) => v && setRows("moods", v)), // missing (not run yet): moods come from the photos, as before
+  L(["couple_settings"], () => api.getCoupleSettings(), (v) => v && setRows("couple", v)), // missing (explicit.sql not run yet): Steamy stays hot but tasteful
+  L([], () => api.listCovers().catch(logged("load: covers")), // a failed read keeps what's showing
+    (v) => v && setRows("covers", Object.fromEntries(v.filter((r) => r.cover).map((r) => [r.user_id, r.cover])))),
+  ...[["reactions", "reactions"], ["notes", "notes"], ["countdowns", "countdowns"], ["trips", "trips"]]
+    .map(([table, rows]) => L([table], () => api.list(table), (v) => v && setRows(rows, v))),
+  L([], () => api.listSecrets(), (v) => v && setRows("cdSecrets", v)),
+  L([], () => api.surpriseOwners(), (v) => v && setRows("cdSurprises", v)),
+  L([], () => api.listReplies(), (v) => v && setRows("cdReplies", v)), // missing (SQL not run yet): no answer box
+  L(["game_rounds", "round_events", "round_answers"], () => api.listRounds(), (v) => { if (v) { setRows("rounds", v); refreshOpenRound(); refreshNaughty(); } }),
+  L(["game_answers"], () => api.listGames(today()),
+    (v) => { if (v) { setRows("gameAnswers", v.answers); setRows("gamesWaiting", v.waiting); setRows("gameSets", v.sets || {}); } }),
+  L(["pup_tags", "pup_moments"], () => api.listPups(), (v) => { if (v) { setRows("pupTags", v.tags); setRows("pupMoments", v.moments); clearEventPupTags(); } }),
+  L(["bucket_items"], () => api.listBucket(), (v) => v && setRows("bucket", v)),
+  L(["letters"], () => api.listLetters(), (v) => v && setRows("letters", v)),
+  L([], () => api.listGifts(), (v) => v && setRows("gifts", v)), // missing (SQL not run yet): no gift
+  L([], () => api.listReactLooks(), (v) => { if (v) { setRows("reactLooks", v); shareReactLook(); } }),
+  L([], () => api.listCycle(), (v) => v && setRows("cycle", v)),
+  L(["messages"], () => api.list("messages"), (v) => { if (v) { setRows("messages", v); syncChatReads(); } }),
+  L(["day_notes"], () => api.list("day_notes"), (v) => v && setRows("dayNotes", v)),
+];
+/** The live tables the app listens to (main.js subscribes to these). */
+export const LIVE_TABLES = [...new Set(LOADERS.flatMap((l) => l.tables))];
+
+// A list that fails to load keeps what's showing (undefined); the next load tries again. The error names which.
+const keep = (p) => Promise.resolve().then(p).catch(logged("load: a list"));
+let untrackedAt = 0; // when the lists with no live updates were last loaded
+/** Runs these loaders together (a few round trips, not a dozen), then puts each list in place, in order. */
+async function runLoaders(list, { full }) {
+  const values = await Promise.all(list.map((l) => (full && l.must ? l.read() : keep(l.read))));
+  // (v361 audit: a failed list used to come back as null, so the settings and the opened marks were put in as nothing)
+  list.forEach((l, i) => { if (values[i] !== undefined && (values[i] !== null || l.nullOk)) l.apply(values[i]); });
+  if (list.some((l) => !l.tables.length)) untrackedAt = Date.now();
+}
+
 export async function loadAll() {
-  // Asked together, not one after another, so opening the app waits for a few round trips, not a dozen.
-  // A list that fails to load keeps what's showing (undefined); the next refresh tries again.
-  const keep = (p) => p.catch(logged("load: a list", undefined)); // the error names which
   try {
-    const lists = ["reactions", "notes", "countdowns", "trips", "messages", "day_notes"];
-    const [members, photos, extras, weather, covers, marks, prefs, secrets, surprises, replies, cycle, reactLooks, letters, bucket, pups, games, rounds, gifts,
-      coverPicks, coversHidden, moods, couple, ...rows] = await Promise.all([
-      api.listMembers(), api.listPhotos(), api.listExtras(),
-      api.listWeather ? api.listWeather().catch(logged("load: weather")) : null, api.listCovers().catch(logged("load: covers")),
-      marksDone ? undefined : keep(api.listMarks()), // undefined: try again next time
-      keep(api.getPrefs()), keep(api.listSecrets()), keep(api.surpriseOwners()), keep(api.listReplies()),
-      keep(api.listCycle()), keep(api.listReactLooks()), keep(api.listLetters()), keep(api.listBucket()),
-      keep(api.listPups()), keep(api.listGames(today())), keep(api.listRounds()), keep(api.listGifts()), keep(api.listCoverPicks()),
-      keep(api.listCoversHidden()), keep(api.listMoods()), keep(api.getCoupleSettings()),
-      ...lists.map((t) => keep(api.list(t)))]);
-    if (prefs !== undefined) applyPrefs(prefs); // render() below shows any that changed on another phone
-    if (marks !== undefined) { marksDone = true; syncMarks(marks); }
-    setRows("members", members);
-    keepTimeZone();
-    setRows("photos", photos);
-    setExtrasRows(extras);
+    await runLoaders(LOADERS, { full: true });
     setScreen({ loadError: null });
-    setWeather(weather);
-    if (coverPicks) setRows("coverPicks", coverPicks); // missing (SQL not run yet): the one cover each, as before
-    if (coversHidden) setRows("coversHidden", coversHidden); // missing (checkin-covers-question.sql not run yet): no "Show me" switches
-    if (moods) setRows("moods", moods);
-    if (couple) setRows("couple", couple); // missing (explicit.sql not run yet): Steamy stays hot but tasteful // missing (not run yet): moods come from the photos, as before
-    if (covers) setRows("covers", Object.fromEntries(covers.filter((r) => r.cover).map((r) => [r.user_id, r.cover]))); // a failed read keeps what's showing
-    const [reactions, notes, countdowns, trips, messages, dayNotes] = rows;
-    if (reactions) setRows("reactions", reactions);
-    if (notes) setRows("notes", notes);
-    if (countdowns) setRows("countdowns", countdowns);
-    if (trips) setRows("trips", trips);
-    if (secrets) setRows("cdSecrets", secrets);
-    if (surprises) setRows("cdSurprises", surprises);
-    if (replies) setRows("cdReplies", replies); // missing (SQL not run yet): no answer box
-    if (rounds) { setRows("rounds", rounds); refreshOpenRound(); refreshNaughty(); }
-    if (games) { setRows("gameAnswers", games.answers); setRows("gamesWaiting", games.waiting); setRows("gameSets", games.sets || {}); }
-    if (pups) { setRows("pupTags", pups.tags); setRows("pupMoments", pups.moments); clearEventPupTags(); }
-    if (bucket) setRows("bucket", bucket);
-    if (letters) setRows("letters", letters);
-    if (gifts) setRows("gifts", gifts); // missing (SQL not run yet): no gift
-    if (reactLooks) { setRows("reactLooks", reactLooks); shareReactLook(); }
-    if (cycle) setRows("cycle", cycle);
-    if (messages) { setRows("messages", messages); syncChatReads(); }
-    if (dayNotes) setRows("dayNotes", dayNotes);
     setTimeout(() => checkAppUpdate(), 3000); // the Android app: a newer version, once a session, after the first load
   } catch (e) {
     // Keep showing what we already have; only block the screen if we have nothing.
@@ -78,18 +85,66 @@ export async function loadAll() {
   }
 }
 
+/** After a load: draw only what changed (a tap halfway through isn't lost) and what follows from new data. */
+function afterLoad() {
+  render({ quiet: true });
+  refreshDayNote();
+  celebrateMilestones();
+  showNewDrawings();
+  updateMyWeather(() => render({ quiet: true }));
+}
+
+// One load at a time (v361): calls while one runs wait for it, and at most one more full load follows it.
+let running = null, again = null;
+async function fullLoad() {
+  if (running) return (again ||= running.catch(() => {}).then( // its failure was its caller's to handle; this one loads again
+    () => { again = null; return fullLoad(); }));
+  running = loadAll();
+  try { await running; } finally { running = null; }
+  return undefined;
+}
+
 /** Loads everything again. True if it worked. */
 export async function refresh({ quiet = true } = {}) {
   try {
-    await loadAll();
-    render({ quiet: true }); // only what changed: a tap halfway through isn't lost
-    refreshDayNote();
-    celebrateMilestones();
-    showNewDrawings();
-    updateMyWeather(() => render({ quiet: true }));
+    await fullLoad();
+    afterLoad();
     return true;
   } catch (e) {
     if (!quiet) toast(friendlyError(e));
     return false;
   }
+}
+
+// ---------- live changes (v361) ----------
+// A change on either phone comes in as its table. Changes close together are put together: 1 s after the last one
+// (3 s at most in a busy stretch), one load of just the lists they touch. So a Share (the photo, the earlier photo
+// moving to extras, the mood) is one small load on each phone, not several full ones at once.
+const LIVE_WAIT = 1000, LIVE_MAX = 3000, UNTRACKED_EVERY = 60000;
+const changed = new Set();
+let liveTimer = 0, liveFirst = 0, liveRun = Promise.resolve();
+export function liveChange(table) {
+  if (!state.userId) return;
+  changed.add(table || "*"); // no table given: load everything
+  const now = Date.now();
+  liveFirst ||= now;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(runLive, Math.max(0, Math.min(LIVE_WAIT, liveFirst + LIVE_MAX - now)));
+}
+function runLive() {
+  const tables = new Set(changed);
+  changed.clear(); liveFirst = 0; liveTimer = 0;
+  // after any load already running (a full one covers these too, but may have read before the change)
+  liveRun = liveRun.then(() => running).catch(() => {}) // a full load that failed was its caller's to report; this one still loads
+    .then(() => loadLive(tables)).catch(logged("load: live change"));
+  return liveRun;
+}
+async function loadLive(tables) {
+  if (!state.userId) return;
+  if (tables.has("*")) { await refresh(); return; }
+  const untracked = Date.now() - untrackedAt > UNTRACKED_EVERY; // her weather, covers, settings… have no live updates
+  const list = LOADERS.filter((l) => l.tables.some((t) => tables.has(t)) || (untracked && !l.tables.length));
+  if (!list.length) return;
+  await runLoaders(list, { full: false });
+  afterLoad();
 }

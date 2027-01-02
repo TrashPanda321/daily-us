@@ -19,7 +19,7 @@ import { APP_VERSION, api, imageUrls, markReloading, setUpdateCheck, state } fro
 import { friendlyError, toast } from "./app/helpers.js";
 import { celebrateMilestones } from "./app/cards.js";
 import { closeOverlay, draft } from "./app/compose.js";
-import { loadAll, refresh } from "./app/data.js";
+import { LIVE_TABLES, liveChange, loadAll, refresh } from "./app/data.js";
 import { flushErrors, logFailure, offlineNote } from "./app/errors.js";
 import { exportJob } from "./app/download.js";
 import { pendingExtras } from "./app/extras.js";
@@ -77,20 +77,9 @@ async function onSignedIn() {
   if (location.hash === "#gift") { history.replaceState(null, "", location.pathname + location.search); openGiftSetup(); } // setting up a gift: nothing in the app points here
   else if (!giftOnOpen() && !reviewOnNewYear()) showNewDrawings(); // last year plays by itself the first time you open the app in January
   updateMyWeather(() => render({ quiet: true }));
-  api.subscribe(() => refresh(), [
-    "messages",
-    "day_notes",
-    "letters",
-    "bucket_items",
-    "pup_tags",
-    "pup_moments",
-    "game_answers",
-    "game_rounds",
-    "round_events",
-    "round_answers",
-    "moods", // a mood check-in shows on the other phone at once
-    "couple_settings" // the Steamy wording, changed on either phone
-  ]);
+  // every live change on either phone: combined, then only the lists it touches are loaded (v361, data.js liveChange).
+  // A mood shows on the other phone at once, the Steamy wording follows either phone, and so on (LIVE_TABLES).
+  api.subscribe(liveChange, LIVE_TABLES);
   checkPush().then(render);
   setTimeout(() => { backupOnOpen(); checkHandovers(); }, 15000); // the weekly backup on this phone, once the app has settled
 }
