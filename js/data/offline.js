@@ -294,7 +294,7 @@ const READS = new Set(["getEmail", "listMembers", "listReactLooks", "listPhotos"
   "listCoversHidden", "getCoupleSettings", "listMoods", "listSecrets", "surpriseOwners", "listReplies", "listGifts", "getPrefs", "listCycle",
   "listLetters", "listRounds", "listGames", "listPups", "listBucket", "listMarks", "list", "needsCode", "twoStepOn", "listAppNotices", "sealedForMe"]);
 // Files: the phone's copy (shared.js keeps every photo it has shown); passed straight through.
-const FILES = new Set(["loadImage", "reloadImage", "fetchFile", "removeFiles", "putFile", "uploadJpeg", "uploadAudio", "movePreviousToExtras"]);
+const FILES = new Set(["loadImage", "reloadImage", "fetchFile", "removeFiles", "putFile", "putTogether", "uploadJpeg", "uploadAudio", "movePreviousToExtras"]);
 // Not data at all (sign-in state, live updates): handled below or passed through.
 const OTHER = new Set(["getUserId", "onAuthChange", "signOut", "subscribe", "unsubscribe", "resetDemo", "ensureSeeded", "save", "rows", "demoMoods",
   "demoAudio", "keptSignIn", "constructor"]);
