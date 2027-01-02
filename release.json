@@ -1,5 +1,5 @@
 {
-  "version": 361,
-  "changed": "Faster: a change on either phone used to reload everything, several times at once (4 full reloads in one second after a photo). Now changes close together make one small load of just what changed, so uploads and taps don't wait behind reloads. A list that fails to load keeps what's showing. The weather line never mentions the sun on a clear night, or nights on a sunny day.",
-  "lastRelease": "v360 live; passed only on a second try: draw (plain and satin; cause found and fixed in the checks)"
+  "version": 362,
+  "changed": "Faster photos: taking or picking a picture opens the Share screen at once, while the photo gets ready behind it. Sharing sends the photo, its original and its voice note at the same time instead of one after another.",
+  "lastRelease": "v361 live; every check passed on the first try"
 }

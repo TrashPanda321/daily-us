@@ -304,6 +304,16 @@ export class SupabaseBackend {
     return this.putFile(path || `${userId}/${day}-voice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${audio.ext}`, audio.blob, audio.type);
   }
 
+  /** Sends a save's files at the same time (v362: one after another made a photo with its original and voice note wait
+   *  for each in turn). Gives their paths in order (null for one not needed); if any fails, the ones that got there are
+   *  removed and its error is thrown. */
+  async putTogether(sends) {
+    const done = await Promise.allSettled(sends.map((send) => Promise.resolve().then(send)));
+    const failed = done.find((d) => d.status === "rejected");
+    if (failed) { await this.removeFiles(done.map((d) => (d.status === "fulfilled" ? d.value : null))); throw failed.reason; }
+    return done.map((d) => d.value ?? null);
+  }
+
   async removeFiles(paths) {
     paths = paths.filter(Boolean);
     if (!paths.length) return;
@@ -316,10 +326,10 @@ export class SupabaseBackend {
 
   async uploadPhoto({ day, caption, blob, previous, audio, original, edit, mood, place, keepPrevious, question, pin = {} }) {
     const userId = await this.getUserId();
-    const path = await this.putFile(pin.path || `${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg");
-    let audio_path = null;
-    try { audio_path = await this.uploadAudio(userId, day, audio, pin.audio); }
-    catch (e) { await this.removeFiles([path]); throw e; }
+    const [path, audio_path, original_path] = await this.putTogether([
+      () => this.putFile(pin.path || `${userId}/${day}-${Date.now()}.jpg`, blob, "image/jpeg"),
+      () => this.uploadAudio(userId, day, audio, pin.audio),
+      () => (original && edit ? this.uploadJpeg(userId, day, original, "original", pin.original) : null)]);
 
     const row = { user_id: userId, day, caption, path, created_at: pin.at || new Date().toISOString() };
     if (pin.id && !previous) row.id = pin.id; // a first photo made offline keeps the id it was given on the phone
@@ -327,10 +337,8 @@ export class SupabaseBackend {
     if (mood !== undefined) row.mood = mood;
     if (place !== undefined) row.place = place;
     if (question && this.hasQuestion) row.question = question;
-    if (original && edit) {
-      try { row.original_path = await this.uploadJpeg(userId, day, original, "original", pin.original); row.edit = edit; }
-      catch (e) { await this.removeFiles([path, audio_path]); throw e; }
-    } else if (edit) { row.edit = edit; if (previous?.original_path) row.original_path = null; } // e.g. just a tune
+    if (original_path) { row.original_path = original_path; row.edit = edit; }
+    else if (edit) { row.edit = edit; if (previous?.original_path) row.original_path = null; } // e.g. just a tune
     else if (previous?.original_path || previous?.edit) { row.original_path = null; row.edit = null; }
     const { data, error } = await this.sb.from("photos")
       .upsert(row, { onConflict: "user_id,day" })
@@ -368,19 +376,17 @@ export class SupabaseBackend {
 
   async uploadExtra({ day, blob, caption = "", audio, original, edit, place, countdown = null, pin = {} }) {
     const userId = await this.getUserId();
-    const path = await this.uploadJpeg(userId, day, blob, "extra", pin.path);
-    let audio_path = null;
-    try { audio_path = await this.uploadAudio(userId, day, audio, pin.audio); }
-    catch (e) { await this.removeFiles([path]); throw e; }
+    const [path, audio_path, original_path] = await this.putTogether([
+      () => this.uploadJpeg(userId, day, blob, "extra", pin.path),
+      () => this.uploadAudio(userId, day, audio, pin.audio),
+      () => (original && edit ? this.uploadJpeg(userId, day, original, "original", pin.original) : null)]);
     const row = { user_id: userId, day, caption, path };
     if (pin.id) { row.id = pin.id; row.created_at = pin.at; } // made offline: its own id and time
     if (audio_path) row.audio_path = audio_path;
     if (place) row.place = place;
     if (countdown) row.countdown_id = countdown; // added through a countdown (supabase/countdown-photos.sql)
-    if (original && edit) {
-      try { row.original_path = await this.uploadJpeg(userId, day, original, "original", pin.original); row.edit = edit; }
-      catch (e) { await this.removeFiles([path, audio_path]); throw e; }
-    } else if (edit) row.edit = edit; // e.g. blurred
+    if (original_path) { row.original_path = original_path; row.edit = edit; }
+    else if (edit) row.edit = edit; // e.g. blurred
     const { data, error } = await this.sb.from("extras").insert(row).select().single();
     if (error && error.code === "23505" && pin.id) {
       // sent before (offline mode resends with the same id): it's there, using these very files, so nothing is removed

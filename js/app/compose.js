@@ -5,14 +5,14 @@ import { questionFor } from "../features/daily.js";
 import { moodsReady } from "./checkin.js";
 import { openEditor } from "../features/editor.js";
 import { lockIfDue } from "../features/lock.js";
-import { $overlay, api, imageUrls, state } from "./state.js";
+import { $overlay, $toast, api, imageUrls, state } from "./state.js";
 import { todaysQuestion } from "./weather.js";
 import { closeReminders, entries, esc, fmtDay, friendlyError, streak, toast, today } from "./helpers.js";
 import { blurSwitch, setBlur } from "./blur.js";
 import { puzzleSwitch, setPuzzle } from "./puzzles.js";
 import { openDay } from "./day.js";
 import { stopExport } from "./download.js";
-import { hydrateImages, openTakeChoice } from "./media.js";
+import { hydrateImages, openTakeChoice, preparePhoto } from "./media.js";
 import { metaBox, clearLocation, locate, metaTarget, refreshMetaBox } from "./mood-place.js";
 import { closeClipSheet, musicPicker, withMusic } from "./music.js";
 import { hydrateDrawings } from "./notes.js";
@@ -81,12 +81,42 @@ export function composeBack() {
   if (d) openDay(d); else closeOverlay();
 }
 
+/** A photo just picked or taken: the sheet opens at once with it, while it's made ready (turned upright, at most
+ *  2560 px) behind it (v362: it used to sit on nothing for a second or two first). Share and Decorate wait for the
+ *  ready copy, so the picked file itself is never sent. One that can't be read closes the sheet and says so. */
+export function openComposePicked(file, day = null) {
+  const ready = preparePhoto(file);
+  openCompose(file, day, null, ready);
+  const d = draft;
+  ready.then((blob) => {
+    if (draft !== d) return;
+    URL.revokeObjectURL(d.url);
+    d.original = d.blob = blob; d.url = URL.createObjectURL(blob); d.ready = null;
+    const img = document.getElementById("compose-preview");
+    if (img) img.src = d.url;
+  }, (e) => {
+    if (draft !== d) return;
+    URL.revokeObjectURL(d.url); draft = null;
+    if (document.getElementById("compose-preview")) closeOverlay();
+    toast(friendlyError(e));
+  });
+}
+/** Waits for a just-picked photo to be ready; false if it couldn't be read or the draft changed meanwhile. */
+async function draftReady() {
+  const d = draft;
+  if (!d?.ready) return !!d;
+  toast("Getting your photo ready…", 60000);
+  try { await d.ready; } catch { return false; } // its own note is already showing (openComposePicked)
+  $toast.classList.remove("show");
+  return draft === d;
+}
+
 /** keep: a draft that didn't send, opened again just as it was (with its caption). */
-export function openCompose(blob, day = null, keep = null) {
+export function openCompose(blob, day = null, keep = null, ready = null) {
   if (draft && draft !== keep) URL.revokeObjectURL(draft.url);
   if (day === today()) day = null;
   draft = keep || { original: blob, blob, url: URL.createObjectURL(blob), edit: null, mood: null, place: null, day, music: null, blur: false, puzzle: false,
-    question: day ? null : todaysQuestion() }; // the question shown while posting is the one saved with the photo (v346)
+    question: day ? null : todaysQuestion(), ready }; // the question shown while posting is the one saved with the photo (v346)
   openOverlay(html`
     <div class="sheet-head">
       <button class="link" data-action="${day ? "compose-back" : "close-overlay"}">Cancel</button>
@@ -117,8 +147,11 @@ export function decoratePhrases() {
   ];
 }
 
+let readying = false; // a second tap on Share or Decorate while the photo gets ready does nothing
 export async function decorate() {
-  if (!draft) return;
+  if (!draft || readying) return;
+  readying = true;
+  try { if (!(await draftReady())) return; } finally { readying = false; }
   const result = await openEditor(draft.original, { edit: draft.edit, phrases: decoratePhrases() });
   if (!result || !draft) return;
   URL.revokeObjectURL(draft.url);
@@ -132,7 +165,9 @@ export async function decorate() {
 // ---------- posting today's photo ----------
 
 export async function post() {
-  if (!draft || state.posting) return;
+  if (!draft || state.posting || readying) return;
+  readying = true;
+  try { if (!(await draftReady())) return; } finally { readying = false; }
   const caption = document.getElementById("caption")?.value.trim() || "";
   const blob = draft.blob;
   const day = draft.day || today();

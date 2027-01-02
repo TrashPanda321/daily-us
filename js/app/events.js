@@ -11,7 +11,7 @@ import { appVersion } from "./native.js";
 import { clearPeeks, revealed } from "./blur.js";
 import { manageCountdowns, mySecret } from "./cards.js";
 import { enterChat, readThisVisit, sendChat, vanishReadMessages } from "./chat.js";
-import { closeOverlay, draft, openCompose } from "./compose.js";
+import { closeOverlay, draft, openComposePicked } from "./compose.js";
 import { loadAll, refresh } from "./data.js";
 import { cancelEdit, editing } from "./edit.js";
 import { cancelExtras, pendingExtras, takeAnother } from "./extras.js";
@@ -264,8 +264,7 @@ document.addEventListener("change", async (ev) => {
   if (!input.matches("[data-pick]") || !input.files?.[0]) return;
   const file = input.files[0];
   input.value = "";
-  try { openCompose(await preparePhoto(file), input.dataset.day || null); }
-  catch (e) { toast(friendlyError(e)); }
+  openComposePicked(file, input.dataset.day || null); // opens at once; the photo gets ready behind it (v362)
 });
 
 document.addEventListener("input", (ev) => {

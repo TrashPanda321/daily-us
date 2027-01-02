@@ -107,5 +107,56 @@ section("live", async ({ ctx, t, base }) => {
     return state.photos.length === n && !state.loadError && !!document.querySelector(".tabbar");
   });
   t("a failed list in a live load keeps what's showing (no 'couldn't load' screen)", kept);
+
+  // v362: taking a picture opens the Share sheet at once, while the photo gets ready behind it
+  const pick = (kind) => page.evaluate(async (k) => {
+    const input = document.querySelector("input[data-pick]:not([capture])");
+    let file;
+    if (k === "big") {
+      const c = document.createElement("canvas"); c.width = 4032; c.height = 3024; const g = c.getContext("2d");
+      g.fillStyle = "#c48"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.fillRect(100, 100, 2000, 1500);
+      file = new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "big.jpg", { type: "image/jpeg" });
+    } else file = new File(["not a photo"], "broken.jpg", { type: "image/jpeg" });
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    const m = await import("/js/app/compose.js");
+    return { sheet: !!document.getElementById("compose-preview"), waiting: !!m.draft?.ready, picked: m.draft?.blob === file };
+  }, kind);
+  await page.evaluate(() => document.querySelector("[data-tab=today]").click());
+  const at = await pick("big");
+  t("taking a picture: the Share sheet opens at once, with the picture, while it gets ready", at.sheet && at.waiting && at.picked, JSON.stringify(at));
+  const sent = await page.evaluate(async () => {
+    const { api } = await import("/js/app/state.js"); const inner = api.inner || api, was = inner.uploadPhoto; let blob = null;
+    inner.uploadPhoto = (o) => { blob = o.blob; return was.call(inner, o); };
+    document.querySelector("[data-action=post]").click();
+    for (let i = 0; i < 100 && !blob; i++) await new Promise((r) => setTimeout(r, 100));
+    inner.uploadPhoto = was;
+    if (!blob) return null;
+    const b = await createImageBitmap(blob); return { w: b.width, h: b.height, file: blob instanceof File };
+  });
+  t("…and Share sends the ready copy (at most 2560 px), never the picked file", sent && !sent.file && Math.max(sent.w, sent.h) <= 2560, JSON.stringify(sent));
+  await page.waitForFunction(() => /Shared/.test(document.getElementById("toast")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => document.querySelector("[data-tab=today]").click());
+  await pick("broken");
+  await page.waitForTimeout(1500);
+  t("a picture that can't be read closes the sheet and says so", await page.evaluate(() => !document.getElementById("compose-preview")
+    && document.getElementById("toast")?.classList.contains("show")));
+
+  // v362: a photo's files (the photo, its undecorated original, its voice note) go up at the same time
+  const together = await page.evaluate(async () => {
+    const { SupabaseBackend } = await import("/js/data/supabase-backend.js");
+    const started = [], removed = [];
+    const fake = { removeFiles: async (p) => { removed.push(...p.filter(Boolean)); } };
+    const send = (name, ms, fail) => () => { started.push(name); return new Promise((ok, no) => setTimeout(() => (fail ? no(new Error("test: failed")) : ok(name)), ms)); };
+    const t0 = Date.now();
+    const paths = await SupabaseBackend.prototype.putTogether.call(fake, [send("photo", 300), send("voice", 300), () => null]);
+    const took = Date.now() - t0;
+    let error = "";
+    try { await SupabaseBackend.prototype.putTogether.call(fake, [send("photo2", 50), send("original2", 100, true), send("voice2", 50)]); } catch (e) { error = e.message; }
+    return { paths, took, removed, error };
+  });
+  t("a photo's files go up at the same time (not one after another)", together.paths.join() === "photo,voice," && together.took < 550, JSON.stringify(together));
+  t("…and if one fails, the ones that got there are removed", together.error === "test: failed" && together.removed.join() === "photo2,voice2", JSON.stringify(together));
   await app.close();
 });
